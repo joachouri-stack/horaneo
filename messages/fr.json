@@ -2339,7 +2339,8 @@
         "aiTexts": "Génération de textes IA",
         "aiImages": "Génération d'images IA",
         "commerce": "Module Commerce",
-        "formation": "Module Formation"
+        "formation": "Module Formation",
+        "documents": "Rubrique Documents (import, classement, visionneuse)"
       },
       "description": "Accroche",
       "descriptionHint": "Affichée sous le nom du pack sur le site commercial.",
@@ -2409,7 +2410,9 @@
       "close": "Fermer",
       "oldPlans": "{count, plural, one {# ancien pack (plus en vente)} other {# anciens packs (plus en vente)}}",
       "oldPlansHint": "Plus proposés à la souscription, gardés pour les clients qui les ont encore.",
-      "unknown": "Ce pack n'existe pas (ou plus)."
+      "unknown": "Ce pack n'existe pas (ou plus).",
+      "documents": "Documents conservés",
+      "documentStorageMb": "Stockage des documents (en Mo)"
     },
     "settings": {
       "title": "Réglages",
@@ -2769,7 +2772,14 @@
     "manual_customer_missing": "Choisissez le client : touchez son nom dans la liste sous la recherche, ou créez-le avec « + Nouveau client ».",
     "manual_service_missing": "Choisissez la prestation : touchez-la pour qu'elle devienne bleu foncé.",
     "booking_group_reschedule": "Ce rendez-vous se fait avec plusieurs personnes de l'équipe : pour le déplacer, contactez l'établissement.",
-    "booking_blocked": "La réservation en ligne n'est pas possible. Merci de contacter directement l'établissement."
+    "booking_blocked": "La réservation en ligne n'est pas possible. Merci de contacter directement l'établissement.",
+    "document_empty": "Le fichier est vide.",
+    "document_too_large": "Le fichier dépasse 10 Mo. Réduisez-le ou envoyez-le en plusieurs parties.",
+    "document_unsupported": "Format non accepté. Envoyez un PDF ou une photo (JPG, PNG, WEBP, HEIC).",
+    "document_damaged": "Le fichier semble abîmé et ne peut pas être lu.",
+    "document_storage_full": "L'espace de stockage des documents de votre pack est plein. Videz la corbeille ou passez à un pack supérieur.",
+    "document_quota_reached": "Le nombre maximal de documents de votre pack est atteint. Videz la corbeille ou passez à un pack supérieur.",
+    "document_category_exists": "Une catégorie porte déjà ce nom."
   },
   "status": {
     "draft": "En création",
@@ -3014,7 +3024,8 @@
       "customers": "Clients",
       "site": "Mon site",
       "more": "Plus",
-      "allTools": "Tous les outils"
+      "allTools": "Tous les outils",
+      "documents": "Documents"
     },
     "impersonating": "Vous voyez l'espace de {name} en tant qu'administratrice. Vos modifications sont journalisées.",
     "backToAdmin": "Retour à l'admin",
@@ -3648,7 +3659,8 @@
         "requests": "Mise en page sur mesure : demandez un changement.",
         "customerData": "Copies et suppressions demandées par vos clients.",
         "help": "Questions fréquentes et contact du support.",
-        "export": "Clients, rendez-vous et paiements en tableaux."
+        "export": "Clients, rendez-vous et paiements en tableaux.",
+        "documents": "Factures, contrats, décharges : importés, classés et rangés par cliente."
       },
       "badge": {
         "orders": "{count, plural, =0 {Aucune en cours} one {# en cours} other {# en cours}}",
@@ -3660,7 +3672,8 @@
         "requests": "{count, plural, =0 {Aucune en cours} one {# en cours} other {# en cours}}",
         "customerData": "{count, plural, =0 {Aucune à traiter} one {# à traiter} other {# à traiter}}"
       },
-      "export": "Exporter mes données"
+      "export": "Exporter mes données",
+      "documents": "Documents"
     },
     "stats": {
       "title": "Statistiques",
@@ -3818,7 +3831,8 @@
           "stats": "Statistiques et chiffre d'affaires",
           "site": "Site : textes, photos, logo, couleurs, prestations et horaires",
           "shop": "Boutique : produits et commandes",
-          "marketing": "Promotions, codes promo, cartes cadeaux et fidélité"
+          "marketing": "Promotions, codes promo, cartes cadeaux et fidélité",
+          "documents": "Documents : importer, consulter, classer et supprimer"
         },
         "ownerOnly": "L'abonnement, l'équipe, les paiements, les réglages et l'export des données restent réservés à vous.",
         "invite": "Envoyer l'invitation",
@@ -4597,6 +4611,143 @@
         "linksHint": "Adresses de vos pages Instagram, Facebook, Google…",
         "notes": "Autre chose à nous dire ?",
         "photos": "Vos photos et votre logo s'ajoutent dans <link>Mon site</link>."
+      }
+    },
+    "documents": {
+      "title": "Documents",
+      "subtitle": "Vos factures, devis, contrats et décharges, rangés au même endroit.",
+      "untitled": "Document sans titre",
+      "usage": {
+        "documents": "{count, plural, one {# document} other {# documents}} sur {max}",
+        "documentsUnlimited": "{count, plural, one {# document} other {# documents}}",
+        "storage": "{used} utilisés sur {max}",
+        "storageUnlimited": "{used} utilisés"
+      },
+      "upsell": {
+        "title": "La rubrique Documents est incluse dès le pack Starter.",
+        "text": "Importez vos factures, contrats et décharges, classez-les et retrouvez-les en un instant, même depuis la fiche d'une cliente.",
+        "cta": "Voir les packs"
+      },
+      "categoriesLink": "Catégories",
+      "trashLink": "Corbeille",
+      "categoriesNav": "Catégories",
+      "allCategories": "Tous",
+      "noCategory": "Sans catégorie",
+      "search": "Rechercher un document ou une cliente",
+      "searchButton": "Rechercher",
+      "sortLabel": "Trier :",
+      "sort": {
+        "recent": "Plus récents",
+        "oldest": "Plus anciens",
+        "title": "Nom"
+      },
+      "view": {
+        "grid": "Afficher en grille",
+        "list": "Afficher en liste"
+      },
+      "count": "{count, plural, one {# document} other {# documents}}",
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "empty": "Aucun document pour l'instant.",
+      "emptyHint": "Importez votre premier document ci-dessus : un PDF ou une simple photo.",
+      "emptySearch": "Aucun document ne correspond.",
+      "emptySearchHint": "Essayez un autre mot ou une autre catégorie.",
+      "filteredCustomer": "Documents de {name} seulement.",
+      "showAll": "Voir tous les documents",
+      "pagination": "Pages de la liste",
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "open": "Ouvrir",
+      "download": "Télécharger",
+      "previewTitle": "Aperçu de « {title} »",
+      "previewMobile": "Touchez « Ouvrir » pour lire le document en plein écran.",
+      "defaultCategories": {
+        "invoices": "Factures",
+        "quotes": "Devis",
+        "contracts": "Contrats",
+        "waivers": "Décharges et consentements",
+        "customerForms": "Fiches clientes",
+        "suppliers": "Fournisseurs",
+        "admin": "Administratif"
+      },
+      "import": {
+        "title": "Importer des documents",
+        "hint": "PDF ou photos (converties en PDF). Vous pouvez en choisir plusieurs à la fois.",
+        "hintCustomer": "Les documents importés ici seront rattachés à la fiche de {name}.",
+        "category": "Catégorie",
+        "noCategory": "Sans catégorie",
+        "choose": "Choisir des fichiers ou les déposer ici",
+        "sending": "Envoi en cours…",
+        "formats": "PDF, JPG, PNG, WEBP, HEIC · 10 Mo maximum par fichier",
+        "progress": "{done} sur {total} importé(s)",
+        "networkError": "Connexion interrompue : réessayez.",
+        "state": {
+          "waiting": "En attente",
+          "sending": "Envoi…",
+          "done": "Importé",
+          "error": "Erreur"
+        }
+      },
+      "customer": {
+        "label": "Fiche cliente",
+        "search": "Rechercher une cliente (nom, téléphone…)",
+        "remove": "Retirer",
+        "none": "Aucune cliente trouvée."
+      },
+      "edit": {
+        "title": "Classement",
+        "name": "Nom du document",
+        "category": "Catégorie",
+        "save": "Enregistrer",
+        "openCustomer": "Ouvrir la fiche de {name}"
+      },
+      "versions": {
+        "title": "Versions",
+        "item": "Version {number}",
+        "fingerprint": "Empreinte SHA-256 : {value}"
+      },
+      "events": {
+        "title": "Journal",
+        "imported": "Importé",
+        "viewed": "Consulté",
+        "downloaded": "Téléchargé",
+        "renamed": "Renommé",
+        "categorized": "Catégorie changée",
+        "linked": "Rattaché à une fiche cliente",
+        "unlinked": "Détaché de la fiche cliente",
+        "trashed": "Mis à la corbeille",
+        "restored": "Restauré",
+        "deleted": "Supprimé définitivement"
+      },
+      "trash": {
+        "title": "Corbeille",
+        "subtitle": "Les documents supprimés restent ici {days} jours, puis sont effacés définitivement.",
+        "empty": "La corbeille est vide.",
+        "daysLeft": "{count, plural, =0 {Effacé aujourd'hui} one {Effacé dans # jour} other {Effacé dans # jours}}",
+        "banner": "Ce document est dans la corbeille. Il sera effacé définitivement le {date}.",
+        "move": "Mettre à la corbeille",
+        "moveConfirm": "Mettre ce document à la corbeille ? Vous pourrez le restaurer pendant {days} jours.",
+        "moved": "Document mis à la corbeille.",
+        "restore": "Restaurer",
+        "deleteForever": "Supprimer définitivement",
+        "deleteForeverConfirm": "Supprimer définitivement ce document ? Cette action est irréversible.",
+        "next": "Documents suivants"
+      },
+      "categories": {
+        "title": "Catégories des documents",
+        "subtitle": "Supprimer une catégorie ne supprime pas ses documents : ils passent dans « Sans catégorie ».",
+        "add": "Nouvelle catégorie",
+        "addButton": "Ajouter",
+        "name": "Nom",
+        "rename": "Renommer",
+        "delete": "Supprimer la catégorie",
+        "deleteConfirm": "Supprimer la catégorie « {name} » ? {count, plural, =0 {Elle ne contient aucun document.} one {Son document passera dans « Sans catégorie ».} other {Ses # documents passeront dans « Sans catégorie ».}}",
+        "documents": "{count, plural, =0 {Aucun document} one {# document} other {# documents}}",
+        "empty": "Aucune catégorie : ajoutez-en une ci-dessus."
+      },
+      "customerSection": {
+        "title": "Documents",
+        "add": "Ajouter un document",
+        "empty": "Aucun document rattaché à cette fiche."
       }
     }
   },

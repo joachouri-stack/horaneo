@@ -8,9 +8,10 @@ import { refreshGoogleReviews } from "@/modules/reviews/google";
 import { billingGateway } from "@/lib/payments/stripe-billing";
 import { applyPriceChanges } from "@/modules/billing/price-change";
 import { expireAllShopHolds } from "@/modules/shop/orders";
-import { storage } from "@/lib/storage";
+import { documentStorage, storage } from "@/lib/storage";
 import { purgeReplacedAssets } from "@/modules/media/purge";
 import { cleanDemoBookings } from "@/modules/site/demo";
+import { purgeExpiredTrash } from "@/modules/documents/documents";
 import { dispatchMessages } from "@/modules/messages/dispatch";
 import {
   expireAllHolds,
@@ -59,6 +60,8 @@ export async function runTick(now = new Date()) {
     const purged = await purgeReplacedAssets(platform, storage(), now);
     // Site de démonstration : réservations fictives effacées au bout d'un jour.
     const demo = await platform((tx) => cleanDemoBookings(tx, now));
+    // Documents restés plus de 30 jours dans la corbeille : supprimés définitivement.
+    const documentsPurged = await platform((tx) => purgeExpiredTrash(tx, documentStorage(), now));
     // Avis Google : chaque fiche relue une fois par jour au plus.
     const reviews = await platform((tx) => refreshGoogleReviews(tx, googlePlacesProvider(), now));
     // Nouveaux prix des packs : préavis puis application, abonné par abonné.
@@ -81,6 +84,7 @@ export async function runTick(now = new Date()) {
       winbacks,
       purged,
       demo,
+      documentsPurged,
       reviews,
       prices,
       messages: sent,

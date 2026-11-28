@@ -465,6 +465,7 @@ const GRID_STARTER = {
   ticketSupport: true,
   // Accompagnement personnalisé à la prise en main : inclus dans tous les packs.
   setupAssistance: true,
+  documents: true,
 } satisfies PlanFeatures;
 
 const GRID_PRO = {
@@ -555,7 +556,15 @@ export const DEFAULT_GRID_PLANS: PlanSeed[] = [
     highlights: [],
     sortOrder: 1,
     isPublic: true,
-    limits: { ...BASIC_LIMITS, onlineBookingsPerMonth: null, photos: 50, customers: null, members: 2 },
+    limits: {
+      ...BASIC_LIMITS,
+      onlineBookingsPerMonth: null,
+      photos: 50,
+      customers: null,
+      members: 2,
+      documents: 200,
+      documentStorageMb: 1024,
+    },
     features: GRID_STARTER,
   },
   {
@@ -578,6 +587,8 @@ export const DEFAULT_GRID_PLANS: PlanSeed[] = [
       // Chatbot du site : 100 conversations par mois (500 dans le Business).
       aiChatConversations: 100,
       chatbotQuestions: 0,
+      documents: 1000,
+      documentStorageMb: 5120,
     },
     features: GRID_PRO,
   },
@@ -604,6 +615,8 @@ export const DEFAULT_GRID_PLANS: PlanSeed[] = [
       aiImages: 20,
       chatbotQuestions: 20,
       extraLanguages: 3,
+      documents: null,
+      documentStorageMb: 20480,
     },
     features: GRID_BUSINESS,
   },

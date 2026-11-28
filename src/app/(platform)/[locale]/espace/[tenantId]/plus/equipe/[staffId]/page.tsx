@@ -59,6 +59,7 @@ export default async function StaffSchedulePage({
   const areas = PERMISSION_AREAS.filter(
     (area: PermissionArea) =>
       (area !== "shop" || features.commerce) &&
+      (area !== "documents" || features.documents) &&
       (area !== "marketing" ||
         Boolean(features.promotions || features.promoCodes || features.giftCards || features.loyalty)),
   );

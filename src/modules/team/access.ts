@@ -24,7 +24,7 @@ import { queueMessage } from "@/modules/messages/queue";
  */
 
 /** Parties de l'espace qu'une case ouvre au collaborateur. */
-export const PERMISSION_AREAS = ["customers", "stats", "site", "shop", "marketing"] as const;
+export const PERMISSION_AREAS = ["customers", "stats", "site", "shop", "marketing", "documents"] as const;
 export type PermissionArea = (typeof PERMISSION_AREAS)[number];
 
 /**
@@ -75,6 +75,7 @@ export const permissionsInput = z.object({
   site: z.boolean().default(false),
   shop: z.boolean().default(false),
   marketing: z.boolean().default(false),
+  documents: z.boolean().default(false),
 });
 
 export const inviteInput = z.object({

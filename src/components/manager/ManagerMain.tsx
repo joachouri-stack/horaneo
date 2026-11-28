@@ -10,7 +10,7 @@ import { Link, usePathname } from "@/i18n/navigation";
  */
 function parentOf(
   segments: string[],
-): { path: string; label: "today" | "agenda" | "customers" | "site" | "more" | "team" } | null {
+): { path: string; label: "today" | "agenda" | "customers" | "site" | "more" | "team" | "documents" } | null {
   const [first] = segments;
   if (first === "rendez-vous") return { path: "/agenda", label: "agenda" };
   if (first === "notifications") return { path: "", label: "today" };
@@ -21,6 +21,7 @@ function parentOf(
     return { path: "/plus/equipe", label: "team" };
   if (segments.length < 2) return null;
   if (first === "clientes") return { path: "/clientes", label: "customers" };
+  if (first === "documents") return { path: "/documents", label: "documents" };
   if (first === "site") return { path: "/site", label: "site" };
   if (first === "plus") return { path: "/plus", label: "more" };
   return null;
@@ -36,11 +37,19 @@ export function ManagerMain({ tenantId, children }: { tenantId: string; children
   const pathname = usePathname();
   const base = `/espace/${tenantId}`;
   const parent = parentOf(pathname.slice(base.length).split("/").filter(Boolean));
-  const parentLabel = parent ? (parent.label === "team" ? t("more.team") : t(`tabs.${parent.label}`)) : "";
+  const parentLabel = parent
+    ? parent.label === "team" || parent.label === "documents"
+      ? t(`more.${parent.label}`)
+      : t(`tabs.${parent.label}`)
+    : "";
   const wide =
     pathname === base ||
     pathname.startsWith(`${base}/agenda`) ||
     pathname === `${base}/clientes` ||
+    // Documents : la liste, et la fiche (aperçu du PDF à côté du classement).
+    (pathname.startsWith(`${base}/documents`) &&
+      !pathname.endsWith("/categories") &&
+      !pathname.endsWith("/corbeille")) ||
     // « Mon site » : les blocs à modifier et l'aperçu côte à côte.
     pathname === `${base}/site` ||
     pathname === `${base}/plus` ||

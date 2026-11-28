@@ -58,6 +58,7 @@ export type CollaboratorPermissions = {
   site?: boolean;
   shop?: boolean;
   marketing?: boolean;
+  documents?: boolean;
 };
 
 /** Qui gère quel établissement. Une personne peut en gérer plusieurs. */

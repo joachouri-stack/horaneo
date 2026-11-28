@@ -1184,6 +1184,7 @@ function permissionsOf(data: FormData) {
     site: form.bool(data, "site"),
     shop: form.bool(data, "shop"),
     marketing: form.bool(data, "marketing"),
+    documents: form.bool(data, "documents"),
   };
 }
 

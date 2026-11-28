@@ -9,3 +9,4 @@ export * from "./ops";
 export * from "./offers";
 export * from "./customer-space";
 export * from "./shop";
+export * from "./documents";

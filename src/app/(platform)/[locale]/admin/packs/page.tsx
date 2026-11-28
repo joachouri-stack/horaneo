@@ -15,7 +15,16 @@ import { planAllowsBooking } from "@/modules/billing/features";
 import { listPlans } from "@/modules/tenants/queries";
 import { savePlanAction } from "./actions";
 
-const LIMITS = ["pages", "onlineBookingsPerMonth", "customers", "members", "photos", "services"] as const;
+const LIMITS = [
+  "pages",
+  "onlineBookingsPerMonth",
+  "customers",
+  "members",
+  "photos",
+  "services",
+  "documents",
+  "documentStorageMb",
+] as const;
 /** Quotas mensuels des outils intelligents : 0 = non inclus, vide = illimité. */
 const AI_LIMITS = [
   "aiChatConversations",

@@ -59,6 +59,13 @@ const envSchema = z.object({
   LOCAL_STORAGE_DIR: z.string().default("storage"),
   /** auto : R2 si configuré, sinon dossier local (refusé en production sauf choix explicite « local »). */
   STORAGE_DRIVER: z.enum(["auto", "local", "r2"]).default("auto"),
+  /**
+   * Documents (factures, contrats…) : bucket R2 privé, sans adresse publique. Vide : même bucket
+   * que les photos (les documents y sont de toute façon chiffrés).
+   */
+  R2_DOCUMENTS_BUCKET: z.string().min(1).optional(),
+  /** Clé dédiée au chiffrement des documents (32 caractères minimum). Vide : dérivée de BETTER_AUTH_SECRET. */
+  DOCUMENTS_ENCRYPTION_KEY: z.string().min(32).optional(),
 
   // Assistance (affichée dans l'espace gérante)
   SUPPORT_EMAIL: z.email().optional(),

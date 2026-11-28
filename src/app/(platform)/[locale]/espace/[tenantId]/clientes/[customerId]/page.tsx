@@ -11,6 +11,7 @@ import { managerPage } from "@/lib/manager/page";
 import { formatBirthday } from "@/modules/customers/birthday";
 import { getCustomer, possibleDuplicates } from "@/modules/customers/customers";
 import { customerTimeline } from "@/modules/customers/timeline";
+import { customerDocuments } from "@/modules/documents/documents";
 import { loyaltyForManager } from "@/modules/loyalty/loyalty";
 import { formatPhone } from "@/modules/phone";
 import { canAccess } from "@/modules/team/access";
@@ -65,6 +66,12 @@ export default async function CustomerPage({
   const loyalty = await page.db((tx) => loyaltyForManager(tx, page.tenantId, customerId));
   const timeline = await page.db((tx) => customerTimeline(tx, page.tenantId, customerId));
   const tLoyalty = await getTranslations("manager.loyalty");
+  // Documents rattachés à la fiche : si le pack comprend la rubrique et que la personne y a accès.
+  const showDocuments = Boolean(page.tenant.features.documents) && canAccess(page.space, "documents");
+  const linkedDocuments = showDocuments
+    ? await page.db((tx) => customerDocuments(tx, page.tenantId, customerId))
+    : [];
+  const tDocuments = await getTranslations("manager.documents");
   const { customer, history, stats } = card;
   const name = [customer.firstName, customer.lastName].filter(Boolean).join(" ");
   const tz = page.tenant.timezone;
@@ -190,6 +197,42 @@ export default async function CustomerPage({
               {t("notes")}
             </h2>
             <p className="whitespace-pre-line text-ink/80">{customer.notes}</p>
+          </section>
+        )}
+
+        {showDocuments && (
+          <section aria-labelledby="documents" className={panel}>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 id="documents" className="font-display text-[1.1rem] font-semibold text-night">
+                {tDocuments("customerSection.title")}
+              </h2>
+              <Link
+                href={`${page.base}/documents?cliente=${customer.id}#import`}
+                className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent underline"
+              >
+                {tDocuments("customerSection.add")}
+              </Link>
+            </div>
+            {linkedDocuments.length === 0 ? (
+              <p className="text-ink-soft">{tDocuments("customerSection.empty")}</p>
+            ) : (
+              <ul className="divide-y divide-hairline">
+                {linkedDocuments.map((item) => (
+                  <li key={item.id}>
+                    <Link
+                      href={`${page.base}/documents/${item.id}`}
+                      className="flex min-h-12 items-center justify-between gap-3 py-2 hover:text-accent"
+                    >
+                      <span className="min-w-0 truncate font-medium text-night">{item.title}</span>
+                      <span className="shrink-0 text-sm text-ink-soft">
+                        {item.categoryName ? `${item.categoryName} · ` : ""}
+                        {page.fmt.short(item.createdAt)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         )}
 

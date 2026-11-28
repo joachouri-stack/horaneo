@@ -126,6 +126,7 @@ describe.skipIf(!hasTestDatabase)("collaborateurs : invitation et accès", () =>
         site: false,
         shop: false,
         marketing: false,
+        documents: false,
       },
       staffMemberId: s.lea.id,
     });

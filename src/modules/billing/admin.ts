@@ -102,6 +102,7 @@ export const FEATURE_KEYS = [
   "cashRegisterNf525",
   "commerce",
   "formation",
+  "documents",
 ] as const;
 
 export const planInput = z.object({
@@ -130,6 +131,9 @@ export const planInput = z.object({
   aiImages: z.string().default("0").pipe(optionalLimit),
   chatbotQuestions: z.string().default("0").pipe(optionalLimit),
   extraLanguages: z.string().default("0").pipe(optionalLimit),
+  /** Documents et stockage (Mo) de la rubrique Documents (vide : illimité). */
+  documents: z.string().default("").pipe(optionalLimit),
+  documentStorageMb: z.string().default("").pipe(optionalLimit),
   /** Frais de création de la formule sans engagement, en euros (vide : aucun). */
   noCommitmentFee: z
     .string()
@@ -175,6 +179,8 @@ export async function savePlan(
     aiImages: input.aiImages,
     chatbotQuestions: input.chatbotQuestions,
     extraLanguages: input.extraLanguages,
+    documents: input.documents,
+    documentStorageMb: input.documentStorageMb,
   };
   const features: PlanFeatures = Object.fromEntries(
     FEATURE_KEYS.map((key) => [key, input.features.includes(key)]),

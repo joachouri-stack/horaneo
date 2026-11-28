@@ -35,6 +35,10 @@ export type PlanLimits = {
   chatbotQuestions?: number | null;
   /** Langues en plus du français sur le site (vide : toutes). */
   extraLanguages?: number | null;
+  /** Documents conservés (corbeille comprise ; vide : illimité). */
+  documents?: number | null;
+  /** Stockage des documents, en Mo (vide : illimité). */
+  documentStorageMb?: number | null;
 };
 
 /** Fonctions d'un pack. Une fonction absente est désactivée. */
@@ -145,6 +149,8 @@ export type PlanFeatures = {
   cashRegisterNf525?: boolean;
   commerce?: boolean;
   formation?: boolean;
+  /** Rubrique Documents de l'espace gérante (import, classement, visionneuse). */
+  documents?: boolean;
   [feature: string]: boolean | undefined;
 };
 

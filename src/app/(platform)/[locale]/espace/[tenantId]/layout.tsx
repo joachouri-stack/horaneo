@@ -48,7 +48,10 @@ export default async function ManagerLayout({
     tenantId,
   );
   // Parties ouvertes : tout pour la gérante, ce qu'elle a choisi pour un collaborateur.
-  const areas = MANAGER_AREAS.filter((area) => canAccess(space, area));
+  // Documents : seulement si le pack comprend la rubrique.
+  const areas = MANAGER_AREAS.filter(
+    (area) => canAccess(space, area) && (area !== "documents" || tenant.features.documents),
+  );
   const isOwner = canAccess(space, "owner");
   const t = await getTranslations("manager");
   const several = role !== "admin" && (await managedTenantIds(userId)).length > 1;

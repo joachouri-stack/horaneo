@@ -1,0 +1,248 @@
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { ActionForm } from "@/components/admin/ActionForm";
+import { Hidden, SelectField, TextField } from "@/components/admin/fields";
+import { panel } from "@/components/manager/DashboardWidgets";
+import { CustomerPicker } from "@/components/manager/documents/CustomerPicker";
+import { ui } from "@/components/ui/styles";
+import { DOCUMENT_TRASH_DAYS } from "@/config/documents";
+import { Link } from "@/i18n/navigation";
+import { formatBytes } from "@/lib/documents/format";
+import { documentFileUrl } from "@/lib/documents/link";
+import { managerPage } from "@/lib/manager/page";
+import { listCategories } from "@/modules/documents/categories";
+import {
+  documentActorNames,
+  getDocument,
+  recordDocumentView,
+  type DocumentAction,
+} from "@/modules/documents/documents";
+import { withPlatform } from "@/db/access";
+import {
+  deleteDocumentForeverAction,
+  restoreDocumentAction,
+  trashDocumentAction,
+  updateDocumentAction,
+} from "../actions";
+
+/** Fiche d'un document : aperçu, téléchargement, classement, versions et journal. */
+export default async function DocumentPage({
+  params,
+}: PageProps<"/[locale]/espace/[tenantId]/documents/[documentId]">) {
+  const page = await managerPage(params, "documents");
+  const { documentId } = await params;
+  if (!page.tenant.features.documents) notFound();
+  const t = await getTranslations("manager.documents");
+  const data = await page.db(async (tx) => {
+    let found = await getDocument(tx, page.tenantId, documentId);
+    if (!found) return null;
+    // Consultation notée au journal (qui a ouvert quoi, et quand).
+    const recorded = await recordDocumentView(tx, page.tenantId, {
+      documentId: found.document.id,
+      title: found.document.title,
+      userId: page.userId,
+    });
+    // Journal relu : la consultation qui vient d'être notée y figure.
+    if (recorded) found = (await getDocument(tx, page.tenantId, documentId)) ?? found;
+    return { found, categories: await listCategories(tx, page.tenantId) };
+  });
+  if (!data) notFound();
+  const { found, categories } = data;
+  const actors = await withPlatform((tx) =>
+    documentActorNames(
+      tx,
+      found.events.flatMap((event) => (event.actorUserId ? [event.actorUserId] : [])),
+    ),
+  );
+  const { document } = found;
+  const versionId = document.currentVersionId;
+  const link = (disposition: "inline" | "attachment", id = versionId) =>
+    id
+      ? documentFileUrl({
+          tenantId: page.tenantId,
+          businessId: document.businessId,
+          versionId: id,
+          disposition,
+          userId: page.userId,
+        })
+      : null;
+  const viewUrl = link("inline");
+  const downloadUrl = link("attachment");
+  const customerLabel = [found.customerFirstName, found.customerLastName].filter(Boolean).join(" ");
+  const trashed = document.deletedAt !== null;
+  const purgeOn = trashed
+    ? new Date(document.deletedAt!.getTime() + DOCUMENT_TRASH_DAYS * 24 * 60 * 60 * 1000)
+    : null;
+  const button =
+    "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-[0.95rem] font-medium transition";
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
+      <div className="min-w-0 space-y-4">
+        <div>
+          <h1 className="break-words font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.025em] text-night">
+            {document.title}
+          </h1>
+          <p className="mt-1 text-sm text-ink-soft">
+            {[
+              found.categoryName ?? t("noCategory"),
+              page.fmt.short(document.createdAt),
+              formatBytes(document.bytes, page.locale),
+              document.pageCount ? t("pages", { count: document.pageCount }) : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+        {trashed && purgeOn && (
+          <p role="status" className={ui.warning}>
+            {t("trash.banner", { date: page.fmt.short(purgeOn) })}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {viewUrl && (
+            <a
+              href={viewUrl}
+              target="_blank"
+              rel="noopener"
+              className={`${button} bg-accent text-white hover:bg-accent-strong`}
+            >
+              {t("open")}
+            </a>
+          )}
+          {downloadUrl && (
+            <a
+              href={downloadUrl}
+              className={`${button} border border-hairline bg-white text-night hover:border-accent-line`}
+            >
+              {t("download")}
+            </a>
+          )}
+        </div>
+        {viewUrl && (
+          // Aperçu dans la page (ordinateur) ; sur téléphone, « Ouvrir » affiche le PDF en plein écran.
+          <iframe
+            src={viewUrl}
+            title={t("previewTitle", { title: document.title })}
+            className="hidden h-[75vh] w-full rounded-[1.4rem] border border-hairline bg-white sm:block"
+          />
+        )}
+        <p className="text-sm text-ink-soft sm:hidden">{t("previewMobile")}</p>
+      </div>
+
+      <div className="min-w-0 space-y-6">
+        {!trashed && (
+          <section aria-labelledby="classement" className={panel}>
+            <h2 id="classement" className="mb-4 font-display text-[1.1rem] font-semibold text-night">
+              {t("edit.title")}
+            </h2>
+            <ActionForm action={updateDocumentAction} submitLabel={t("edit.save")} className="space-y-4">
+              <Hidden values={{ tenantId: page.tenantId, documentId: document.id }} />
+              <TextField name="title" label={t("edit.name")} defaultValue={document.title} required />
+              <SelectField
+                name="categoryId"
+                label={t("edit.category")}
+                defaultValue={document.categoryId ?? ""}
+                options={[
+                  { value: "", label: t("noCategory") },
+                  ...categories.map((item) => ({ value: item.id, label: item.name })),
+                ]}
+              />
+              <CustomerPicker
+                tenantId={page.tenantId}
+                name="customerId"
+                initial={document.customerId ? { id: document.customerId, label: customerLabel } : null}
+              />
+            </ActionForm>
+            {document.customerId && (
+              <Link
+                href={`${page.base}/clientes/${document.customerId}`}
+                className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
+              >
+                {t("edit.openCustomer", { name: customerLabel })}
+              </Link>
+            )}
+          </section>
+        )}
+
+        <section aria-labelledby="versions" className={panel}>
+          <h2 id="versions" className="mb-3 font-display text-[1.1rem] font-semibold text-night">
+            {t("versions.title")}
+          </h2>
+          <ul className="space-y-2">
+            {found.versions.map((version) => (
+              <li key={version.id} className="flex items-center justify-between gap-3 text-sm">
+                <span className="text-night">
+                  {t("versions.item", { number: version.number })}
+                  <span className="text-ink-soft">
+                    {" · "}
+                    {page.fmt.short(version.createdAt)} · {formatBytes(version.bytes, page.locale)}
+                  </span>
+                </span>
+                {version.id !== versionId && (
+                  <a href={link("attachment", version.id)!} className="font-medium text-accent underline">
+                    {t("download")}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+          {found.versions[0] && (
+            <p className="mt-3 break-all text-[0.8125rem] text-ink-soft">
+              {t("versions.fingerprint", { value: found.versions[0].sha256 })}
+            </p>
+          )}
+        </section>
+
+        <section aria-labelledby="journal" className={panel}>
+          <h2 id="journal" className="mb-3 font-display text-[1.1rem] font-semibold text-night">
+            {t("events.title")}
+          </h2>
+          <ol className="space-y-2 text-sm">
+            {found.events.map((event) => (
+              <li key={event.id} className="flex flex-wrap justify-between gap-x-3">
+                <span className="text-night">
+                  {t(`events.${event.action as DocumentAction}`)}
+                  {event.actorUserId && actors.get(event.actorUserId) && (
+                    <span className="text-ink-soft"> · {actors.get(event.actorUserId)}</span>
+                  )}
+                </span>
+                <span className="text-ink-soft">
+                  {page.fmt.short(event.createdAt)} {page.fmt.time(event.createdAt)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="space-y-3">
+          {trashed ? (
+            <>
+              <ActionForm action={restoreDocumentAction} submitLabel={t("trash.restore")} variant="secondary">
+                <Hidden values={{ tenantId: page.tenantId, documentId: document.id }} />
+              </ActionForm>
+              <ActionForm
+                action={deleteDocumentForeverAction}
+                submitLabel={t("trash.deleteForever")}
+                variant="danger"
+                confirm={t("trash.deleteForeverConfirm")}
+              >
+                <Hidden values={{ tenantId: page.tenantId, documentId: document.id }} />
+              </ActionForm>
+            </>
+          ) : (
+            <ActionForm
+              action={trashDocumentAction}
+              submitLabel={t("trash.move")}
+              variant="dangerOutline"
+              confirm={t("trash.moveConfirm", { days: DOCUMENT_TRASH_DAYS })}
+              successMessage={t("trash.moved")}
+            >
+              <Hidden values={{ tenantId: page.tenantId, documentId: document.id }} />
+            </ActionForm>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
