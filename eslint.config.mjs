@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Lecture du texte du scanner : fichiers copiés depuis node_modules.
     "public/ocr/**",
+    "public/pdfjs/**",
   ]),
 ]);
 

@@ -76,6 +76,12 @@ export const documents = pgTable(
     /** Nom du fichier envoyé (affiché, jamais utilisé comme chemin). */
     originalName: text(),
     createdByUserId: uuid().references(() => users.id, { onDelete: "set null" }),
+    /**
+     * Document verrouillé : plus aucune modification du contenu (ex. facture émise : la loi
+     * impose un avoir). Raison : clé de texte (manager.documents.locked.<raison>).
+     */
+    lockedAt: utc(),
+    lockedReason: text(),
     /** Corbeille : supprimé définitivement après le délai de la configuration. */
     deletedAt: utc(),
     ...timestamps(),

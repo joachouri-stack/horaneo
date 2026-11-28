@@ -2779,7 +2779,9 @@
     "document_damaged": "Le fichier semble abîmé et ne peut pas être lu.",
     "document_storage_full": "L'espace de stockage des documents de votre pack est plein. Videz la corbeille ou passez à un pack supérieur.",
     "document_quota_reached": "Le nombre maximal de documents de votre pack est atteint. Videz la corbeille ou passez à un pack supérieur.",
-    "document_category_exists": "Une catégorie porte déjà ce nom."
+    "document_category_exists": "Une catégorie porte déjà ce nom.",
+    "document_locked": "Ce document est verrouillé : son contenu ne peut plus être modifié.",
+    "document_protected": "Ce PDF est protégé par un mot de passe et ne peut pas être modifié ici."
   },
   "status": {
     "draft": "En création",
@@ -4658,8 +4660,6 @@
       "next": "Page suivante",
       "open": "Ouvrir",
       "download": "Télécharger",
-      "previewTitle": "Aperçu de « {title} »",
-      "previewMobile": "Touchez « Ouvrir » pour lire le document en plein écran.",
       "defaultCategories": {
         "invoices": "Factures",
         "quotes": "Devis",
@@ -4698,12 +4698,16 @@
         "name": "Nom du document",
         "category": "Catégorie",
         "save": "Enregistrer",
-        "openCustomer": "Ouvrir la fiche de {name}"
+        "openCustomer": "Ouvrir la fiche de {name}",
+        "modify": "Modifier"
       },
       "versions": {
         "title": "Versions",
         "item": "Version {number}",
-        "fingerprint": "Empreinte SHA-256 : {value}"
+        "fingerprint": "Empreinte SHA-256 : {value}",
+        "restore": "Revenir à cette version",
+        "restoreConfirm": "Revenir à la version {number} ? Elle sera recopiée comme nouvelle version ; rien n'est effacé.",
+        "current": "Affichée"
       },
       "events": {
         "title": "Journal",
@@ -4717,7 +4721,9 @@
         "trashed": "Mis à la corbeille",
         "restored": "Restauré",
         "deleted": "Supprimé définitivement",
-        "scanned": "Scanné"
+        "scanned": "Scanné",
+        "edited": "Modifié (nouvelle version)",
+        "version_restored": "Ancienne version rétablie"
       },
       "trash": {
         "title": "Corbeille",
@@ -4801,6 +4807,57 @@
         "save": "Enregistrer le PDF ({count, plural, one {# page} other {# pages}})",
         "saving": "Enregistrement…",
         "backToPages": "Revenir aux pages",
+        "networkError": "Connexion interrompue : réessayez."
+      },
+      "viewer": {
+        "loading": "Chargement du document…",
+        "error": "Ce document ne peut pas être affiché ici. Utilisez « Télécharger ».",
+        "protected": "Ce PDF est protégé par un mot de passe : téléchargez-le pour l'ouvrir.",
+        "pageLabel": "Page {number}",
+        "pageOf": "Page {page} sur {total}",
+        "previous": "Page précédente",
+        "next": "Page suivante",
+        "zoomIn": "Agrandir",
+        "zoomOut": "Réduire",
+        "fit": "Pleine largeur",
+        "thumbnails": "Pages du document"
+      },
+      "editor": {
+        "title": "Modifier « {title} »",
+        "subtitle": "Vos changements sont enregistrés comme une nouvelle version : l'original reste consultable.",
+        "back": "Revenir au document",
+        "locked": "Ce document est verrouillé et ne peut plus être modifié.",
+        "lockedBanner": "Document verrouillé depuis le {date} : son contenu ne peut plus être modifié.",
+        "invoiceWarning": "Attention : une facture déjà remise à une cliente ne doit pas être modifiée. La loi impose d'émettre une facture d'avoir pour la corriger.",
+        "tools": "Outils",
+        "tool": {
+          "replace": "Modifier un texte",
+          "add": "Ajouter du texte",
+          "cover": "Masquer une zone"
+        },
+        "hint": {
+          "replace": "Touchez un texte du document pour le remplacer.",
+          "add": "Touchez l'endroit où écrire.",
+          "cover": "Glissez sur la zone à cacher (elle sera recouverte de blanc)."
+        },
+        "replaceItem": "Modifier « {text} »",
+        "textLabel": "Texte",
+        "coverLabel": "Zone masquée",
+        "move": "Déplacer le texte",
+        "smaller": "Texte plus petit",
+        "bigger": "Texte plus grand",
+        "bold": "Gras",
+        "color": {
+          "0": "Noir",
+          "1": "Bleu",
+          "2": "Rouge"
+        },
+        "remove": "Retirer",
+        "removeCover": "Retirer la zone masquée",
+        "changes": "{count, plural, =0 {Aucune modification} one {# modification} other {# modifications}}",
+        "undoAll": "Tout annuler",
+        "save": "Enregistrer la nouvelle version",
+        "saving": "Enregistrement…",
         "networkError": "Connexion interrompue : réessayez."
       }
     }

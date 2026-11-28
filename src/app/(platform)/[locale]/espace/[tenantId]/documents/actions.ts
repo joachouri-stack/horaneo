@@ -9,6 +9,8 @@ import { documentStorage } from "@/lib/storage";
 import { createCategory, deleteCategory, renameCategory } from "@/modules/documents/categories";
 import {
   deleteDocumentForever,
+  editDocument,
+  restoreDocumentVersion,
   importDocument,
   importScannedDocument,
   restoreDocument,
@@ -131,5 +133,24 @@ export async function deleteCategoryAction(_previous: Previous, data: FormData) 
   const tenantId = tenantIdOf(data);
   return managerMutation(tenantId, "documents", "document_category.deleted", (tx) =>
     deleteCategory(tx, tenantId, { categoryId: uuid.parse(form.text(data, "categoryId")) }),
+  );
+}
+
+/** « Modifier » : modifications envoyées par l'éditeur (nouvelle version du PDF). */
+export async function editDocumentAction(tenantId: string, documentId: string, edits: unknown) {
+  const tenant = uuid.parse(tenantId);
+  return managerMutation(tenant, "documents", "document.edited", (tx, { userId }) =>
+    editDocument(tx, documentStorage(), tenant, { documentId: uuid.parse(documentId), edits, userId }),
+  );
+}
+
+export async function restoreVersionAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "document.version_restored", (tx, { userId }) =>
+    restoreDocumentVersion(tx, documentStorage(), tenantId, {
+      documentId: uuid.parse(form.text(data, "documentId")),
+      versionId: uuid.parse(form.text(data, "versionId")),
+      userId,
+    }),
   );
 }

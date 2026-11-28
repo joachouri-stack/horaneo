@@ -631,6 +631,13 @@
       "when": 1795898450784,
       "tag": "0089_document_ocr_text",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1795899716133,
+      "tag": "0090_document_lock",
+      "breakpoints": true
     }
   ]
 }
