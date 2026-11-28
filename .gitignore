@@ -46,3 +46,6 @@ next-env.d.ts
 
 # fichiers envoyés en développement
 /storage
+
+# lecture du texte du scanner (copiée par scripts/copy-ocr-assets.mjs)
+/public/ocr

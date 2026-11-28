@@ -71,6 +71,8 @@ export const documents = pgTable(
     mimeType: text().notNull(),
     bytes: bigint({ mode: "number" }).notNull(),
     pageCount: integer(),
+    /** Texte lu sur le document (scanner : reconnaissance du texte), pour la recherche. */
+    ocrText: text(),
     /** Nom du fichier envoyé (affiché, jamais utilisé comme chemin). */
     originalName: text(),
     createdByUserId: uuid().references(() => users.id, { onDelete: "set null" }),

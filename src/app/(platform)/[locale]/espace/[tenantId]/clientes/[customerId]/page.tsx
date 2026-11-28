@@ -206,12 +206,20 @@ export default async function CustomerPage({
               <h2 id="documents" className="font-display text-[1.1rem] font-semibold text-night">
                 {tDocuments("customerSection.title")}
               </h2>
-              <Link
-                href={`${page.base}/documents?cliente=${customer.id}#import`}
-                className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent underline"
-              >
-                {tDocuments("customerSection.add")}
-              </Link>
+              <span className="flex flex-wrap gap-x-4">
+                <Link
+                  href={`${page.base}/documents/scanner?cliente=${customer.id}`}
+                  className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent underline"
+                >
+                  {tDocuments("customerSection.scan")}
+                </Link>
+                <Link
+                  href={`${page.base}/documents?cliente=${customer.id}#import`}
+                  className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent underline"
+                >
+                  {tDocuments("customerSection.add")}
+                </Link>
+              </span>
             </div>
             {linkedDocuments.length === 0 ? (
               <p className="text-ink-soft">{tDocuments("customerSection.empty")}</p>

@@ -10,6 +10,7 @@ import { createCategory, deleteCategory, renameCategory } from "@/modules/docume
 import {
   deleteDocumentForever,
   importDocument,
+  importScannedDocument,
   restoreDocument,
   trashDocument,
   updateDocument,
@@ -41,6 +42,29 @@ export async function importDocumentAction(_previous: Previous, data: FormData) 
       title: form.text(data, "title"),
       categoryId: optionalId(data, "categoryId"),
       customerId: optionalId(data, "customerId"),
+      userId,
+      fallbackTitle: t("untitled"),
+    }),
+  );
+}
+
+/** Scan terminé : pages recadrées (dans l'ordre), texte lu, titre et classement choisis. */
+export async function scanDocumentAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const pages = await Promise.all(
+    data
+      .getAll("page")
+      .filter((value): value is File => value instanceof File && value.size > 0)
+      .map(async (file) => new Uint8Array(await file.arrayBuffer())),
+  );
+  const t = await getTranslations("manager.documents");
+  return managerMutation(tenantId, "documents", "document.scanned", (tx, { userId }) =>
+    importScannedDocument(tx, documentStorage(), tenantId, {
+      pages,
+      title: form.text(data, "title"),
+      categoryId: optionalId(data, "categoryId"),
+      customerId: optionalId(data, "customerId"),
+      ocrText: form.text(data, "ocrText"),
       userId,
       fallbackTitle: t("untitled"),
     }),

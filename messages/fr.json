@@ -4716,7 +4716,8 @@
         "unlinked": "Détaché de la fiche cliente",
         "trashed": "Mis à la corbeille",
         "restored": "Restauré",
-        "deleted": "Supprimé définitivement"
+        "deleted": "Supprimé définitivement",
+        "scanned": "Scanné"
       },
       "trash": {
         "title": "Corbeille",
@@ -4747,7 +4748,60 @@
       "customerSection": {
         "title": "Documents",
         "add": "Ajouter un document",
-        "empty": "Aucun document rattaché à cette fiche."
+        "empty": "Aucun document rattaché à cette fiche.",
+        "scan": "Scanner"
+      },
+      "scanLink": "Scanner un document",
+      "scan": {
+        "pageTitle": "Scanner un document",
+        "subtitle": "Photographiez chaque page : elle est recadrée et redressée automatiquement, puis tout est réuni dans un seul PDF.",
+        "intro": "Posez la feuille à plat sur un fond plus sombre, bien éclairée, puis prenez-la en photo.",
+        "pagesCount": "{count, plural, one {# page prête} other {# pages prêtes}}. Ajoutez une page ou terminez.",
+        "takePhoto": "Prendre la photo",
+        "addPage": "Ajouter une page",
+        "fromGallery": "Choisir une photo existante",
+        "processing": "Traitement…",
+        "photoError": "Cette photo n'a pas pu être lue. Réessayez, ou choisissez une photo au format JPG ou PNG.",
+        "photoAlt": "Photo de la feuille",
+        "pageAlt": "Page {number}",
+        "moveEarlier": "Avancer la page {number}",
+        "removePage": "Retirer la page {number}",
+        "maxPages": "{max} pages au maximum par document : terminez ce document, puis scannez la suite dans un autre.",
+        "finish": "Terminer ({count, plural, one {# page} other {# pages}})",
+        "cornersFound": "Les bords de la feuille ont été repérés. Déplacez les ronds si besoin, puis recadrez.",
+        "cornersManual": "Les bords n'ont pas été repérés : placez les quatre ronds sur les coins de la feuille.",
+        "corner": {
+          "0": "Coin en haut à gauche",
+          "1": "Coin en haut à droite",
+          "2": "Coin en bas à droite",
+          "3": "Coin en bas à gauche"
+        },
+        "crop": "Recadrer",
+        "retake": "Reprendre la photo",
+        "previewAlt": "Aperçu de la page recadrée",
+        "filterLabel": "Rendu",
+        "filter": {
+          "color": "Couleur",
+          "gray": "Gris",
+          "bw": "Noir et blanc"
+        },
+        "rotate": "Pivoter",
+        "keepPage": "Garder cette page",
+        "backToCorners": "Ajuster les coins",
+        "ocrRunning": "Lecture du texte des pages… (sur cet appareil, rien n'est envoyé)",
+        "ocrSkip": "Passer cette étape",
+        "ocrDone": "Texte lu : le document pourra être retrouvé par ses mots.",
+        "ocrEmpty": "Aucun texte n'a été reconnu sur ces pages.",
+        "ocrSkipped": "Lecture du texte passée : le document sera retrouvé par son nom.",
+        "defaultTitle": "Scan du {date}",
+        "title": "Nom du document",
+        "category": "Catégorie",
+        "noCategory": "Sans catégorie",
+        "suggested": "{name} (proposée)",
+        "save": "Enregistrer le PDF ({count, plural, one {# page} other {# pages}})",
+        "saving": "Enregistrement…",
+        "backToPages": "Revenir aux pages",
+        "networkError": "Connexion interrompue : réessayez."
       }
     }
   },
