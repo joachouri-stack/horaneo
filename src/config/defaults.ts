@@ -517,6 +517,7 @@ const GRID_BUSINESS = {
   stockManagement: true,
   accountingExport: true,
   cashRegisterNf525: true,
+  documentStamps: true,
 } satisfies PlanFeatures;
 
 /** Aucun outil intelligent (quotas à 0). */

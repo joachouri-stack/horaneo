@@ -321,6 +321,18 @@ export async function createTenantWithData(db: TestDb, label: string) {
   await db
     .insert(s.documentEvents)
     .values({ businessId, tenantId, documentId: document.id, documentTitle: "Facture", action: "imported" });
+  await db.insert(s.documentAssets).values({
+    businessId,
+    tenantId,
+    kind: "signature",
+    userId: user.id,
+    name: "Signature",
+    storageKey: `documents/${tag}/signature.bin`,
+    keyId: "auth1",
+    width: 10,
+    height: 5,
+    bytes: 10,
+  });
 
   return { tenant, business, user, domain, service, staff, customer, appointment };
 }

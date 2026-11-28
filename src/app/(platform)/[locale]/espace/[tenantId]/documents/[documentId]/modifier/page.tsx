@@ -8,6 +8,8 @@ import { documentFileUrl } from "@/lib/documents/link";
 import { foldText } from "@/lib/documents/suggest";
 import { managerPage } from "@/lib/manager/page";
 import { getDocument } from "@/modules/documents/documents";
+import { assetPreviews } from "@/modules/documents/assets";
+import { documentStorage } from "@/lib/storage";
 
 /** « Modifier » un document : remplacer un texte, en ajouter, masquer une zone (nouvelle version). */
 export default async function EditDocumentPage({
@@ -18,6 +20,10 @@ export default async function EditDocumentPage({
   if (!page.tenant.features.documents) notFound();
   const t = await getTranslations("manager.documents");
   const found = await page.db((tx) => getDocument(tx, page.tenantId, documentId));
+  // Signatures de la personne connectée et tampons de l'entreprise (selon le pack).
+  const assets = found
+    ? await page.db((tx) => assetPreviews(tx, documentStorage(), page.tenantId, page.userId))
+    : [];
   if (!found || found.document.deletedAt || !found.document.currentVersionId) notFound();
   const { document } = found;
   const back = `${page.base}/documents/${document.id}`;
@@ -59,6 +65,8 @@ export default async function EditDocumentPage({
         tenantId={page.tenantId}
         documentId={document.id}
         invoiceWarning={invoiceWarning}
+        assets={assets}
+        signaturesHref={`${page.base}/documents/signatures`}
       />
     </div>
   );

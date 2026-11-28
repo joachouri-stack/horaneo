@@ -103,6 +103,7 @@ export const FEATURE_KEYS = [
   "commerce",
   "formation",
   "documents",
+  "documentStamps",
 ] as const;
 
 export const planInput = z.object({

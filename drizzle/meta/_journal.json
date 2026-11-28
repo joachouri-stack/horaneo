@@ -638,6 +638,13 @@
       "when": 1795899716133,
       "tag": "0090_document_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1795907195223,
+      "tag": "0091_document_assets",
+      "breakpoints": true
     }
   ]
 }

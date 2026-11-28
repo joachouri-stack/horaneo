@@ -151,6 +151,8 @@ export type PlanFeatures = {
   formation?: boolean;
   /** Rubrique Documents de l'espace gérante (import, classement, visionneuse). */
   documents?: boolean;
+  /** Tampon électronique : bibliothèque des tampons de l'entreprise (Documents). */
+  documentStamps?: boolean;
   [feature: string]: boolean | undefined;
 };
 

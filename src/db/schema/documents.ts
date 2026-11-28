@@ -175,3 +175,42 @@ export const documentEvents = pgTable(
 
 export type DocumentSource = (typeof documentSourceEnum.enumValues)[number];
 export type DocumentRow = typeof documents.$inferSelect;
+
+export const documentAssetKindEnum = pgEnum("document_asset_kind", ["stamp", "signature"]);
+
+/**
+ * Images réutilisables dans les documents :
+ * - « stamp » : tampon de l'entreprise (bibliothèque partagée, pack qui l'inclut) ;
+ * - « signature » : signature d'une personne (dessinée, tapée ou photographiée),
+ *   utilisable seulement par elle.
+ * Fichier PNG transparent, chiffré dans le stockage privé.
+ */
+export const documentAssets = pgTable(
+  "document_assets",
+  {
+    id: id(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    businessId: uuid()
+      .notNull()
+      .default(sql`app_current_business()`),
+    kind: documentAssetKindEnum().notNull(),
+    /** Signature : la personne à qui elle appartient. */
+    userId: uuid().references(() => users.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    storageKey: text().notNull(),
+    keyId: text().notNull(),
+    width: integer().notNull(),
+    height: integer().notNull(),
+    bytes: integer().notNull(),
+    createdByUserId: uuid().references(() => users.id, { onDelete: "set null" }),
+    createdAt: utc().notNull().defaultNow(),
+  },
+  (t) => [
+    businessForeignKey("document_assets_business_fk", t, "cascade"),
+    index("document_assets_business_idx").on(t.tenantId, t.businessId, t.kind),
+    check("document_assets_name", sql`length(${t.name}) between 1 and 60`),
+    check("document_assets_owner", sql`${t.kind} <> 'signature' or ${t.userId} is not null`),
+  ],
+);

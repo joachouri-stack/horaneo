@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { extractPdfText } from "@/lib/documents/text";
+import { createAsset, listAssets } from "@/modules/documents/assets";
+import { users } from "@/db/schema";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withPlatform, withTenant } from "@/db/access";
@@ -547,5 +549,64 @@ describe.skipIf(!hasTestDatabase)("documents", () => {
         ),
       ),
     ).toBe("document_locked");
+  });
+
+  it("signatures et tampons : signature réservée à sa propriétaire, tampon au pack Business, journal « Signé »", async () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="120"><rect width="300" height="120" fill="#fff"/><path d="M20 80 C80 10, 140 110, 280 40" stroke="#000" stroke-width="8" fill="none"/></svg>`;
+    const photo = new Uint8Array(await sharp(Buffer.from(svg)).png().toBuffer());
+    const makeUser = async (label: string) => {
+      const [user] = await owner
+        .insert(users)
+        .values({ email: `${label}-${Date.now().toString(36)}@example.com`, name: label })
+        .returning();
+      return user.id;
+    };
+    const lea = await makeUser("lea");
+    const ines = await makeUser("ines");
+
+    const pro = await newTenant("pro");
+    expect(
+      await errorCode(
+        asManager(pro.id, (tx) =>
+          createAsset(tx, store, pro.id, { kind: "stamp", name: "Tampon", bytes: photo, userId: lea }),
+        ),
+      ),
+    ).toBe("feature_unavailable");
+
+    const tenant = await newTenant("business");
+    const as = <T>(fn: (tx: Transaction) => Promise<T>) => asManager(tenant.id, fn);
+    const signature = await as((tx) =>
+      createAsset(tx, store, tenant.id, {
+        kind: "signature",
+        name: "Léa",
+        bytes: photo,
+        userId: lea,
+        removeBackground: true,
+      }),
+    );
+    const stamp = await as((tx) =>
+      createAsset(tx, store, tenant.id, { kind: "stamp", name: "Société", bytes: photo, userId: lea }),
+    );
+    // Chacune ne voit que ses signatures ; tout le monde voit les tampons.
+    const forInes = await as((tx) => listAssets(tx, tenant.id, { userId: ines }));
+    expect(forInes.signatures).toEqual([]);
+    expect(forInes.stamps.map((item) => item.id)).toEqual([stamp.id]);
+
+    const doc = await importPdf(tenant.id);
+    const place = (ref: string, userId: string) =>
+      as((tx) =>
+        editDocument(tx, store, tenant.id, {
+          documentId: doc.id,
+          userId,
+          edits: [{ kind: "image", page: 1, x: 300, y: 80, width: 150, height: 60, ref }],
+        }),
+      );
+    // Inès ne peut pas poser la signature de Léa.
+    expect(await errorCode(place(`signature:${signature.id}`, ines))).toBe("not_found");
+    await place(`signature:${signature.id}`, lea);
+    await place(`stamp:${stamp.id}`, ines);
+    const found = await as((tx) => getDocument(tx, tenant.id, doc.id));
+    expect(found?.versions).toHaveLength(3);
+    expect(found?.events.filter((event) => event.action === "signed")).toHaveLength(1);
   });
 });

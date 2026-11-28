@@ -53,3 +53,12 @@ export const SCAN_MAX_PAGES = 20;
 
 /** Côté le plus long d'une page scannée, en pixels (lisible, poids raisonnable). */
 export const SCAN_PAGE_MAX_SIDE = 1800;
+
+/** Tampons de la bibliothèque d'une entreprise, au plus. */
+export const DOCUMENT_MAX_STAMPS = 30;
+
+/** Signatures enregistrées par personne, au plus. */
+export const DOCUMENT_MAX_SIGNATURES = 5;
+
+/** Image importée dans un document (« Modifier ») : poids maximal. */
+export const DOCUMENT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;

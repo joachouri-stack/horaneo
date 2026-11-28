@@ -7,6 +7,7 @@ import { form } from "@/lib/admin/mutation";
 import { managerMutation, managerQuery } from "@/lib/manager/access";
 import { documentFileUrl } from "@/lib/documents/link";
 import { documentStorage } from "@/lib/storage";
+import { createAsset, deleteAsset } from "@/modules/documents/assets";
 import { createCategory, deleteCategory, renameCategory } from "@/modules/documents/categories";
 import {
   deleteDocumentForever,
@@ -207,4 +208,42 @@ export async function documentPreviewAction(tenantId: string, documentId: string
       }),
     };
   });
+}
+
+/**
+ * Nouvelle signature (dessinée ou tapée : PNG transparent fait dans le navigateur ;
+ * photographiée : fond clair rendu transparent) ou nouveau tampon (gérante seulement).
+ */
+export async function createAssetAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const kind = form.text(data, "kind") === "stamp" ? "stamp" : "signature";
+  const bytes = (await form.file(data, "file")) ?? new Uint8Array();
+  return managerMutation(
+    tenantId,
+    kind === "stamp" ? "owner" : "documents",
+    `document_${kind}.created`,
+    (tx, { userId }) =>
+      createAsset(tx, documentStorage(), tenantId, {
+        kind,
+        name: form.text(data, "name"),
+        removeBackground: form.bool(data, "removeBackground"),
+        bytes,
+        userId,
+      }),
+  );
+}
+
+export async function deleteAssetAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const kind = form.text(data, "kind") === "stamp" ? "stamp" : "signature";
+  return managerMutation(
+    tenantId,
+    kind === "stamp" ? "owner" : "documents",
+    `document_${kind}.deleted`,
+    (tx, { userId }) =>
+      deleteAsset(tx, documentStorage(), tenantId, {
+        assetId: uuid.parse(form.text(data, "assetId")),
+        userId,
+      }),
+  );
 }

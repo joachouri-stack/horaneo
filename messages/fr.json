@@ -2340,7 +2340,8 @@
         "aiImages": "Génération d'images IA",
         "commerce": "Module Commerce",
         "formation": "Module Formation",
-        "documents": "Rubrique Documents (import, classement, visionneuse)"
+        "documents": "Rubrique Documents (import, classement, visionneuse)",
+        "documentStamps": "Tampon électronique (Documents)"
       },
       "description": "Accroche",
       "descriptionHint": "Affichée sous le nom du pack sur le site commercial.",
@@ -2781,7 +2782,8 @@
     "document_quota_reached": "Le nombre maximal de documents de votre pack est atteint. Videz la corbeille ou passez à un pack supérieur.",
     "document_category_exists": "Une catégorie porte déjà ce nom.",
     "document_locked": "Ce document est verrouillé : son contenu ne peut plus être modifié.",
-    "document_protected": "Ce PDF est protégé par un mot de passe et ne peut pas être modifié ici."
+    "document_protected": "Ce PDF est protégé par un mot de passe et ne peut pas être modifié ici.",
+    "document_assets_full": "Le nombre maximal est atteint : supprimez-en un avant d'en ajouter un autre."
   },
   "status": {
     "draft": "En création",
@@ -4726,7 +4728,8 @@
         "version_restored": "Ancienne version rétablie",
         "pages_organized": "Pages réorganisées (nouvelle version)",
         "pages_extracted": "Pages copiées dans un nouveau document",
-        "extracted_from": "Créé à partir d'un autre document"
+        "extracted_from": "Créé à partir d'un autre document",
+        "signed": "Signé avec une signature enregistrée"
       },
       "trash": {
         "title": "Corbeille",
@@ -4836,12 +4839,18 @@
         "tool": {
           "replace": "Modifier un texte",
           "add": "Ajouter du texte",
-          "cover": "Masquer une zone"
+          "cover": "Masquer une zone",
+          "signature": "Signature",
+          "stamp": "Tampon",
+          "image": "Image"
         },
         "hint": {
           "replace": "Touchez un texte du document pour le remplacer.",
           "add": "Touchez l'endroit où écrire.",
-          "cover": "Glissez sur la zone à cacher (elle sera recouverte de blanc)."
+          "cover": "Glissez sur la zone à cacher (elle sera recouverte de blanc).",
+          "signature": "Choisissez votre signature, puis touchez l'endroit où la poser.",
+          "stamp": "Choisissez un tampon, puis touchez l'endroit où le poser.",
+          "image": "Choisissez une image (logo, photo…), puis touchez l'endroit où la poser."
         },
         "replaceItem": "Modifier « {text} »",
         "textLabel": "Texte",
@@ -4861,7 +4870,12 @@
         "undoAll": "Tout annuler",
         "save": "Enregistrer la nouvelle version",
         "saving": "Enregistrement…",
-        "networkError": "Connexion interrompue : réessayez."
+        "networkError": "Connexion interrompue : réessayez.",
+        "noSignature": "Aucune signature enregistrée.",
+        "createSignature": "Créer ma signature",
+        "imageLabel": "Image à poser",
+        "removeImage": "Retirer l'image",
+        "resize": "Agrandir ou réduire l'image"
       },
       "organize": {
         "link": "Organiser les pages",
@@ -4898,6 +4912,71 @@
         "save": "Enregistrer la nouvelle version",
         "saving": "Enregistrement…",
         "networkError": "Connexion interrompue : réessayez."
+      },
+      "signaturesLink": "Mes signatures",
+      "stampsLink": "Tampons",
+      "assets": {
+        "signaturesTitle": "Mes signatures",
+        "signaturesSubtitle": "Enregistrez votre signature une fois, puis posez-la sur vos documents avec « Modifier ». Vous seule pouvez utiliser vos signatures.",
+        "stampsTitle": "Tampons de l'entreprise",
+        "stampsSubtitle": "Le tampon de l'entreprise, à poser sur vos documents avec « Modifier ».",
+        "stampsUpsell": "Le tampon électronique est inclus dans le pack Business.",
+        "stampsUpsellCta": "Voir les packs",
+        "stampsOwnerOnly": "Seule la gérante peut ajouter ou supprimer des tampons.",
+        "none": {
+          "signature": "Aucune signature enregistrée pour l'instant.",
+          "stamp": "Aucun tampon pour l'instant."
+        },
+        "new": {
+          "signature": "Nouvelle signature",
+          "stamp": "Nouveau tampon"
+        },
+        "modes": "Façon de créer la signature",
+        "mode": {
+          "draw": "Dessiner",
+          "type": "Taper mon nom",
+          "photo": "Photo"
+        },
+        "ink": "Encre :",
+        "inkColor": {
+          "0": "Noire",
+          "1": "Bleue"
+        },
+        "drawArea": "Zone de signature : signez avec le doigt ou la souris",
+        "drawHint": "Signez avec le doigt, un stylet ou la souris.",
+        "clear": "Effacer",
+        "typeLabel": "Votre nom",
+        "photoHint": {
+          "signature": "Signez sur une feuille blanche, puis prenez-la en photo de près.",
+          "stamp": "Tamponnez une feuille blanche, puis prenez-la en photo de près (ou choisissez l'image de votre tampon)."
+        },
+        "photoLabel": "Photo ou image",
+        "removeBackground": "Rendre le fond blanc transparent",
+        "name": "Nom",
+        "namePlaceholder": {
+          "signature": "Ex. : Signature complète",
+          "stamp": "Ex. : Tampon de la société"
+        },
+        "defaultName": {
+          "signature": "Ma signature",
+          "stamp": "Tampon"
+        },
+        "empty": "Rien à enregistrer : signez, tapez votre nom ou choisissez une image.",
+        "save": {
+          "signature": "Enregistrer la signature",
+          "stamp": "Enregistrer le tampon"
+        },
+        "saved": {
+          "signature": "Signature enregistrée.",
+          "stamp": "Tampon enregistré."
+        },
+        "saving": "Enregistrement…",
+        "networkError": "Connexion interrompue : réessayez.",
+        "delete": "Supprimer",
+        "deleteConfirm": {
+          "signature": "Supprimer la signature « {name} » ? Les documents déjà signés ne changent pas.",
+          "stamp": "Supprimer le tampon « {name} » ? Les documents déjà tamponnés ne changent pas."
+        }
       }
     }
   },

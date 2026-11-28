@@ -16,7 +16,12 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { z } from "zod";
-import { DOCUMENT_PAGE_SIZE, DOCUMENT_TRASH_DAYS, SCAN_MAX_PAGES } from "@/config/documents";
+import {
+  DOCUMENT_IMAGE_MAX_BYTES,
+  DOCUMENT_PAGE_SIZE,
+  DOCUMENT_TRASH_DAYS,
+  SCAN_MAX_PAGES,
+} from "@/config/documents";
 import type { Transaction } from "@/db/client";
 import {
   customers,
@@ -28,7 +33,9 @@ import {
   type DocumentSource,
 } from "@/db/schema";
 import { decryptDocument, encryptDocument, sha256 } from "@/lib/documents/crypto";
-import { applyDocumentEdits, DocumentEditError } from "@/lib/documents/edit";
+import { applyDocumentEdits, DocumentEditError, type ImageEdit } from "@/lib/documents/edit";
+import { prepareAssetImage } from "@/lib/documents/assets";
+import { assetImageError, readAssetImage } from "./assets";
 import {
   buildPdfFromLayout,
   layoutDocumentIds,
@@ -74,7 +81,8 @@ export type DocumentAction =
   | "version_restored"
   | "pages_organized"
   | "pages_extracted"
-  | "extracted_from";
+  | "extracted_from"
+  | "signed";
 
 const UUID = z.uuid();
 
@@ -720,7 +728,25 @@ export async function editDocument(
   const current = await editableDocument(tx, tenantId, input.documentId);
   const file = await readDocumentFile(tx, store, tenantId, current.currentVersionId!);
   if (!file) throw new AppError("not_found");
-  const body = await applyDocumentEdits(file.body, input.edits).catch((error: unknown) => {
+  // Images posées : tampons (pack), signatures (seulement les siennes), images envoyées.
+  const signatures: string[] = [];
+  const resolveImage = async (edit: ImageEdit) => {
+    if (edit.ref === "upload") {
+      const bytes = Buffer.from(edit.data ?? "", "base64");
+      if (bytes.length > DOCUMENT_IMAGE_MAX_BYTES) throw new AppError("document_too_large");
+      const image = await prepareAssetImage(new Uint8Array(bytes), {
+        removeBackground: false,
+        maxSide: 2000,
+      }).catch(assetImageError);
+      return image.body;
+    }
+    const [kind, assetId] = edit.ref.split(":") as ["stamp" | "signature", string];
+    if (!input.userId) throw new AppError("not_found");
+    const asset = await readAssetImage(tx, store, tenantId, { assetId, userId: input.userId, kind });
+    if (kind === "signature") signatures.push(asset.row.name);
+    return asset.body;
+  };
+  const body = await applyDocumentEdits(file.body, input.edits, resolveImage).catch((error: unknown) => {
     if (error instanceof DocumentEditError) throw new AppError(EDIT_ERRORS[error.code]);
     if (error instanceof z.ZodError) throw new AppError("invalid");
     throw error;
@@ -744,6 +770,15 @@ export async function editDocument(
     userId: input.userId,
     details: { version: version.number, changes: Array.isArray(input.edits) ? input.edits.length : 0 },
   });
+  // Signature posée par la personne connectée : notée à part dans le journal.
+  for (const name of signatures)
+    await logDocumentEvent(tx, tenantId, {
+      documentId: current.id,
+      title: current.title,
+      action: "signed",
+      userId: input.userId,
+      details: { signature: name, version: version.number },
+    });
   return version;
 }
 
