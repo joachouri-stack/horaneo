@@ -62,3 +62,12 @@ export const DOCUMENT_MAX_SIGNATURES = 5;
 
 /** Image importée dans un document (« Modifier ») : poids maximal. */
 export const DOCUMENT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+
+/** Signature par des tiers : délai par défaut pour signer, en jours. */
+export const SIGNATURE_DEFAULT_DAYS = 14;
+
+/** Relance automatique des personnes qui n'ont pas signé : tous les … jours. */
+export const SIGNATURE_REMINDER_DAYS = 3;
+
+/** Relances automatiques au plus, par personne. */
+export const SIGNATURE_MAX_REMINDERS = 2;

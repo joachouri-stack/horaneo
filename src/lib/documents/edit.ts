@@ -65,7 +65,7 @@ const FONT_FILES = {
 } as const;
 const fontCache = new Map<string, Buffer>();
 
-async function fontBytes(weight: keyof typeof FONT_FILES) {
+export async function fontBytes(weight: keyof typeof FONT_FILES) {
   let bytes = fontCache.get(weight);
   if (!bytes) {
     bytes = await readFile(path.join(process.cwd(), FONT_FILES[weight]));

@@ -8,6 +8,11 @@ import { managerMutation, managerQuery } from "@/lib/manager/access";
 import { documentFileUrl } from "@/lib/documents/link";
 import { documentStorage } from "@/lib/storage";
 import { createAsset, deleteAsset } from "@/modules/documents/assets";
+import {
+  cancelSignatureRequest,
+  createSignatureRequest,
+  remindSigners,
+} from "@/modules/documents/signatures";
 import { createCategory, deleteCategory, renameCategory } from "@/modules/documents/categories";
 import {
   deleteDocumentForever,
@@ -245,5 +250,28 @@ export async function deleteAssetAction(_previous: Previous, data: FormData) {
         assetId: uuid.parse(form.text(data, "assetId")),
         userId,
       }),
+  );
+}
+
+/** Envoi d'un document à signer (personnes, emplacements, ordre, délai, message). */
+export async function createSignatureRequestAction(tenantId: string, payload: unknown) {
+  const tenant = uuid.parse(tenantId);
+  const body = (payload ?? {}) as Record<string, unknown>;
+  return managerMutation(tenant, "documents", "document.signature_requested", (tx, { userId }) =>
+    createSignatureRequest(tx, tenant, { ...(body as Parameters<typeof createSignatureRequest>[2]), userId }),
+  );
+}
+
+export async function cancelSignatureRequestAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "document.signature_cancelled", (tx, { userId }) =>
+    cancelSignatureRequest(tx, tenantId, { requestId: uuid.parse(form.text(data, "requestId")), userId }),
+  );
+}
+
+export async function remindSignersAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "document.signature_reminded", (tx) =>
+    remindSigners(tx, tenantId, { requestId: uuid.parse(form.text(data, "requestId")) }),
   );
 }

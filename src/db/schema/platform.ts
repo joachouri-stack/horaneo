@@ -39,6 +39,8 @@ export type PlanLimits = {
   documents?: number | null;
   /** Stockage des documents, en Mo (vide : illimité). */
   documentStorageMb?: number | null;
+  /** Demandes de signature (par des personnes extérieures) par mois (vide : illimité). */
+  signatureRequestsPerMonth?: number | null;
 };
 
 /** Fonctions d'un pack. Une fonction absente est désactivée. */

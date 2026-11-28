@@ -29,6 +29,7 @@ import {
   documentEvents,
   documents,
   documentVersions,
+  signatureRequests,
   users,
   type DocumentSource,
 } from "@/db/schema";
@@ -82,7 +83,12 @@ export type DocumentAction =
   | "pages_organized"
   | "pages_extracted"
   | "extracted_from"
-  | "signed";
+  | "signed"
+  | "signature_requested"
+  | "signature_cancelled"
+  | "signer_signed"
+  | "signer_declined"
+  | "signature_completed";
 
 const UUID = z.uuid();
 
@@ -475,6 +481,11 @@ export async function trashDocument(
   const current = await activeDocument(tx, tenantId, input.documentId);
   if (current.deletedAt) return;
   await tx.update(documents).set({ deletedAt: new Date() }).where(eq(documents.id, current.id));
+  // Demande de signature en cours : annulée (le document n'est plus proposé).
+  await tx
+    .update(signatureRequests)
+    .set({ status: "cancelled" })
+    .where(and(eq(signatureRequests.documentId, current.id), eq(signatureRequests.status, "pending")));
   await logDocumentEvent(tx, tenantId, {
     documentId: current.id,
     title: current.title,
@@ -650,7 +661,7 @@ export async function documentActorNames(tx: Transaction, userIds: string[]) {
 }
 
 /** Nouvelle version d'un document (fichier chiffré, fiche mise à jour), limites du pack vérifiées. */
-async function addVersion(
+export async function addDocumentVersion(
   tx: Transaction,
   store: FileStorage,
   tenantId: string,
@@ -705,6 +716,12 @@ async function editableDocument(tx: Transaction, tenantId: string, documentId: s
   if (current.deletedAt) throw new AppError("not_found");
   if (current.lockedAt) throw new AppError("document_locked");
   if (!current.currentVersionId) throw new AppError("not_found");
+  // Signature en cours : le document envoyé ne doit pas changer.
+  const [signing] = await tx
+    .select({ id: signatureRequests.id })
+    .from(signatureRequests)
+    .where(and(eq(signatureRequests.documentId, current.id), eq(signatureRequests.status, "pending")));
+  if (signing) throw new AppError("document_signing");
   return current;
 }
 
@@ -757,7 +774,7 @@ export async function editDocument(
     current.source === "scan"
       ? [current.ocrText, extracted].filter(Boolean).join("\n\n").slice(0, 200_000) || null
       : extracted || null;
-  const version = await addVersion(tx, store, tenantId, current, {
+  const version = await addDocumentVersion(tx, store, tenantId, current, {
     body,
     pageCount: current.pageCount,
     ocrText,
@@ -798,7 +815,7 @@ export async function restoreDocumentVersion(
   const file = await readDocumentFile(tx, store, tenantId, version.id);
   if (!file) throw new AppError("not_found");
   const extracted = await extractPdfText(file.body);
-  const created = await addVersion(tx, store, tenantId, current, {
+  const created = await addDocumentVersion(tx, store, tenantId, current, {
     body: file.body,
     pageCount: current.pageCount,
     ocrText: current.source === "scan" ? current.ocrText : extracted || null,
@@ -881,7 +898,7 @@ export async function organizeDocumentPages(
 ) {
   const current = await editableDocument(tx, tenantId, input.documentId);
   const built = await buildFromLayout(tx, store, tenantId, input.layout);
-  const version = await addVersion(tx, store, tenantId, current, {
+  const version = await addDocumentVersion(tx, store, tenantId, current, {
     body: built.body,
     pageCount: built.pageCount,
     ocrText: built.ocrText,

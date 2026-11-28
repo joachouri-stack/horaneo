@@ -103,4 +103,8 @@ export type AppErrorCode =
   | "document_category_exists"
   | "document_locked"
   | "document_protected"
-  | "document_assets_full";
+  | "document_assets_full"
+  | "document_signing"
+  | "signer_duplicate"
+  | "signature_quota_reached"
+  | "signature_closed";

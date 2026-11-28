@@ -24,6 +24,7 @@ const LIMITS = [
   "services",
   "documents",
   "documentStorageMb",
+  "signatureRequestsPerMonth",
 ] as const;
 /** Quotas mensuels des outils intelligents : 0 = non inclus, vide = illimité. */
 const AI_LIMITS = [

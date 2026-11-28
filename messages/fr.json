@@ -2413,7 +2413,8 @@
       "oldPlansHint": "Plus proposés à la souscription, gardés pour les clients qui les ont encore.",
       "unknown": "Ce pack n'existe pas (ou plus).",
       "documents": "Documents conservés",
-      "documentStorageMb": "Stockage des documents (en Mo)"
+      "documentStorageMb": "Stockage des documents (en Mo)",
+      "signatureRequestsPerMonth": "Demandes de signature par mois"
     },
     "settings": {
       "title": "Réglages",
@@ -2783,7 +2784,11 @@
     "document_category_exists": "Une catégorie porte déjà ce nom.",
     "document_locked": "Ce document est verrouillé : son contenu ne peut plus être modifié.",
     "document_protected": "Ce PDF est protégé par un mot de passe et ne peut pas être modifié ici.",
-    "document_assets_full": "Le nombre maximal est atteint : supprimez-en un avant d'en ajouter un autre."
+    "document_assets_full": "Le nombre maximal est atteint : supprimez-en un avant d'en ajouter un autre.",
+    "document_signing": "Une signature est en cours sur ce document : il ne peut pas être modifié avant la fin (ou l'annulation de la demande).",
+    "signer_duplicate": "La même adresse e-mail figure deux fois.",
+    "signature_quota_reached": "Le nombre de demandes de signature du mois prévu par votre pack est atteint.",
+    "signature_closed": "Cette demande de signature n'est plus ouverte (déjà signée, annulée ou expirée)."
   },
   "status": {
     "draft": "En création",
@@ -4729,7 +4734,12 @@
         "pages_organized": "Pages réorganisées (nouvelle version)",
         "pages_extracted": "Pages copiées dans un nouveau document",
         "extracted_from": "Créé à partir d'un autre document",
-        "signed": "Signé avec une signature enregistrée"
+        "signed": "Signé avec une signature enregistrée",
+        "signature_requested": "Envoyé pour signature",
+        "signature_cancelled": "Demande de signature annulée",
+        "signer_signed": "Signé par une personne invitée",
+        "signer_declined": "Signature refusée",
+        "signature_completed": "Toutes les signatures reçues (version signée)"
       },
       "trash": {
         "title": "Corbeille",
@@ -4977,6 +4987,57 @@
           "signature": "Supprimer la signature « {name} » ? Les documents déjà signés ne changent pas.",
           "stamp": "Supprimer le tampon « {name} » ? Les documents déjà tamponnés ne changent pas."
         }
+      },
+      "signature": {
+        "request": "Faire signer",
+        "title": "Faire signer « {title} »",
+        "subtitle": "Chaque personne reçoit un lien sécurisé par e-mail : elle lit le document et signe, sans créer de compte.",
+        "locked": "Ce document est verrouillé : il ne peut plus être envoyé pour signature.",
+        "alreadyPending": "Une demande de signature est déjà en cours pour ce document.",
+        "back": "Revenir au document",
+        "loadError": "Le document ne peut pas être affiché.",
+        "signersTitle": "Personnes qui signent",
+        "signerNumber": "Personne {number}",
+        "removeSigner": "Retirer",
+        "name": "Nom et prénom",
+        "email": "Adresse e-mail",
+        "placedOn": "Signature placée page {page} (changer)",
+        "placeHint": "Touchez le document pour placer sa signature",
+        "placeChoose": "Choisir l'emplacement de sa signature",
+        "addSigner": "Ajouter une personne",
+        "sequential": "Signer chacune à son tour, dans l'ordre de la liste (sinon : toutes en même temps)",
+        "expires": "Délai pour signer",
+        "days": "{count, plural, one {# jour} other {# jours}}",
+        "message": "Message (facultatif)",
+        "messagePlaceholder": "Ex. : Merci de signer votre contrat avant votre premier rendez-vous.",
+        "send": "Envoyer pour signature ({count, plural, one {# personne} other {# personnes}})",
+        "sending": "Envoi…",
+        "sendHint": "Sans emplacement choisi, la signature se place en bas de la dernière page. Les personnes qui n'ont pas signé sont relancées automatiquement.",
+        "networkError": "Connexion interrompue : réessayez.",
+        "placeTitle": "Emplacement des signatures",
+        "placeIntro": "Choisissez une personne à gauche, puis touchez l'endroit du document où elle doit signer.",
+        "previousPage": "Page précédente",
+        "nextPage": "Page suivante",
+        "pageOf": "Page {page} sur {total}",
+        "pageLabel": "Page {page} du document",
+        "sectionTitle": "Signatures électroniques",
+        "status": {
+          "pending": "En attente",
+          "completed": "Signé",
+          "declined": "Refusé",
+          "cancelled": "Annulé",
+          "expired": "Expiré"
+        },
+        "signerStatus": {
+          "pending": "En attente",
+          "signed": "A signé",
+          "declined": "A refusé"
+        },
+        "signedOn": "A signé le {date}",
+        "remind": "Relancer",
+        "reminded": "Relance envoyée.",
+        "cancel": "Annuler la demande",
+        "cancelConfirm": "Annuler cette demande de signature ? Les liens envoyés ne fonctionneront plus."
       }
     }
   },
@@ -5224,6 +5285,20 @@
         "intro": "Bonne nouvelle : nous avons terminé votre site. Prenez le temps de le regarder depuis votre espace.",
         "what": "S'il vous convient, validez-le : nous le mettons ensuite en ligne. Un changement à faire ? Envoyez-nous une demande de modification.",
         "open": "Voir et valider mon site"
+      },
+      "signature": {
+        "completed": {
+          "subject": "Document signé : « {title} »",
+          "title": "Toutes les signatures sont là",
+          "intro": "« {title} » est signé par toutes les personnes invitées. La version signée, avec son certificat, est dans vos documents."
+        },
+        "declined": {
+          "subject": "Signature refusée : « {title} »",
+          "title": "Signature refusée",
+          "intro": "{name} a refusé de signer « {title} ». La demande est arrêtée.",
+          "reason": "Raison donnée : {reason}"
+        },
+        "open": "Voir le document"
       }
     },
     "account": {
@@ -5337,6 +5412,25 @@
         "login": "Pour vous connecter, touchez le bouton ci-dessous et saisissez cette adresse e-mail : {email}. Vous recevrez un lien ou un code de connexion, sans mot de passe à retenir.",
         "open": "Ouvrir mon espace"
       }
+    },
+    "signer": {
+      "request": {
+        "subject": "{business} vous invite à signer « {title} »",
+        "reminderSubject": "Rappel : « {title} » attend votre signature",
+        "title": "Document à signer",
+        "intro": "{business} vous invite à lire et signer le document « {title} ».",
+        "until": "Vous pouvez signer jusqu'au {date}.",
+        "how": "La signature se fait en ligne, en quelques secondes, sans créer de compte : au doigt sur téléphone, ou à la souris.",
+        "open": "Lire et signer le document"
+      },
+      "completed": {
+        "subject": "« {title} » est signé",
+        "title": "Document signé",
+        "intro": "Le document « {title} » de {business} est signé par tout le monde.",
+        "keep": "Téléchargez-le et gardez-le : il contient le certificat de signature.",
+        "open": "Télécharger le document signé"
+      },
+      "security": "Ce lien est personnel : ne le transférez pas. Si vous n'attendiez pas ce message, ignorez-le."
     }
   },
   "legal": {
@@ -5813,6 +5907,77 @@
           }
         ]
       }
+    }
+  },
+  "signer": {
+    "invalidTitle": "Lien de signature introuvable",
+    "invalidText": "Ce lien n'est pas valide, ou n'est plus utilisable (demande annulée ou lien remplacé). Contactez l'établissement qui vous l'a envoyé.",
+    "hello": "Bonjour {name}, {business} vous invite à lire et signer ce document.",
+    "state": {
+      "signed": "Merci, votre signature est enregistrée. Vous recevrez le document signé par e-mail quand tout le monde aura signé.",
+      "completed": "Le document est signé par tout le monde. Vous pouvez le télécharger ci-dessous.",
+      "declined": "Vous avez refusé de signer ce document. L'établissement a été prévenu.",
+      "closed": "Cette demande de signature est terminée (annulée ou expirée). Contactez l'établissement si besoin.",
+      "waiting": "Ce n'est pas encore à vous de signer : vous recevrez un e-mail quand ce sera votre tour."
+    },
+    "downloadSigned": "Télécharger le document signé",
+    "signersTitle": "Signatures",
+    "signerStatus": {
+      "pending": "En attente",
+      "signed": "Signé",
+      "declined": "Refusé"
+    },
+    "pad": {
+      "title": "Signer le document",
+      "consent": "J'ai lu le document et j'accepte de le signer électroniquement.",
+      "consentMissing": "Cochez la case pour confirmer que vous acceptez de signer.",
+      "modes": "Façon de signer",
+      "mode": {
+        "drawn": "Signer au doigt",
+        "typed": "Taper mon nom"
+      },
+      "drawArea": "Zone de signature : signez avec le doigt ou la souris",
+      "clear": "Effacer",
+      "typeLabel": "Votre nom",
+      "empty": "Signez dans le cadre (ou tapez votre nom) avant de valider.",
+      "sign": "Signer",
+      "signing": "Signature en cours…",
+      "legal": "Votre signature, la date, l'heure et l'adresse de connexion sont enregistrées dans un certificat joint au document.",
+      "decline": "Je refuse de signer",
+      "declineReason": "Raison (facultatif)",
+      "declineConfirm": "Confirmer le refus",
+      "cancel": "Annuler",
+      "networkError": "Connexion interrompue : réessayez."
+    },
+    "certificate": {
+      "title": "Certificat de signature électronique",
+      "intro": "Ce certificat récapitule la signature électronique du document ci-dessus, envoyé par {business}.",
+      "document": "Document",
+      "requestId": "Référence de la demande",
+      "sentAt": "Envoyé le",
+      "completedAt": "Signé par tous le",
+      "sourceHash": "Empreinte SHA-256 du document envoyé",
+      "order": "Ordre des signatures",
+      "orderSequential": "chacune à son tour",
+      "orderParallel": "toutes en même temps",
+      "signersTitle": "Signataires",
+      "email": "Adresse e-mail (lien reçu)",
+      "viewedAt": "Document ouvert le",
+      "signedAt": "Signé le",
+      "method": "Façon de signer",
+      "methodDrawn": "signature tracée à l'écran",
+      "methodTyped": "nom tapé",
+      "ip": "Adresse IP",
+      "browser": "Navigateur",
+      "consent": "Accord",
+      "consentText": "a coché « J'ai lu le document et j'accepte de le signer électroniquement »",
+      "eventsTitle": "Historique",
+      "eventSent": "{date} : document envoyé pour signature",
+      "eventViewed": "{date} : document ouvert par {name}",
+      "eventSigned": "{date} : signé par {name}",
+      "eventCompleted": "{date} : toutes les signatures reçues, document verrouillé",
+      "footer": "Signature électronique simple. Les heures sont données dans le fuseau de l'établissement et en temps universel (UTC). L'empreinte du document signé est conservée avec lui.",
+      "caption": "Signé électroniquement par {name} le {date}"
     }
   }
 }

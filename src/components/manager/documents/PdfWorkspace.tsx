@@ -475,7 +475,7 @@ export function PdfWorkspace({
   const chipOff = "border-hairline bg-white text-night hover:border-accent-line";
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       {editable && (
         <div className="space-y-3">
           {invoiceWarning && <p className={ui.warning}>{tEdit("invoiceWarning")}</p>}
