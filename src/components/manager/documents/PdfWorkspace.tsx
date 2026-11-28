@@ -6,6 +6,7 @@ import type { PDFDocumentProxy, PDFPageProxy, PageViewport } from "pdfjs-dist";
 import { editDocumentAction } from "@/app/(platform)/[locale]/espace/[tenantId]/documents/actions";
 import { ui } from "@/components/ui/styles";
 import { useRouter } from "@/i18n/navigation";
+import { openPdf } from "./pdfjs";
 
 /**
  * Visionneuse des PDF (PDF.js, fichiers servis par Sirine) : toutes les pages,
@@ -35,15 +36,6 @@ type Tool = "replace" | "add" | "cover";
 
 const COLORS = ["#111111", "#1e3a8a", "#b91c1c"];
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
-
-let pdfjsPromise: Promise<typeof import("pdfjs-dist")> | null = null;
-function loadPdfjs() {
-  pdfjsPromise ??= import("pdfjs-dist").then((pdfjs) => {
-    pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs";
-    return pdfjs;
-  });
-  return pdfjsPromise;
-}
 
 /** Une page : rendue en image quand elle approche de l'écran ; calque d'édition par-dessus. */
 function PdfPage({
@@ -165,15 +157,7 @@ export function PdfWorkspace({
     let loaded: PDFDocumentProxy | null = null;
     void (async () => {
       try {
-        const pdfjs = await loadPdfjs();
-        loaded = await pdfjs.getDocument({
-          url,
-          cMapUrl: "/pdfjs/cmaps/",
-          cMapPacked: true,
-          standardFontDataUrl: "/pdfjs/standard_fonts/",
-          wasmUrl: "/pdfjs/wasm/",
-          isEvalSupported: false,
-        }).promise;
+        loaded = await openPdf(url);
         const list: PageInfo[] = [];
         for (let number = 1; number <= loaded.numPages; number += 1) {
           const proxy = await loaded.getPage(number);
@@ -702,7 +686,7 @@ export function PdfWorkspace({
       </div>
 
       {editable && (
-        <div className="sticky bottom-20 z-30 flex flex-col gap-2 rounded-2xl border border-hairline bg-white/95 p-3 shadow-lg backdrop-blur sm:flex-row sm:items-center sm:justify-between lg:bottom-4">
+        <div className="sticky bottom-20 z-30 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-hairline bg-white/95 p-2 shadow-lg backdrop-blur sm:p-3 lg:bottom-4">
           <p className="text-sm text-ink-soft">{tEdit("changes", { count: edits.length })}</p>
           {error && (
             <p role="alert" className="text-sm font-medium text-danger-ink">

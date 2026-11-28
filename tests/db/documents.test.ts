@@ -26,6 +26,8 @@ import {
   documentUsage,
   getDocument,
   editDocument,
+  extractDocumentPages,
+  organizeDocumentPages,
   importDocument,
   lockDocument,
   restoreDocumentVersion,
@@ -468,6 +470,79 @@ describe.skipIf(!hasTestDatabase)("documents", () => {
             documentId: doc.id,
             userId: null,
             edits: [{ kind: "cover", page: 1, x: 0, y: 0, width: 5, height: 5 }],
+          }),
+        ),
+      ),
+    ).toBe("document_locked");
+  });
+
+  it("pages : réorganisées en nouvelle version, fusion, extraction ; autre site refusé", async () => {
+    const tenant = await newTenant("pro");
+    const as = <T>(fn: (tx: Transaction) => Promise<T>) => asManager(tenant.id, fn);
+    const make = async (label: string, count: number) => {
+      const doc = await PDFDocument.create();
+      const font = await doc.embedFont(StandardFonts.Helvetica);
+      for (let i = 1; i <= count; i += 1)
+        doc.addPage([400, 600]).drawText(`${label}${i}`, { x: 40, y: 500, size: 20, font });
+      return importPdf(tenant.id, { bytes: await doc.save(), fileName: `${label}.pdf` });
+    };
+    const main = await make("A", 3);
+    const other = await make("B", 2);
+    const version = await as((tx) =>
+      organizeDocumentPages(tx, store, tenant.id, {
+        documentId: main.id,
+        userId: null,
+        layout: [
+          { documentId: main.id, page: 3 },
+          { documentId: other.id, page: 1, rotate: 90 },
+          { documentId: main.id, page: 1 },
+        ],
+      }),
+    );
+    expect(version.number).toBe(2);
+    const found = await as((tx) => getDocument(tx, tenant.id, main.id));
+    expect(found?.document.pageCount).toBe(3);
+    expect(found?.events.map((event) => event.action)).toContain("pages_organized");
+    const file = await as((tx) => readDocumentFile(tx, store, tenant.id, found!.document.currentVersionId!));
+    expect((await extractPdfText(file!.body)).match(/[AB]\d/g)).toEqual(["A3", "B1", "A1"]);
+    // L'autre document est inchangé.
+    expect((await as((tx) => getDocument(tx, tenant.id, other.id)))?.versions).toHaveLength(1);
+
+    const extracted = await as((tx) =>
+      extractDocumentPages(tx, store, tenant.id, {
+        documentId: main.id,
+        userId: null,
+        title: "Extrait",
+        layout: [{ documentId: main.id, page: 2 }],
+      }),
+    );
+    const copy = await as((tx) => getDocument(tx, tenant.id, extracted.id));
+    expect(copy?.document).toMatchObject({ title: "Extrait", pageCount: 1 });
+    expect(copy?.events.map((event) => event.action)).toEqual(["extracted_from"]);
+
+    // Page d'un document d'un autre site : refusée.
+    const stranger = await newTenant("pro");
+    const foreign = await importPdf(stranger.id);
+    expect(
+      await errorCode(
+        as((tx) =>
+          organizeDocumentPages(tx, store, tenant.id, {
+            documentId: main.id,
+            userId: null,
+            layout: [{ documentId: foreign.id, page: 1 }],
+          }),
+        ),
+      ),
+    ).toBe("not_found");
+    // Document verrouillé : réorganisation refusée, extraction possible.
+    await as((tx) => lockDocument(tx, tenant.id, { documentId: main.id, reason: "issued_invoice" }));
+    expect(
+      await errorCode(
+        as((tx) =>
+          organizeDocumentPages(tx, store, tenant.id, {
+            documentId: main.id,
+            userId: null,
+            layout: [{ documentId: main.id, page: 1 }],
           }),
         ),
       ),

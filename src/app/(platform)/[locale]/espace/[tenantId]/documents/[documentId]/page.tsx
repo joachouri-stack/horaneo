@@ -120,6 +120,14 @@ export default async function DocumentPage({
               {t("download")}
             </a>
           )}
+          {!trashed && versionId && (
+            <Link
+              href={`${page.base}/documents/${document.id}/pages`}
+              className={`${button} border border-hairline bg-white text-night hover:border-accent-line`}
+            >
+              {t("organize.link")}
+            </Link>
+          )}
           {!trashed && !document.lockedAt && versionId && (
             <Link
               href={`${page.base}/documents/${document.id}/modifier`}

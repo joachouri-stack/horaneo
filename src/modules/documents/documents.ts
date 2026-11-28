@@ -29,6 +29,12 @@ import {
 } from "@/db/schema";
 import { decryptDocument, encryptDocument, sha256 } from "@/lib/documents/crypto";
 import { applyDocumentEdits, DocumentEditError } from "@/lib/documents/edit";
+import {
+  buildPdfFromLayout,
+  layoutDocumentIds,
+  PageLayoutError,
+  pageLayoutInput,
+} from "@/lib/documents/pages";
 import { extractPdfText } from "@/lib/documents/text";
 import {
   DocumentFileError,
@@ -65,7 +71,10 @@ export type DocumentAction =
   | "restored"
   | "deleted"
   | "edited"
-  | "version_restored";
+  | "version_restored"
+  | "pages_organized"
+  | "pages_extracted"
+  | "extracted_from";
 
 const UUID = z.uuid();
 
@@ -229,6 +238,8 @@ async function storeNewDocument(
     fileName: string;
     ocrText: string | null;
     userId: string | null;
+    /** Ligne du journal (par défaut : importé ou scanné). */
+    event?: { action: DocumentAction; details: Record<string, string | number | null> };
   },
 ) {
   // Deux imports simultanés ne dépassent pas les limites du pack (compte puis ajout).
@@ -276,9 +287,9 @@ async function storeNewDocument(
     await logDocumentEvent(tx, tenantId, {
       documentId,
       title,
-      action: input.source === "scan" ? "scanned" : "imported",
+      action: input.event?.action ?? (input.source === "scan" ? "scanned" : "imported"),
       userId: input.userId,
-      details: { converted: prepared.converted ? 1 : 0, pages: prepared.pageCount },
+      details: input.event?.details ?? { converted: prepared.converted ? 1 : 0, pages: prepared.pageCount },
     });
   } catch (error) {
     // Fiche non créée : le fichier stocké ne servirait à rien.
@@ -778,4 +789,137 @@ export async function lockDocument(
     .update(documents)
     .set({ lockedAt: new Date(), lockedReason: input.reason })
     .where(and(eq(documents.id, input.documentId), eq(documents.tenantId, tenantId)));
+}
+
+const LAYOUT_ERRORS: Record<PageLayoutError["code"], AppErrorCode> = {
+  protected: "document_protected",
+  damaged: "document_damaged",
+  page: "invalid",
+};
+
+/**
+ * Fichiers des documents de la liste de pages (celui qu'on organise et ceux
+ * qu'on y ajoute) : tous de l'entreprise et hors corbeille ; PDF construit.
+ */
+async function buildFromLayout(tx: Transaction, store: FileStorage, tenantId: string, rawLayout: unknown) {
+  const parsed = pageLayoutInput.safeParse(rawLayout);
+  if (!parsed.success) throw new AppError("invalid");
+  const layout = parsed.data;
+  const sources = new Map<string, Uint8Array>();
+  const texts: string[] = [];
+  for (const id of layoutDocumentIds(layout)) {
+    const [row] = await tx
+      .select({
+        versionId: documents.currentVersionId,
+        deletedAt: documents.deletedAt,
+        source: documents.source,
+        ocrText: documents.ocrText,
+      })
+      .from(documents)
+      .where(and(eq(documents.id, id), eq(documents.tenantId, tenantId)));
+    if (!row || row.deletedAt || !row.versionId) throw new AppError("not_found");
+    const file = await readDocumentFile(tx, store, tenantId, row.versionId);
+    if (!file) throw new AppError("not_found");
+    sources.set(id, file.body);
+    if (row.source === "scan" && row.ocrText) texts.push(row.ocrText);
+  }
+  const built = await buildPdfFromLayout(sources, layout).catch((error: unknown) => {
+    if (error instanceof PageLayoutError) throw new AppError(LAYOUT_ERRORS[error.code]);
+    throw error;
+  });
+  // Texte pour la recherche : celui du PDF obtenu, sinon celui lu sur les scans utilisés.
+  const extracted = await extractPdfText(built.body);
+  const ocrText = (extracted || texts.join("\n\n")).slice(0, 200_000) || null;
+  return { ...built, ocrText, layout };
+}
+
+/**
+ * Pages réorganisées (ordre, rotation, copies, retraits, pages d'autres
+ * documents ajoutées) : nouvelle version du document ; les documents dont
+ * des pages ont été ajoutées restent inchangés.
+ */
+export async function organizeDocumentPages(
+  tx: Transaction,
+  store: FileStorage,
+  tenantId: string,
+  input: { documentId: string; layout: unknown; userId: string | null },
+) {
+  const current = await editableDocument(tx, tenantId, input.documentId);
+  const built = await buildFromLayout(tx, store, tenantId, input.layout);
+  const version = await addVersion(tx, store, tenantId, current, {
+    body: built.body,
+    pageCount: built.pageCount,
+    ocrText: built.ocrText,
+    userId: input.userId,
+  });
+  const merged = layoutDocumentIds(built.layout).filter((id) => id !== current.id).length;
+  await logDocumentEvent(tx, tenantId, {
+    documentId: current.id,
+    title: current.title,
+    action: "pages_organized",
+    userId: input.userId,
+    details: { version: version.number, pages: built.pageCount, merged },
+  });
+  return version;
+}
+
+/** Pages choisies copiées dans un nouveau document (même catégorie et même fiche cliente). */
+export async function extractDocumentPages(
+  tx: Transaction,
+  store: FileStorage,
+  tenantId: string,
+  input: { documentId: string; layout: unknown; title: string; userId: string | null },
+) {
+  await assertFeature(tx, tenantId, "documents");
+  const current = await activeDocument(tx, tenantId, input.documentId);
+  if (current.deletedAt) throw new AppError("not_found");
+  const title = z.string().trim().min(1).max(200).safeParse(input.title);
+  if (!title.success) throw new AppError("invalid", "title");
+  const built = await buildFromLayout(tx, store, tenantId, input.layout);
+  const created = await storeNewDocument(
+    tx,
+    store,
+    tenantId,
+    { body: built.body, mimeType: "application/pdf", pageCount: built.pageCount, converted: false },
+    {
+      title: title.data,
+      categoryId: current.categoryId,
+      customerId: current.customerId,
+      source: current.source,
+      fileName: "",
+      ocrText: built.ocrText,
+      userId: input.userId,
+      event: { action: "extracted_from", details: { from: current.title, pages: built.pageCount } },
+    },
+  );
+  await logDocumentEvent(tx, tenantId, {
+    documentId: current.id,
+    title: current.title,
+    action: "pages_extracted",
+    userId: input.userId,
+    details: { to: created.title, pages: built.pageCount },
+  });
+  return created;
+}
+
+/** Autres documents de l'entreprise (à ajouter à la fin d'un document : fusion). */
+export async function mergeCandidates(tx: Transaction, tenantId: string, exceptId: string) {
+  return tx
+    .select({
+      id: documents.id,
+      title: documents.title,
+      pageCount: documents.pageCount,
+      createdAt: documents.createdAt,
+    })
+    .from(documents)
+    .where(
+      and(
+        eq(documents.tenantId, tenantId),
+        isNull(documents.deletedAt),
+        sql`${documents.id} <> ${exceptId}`,
+        isNotNull(documents.currentVersionId),
+      ),
+    )
+    .orderBy(desc(documents.createdAt))
+    .limit(200);
 }
