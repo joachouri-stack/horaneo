@@ -53,7 +53,17 @@ export function sniffDocumentKind(bytes: Uint8Array): Kind {
 const A4 = { short: 595.28, long: 841.89 };
 const MARGIN = 24;
 
-async function imageToPdf(bytes: Uint8Array, kind: Exclude<Kind, "pdf" | null>): Promise<Uint8Array> {
+/**
+ * Ajoute une photo au PDF. « photo » : posée sur une page A4 avec une marge ;
+ * « scan » (page déjà recadrée par le scanner) : la page a la largeur d'un A4
+ * et la hauteur de l'image, sans marge.
+ */
+async function addImagePage(
+  pdf: PDFDocument,
+  bytes: Uint8Array,
+  kind: Exclude<Kind, "pdf" | null>,
+  layout: "photo" | "scan",
+) {
   let source = Buffer.from(bytes);
   if (kind === "heic") {
     // Les versions précompilées de sharp ne lisent pas le HEIC : conversion préalable en JPEG.
@@ -67,8 +77,13 @@ async function imageToPdf(bytes: Uint8Array, kind: Exclude<Kind, "pdf" | null>):
     .flatten({ background: "#ffffff" })
     .jpeg({ quality: 85, mozjpeg: true })
     .toBuffer({ resolveWithObject: true });
-  const pdf = await PDFDocument.create();
   const image = await pdf.embedJpg(data);
+  if (layout === "scan") {
+    const width = info.width > info.height ? A4.long : A4.short;
+    const height = (width * info.height) / info.width;
+    pdf.addPage([width, height]).drawImage(image, { x: 0, y: 0, width, height });
+    return;
+  }
   const landscape = info.width > info.height;
   const [pageWidth, pageHeight] = landscape ? [A4.long, A4.short] : [A4.short, A4.long];
   const scale = Math.min((pageWidth - MARGIN * 2) / info.width, (pageHeight - MARGIN * 2) / info.height);
@@ -76,7 +91,33 @@ async function imageToPdf(bytes: Uint8Array, kind: Exclude<Kind, "pdf" | null>):
   const height = info.height * scale;
   const page = pdf.addPage([pageWidth, pageHeight]);
   page.drawImage(image, { x: (pageWidth - width) / 2, y: (pageHeight - height) / 2, width, height });
+}
+
+async function imageToPdf(bytes: Uint8Array, kind: Exclude<Kind, "pdf" | null>): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create();
+  await addImagePage(pdf, bytes, kind, "photo");
   return pdf.save();
+}
+
+/** Pages du scanner (photos déjà recadrées) réunies dans un seul PDF, dans l'ordre. */
+export async function scanPagesToPdf(pages: Uint8Array[], maxPages: number): Promise<PreparedDocument> {
+  if (pages.length === 0) throw new DocumentFileError("empty");
+  if (pages.length > maxPages) throw new DocumentFileError("too_large");
+  const total = pages.reduce((sum, page) => sum + page.length, 0);
+  if (total > DOCUMENT_MAX_BYTES) throw new DocumentFileError("too_large");
+  const pdf = await PDFDocument.create();
+  for (const page of pages) {
+    const kind = sniffDocumentKind(page);
+    if (!kind || kind === "pdf") throw new DocumentFileError("unsupported");
+    try {
+      await addImagePage(pdf, page, kind, "scan");
+    } catch {
+      throw new DocumentFileError("damaged");
+    }
+  }
+  const body = await pdf.save();
+  if (body.length > DOCUMENT_MAX_BYTES * 2) throw new DocumentFileError("too_large");
+  return { body, mimeType: "application/pdf", pageCount: pages.length, converted: true };
 }
 
 export async function prepareDocumentFile(bytes: Uint8Array): Promise<PreparedDocument> {

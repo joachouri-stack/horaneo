@@ -25,6 +25,7 @@ import {
   documentUsage,
   getDocument,
   importDocument,
+  importScannedDocument,
   listDocuments,
   purgeExpiredTrash,
   readDocumentFile,
@@ -354,5 +355,53 @@ describe.skipIf(!hasTestDatabase)("documents", () => {
     } finally {
       await owner.update(plans).set({ limits: starter.limits }).where(eq(plans.id, starter.id));
     }
+  });
+
+  it("scanner : pages réunies en un PDF, texte lu cherchable, noté « scanné »", async () => {
+    const tenant = await newTenant("starter");
+    const page = async (color: string) =>
+      new Uint8Array(
+        await sharp({ create: { width: 600, height: 840, channels: 3, background: color } })
+          .jpeg()
+          .toBuffer(),
+      );
+    const pages = [await page("#ffffff"), await page("#eeeeee")];
+    const created = await asManager(tenant.id, (tx) =>
+      importScannedDocument(tx, store, tenant.id, {
+        pages,
+        title: "",
+        ocrText: "FACTURE n° 42 Total TTC",
+        userId: null,
+        fallbackTitle: "Document",
+      }),
+    );
+    const found = await asManager(tenant.id, (tx) => getDocument(tx, tenant.id, created.id));
+    expect(found?.document).toMatchObject({ title: "Document", source: "scan", pageCount: 2 });
+    expect(found?.events.map((event) => event.action)).toEqual(["scanned"]);
+    const file = await asManager(tenant.id, (tx) =>
+      readDocumentFile(tx, store, tenant.id, found!.versions[0].id),
+    );
+    expect((await PDFDocument.load(file!.body)).getPageCount()).toBe(2);
+    const search = await asManager(tenant.id, (tx) => listDocuments(tx, tenant.id, { q: "facture n° 42" }));
+    expect(search.items.map((item) => item.id)).toEqual([created.id]);
+    // Une page qui n'est pas une photo est refusée.
+    expect(
+      await errorCode(
+        asManager(tenant.id, (tx) =>
+          importScannedDocument(tx, store, tenant.id, {
+            pages: [pdf],
+            userId: null,
+            fallbackTitle: "Document",
+          }),
+        ),
+      ),
+    ).toBe("document_unsupported");
+    expect(
+      await errorCode(
+        asManager(tenant.id, (tx) =>
+          importScannedDocument(tx, store, tenant.id, { pages: [], userId: null, fallbackTitle: "Document" }),
+        ),
+      ),
+    ).toBe("document_empty");
   });
 });

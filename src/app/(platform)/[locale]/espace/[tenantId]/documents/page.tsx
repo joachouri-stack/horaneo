@@ -124,6 +124,24 @@ export default async function DocumentsPage({
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
+            href={`${page.base}/documents/scanner${customer ? `?cliente=${customer.id}` : ""}`}
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[0.95rem] font-medium text-white shadow-[0_1px_2px_rgba(15,24,48,.08)] transition hover:bg-accent-strong"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16" />
+            </svg>
+            {t("scanLink")}
+          </Link>
+          <Link
             href={`${page.base}/documents/categories`}
             className="inline-flex min-h-12 items-center justify-center rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"
           >

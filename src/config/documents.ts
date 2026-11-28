@@ -32,3 +32,24 @@ export const DOCUMENT_DEFAULT_CATEGORIES = [
   "suppliers",
   "admin",
 ] as const;
+
+/**
+ * Mots repérés dans le texte lu sur un document scanné pour proposer une
+ * catégorie de départ (en plus du nom de la catégorie lui-même). La gérante
+ * garde toujours le dernier mot.
+ */
+export const DOCUMENT_CATEGORY_KEYWORDS: Record<(typeof DOCUMENT_DEFAULT_CATEGORIES)[number], string[]> = {
+  invoices: ["facture", "invoice", "total ttc", "montant ttc", "tva", "net a payer"],
+  quotes: ["devis", "quote", "proposition commerciale", "bon pour accord", "valable jusqu"],
+  contracts: ["contrat", "conditions generales", "entre les soussignes", "bail", "engagement"],
+  waivers: ["decharge", "consentement", "j'autorise", "je soussigne", "droit a l'image"],
+  customerForms: ["fiche cliente", "fiche client", "questionnaire", "date de naissance"],
+  suppliers: ["bon de livraison", "bon de commande", "fournisseur", "livraison"],
+  admin: ["urssaf", "impots", "attestation", "kbis", "assurance", "banque", "releve"],
+};
+
+/** Nombre maximal de pages d'un scan (envoyées en une fois). */
+export const SCAN_MAX_PAGES = 20;
+
+/** Côté le plus long d'une page scannée, en pixels (lisible, poids raisonnable). */
+export const SCAN_PAGE_MAX_SIDE = 1800;

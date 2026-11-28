@@ -3,3 +3,4 @@ drizzle/meta
 .next
 next-env.d.ts
 docs
+public/ocr

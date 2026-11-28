@@ -16,7 +16,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { z } from "zod";
-import { DOCUMENT_PAGE_SIZE, DOCUMENT_TRASH_DAYS } from "@/config/documents";
+import { DOCUMENT_PAGE_SIZE, DOCUMENT_TRASH_DAYS, SCAN_MAX_PAGES } from "@/config/documents";
 import type { Transaction } from "@/db/client";
 import {
   customers,
@@ -28,7 +28,12 @@ import {
   type DocumentSource,
 } from "@/db/schema";
 import { decryptDocument, encryptDocument, sha256 } from "@/lib/documents/crypto";
-import { DocumentFileError, prepareDocumentFile } from "@/lib/documents/convert";
+import {
+  DocumentFileError,
+  prepareDocumentFile,
+  scanPagesToPdf,
+  type PreparedDocument,
+} from "@/lib/documents/convert";
 import type { FileStorage } from "@/lib/storage/types";
 import { AppError, type AppErrorCode } from "@/modules/errors";
 import { assertFeature, getTenantPlan } from "@/modules/quotas";
@@ -47,6 +52,7 @@ import { assertCategory } from "./categories";
 /** Actions notées dans le journal (texte : manager.documents.events.<action>). */
 export type DocumentAction =
   | "imported"
+  | "scanned"
   | "viewed"
   | "downloaded"
   | "renamed"
@@ -158,11 +164,67 @@ export async function importDocument(
   await assertFeature(tx, tenantId, "documents");
   if (input.categoryId) await assertCategory(tx, tenantId, input.categoryId);
   if (input.customerId) await assertCustomer(tx, tenantId, input.customerId);
-  const prepared = await prepareDocumentFile(raw.bytes).catch((error: unknown) => {
-    if (error instanceof DocumentFileError) throw new AppError(FILE_ERRORS[error.code], "file");
-    throw error;
+  const prepared = await prepareDocumentFile(raw.bytes).catch(fileError);
+  return storeNewDocument(tx, store, tenantId, prepared, {
+    ...input,
+    title: input.title || titleFromFileName(input.fileName) || raw.fallbackTitle,
+    ocrText: null,
+    userId: raw.userId,
   });
+}
 
+function fileError(error: unknown): never {
+  if (error instanceof DocumentFileError) throw new AppError(FILE_ERRORS[error.code], "file");
+  throw error;
+}
+
+export const scanInput = z.object({
+  title: z.string().trim().max(200).default(""),
+  categoryId: UUID.nullable().default(null),
+  customerId: UUID.nullable().default(null),
+  /** Texte lu sur les pages dans le navigateur (vide si la lecture a été passée). */
+  ocrText: z.string().max(200_000).default(""),
+});
+
+/** Document scanné : les pages recadrées par le scanner, réunies dans un seul PDF. */
+export async function importScannedDocument(
+  tx: Transaction,
+  store: FileStorage,
+  tenantId: string,
+  raw: z.input<typeof scanInput> & { pages: Uint8Array[]; userId: string | null; fallbackTitle: string },
+) {
+  const input = scanInput.parse(raw);
+  await assertFeature(tx, tenantId, "documents");
+  if (input.categoryId) await assertCategory(tx, tenantId, input.categoryId);
+  if (input.customerId) await assertCustomer(tx, tenantId, input.customerId);
+  const prepared = await scanPagesToPdf(raw.pages, SCAN_MAX_PAGES).catch(fileError);
+  return storeNewDocument(tx, store, tenantId, prepared, {
+    title: input.title || raw.fallbackTitle,
+    categoryId: input.categoryId,
+    customerId: input.customerId,
+    source: "scan",
+    fileName: "",
+    ocrText: input.ocrText.replace(/\u0000/g, "").trim() || null,
+    userId: raw.userId,
+  });
+}
+
+/** Contrôle des limites du pack, chiffrement, stockage, fiche, première version et journal. */
+async function storeNewDocument(
+  tx: Transaction,
+  store: FileStorage,
+  tenantId: string,
+  prepared: PreparedDocument,
+  input: {
+    title: string;
+    categoryId: string | null;
+    customerId: string | null;
+    source: DocumentSource;
+    fileName: string;
+    ocrText: string | null;
+    userId: string | null;
+  },
+) {
   // Deux imports simultanés ne dépassent pas les limites du pack (compte puis ajout).
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`documents:${tenantId}`}))`);
   const usage = await documentUsage(tx, tenantId);
@@ -173,7 +235,7 @@ export async function importDocument(
 
   const documentId = randomUUID();
   const versionId = randomUUID();
-  const title = (input.title || titleFromFileName(input.fileName) || raw.fallbackTitle).slice(0, 200);
+  const title = input.title.slice(0, 200);
   const sealed = encryptDocument(prepared.body);
   const storageKey = `documents/${tenantId}/${documentId}/${versionId}.bin`;
   await store.put(storageKey, sealed.body, "application/octet-stream");
@@ -184,12 +246,13 @@ export async function importDocument(
       title,
       categoryId: input.categoryId,
       customerId: input.customerId,
-      source: input.source as DocumentSource,
+      source: input.source,
+      ocrText: input.ocrText,
       mimeType: prepared.mimeType,
       bytes: prepared.body.length,
       pageCount: prepared.pageCount,
       originalName: input.fileName.slice(0, 255) || null,
-      createdByUserId: raw.userId,
+      createdByUserId: input.userId,
     });
     await tx.insert(documentVersions).values({
       id: versionId,
@@ -201,14 +264,14 @@ export async function importDocument(
       bytes: prepared.body.length,
       sha256: sha256(prepared.body),
       keyId: sealed.keyId,
-      createdByUserId: raw.userId,
+      createdByUserId: input.userId,
     });
     await tx.update(documents).set({ currentVersionId: versionId }).where(eq(documents.id, documentId));
     await logDocumentEvent(tx, tenantId, {
       documentId,
       title,
-      action: "imported",
-      userId: raw.userId,
+      action: input.source === "scan" ? "scanned" : "imported",
+      userId: input.userId,
       details: { converted: prepared.converted ? 1 : 0, pages: prepared.pageCount },
     });
   } catch (error) {
@@ -243,6 +306,7 @@ export async function listDocuments(tx: Transaction, tenantId: string, raw: z.in
       or(
         ilike(documents.title, pattern),
         ilike(documents.originalName, pattern),
+        ilike(documents.ocrText, pattern),
         ilike(
           sql`coalesce(${customers.firstName}, '') || ' ' || coalesce(${customers.lastName}, '')`,
           pattern,
