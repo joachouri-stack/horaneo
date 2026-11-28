@@ -4,12 +4,16 @@ import { z } from "zod";
 import { getTranslations } from "next-intl/server";
 import type { ActionResult } from "@/lib/actions/result";
 import { form } from "@/lib/admin/mutation";
-import { managerMutation } from "@/lib/manager/access";
+import { managerMutation, managerQuery } from "@/lib/manager/access";
+import { documentFileUrl } from "@/lib/documents/link";
 import { documentStorage } from "@/lib/storage";
 import { createCategory, deleteCategory, renameCategory } from "@/modules/documents/categories";
 import {
   deleteDocumentForever,
   editDocument,
+  extractDocumentPages,
+  getDocument,
+  organizeDocumentPages,
   restoreDocumentVersion,
   importDocument,
   importScannedDocument,
@@ -153,4 +157,54 @@ export async function restoreVersionAction(_previous: Previous, data: FormData) 
       userId,
     }),
   );
+}
+
+/** Pages réorganisées (ordre, rotation, copies, retraits, fusion) : nouvelle version. */
+export async function organizePagesAction(tenantId: string, documentId: string, layout: unknown) {
+  const tenant = uuid.parse(tenantId);
+  return managerMutation(tenant, "documents", "document.pages_organized", (tx, { userId }) =>
+    organizeDocumentPages(tx, documentStorage(), tenant, {
+      documentId: uuid.parse(documentId),
+      layout,
+      userId,
+    }),
+  );
+}
+
+/** Pages choisies copiées dans un nouveau document. */
+export async function extractPagesAction(
+  tenantId: string,
+  documentId: string,
+  layout: unknown,
+  title: string,
+) {
+  const tenant = uuid.parse(tenantId);
+  return managerMutation(tenant, "documents", "document.pages_extracted", (tx, { userId }) =>
+    extractDocumentPages(tx, documentStorage(), tenant, {
+      documentId: uuid.parse(documentId),
+      layout,
+      title: String(title),
+      userId,
+    }),
+  );
+}
+
+/** Aperçu d'un autre document à ajouter (fusion) : lien signé et nombre de pages. */
+export async function documentPreviewAction(tenantId: string, documentId: string) {
+  const tenant = uuid.parse(tenantId);
+  return managerQuery(tenant, "documents", async (tx, { userId }) => {
+    const found = await getDocument(tx, tenant, uuid.parse(documentId));
+    if (!found || found.document.deletedAt || !found.document.currentVersionId) return null;
+    return {
+      id: found.document.id,
+      title: found.document.title,
+      url: documentFileUrl({
+        tenantId: tenant,
+        businessId: found.document.businessId,
+        versionId: found.document.currentVersionId,
+        disposition: "inline",
+        userId,
+      }),
+    };
+  });
 }
