@@ -291,6 +291,36 @@ export async function createTenantWithData(db: TestDb, label: string) {
   const [offer] = await db.select().from(s.launchOffers).limit(1);
   await db.insert(s.launchOfferClaims).values({ offerId: offer.id, tenantId, status: "shipped" });
   await db.insert(s.quotaUsage).values({ tenantId, period: "2026-10", key: "aiTexts", used: 3 });
+  const [documentCategory] = await db
+    .insert(s.documentCategories)
+    .values({ businessId, tenantId, name: "Factures" })
+    .returning();
+  const [document] = await db
+    .insert(s.documents)
+    .values({
+      businessId,
+      tenantId,
+      title: "Facture",
+      categoryId: documentCategory.id,
+      customerId: customer.id,
+      mimeType: "application/pdf",
+      bytes: 10,
+    })
+    .returning();
+  await db.insert(s.documentVersions).values({
+    businessId,
+    tenantId,
+    documentId: document.id,
+    number: 1,
+    storageKey: `documents/${tag}/v1.bin`,
+    mimeType: "application/pdf",
+    bytes: 10,
+    sha256: "0".repeat(64),
+    keyId: "auth1",
+  });
+  await db
+    .insert(s.documentEvents)
+    .values({ businessId, tenantId, documentId: document.id, documentTitle: "Facture", action: "imported" });
 
   return { tenant, business, user, domain, service, staff, customer, appointment };
 }

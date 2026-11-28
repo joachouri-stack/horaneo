@@ -93,4 +93,11 @@ export type AppErrorCode =
   | "option_required_by"
   | "option_price_missing"
   | "option_unavailable"
-  | "option_monthly_only";
+  | "option_monthly_only"
+  | "document_empty"
+  | "document_too_large"
+  | "document_unsupported"
+  | "document_damaged"
+  | "document_storage_full"
+  | "document_quota_reached"
+  | "document_category_exists";

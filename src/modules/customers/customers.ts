@@ -7,6 +7,7 @@ import {
   appointmentItems,
   appointments,
   customerDataRequests,
+  documents,
   customers,
   giftCards,
   messageLog,
@@ -676,6 +677,10 @@ export async function mergeCustomers(
     .update(customerDataRequests)
     .set(moved)
     .where(and(eq(customerDataRequests.tenantId, tenantId), eq(customerDataRequests.customerId, removeId)));
+  await tx
+    .update(documents)
+    .set(moved)
+    .where(and(eq(documents.tenantId, tenantId), eq(documents.customerId, removeId)));
   // Supprimée avant de compléter la fiche gardée (l'e-mail est unique).
   await tx.delete(customers).where(eq(customers.id, removeId));
   const birthday =

@@ -1,0 +1,111 @@
+"use server";
+
+import { z } from "zod";
+import { getTranslations } from "next-intl/server";
+import type { ActionResult } from "@/lib/actions/result";
+import { form } from "@/lib/admin/mutation";
+import { managerMutation } from "@/lib/manager/access";
+import { documentStorage } from "@/lib/storage";
+import { createCategory, deleteCategory, renameCategory } from "@/modules/documents/categories";
+import {
+  deleteDocumentForever,
+  importDocument,
+  restoreDocument,
+  trashDocument,
+  updateDocument,
+} from "@/modules/documents/documents";
+import { assertFeature } from "@/modules/quotas";
+
+/** Actions de la rubrique Documents : droits « documents » revérifiés à chaque fois. */
+
+type Previous = ActionResult<unknown> | null;
+
+const uuid = z.uuid();
+const tenantIdOf = (data: FormData) => uuid.parse(form.text(data, "tenantId"));
+const optionalId = (data: FormData, key: string) => {
+  const value = form.text(data, key);
+  return value === "" || value === "none" ? null : value;
+};
+
+/** Un fichier par appel : la page envoie les fichiers choisis l'un après l'autre (progression visible). */
+export async function importDocumentAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const file = data.get("file");
+  const bytes = (await form.file(data, "file")) ?? new Uint8Array();
+  const fileName = file instanceof File ? file.name : "";
+  const t = await getTranslations("manager.documents");
+  return managerMutation(tenantId, "documents", "document.imported", (tx, { userId }) =>
+    importDocument(tx, documentStorage(), tenantId, {
+      bytes,
+      fileName,
+      title: form.text(data, "title"),
+      categoryId: optionalId(data, "categoryId"),
+      customerId: optionalId(data, "customerId"),
+      userId,
+      fallbackTitle: t("untitled"),
+    }),
+  );
+}
+
+export async function updateDocumentAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "document.updated", (tx, { userId }) =>
+    updateDocument(tx, tenantId, {
+      documentId: form.text(data, "documentId"),
+      title: form.text(data, "title"),
+      categoryId: optionalId(data, "categoryId"),
+      customerId: optionalId(data, "customerId"),
+      userId,
+    }),
+  );
+}
+
+export async function trashDocumentAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "document.trashed", (tx, { userId }) =>
+    trashDocument(tx, tenantId, { documentId: uuid.parse(form.text(data, "documentId")), userId }),
+  );
+}
+
+export async function restoreDocumentAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "document.restored", async (tx, { userId }) => {
+    await assertFeature(tx, tenantId, "documents");
+    await restoreDocument(tx, tenantId, { documentId: uuid.parse(form.text(data, "documentId")), userId });
+  });
+}
+
+export async function deleteDocumentForeverAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "document.deleted", (tx, { userId }) =>
+    deleteDocumentForever(tx, documentStorage(), tenantId, {
+      documentId: uuid.parse(form.text(data, "documentId")),
+      userId,
+    }),
+  );
+}
+
+export async function createCategoryAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "document_category.created", async (tx) => {
+    await assertFeature(tx, tenantId, "documents");
+    return createCategory(tx, tenantId, { name: form.text(data, "name") });
+  });
+}
+
+export async function renameCategoryAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "document_category.renamed", (tx) =>
+    renameCategory(tx, tenantId, {
+      categoryId: uuid.parse(form.text(data, "categoryId")),
+      name: form.text(data, "name"),
+    }),
+  );
+}
+
+export async function deleteCategoryAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "document_category.deleted", (tx) =>
+    deleteCategory(tx, tenantId, { categoryId: uuid.parse(form.text(data, "categoryId")) }),
+  );
+}

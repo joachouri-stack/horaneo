@@ -1,0 +1,358 @@
+import { eq } from "drizzle-orm";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { PDFDocument } from "pdf-lib";
+import sharp from "sharp";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { withPlatform, withTenant } from "@/db/access";
+import type { Transaction } from "@/db/client";
+import { customers, documents, plans } from "@/db/schema";
+import { createLocalStorage } from "@/lib/storage/local";
+import type { FileStorage } from "@/lib/storage/types";
+import { createBusiness } from "@/modules/businesses/businesses";
+import { mergeCustomers } from "@/modules/customers/customers";
+import {
+  createCategory,
+  deleteCategory,
+  ensureDefaultCategories,
+  listCategories,
+  renameCategory,
+} from "@/modules/documents/categories";
+import {
+  customerDocuments,
+  deleteDocumentForever,
+  documentUsage,
+  getDocument,
+  importDocument,
+  listDocuments,
+  purgeExpiredTrash,
+  readDocumentFile,
+  recordDocumentView,
+  restoreDocument,
+  trashDocument,
+  updateDocument,
+} from "@/modules/documents/documents";
+import { AppError } from "@/modules/errors";
+import { createTenant } from "@/modules/tenants/create";
+import { hasTestDatabase, openAppDb, openTestDb, type TestDb } from "../setup/db";
+
+/** Rubrique Documents : import, classement, corbeille, journal, isolation et limites du pack. */
+describe.skipIf(!hasTestDatabase)("documents", () => {
+  let owner: TestDb;
+  let app: TestDb;
+  let store: FileStorage;
+  let dir: string;
+  let n = 0;
+  let pdf: Uint8Array;
+
+  beforeAll(async () => {
+    owner = await openTestDb();
+    app = openAppDb();
+    dir = await mkdtemp(path.join(tmpdir(), "horaneo-documents-"));
+    store = createLocalStorage(dir);
+    const doc = await PDFDocument.create();
+    doc.addPage();
+    doc.addPage();
+    pdf = await doc.save();
+  });
+
+  afterAll(async () => {
+    await app?.$client.end();
+    await owner?.$client.end();
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  const platform = <T>(fn: (tx: Transaction) => Promise<T>, businessId?: string) =>
+    withPlatform(fn, app, businessId);
+  const asManager = <T>(tenantId: string, fn: (tx: Transaction) => Promise<T>, businessId?: string) =>
+    withTenant(tenantId, fn, app, businessId);
+  async function errorCode(promise: Promise<unknown>) {
+    try {
+      await promise;
+      return null;
+    } catch (error) {
+      return error instanceof AppError ? error.code : String(error);
+    }
+  }
+
+  async function newTenant(planCode: string) {
+    n += 1;
+    const slug = `docs-${n}-${Date.now().toString(36)}`;
+    const { tenant, business } = await platform((tx) =>
+      createTenant(tx, { name: `Documents ${n}`, slug, planCode, managerEmail: `${slug}@example.com` }),
+    );
+    return { ...tenant, businessId: business.id };
+  }
+
+  const importPdf = (tenantId: string, extra: Record<string, unknown> = {}, businessId?: string) =>
+    asManager(
+      tenantId,
+      (tx) =>
+        importDocument(tx, store, tenantId, {
+          bytes: pdf,
+          fileName: "facture_mars.pdf",
+          userId: null,
+          fallbackTitle: "Document",
+          ...extra,
+        }),
+      businessId,
+    );
+
+  it("refusée sur un pack sans la rubrique Documents", async () => {
+    const tenant = await newTenant("basic");
+    expect(await errorCode(importPdf(tenant.id))).toBe("feature_unavailable");
+  });
+
+  it("importe un PDF : titre tiré du nom, fichier chiffré, relu à l'identique", async () => {
+    const tenant = await newTenant("starter");
+    const created = await importPdf(tenant.id);
+    expect(created.title).toBe("facture mars");
+    expect(created.converted).toBe(false);
+    const found = await asManager(tenant.id, (tx) => getDocument(tx, tenant.id, created.id));
+    expect(found?.document).toMatchObject({ pageCount: 2, mimeType: "application/pdf", bytes: pdf.length });
+    expect(found?.versions).toHaveLength(1);
+    expect(found?.events.map((event) => event.action)).toEqual(["imported"]);
+    // Le fichier stocké n'est pas le PDF en clair.
+    const folder = path.join(dir, "documents", tenant.id, created.id);
+    const [stored] = await readdir(folder);
+    const raw = await readFile(path.join(folder, stored));
+    expect(Buffer.from(raw).includes(Buffer.from("%PDF"))).toBe(false);
+    const file = await asManager(tenant.id, (tx) =>
+      readDocumentFile(tx, store, tenant.id, found!.versions[0].id),
+    );
+    expect(Buffer.from(file!.body).equals(Buffer.from(pdf))).toBe(true);
+  });
+
+  it("convertit une photo en PDF d'une page ; refuse un fichier qui n'est ni PDF ni photo", async () => {
+    const tenant = await newTenant("starter");
+    const photo = await sharp({ create: { width: 800, height: 1200, channels: 3, background: "#ddeeff" } })
+      .png()
+      .toBuffer();
+    const created = await importPdf(tenant.id, { bytes: new Uint8Array(photo), fileName: "ticket.png" });
+    expect(created.converted).toBe(true);
+    const found = await asManager(tenant.id, (tx) => getDocument(tx, tenant.id, created.id));
+    expect(found?.document.pageCount).toBe(1);
+    const file = await asManager(tenant.id, (tx) =>
+      readDocumentFile(tx, store, tenant.id, found!.versions[0].id),
+    );
+    expect((await PDFDocument.load(file!.body)).getPageCount()).toBe(1);
+    expect(
+      await errorCode(
+        importPdf(tenant.id, { bytes: new TextEncoder().encode("bonjour"), fileName: "a.txt" }),
+      ),
+    ).toBe("document_unsupported");
+    expect(await errorCode(importPdf(tenant.id, { bytes: new Uint8Array() }))).toBe("document_empty");
+  });
+
+  it("catégories : départ, ajout, nom unique, renommage ; supprimer laisse les documents", async () => {
+    const tenant = await newTenant("pro");
+    const as = <T>(fn: (tx: Transaction) => Promise<T>) => asManager(tenant.id, fn);
+    expect(await as((tx) => ensureDefaultCategories(tx, tenant.id, ["Factures", "Devis"]))).toBe(true);
+    // Une seule fois.
+    expect(await as((tx) => ensureDefaultCategories(tx, tenant.id, ["Factures", "Devis"]))).toBe(false);
+    const contrats = await as((tx) => createCategory(tx, tenant.id, { name: "Contrats" }));
+    expect(await errorCode(as((tx) => createCategory(tx, tenant.id, { name: "factures" })))).toBe(
+      "document_category_exists",
+    );
+    await as((tx) => renameCategory(tx, tenant.id, { categoryId: contrats.id, name: "Contrats signés" }));
+    const doc = await importPdf(tenant.id, { categoryId: contrats.id });
+    const listed = await as((tx) => listCategories(tx, tenant.id));
+    expect(listed.map((item) => [item.name, item.documents])).toEqual([
+      ["Factures", 0],
+      ["Devis", 0],
+      ["Contrats signés", 1],
+    ]);
+    await as((tx) => deleteCategory(tx, tenant.id, { categoryId: contrats.id }));
+    const found = await as((tx) => getDocument(tx, tenant.id, doc.id));
+    expect(found?.document.categoryId).toBeNull();
+    // Après une suppression de toutes les catégories, celles de départ ne reviennent pas.
+    for (const item of await as((tx) => listCategories(tx, tenant.id)))
+      await as((tx) => deleteCategory(tx, tenant.id, { categoryId: item.id }));
+    expect(await as((tx) => ensureDefaultCategories(tx, tenant.id, ["Factures"]))).toBe(false);
+  });
+
+  it("recherche, filtre, fiche cliente, journal des modifications", async () => {
+    const tenant = await newTenant("pro");
+    const as = <T>(fn: (tx: Transaction) => Promise<T>) => asManager(tenant.id, fn);
+    const [camille] = await owner
+      .insert(customers)
+      .values({
+        tenantId: tenant.id,
+        businessId: tenant.businessId,
+        firstName: "Camille",
+        lastName: "Durand",
+      })
+      .returning();
+    const category = await as((tx) => createCategory(tx, tenant.id, { name: "Décharges" }));
+    const one = await importPdf(tenant.id, { fileName: "decharge.pdf" });
+    await importPdf(tenant.id, { fileName: "devis.pdf" });
+    await as((tx) =>
+      updateDocument(tx, tenant.id, {
+        documentId: one.id,
+        title: "Décharge épilation",
+        categoryId: category.id,
+        customerId: camille.id,
+        userId: null,
+      }),
+    );
+    const byText = await as((tx) => listDocuments(tx, tenant.id, { q: "épilation" }));
+    expect(byText.items.map((item) => item.id)).toEqual([one.id]);
+    const byCustomerName = await as((tx) => listDocuments(tx, tenant.id, { q: "durand" }));
+    expect(byCustomerName.items.map((item) => item.id)).toEqual([one.id]);
+    const byCategory = await as((tx) => listDocuments(tx, tenant.id, { category: category.id }));
+    expect(byCategory.total).toBe(1);
+    const none = await as((tx) => listDocuments(tx, tenant.id, { category: "none" }));
+    expect(none.total).toBe(1);
+    expect((await as((tx) => customerDocuments(tx, tenant.id, camille.id))).map((d) => d.id)).toEqual([
+      one.id,
+    ]);
+    const found = await as((tx) => getDocument(tx, tenant.id, one.id));
+    expect(found?.events.map((event) => event.action).sort()).toEqual(
+      ["categorized", "imported", "linked", "renamed"].sort(),
+    );
+    // Une fiche cliente d'un autre site est refusée.
+    const other = await newTenant("pro");
+    const [stranger] = await owner
+      .insert(customers)
+      .values({ tenantId: other.id, businessId: other.businessId, firstName: "Inès" })
+      .returning();
+    expect(
+      await errorCode(
+        as((tx) =>
+          updateDocument(tx, tenant.id, {
+            documentId: one.id,
+            title: "x",
+            categoryId: null,
+            customerId: stranger.id,
+            userId: null,
+          }),
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
+  it("fusion de fiches : les documents suivent ; fiche supprimée : document gardé, sans fiche", async () => {
+    const tenant = await newTenant("pro");
+    const as = <T>(fn: (tx: Transaction) => Promise<T>) => asManager(tenant.id, fn);
+    const [keep, remove] = await owner
+      .insert(customers)
+      .values([
+        { tenantId: tenant.id, businessId: tenant.businessId, firstName: "Léa", phone: "+33611111111" },
+        { tenantId: tenant.id, businessId: tenant.businessId, firstName: "Léa", phone: "+33622222222" },
+      ])
+      .returning();
+    const doc = await importPdf(tenant.id, { customerId: remove.id });
+    await platform(
+      (tx) => mergeCustomers(tx, tenant.id, { keepId: keep.id, removeId: remove.id }),
+      tenant.businessId,
+    );
+    expect((await as((tx) => customerDocuments(tx, tenant.id, keep.id))).map((d) => d.id)).toEqual([doc.id]);
+    await owner.delete(customers).where(eq(customers.id, keep.id));
+    const found = await as((tx) => getDocument(tx, tenant.id, doc.id));
+    expect(found?.document.customerId).toBeNull();
+  });
+
+  it("corbeille : retirée des listes, restaurable, puis supprimée définitivement avec ses fichiers", async () => {
+    const tenant = await newTenant("starter");
+    const as = <T>(fn: (tx: Transaction) => Promise<T>) => asManager(tenant.id, fn);
+    const doc = await importPdf(tenant.id);
+    await as((tx) => trashDocument(tx, tenant.id, { documentId: doc.id, userId: null }));
+    expect((await as((tx) => listDocuments(tx, tenant.id, {}))).total).toBe(0);
+    expect((await as((tx) => listDocuments(tx, tenant.id, { trashed: true }))).total).toBe(1);
+    // Suppression définitive seulement depuis la corbeille.
+    await as((tx) => restoreDocument(tx, tenant.id, { documentId: doc.id, userId: null }));
+    expect(
+      await errorCode(
+        as((tx) => deleteDocumentForever(tx, store, tenant.id, { documentId: doc.id, userId: null })),
+      ),
+    ).toBe("not_found");
+    await as((tx) => trashDocument(tx, tenant.id, { documentId: doc.id, userId: null }));
+    await as((tx) => deleteDocumentForever(tx, store, tenant.id, { documentId: doc.id, userId: null }));
+    expect(await as((tx) => getDocument(tx, tenant.id, doc.id))).toBeNull();
+    expect(await readdir(path.join(dir, "documents", tenant.id, doc.id))).toEqual([]);
+  });
+
+  it("tâche planifiée : efface les documents restés plus de 30 jours dans la corbeille", async () => {
+    const tenant = await newTenant("starter");
+    const as = <T>(fn: (tx: Transaction) => Promise<T>) => asManager(tenant.id, fn);
+    const old = await importPdf(tenant.id);
+    const recent = await importPdf(tenant.id);
+    await as((tx) => trashDocument(tx, tenant.id, { documentId: old.id, userId: null }));
+    await as((tx) => trashDocument(tx, tenant.id, { documentId: recent.id, userId: null }));
+    await owner
+      .update(documents)
+      .set({ deletedAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000) })
+      .where(eq(documents.id, old.id));
+    await platform((tx) => purgeExpiredTrash(tx, store));
+    expect(await as((tx) => getDocument(tx, tenant.id, old.id))).toBeNull();
+    expect(await as((tx) => getDocument(tx, tenant.id, recent.id))).not.toBeNull();
+  });
+
+  it("consultation notée une fois par quart d'heure et par personne", async () => {
+    const tenant = await newTenant("starter");
+    const doc = await importPdf(tenant.id);
+    const user = await owner.execute<{ id: string }>(
+      `SELECT user_id AS id FROM memberships WHERE tenant_id = '${tenant.id}' LIMIT 1`,
+    );
+    const userId = user[0].id;
+    const view = () =>
+      asManager(tenant.id, (tx) =>
+        recordDocumentView(tx, tenant.id, { documentId: doc.id, title: "x", userId }),
+      );
+    expect(await view()).toBe(true);
+    expect(await view()).toBe(false);
+  });
+
+  it("isolation : un autre site et une autre entreprise du même site ne voient rien", async () => {
+    const tenant = await newTenant("business");
+    const doc = await importPdf(tenant.id);
+    const other = await newTenant("business");
+    expect(await asManager(other.id, (tx) => getDocument(tx, tenant.id, doc.id))).toBeNull();
+    expect(await asManager(other.id, (tx) => getDocument(tx, other.id, doc.id))).toBeNull();
+    const found = await asManager(tenant.id, (tx) => getDocument(tx, tenant.id, doc.id));
+    expect(
+      await asManager(other.id, (tx) => readDocumentFile(tx, store, tenant.id, found!.versions[0].id)),
+    ).toBeNull();
+    const { business: second } = await platform((tx) =>
+      createBusiness(tx, tenant.id, {
+        name: "Second institut",
+        managerEmail: `b-${tenant.slug}@example.com`,
+      }),
+    );
+    expect(await asManager(tenant.id, (tx) => getDocument(tx, tenant.id, doc.id), second.id)).toBeNull();
+    expect((await asManager(tenant.id, (tx) => listDocuments(tx, tenant.id, {}), second.id)).total).toBe(0);
+    expect(
+      await errorCode(
+        asManager(
+          tenant.id,
+          (tx) => trashDocument(tx, tenant.id, { documentId: doc.id, userId: null }),
+          second.id,
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
+  it("limites du pack : nombre de documents et stockage, comptés pour tout le site", async () => {
+    const tenant = await newTenant("starter");
+    const [starter] = await owner.select().from(plans).where(eq(plans.code, "starter"));
+    try {
+      await owner
+        .update(plans)
+        .set({ limits: { ...starter.limits, documents: 1, documentStorageMb: 1024 } })
+        .where(eq(plans.id, starter.id));
+      await importPdf(tenant.id);
+      expect(await errorCode(importPdf(tenant.id))).toBe("document_quota_reached");
+      // La corbeille compte aussi.
+      const usage = await asManager(tenant.id, (tx) => documentUsage(tx, tenant.id));
+      expect(usage).toMatchObject({ documents: 1, bytes: pdf.length, maxDocuments: 1 });
+      await owner
+        .update(plans)
+        .set({ limits: { ...starter.limits, documents: null, documentStorageMb: 0 } })
+        .where(eq(plans.id, starter.id));
+      expect(await errorCode(importPdf(tenant.id))).toBe("document_storage_full");
+    } finally {
+      await owner.update(plans).set({ limits: starter.limits }).where(eq(plans.id, starter.id));
+    }
+  });
+});

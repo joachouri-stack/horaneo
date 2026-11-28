@@ -1,0 +1,561 @@
+import { randomUUID } from "node:crypto";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
+import { z } from "zod";
+import { DOCUMENT_PAGE_SIZE, DOCUMENT_TRASH_DAYS } from "@/config/documents";
+import type { Transaction } from "@/db/client";
+import {
+  customers,
+  documentCategories,
+  documentEvents,
+  documents,
+  documentVersions,
+  users,
+  type DocumentSource,
+} from "@/db/schema";
+import { decryptDocument, encryptDocument, sha256 } from "@/lib/documents/crypto";
+import { DocumentFileError, prepareDocumentFile } from "@/lib/documents/convert";
+import type { FileStorage } from "@/lib/storage/types";
+import { AppError, type AppErrorCode } from "@/modules/errors";
+import { assertFeature, getTenantPlan } from "@/modules/quotas";
+import { assertCategory } from "./categories";
+
+/**
+ * Documents d'une entreprise : import (photo convertie en PDF), classement,
+ * rattachement à une fiche cliente, corbeille, journal. Les fichiers sont
+ * chiffrés avant d'être stockés et ne sont jamais servis par une adresse
+ * publique (voir src/lib/documents/link.ts).
+ *
+ * Fonctions utilisables par la gérante (withTenant, entreprise déclarée) comme
+ * par l'administratrice (withPlatform) ; les droits sont vérifiés avant.
+ */
+
+/** Actions notées dans le journal (texte : manager.documents.events.<action>). */
+export type DocumentAction =
+  | "imported"
+  | "viewed"
+  | "downloaded"
+  | "renamed"
+  | "categorized"
+  | "linked"
+  | "unlinked"
+  | "trashed"
+  | "restored"
+  | "deleted";
+
+const UUID = z.uuid();
+
+export async function logDocumentEvent(
+  tx: Transaction,
+  tenantId: string,
+  entry: {
+    documentId: string | null;
+    title: string;
+    action: DocumentAction;
+    userId: string | null;
+    details?: Record<string, string | number | null>;
+  },
+) {
+  await tx.insert(documentEvents).values({
+    tenantId,
+    documentId: entry.documentId,
+    documentTitle: entry.title,
+    action: entry.action,
+    actorUserId: entry.userId,
+    details: entry.details ?? {},
+  });
+}
+
+/** Utilisation du pack pour tout le site : documents (corbeille comprise) et stockage. */
+export async function documentUsage(tx: Transaction, tenantId: string) {
+  const rows = await tx.execute<{ documents: number; bytes: string | number }>(
+    sql`SELECT documents, bytes FROM app_document_usage(${tenantId}::uuid)`,
+  );
+  const { limits } = await getTenantPlan(tx, tenantId);
+  const mb = limits.documentStorageMb;
+  return {
+    documents: Number(rows[0]?.documents ?? 0),
+    bytes: Number(rows[0]?.bytes ?? 0),
+    maxDocuments: limits.documents ?? null,
+    maxBytes: mb === null || mb === undefined ? null : mb * 1024 * 1024,
+  };
+}
+
+/** La fiche cliente appartient bien à l'entreprise. */
+async function assertCustomer(tx: Transaction, tenantId: string, customerId: string) {
+  const [row] = await tx
+    .select({ id: customers.id })
+    .from(customers)
+    .where(and(eq(customers.id, customerId), eq(customers.tenantId, tenantId)));
+  if (!row) throw new AppError("not_found", "customerId");
+}
+
+/** Titre proposé d'après le nom du fichier (« facture_mars.pdf » → « facture mars »). */
+export function titleFromFileName(fileName: string): string {
+  const base = fileName
+    .replace(/\.[a-z0-9]{2,5}$/i, "")
+    .replace(/[_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return base.slice(0, 200);
+}
+
+/** Nom de fichier sûr pour l'en-tête de téléchargement. */
+export function downloadName(title: string): string {
+  const clean =
+    title
+      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim() || "document";
+  return `${clean.slice(0, 120)}.pdf`;
+}
+
+export const importInput = z.object({
+  fileName: z.string().max(255).default(""),
+  title: z.string().trim().max(200).default(""),
+  categoryId: UUID.nullable().default(null),
+  customerId: UUID.nullable().default(null),
+  source: z.enum(["upload", "scan", "generated"]).default("upload"),
+});
+
+const FILE_ERRORS: Record<DocumentFileError["code"], AppErrorCode> = {
+  empty: "document_empty",
+  too_large: "document_too_large",
+  unsupported: "document_unsupported",
+  damaged: "document_damaged",
+};
+
+/**
+ * Importe un fichier : contrôle, conversion en PDF si c'est une photo,
+ * chiffrement, stockage, puis fiche du document et première version.
+ */
+export async function importDocument(
+  tx: Transaction,
+  store: FileStorage,
+  tenantId: string,
+  raw: z.input<typeof importInput> & {
+    bytes: Uint8Array;
+    userId: string | null;
+    /** Titre si ni titre ni nom de fichier (texte traduit). */
+    fallbackTitle: string;
+  },
+) {
+  const input = importInput.parse(raw);
+  await assertFeature(tx, tenantId, "documents");
+  if (input.categoryId) await assertCategory(tx, tenantId, input.categoryId);
+  if (input.customerId) await assertCustomer(tx, tenantId, input.customerId);
+  const prepared = await prepareDocumentFile(raw.bytes).catch((error: unknown) => {
+    if (error instanceof DocumentFileError) throw new AppError(FILE_ERRORS[error.code], "file");
+    throw error;
+  });
+
+  // Deux imports simultanés ne dépassent pas les limites du pack (compte puis ajout).
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`documents:${tenantId}`}))`);
+  const usage = await documentUsage(tx, tenantId);
+  if (usage.maxDocuments !== null && usage.documents + 1 > usage.maxDocuments)
+    throw new AppError("document_quota_reached", "file");
+  if (usage.maxBytes !== null && usage.bytes + prepared.body.length > usage.maxBytes)
+    throw new AppError("document_storage_full", "file");
+
+  const documentId = randomUUID();
+  const versionId = randomUUID();
+  const title = (input.title || titleFromFileName(input.fileName) || raw.fallbackTitle).slice(0, 200);
+  const sealed = encryptDocument(prepared.body);
+  const storageKey = `documents/${tenantId}/${documentId}/${versionId}.bin`;
+  await store.put(storageKey, sealed.body, "application/octet-stream");
+  try {
+    await tx.insert(documents).values({
+      id: documentId,
+      tenantId,
+      title,
+      categoryId: input.categoryId,
+      customerId: input.customerId,
+      source: input.source as DocumentSource,
+      mimeType: prepared.mimeType,
+      bytes: prepared.body.length,
+      pageCount: prepared.pageCount,
+      originalName: input.fileName.slice(0, 255) || null,
+      createdByUserId: raw.userId,
+    });
+    await tx.insert(documentVersions).values({
+      id: versionId,
+      tenantId,
+      documentId,
+      number: 1,
+      storageKey,
+      mimeType: prepared.mimeType,
+      bytes: prepared.body.length,
+      sha256: sha256(prepared.body),
+      keyId: sealed.keyId,
+      createdByUserId: raw.userId,
+    });
+    await tx.update(documents).set({ currentVersionId: versionId }).where(eq(documents.id, documentId));
+    await logDocumentEvent(tx, tenantId, {
+      documentId,
+      title,
+      action: "imported",
+      userId: raw.userId,
+      details: { converted: prepared.converted ? 1 : 0, pages: prepared.pageCount },
+    });
+  } catch (error) {
+    // Fiche non créée : le fichier stocké ne servirait à rien.
+    await store.delete(storageKey).catch(() => undefined);
+    throw error;
+  }
+  return { id: documentId, title, converted: prepared.converted };
+}
+
+export const listInput = z.object({
+  q: z.string().trim().max(100).default(""),
+  /** Une catégorie, « none » (sans catégorie) ou vide (toutes). */
+  category: z.union([UUID, z.literal("none"), z.literal("")]).default(""),
+  customerId: UUID.optional(),
+  trashed: z.boolean().default(false),
+  sort: z.enum(["recent", "oldest", "title"]).default("recent"),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+});
+
+/** Liste filtrée, la plus récente d'abord, avec la catégorie et la fiche cliente. */
+export async function listDocuments(tx: Transaction, tenantId: string, raw: z.input<typeof listInput>) {
+  const input = listInput.parse(raw);
+  const filters: SQL[] = [eq(documents.tenantId, tenantId)];
+  filters.push(input.trashed ? isNotNull(documents.deletedAt) : isNull(documents.deletedAt));
+  if (input.category === "none") filters.push(isNull(documents.categoryId));
+  else if (input.category) filters.push(eq(documents.categoryId, input.category));
+  if (input.customerId) filters.push(eq(documents.customerId, input.customerId));
+  if (input.q) {
+    const pattern = `%${input.q.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+    filters.push(
+      or(
+        ilike(documents.title, pattern),
+        ilike(documents.originalName, pattern),
+        ilike(
+          sql`coalesce(${customers.firstName}, '') || ' ' || coalesce(${customers.lastName}, '')`,
+          pattern,
+        ),
+      )!,
+    );
+  }
+  const where = and(...filters);
+  const order =
+    input.sort === "title"
+      ? [asc(sql`lower(${documents.title})`)]
+      : input.sort === "oldest"
+        ? [asc(documents.createdAt)]
+        : [desc(input.trashed ? documents.deletedAt : documents.createdAt)];
+  const rows = await tx
+    .select({
+      id: documents.id,
+      title: documents.title,
+      mimeType: documents.mimeType,
+      bytes: documents.bytes,
+      pageCount: documents.pageCount,
+      createdAt: documents.createdAt,
+      deletedAt: documents.deletedAt,
+      categoryId: documents.categoryId,
+      categoryName: documentCategories.name,
+      customerId: documents.customerId,
+      customerFirstName: customers.firstName,
+      customerLastName: customers.lastName,
+    })
+    .from(documents)
+    .leftJoin(documentCategories, eq(documentCategories.id, documents.categoryId))
+    .leftJoin(customers, eq(customers.id, documents.customerId))
+    .where(where)
+    .orderBy(...order, desc(documents.id))
+    .limit(DOCUMENT_PAGE_SIZE + 1)
+    .offset((input.page - 1) * DOCUMENT_PAGE_SIZE);
+  const [total] = await tx
+    .select({ value: count() })
+    .from(documents)
+    .leftJoin(customers, eq(customers.id, documents.customerId))
+    .where(where);
+  return {
+    items: rows.slice(0, DOCUMENT_PAGE_SIZE),
+    hasMore: rows.length > DOCUMENT_PAGE_SIZE,
+    total: total.value,
+    page: input.page,
+  };
+}
+
+/** Fiche d'un document : versions et journal compris. */
+export async function getDocument(tx: Transaction, tenantId: string, documentId: string) {
+  if (!UUID.safeParse(documentId).success) return null;
+  const [row] = await tx
+    .select({
+      document: documents,
+      categoryName: documentCategories.name,
+      customerFirstName: customers.firstName,
+      customerLastName: customers.lastName,
+    })
+    .from(documents)
+    .leftJoin(documentCategories, eq(documentCategories.id, documents.categoryId))
+    .leftJoin(customers, eq(customers.id, documents.customerId))
+    .where(and(eq(documents.id, documentId), eq(documents.tenantId, tenantId)));
+  if (!row) return null;
+  const versions = await tx
+    .select({
+      id: documentVersions.id,
+      number: documentVersions.number,
+      bytes: documentVersions.bytes,
+      sha256: documentVersions.sha256,
+      createdAt: documentVersions.createdAt,
+    })
+    .from(documentVersions)
+    .where(and(eq(documentVersions.documentId, documentId), eq(documentVersions.tenantId, tenantId)))
+    .orderBy(desc(documentVersions.number));
+  const events = await tx
+    .select({
+      id: documentEvents.id,
+      action: documentEvents.action,
+      details: documentEvents.details,
+      createdAt: documentEvents.createdAt,
+      actorUserId: documentEvents.actorUserId,
+    })
+    .from(documentEvents)
+    .where(and(eq(documentEvents.documentId, documentId), eq(documentEvents.tenantId, tenantId)))
+    .orderBy(desc(documentEvents.createdAt))
+    .limit(50);
+  return { ...row, versions, events };
+}
+
+export const updateInput = z.object({
+  documentId: UUID,
+  title: z.string().trim().min(1).max(200),
+  categoryId: UUID.nullable(),
+  customerId: UUID.nullable(),
+});
+
+async function activeDocument(tx: Transaction, tenantId: string, documentId: string) {
+  const [row] = await tx
+    .select()
+    .from(documents)
+    .where(and(eq(documents.id, documentId), eq(documents.tenantId, tenantId)));
+  if (!row) throw new AppError("not_found");
+  return row;
+}
+
+/** Titre, catégorie et fiche cliente ; chaque changement est noté au journal. */
+export async function updateDocument(
+  tx: Transaction,
+  tenantId: string,
+  raw: z.input<typeof updateInput> & { userId: string | null },
+) {
+  const input = updateInput.parse(raw);
+  const current = await activeDocument(tx, tenantId, input.documentId);
+  if (current.deletedAt) throw new AppError("not_found");
+  if (input.categoryId) await assertCategory(tx, tenantId, input.categoryId);
+  if (input.customerId) await assertCustomer(tx, tenantId, input.customerId);
+  await tx
+    .update(documents)
+    .set({ title: input.title, categoryId: input.categoryId, customerId: input.customerId })
+    .where(eq(documents.id, current.id));
+  const log = (action: DocumentAction, details?: Record<string, string | null>) =>
+    logDocumentEvent(tx, tenantId, {
+      documentId: current.id,
+      title: input.title,
+      action,
+      userId: raw.userId,
+      details,
+    });
+  if (input.title !== current.title) await log("renamed", { from: current.title });
+  if (input.categoryId !== current.categoryId) await log("categorized");
+  if (input.customerId !== current.customerId) await log(input.customerId ? "linked" : "unlinked");
+}
+
+/** Corbeille : le document disparaît des listes et sera supprimé après le délai prévu. */
+export async function trashDocument(
+  tx: Transaction,
+  tenantId: string,
+  input: { documentId: string; userId: string | null },
+) {
+  const current = await activeDocument(tx, tenantId, input.documentId);
+  if (current.deletedAt) return;
+  await tx.update(documents).set({ deletedAt: new Date() }).where(eq(documents.id, current.id));
+  await logDocumentEvent(tx, tenantId, {
+    documentId: current.id,
+    title: current.title,
+    action: "trashed",
+    userId: input.userId,
+  });
+}
+
+export async function restoreDocument(
+  tx: Transaction,
+  tenantId: string,
+  input: { documentId: string; userId: string | null },
+) {
+  const current = await activeDocument(tx, tenantId, input.documentId);
+  if (!current.deletedAt) return;
+  await tx.update(documents).set({ deletedAt: null }).where(eq(documents.id, current.id));
+  await logDocumentEvent(tx, tenantId, {
+    documentId: current.id,
+    title: current.title,
+    action: "restored",
+    userId: input.userId,
+  });
+}
+
+/** Suppression définitive (depuis la corbeille) : fiche, versions et fichiers. */
+export async function deleteDocumentForever(
+  tx: Transaction,
+  store: FileStorage,
+  tenantId: string,
+  input: { documentId: string; userId: string | null },
+) {
+  const current = await activeDocument(tx, tenantId, input.documentId);
+  if (!current.deletedAt) throw new AppError("not_found");
+  const files = await tx
+    .select({ key: documentVersions.storageKey })
+    .from(documentVersions)
+    .where(eq(documentVersions.documentId, current.id));
+  await tx.delete(documents).where(eq(documents.id, current.id));
+  await logDocumentEvent(tx, tenantId, {
+    documentId: current.id,
+    title: current.title,
+    action: "deleted",
+    userId: input.userId,
+  });
+  // Fichiers retirés après la fiche : en cas d'échec, un fichier chiffré orphelin, jamais une fiche sans fichier.
+  for (const file of files) await store.delete(file.key).catch(() => undefined);
+}
+
+/**
+ * Tâche planifiée (rôle plateforme) : supprime définitivement les documents
+ * restés plus de DOCUMENT_TRASH_DAYS jours dans la corbeille.
+ */
+export async function purgeExpiredTrash(tx: Transaction, store: FileStorage, now = new Date()) {
+  const limit = new Date(now.getTime() - DOCUMENT_TRASH_DAYS * 24 * 60 * 60 * 1000);
+  const expired = await tx
+    .select({
+      id: documents.id,
+      tenantId: documents.tenantId,
+      businessId: documents.businessId,
+      title: documents.title,
+    })
+    .from(documents)
+    .where(and(isNotNull(documents.deletedAt), lt(documents.deletedAt, limit)))
+    .limit(200);
+  for (const row of expired) {
+    const files = await tx
+      .select({ key: documentVersions.storageKey })
+      .from(documentVersions)
+      .where(eq(documentVersions.documentId, row.id));
+    await tx.delete(documents).where(eq(documents.id, row.id));
+    await tx.insert(documentEvents).values({
+      tenantId: row.tenantId,
+      businessId: row.businessId,
+      documentId: row.id,
+      documentTitle: row.title,
+      action: "deleted",
+      actorUserId: null,
+      details: { automatic: 1 },
+    });
+    for (const file of files) await store.delete(file.key).catch(() => undefined);
+  }
+  return expired.length;
+}
+
+/** Fichier en clair d'une version (pour le lien signé), ou null. */
+export async function readDocumentFile(
+  tx: Transaction,
+  store: FileStorage,
+  tenantId: string,
+  versionId: string,
+) {
+  const [row] = await tx
+    .select({
+      storageKey: documentVersions.storageKey,
+      keyId: documentVersions.keyId,
+      mimeType: documentVersions.mimeType,
+      documentId: documents.id,
+      title: documents.title,
+    })
+    .from(documentVersions)
+    .innerJoin(documents, eq(documents.id, documentVersions.documentId))
+    .where(and(eq(documentVersions.id, versionId), eq(documentVersions.tenantId, tenantId)));
+  if (!row) return null;
+  const stored = await store.get(row.storageKey);
+  if (!stored) return null;
+  return { ...row, body: decryptDocument(stored.body, row.keyId) };
+}
+
+/** Documents rattachés à une fiche cliente (onglet de la fiche). */
+export async function customerDocuments(tx: Transaction, tenantId: string, customerId: string) {
+  return tx
+    .select({
+      id: documents.id,
+      title: documents.title,
+      createdAt: documents.createdAt,
+      categoryName: documentCategories.name,
+    })
+    .from(documents)
+    .leftJoin(documentCategories, eq(documentCategories.id, documents.categoryId))
+    .where(
+      and(
+        eq(documents.tenantId, tenantId),
+        eq(documents.customerId, customerId),
+        isNull(documents.deletedAt),
+      ),
+    )
+    .orderBy(desc(documents.createdAt))
+    .limit(100);
+}
+
+/**
+ * Consultation notée au journal, une fois par personne et par quart d'heure
+ * (une page rechargée après une modification ne crée pas une nouvelle ligne).
+ */
+export async function recordDocumentView(
+  tx: Transaction,
+  tenantId: string,
+  input: { documentId: string; title: string; userId: string },
+  now = new Date(),
+) {
+  const since = new Date(now.getTime() - 15 * 60 * 1000);
+  const [recent] = await tx
+    .select({ id: documentEvents.id })
+    .from(documentEvents)
+    .where(
+      and(
+        eq(documentEvents.tenantId, tenantId),
+        eq(documentEvents.documentId, input.documentId),
+        eq(documentEvents.actorUserId, input.userId),
+        eq(documentEvents.action, "viewed"),
+        gt(documentEvents.createdAt, since),
+      ),
+    )
+    .limit(1);
+  if (recent) return false;
+  await logDocumentEvent(tx, tenantId, { ...input, action: "viewed" });
+  return true;
+}
+
+/**
+ * Noms des personnes du journal (gérante, collaborateurs). Les comptes ne se
+ * lisent qu'avec le rôle plateforme : à appeler avec withPlatform, pour les
+ * identifiants d'un journal déjà lu avec les droits de l'entreprise.
+ */
+export async function documentActorNames(tx: Transaction, userIds: string[]) {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return new Map<string, string>();
+  const rows = await tx
+    .select({ id: users.id, name: users.name, email: users.email })
+    .from(users)
+    .where(inArray(users.id, ids));
+  return new Map(rows.map((row) => [row.id, row.name || row.email]));
+}

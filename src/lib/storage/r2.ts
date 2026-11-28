@@ -8,6 +8,8 @@ type R2Config = {
   bucket: string;
   /** Domaine public du bucket (ex. https://media.horaneo.com). Sans lui, les fichiers passent par /media. */
   publicUrl?: string;
+  /** Bucket privé (documents) : fichiers jamais mis en cache public. */
+  private?: boolean;
 };
 
 /** Stockage Cloudflare R2 (API compatible S3). */
@@ -29,7 +31,10 @@ export function createR2Storage(config: R2Config): FileStorage {
       const response = await client.fetch(url(key), {
         method: "PUT",
         body: body as BodyInit,
-        headers: { "content-type": contentType, "cache-control": "public, max-age=31536000, immutable" },
+        headers: {
+          "content-type": contentType,
+          "cache-control": config.private ? "private, no-store" : "public, max-age=31536000, immutable",
+        },
       });
       if (!response.ok) throw new Error(`R2 a refusé l'envoi (${response.status})`);
     },

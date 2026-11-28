@@ -38,6 +38,8 @@ export async function savePlanAction(_previous: Previous, data: FormData) {
           aiImages: form.text(data, "aiImages"),
           chatbotQuestions: form.text(data, "chatbotQuestions"),
           extraLanguages: form.text(data, "extraLanguages"),
+          documents: form.text(data, "documents"),
+          documentStorageMb: form.text(data, "documentStorageMb"),
           noCommitmentFee: form.text(data, "noCommitmentFee"),
           // Cartes du site commercial : construites à partir des fonctions et quotas du pack.
           highlights: [],
