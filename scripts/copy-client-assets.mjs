@@ -1,6 +1,8 @@
-// Copie les fichiers de la lecture du texte (scanner des documents) dans public/ocr :
-// servis par Sirine lui-même, sans dépendre d'un site extérieur. Lancé avant chaque build.
-import { copyFile, mkdir, readdir } from "node:fs/promises";
+// Copie dans public/ les fichiers utilisés dans le navigateur par la rubrique Documents,
+// servis par Sirine lui-même (aucun site extérieur). Lancé avant chaque build :
+// - public/ocr : lecture du texte du scanner (tesseract.js) ;
+// - public/pdfjs : visionneuse et éditeur des PDF (PDF.js : moteur, polices standard, encodages).
+import { copyFile, cp, mkdir, readdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -26,4 +28,11 @@ for (const lang of ["fra"]) {
     path.join(target, "lang", `${lang}.traineddata.gz`),
   );
 }
-console.log("Fichiers de lecture du texte copiés dans public/ocr.");
+const pdfjs = path.dirname(require.resolve("pdfjs-dist/package.json"));
+const viewer = path.resolve("public/pdfjs");
+await mkdir(viewer, { recursive: true });
+await copyFile(path.join(pdfjs, "build/pdf.worker.min.mjs"), path.join(viewer, "pdf.worker.min.mjs"));
+await cp(path.join(pdfjs, "cmaps"), path.join(viewer, "cmaps"), { recursive: true });
+await cp(path.join(pdfjs, "standard_fonts"), path.join(viewer, "standard_fonts"), { recursive: true });
+await cp(path.join(pdfjs, "wasm"), path.join(viewer, "wasm"), { recursive: true });
+console.log("Fichiers de la rubrique Documents copiés dans public/ocr et public/pdfjs.");

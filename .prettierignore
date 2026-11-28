@@ -4,3 +4,4 @@ drizzle/meta
 next-env.d.ts
 docs
 public/ocr
+public/pdfjs

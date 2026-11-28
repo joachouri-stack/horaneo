@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, StandardFonts } from "pdf-lib";
+import { extractPdfText } from "@/lib/documents/text";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withPlatform, withTenant } from "@/db/access";
@@ -24,7 +25,10 @@ import {
   deleteDocumentForever,
   documentUsage,
   getDocument,
+  editDocument,
   importDocument,
+  lockDocument,
+  restoreDocumentVersion,
   importScannedDocument,
   listDocuments,
   purgeExpiredTrash,
@@ -403,5 +407,70 @@ describe.skipIf(!hasTestDatabase)("documents", () => {
         ),
       ),
     ).toBe("document_empty");
+  });
+
+  it("« Modifier » : nouvelle version, ancienne gardée et rétablie ; texte cherchable ; document verrouillé refusé", async () => {
+    const tenant = await newTenant("pro");
+    const as = <T>(fn: (tx: Transaction) => Promise<T>) => asManager(tenant.id, fn);
+    const source = await PDFDocument.create();
+    const font = await source.embedFont(StandardFonts.Helvetica);
+    source.addPage([595, 842]).drawText("Total TTC 980,00 EUR", { x: 60, y: 700, size: 14, font });
+    const doc = await importPdf(tenant.id, { bytes: await source.save(), fileName: "facture.pdf" });
+    // Texte d'un PDF importé : cherchable.
+    expect((await as((tx) => listDocuments(tx, tenant.id, { q: "980,00" }))).total).toBe(1);
+    const edited = await as((tx) =>
+      editDocument(tx, store, tenant.id, {
+        documentId: doc.id,
+        userId: null,
+        edits: [
+          {
+            kind: "text",
+            page: 1,
+            x: 60,
+            y: 700,
+            text: "Total TTC 1 250,00 € — массаж",
+            fontSize: 14,
+            cover: { x: 58, y: 696, width: 170, height: 18 },
+          },
+        ],
+      }),
+    );
+    expect(edited.number).toBe(2);
+    const found = await as((tx) => getDocument(tx, tenant.id, doc.id));
+    expect(found?.versions.map((v) => v.number)).toEqual([2, 1]);
+    expect(found?.document.currentVersionId).toBe(found?.versions[0].id);
+    expect(found?.events.map((event) => event.action)).toContain("edited");
+    const file = await as((tx) => readDocumentFile(tx, store, tenant.id, found!.versions[0].id));
+    expect(await extractPdfText(file!.body)).toContain("1 250,00 € — массаж");
+    expect((await as((tx) => listDocuments(tx, tenant.id, { q: "массаж" }))).total).toBe(1);
+    // Retour à la version 1 : recopiée en version 3.
+    const restored = await as((tx) =>
+      restoreDocumentVersion(tx, store, tenant.id, {
+        documentId: doc.id,
+        versionId: found!.versions[1].id,
+        userId: null,
+      }),
+    );
+    expect(restored.number).toBe(3);
+    expect((await as((tx) => listDocuments(tx, tenant.id, { q: "массаж" }))).total).toBe(0);
+    // Modification invalide refusée.
+    expect(
+      await errorCode(
+        as((tx) => editDocument(tx, store, tenant.id, { documentId: doc.id, userId: null, edits: [] })),
+      ),
+    ).toBe("invalid");
+    // Document verrouillé (ex. facture émise) : plus de modification.
+    await as((tx) => lockDocument(tx, tenant.id, { documentId: doc.id, reason: "issued_invoice" }));
+    expect(
+      await errorCode(
+        as((tx) =>
+          editDocument(tx, store, tenant.id, {
+            documentId: doc.id,
+            userId: null,
+            edits: [{ kind: "cover", page: 1, x: 0, y: 0, width: 5, height: 5 }],
+          }),
+        ),
+      ),
+    ).toBe("document_locked");
   });
 });

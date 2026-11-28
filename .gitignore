@@ -47,5 +47,6 @@ next-env.d.ts
 # fichiers envoyés en développement
 /storage
 
-# lecture du texte du scanner (copiée par scripts/copy-ocr-assets.mjs)
+# fichiers de la rubrique Documents (copiés par scripts/copy-client-assets.mjs)
 /public/ocr
+/public/pdfjs

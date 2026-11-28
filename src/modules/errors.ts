@@ -100,4 +100,6 @@ export type AppErrorCode =
   | "document_damaged"
   | "document_storage_full"
   | "document_quota_reached"
-  | "document_category_exists";
+  | "document_category_exists"
+  | "document_locked"
+  | "document_protected";

@@ -28,6 +28,8 @@ import {
   type DocumentSource,
 } from "@/db/schema";
 import { decryptDocument, encryptDocument, sha256 } from "@/lib/documents/crypto";
+import { applyDocumentEdits, DocumentEditError } from "@/lib/documents/edit";
+import { extractPdfText } from "@/lib/documents/text";
 import {
   DocumentFileError,
   prepareDocumentFile,
@@ -61,7 +63,9 @@ export type DocumentAction =
   | "unlinked"
   | "trashed"
   | "restored"
-  | "deleted";
+  | "deleted"
+  | "edited"
+  | "version_restored";
 
 const UUID = z.uuid();
 
@@ -165,10 +169,12 @@ export async function importDocument(
   if (input.categoryId) await assertCategory(tx, tenantId, input.categoryId);
   if (input.customerId) await assertCustomer(tx, tenantId, input.customerId);
   const prepared = await prepareDocumentFile(raw.bytes).catch(fileError);
+  // PDF importé : son texte est lu pour la recherche (une photo convertie n'en a pas).
+  const text = prepared.converted ? "" : await extractPdfText(prepared.body);
   return storeNewDocument(tx, store, tenantId, prepared, {
     ...input,
     title: input.title || titleFromFileName(input.fileName) || raw.fallbackTitle,
-    ocrText: null,
+    ocrText: text || null,
     userId: raw.userId,
   });
 }
@@ -622,4 +628,154 @@ export async function documentActorNames(tx: Transaction, userIds: string[]) {
     .from(users)
     .where(inArray(users.id, ids));
   return new Map(rows.map((row) => [row.id, row.name || row.email]));
+}
+
+/** Nouvelle version d'un document (fichier chiffré, fiche mise à jour), limites du pack vérifiées. */
+async function addVersion(
+  tx: Transaction,
+  store: FileStorage,
+  tenantId: string,
+  document: typeof documents.$inferSelect,
+  input: { body: Uint8Array; pageCount: number | null; ocrText: string | null; userId: string | null },
+) {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`documents:${tenantId}`}))`);
+  const usage = await documentUsage(tx, tenantId);
+  if (usage.maxBytes !== null && usage.bytes + input.body.length > usage.maxBytes)
+    throw new AppError("document_storage_full");
+  const [last] = await tx
+    .select({ value: sql<number>`coalesce(max(${documentVersions.number}), 0)::int` })
+    .from(documentVersions)
+    .where(eq(documentVersions.documentId, document.id));
+  const versionId = randomUUID();
+  const sealed = encryptDocument(input.body);
+  const storageKey = `documents/${tenantId}/${document.id}/${versionId}.bin`;
+  await store.put(storageKey, sealed.body, "application/octet-stream");
+  try {
+    await tx.insert(documentVersions).values({
+      id: versionId,
+      tenantId,
+      documentId: document.id,
+      number: (last?.value ?? 0) + 1,
+      storageKey,
+      mimeType: "application/pdf",
+      bytes: input.body.length,
+      sha256: sha256(input.body),
+      keyId: sealed.keyId,
+      createdByUserId: input.userId,
+    });
+    await tx
+      .update(documents)
+      .set({
+        currentVersionId: versionId,
+        bytes: input.body.length,
+        pageCount: input.pageCount,
+        ocrText: input.ocrText,
+      })
+      .where(eq(documents.id, document.id));
+  } catch (error) {
+    await store.delete(storageKey).catch(() => undefined);
+    throw error;
+  }
+  return { versionId, number: (last?.value ?? 0) + 1 };
+}
+
+/** Document modifiable : de l'entreprise, hors corbeille, non verrouillé (ex. facture émise). */
+async function editableDocument(tx: Transaction, tenantId: string, documentId: string) {
+  await assertFeature(tx, tenantId, "documents");
+  const current = await activeDocument(tx, tenantId, documentId);
+  if (current.deletedAt) throw new AppError("not_found");
+  if (current.lockedAt) throw new AppError("document_locked");
+  if (!current.currentVersionId) throw new AppError("not_found");
+  return current;
+}
+
+const EDIT_ERRORS: Record<DocumentEditError["code"], AppErrorCode> = {
+  protected: "document_protected",
+  damaged: "document_damaged",
+  page: "invalid",
+};
+
+/**
+ * « Modifier » : les changements (textes remplacés ou ajoutés, zones cachées)
+ * sont appliqués au PDF actuel et enregistrés comme une nouvelle version ;
+ * les anciennes restent consultables.
+ */
+export async function editDocument(
+  tx: Transaction,
+  store: FileStorage,
+  tenantId: string,
+  input: { documentId: string; edits: unknown; userId: string | null },
+) {
+  const current = await editableDocument(tx, tenantId, input.documentId);
+  const file = await readDocumentFile(tx, store, tenantId, current.currentVersionId!);
+  if (!file) throw new AppError("not_found");
+  const body = await applyDocumentEdits(file.body, input.edits).catch((error: unknown) => {
+    if (error instanceof DocumentEditError) throw new AppError(EDIT_ERRORS[error.code]);
+    if (error instanceof z.ZodError) throw new AppError("invalid");
+    throw error;
+  });
+  // Texte pour la recherche : celui du PDF modifié ; pour un scan, le texte lu reste en plus.
+  const extracted = await extractPdfText(body);
+  const ocrText =
+    current.source === "scan"
+      ? [current.ocrText, extracted].filter(Boolean).join("\n\n").slice(0, 200_000) || null
+      : extracted || null;
+  const version = await addVersion(tx, store, tenantId, current, {
+    body,
+    pageCount: current.pageCount,
+    ocrText,
+    userId: input.userId,
+  });
+  await logDocumentEvent(tx, tenantId, {
+    documentId: current.id,
+    title: current.title,
+    action: "edited",
+    userId: input.userId,
+    details: { version: version.number, changes: Array.isArray(input.edits) ? input.edits.length : 0 },
+  });
+  return version;
+}
+
+/** Revenir à une ancienne version : elle est recopiée comme nouvelle version (rien n'est effacé). */
+export async function restoreDocumentVersion(
+  tx: Transaction,
+  store: FileStorage,
+  tenantId: string,
+  input: { documentId: string; versionId: string; userId: string | null },
+) {
+  const current = await editableDocument(tx, tenantId, input.documentId);
+  const [version] = await tx
+    .select({ id: documentVersions.id, number: documentVersions.number })
+    .from(documentVersions)
+    .where(and(eq(documentVersions.id, input.versionId), eq(documentVersions.documentId, current.id)));
+  if (!version || version.id === current.currentVersionId) throw new AppError("not_found");
+  const file = await readDocumentFile(tx, store, tenantId, version.id);
+  if (!file) throw new AppError("not_found");
+  const extracted = await extractPdfText(file.body);
+  const created = await addVersion(tx, store, tenantId, current, {
+    body: file.body,
+    pageCount: current.pageCount,
+    ocrText: current.source === "scan" ? current.ocrText : extracted || null,
+    userId: input.userId,
+  });
+  await logDocumentEvent(tx, tenantId, {
+    documentId: current.id,
+    title: current.title,
+    action: "version_restored",
+    userId: input.userId,
+    details: { from: version.number, version: created.number },
+  });
+  return created;
+}
+
+/** Verrouille un document (ex. facture émise) : plus de modification du contenu. */
+export async function lockDocument(
+  tx: Transaction,
+  tenantId: string,
+  input: { documentId: string; reason: string },
+) {
+  await tx
+    .update(documents)
+    .set({ lockedAt: new Date(), lockedReason: input.reason })
+    .where(and(eq(documents.id, input.documentId), eq(documents.tenantId, tenantId)));
 }

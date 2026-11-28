@@ -15,6 +15,8 @@ for (const locale of enabledLocales) {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Lecture du texte des PDF côté serveur (rubrique Documents) : chargé tel quel depuis node_modules.
+  serverExternalPackages: ["pdfjs-dist"],
   images: {
     // Photos des clients : stockage local (/media) ou domaine public R2.
     // Images du site commercial : /images.

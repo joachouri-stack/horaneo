@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, SelectField, TextField } from "@/components/admin/fields";
 import { panel } from "@/components/manager/DashboardWidgets";
 import { CustomerPicker } from "@/components/manager/documents/CustomerPicker";
+import { PdfWorkspace } from "@/components/manager/documents/PdfWorkspace";
 import { ui } from "@/components/ui/styles";
 import { DOCUMENT_TRASH_DAYS } from "@/config/documents";
 import { Link } from "@/i18n/navigation";
@@ -21,6 +22,7 @@ import { withPlatform } from "@/db/access";
 import {
   deleteDocumentForeverAction,
   restoreDocumentAction,
+  restoreVersionAction,
   trashDocumentAction,
   updateDocumentAction,
 } from "../actions";
@@ -118,16 +120,22 @@ export default async function DocumentPage({
               {t("download")}
             </a>
           )}
+          {!trashed && !document.lockedAt && versionId && (
+            <Link
+              href={`${page.base}/documents/${document.id}/modifier`}
+              className={`${button} border border-hairline bg-white text-night hover:border-accent-line`}
+            >
+              {t("edit.modify")}
+            </Link>
+          )}
         </div>
-        {viewUrl && (
-          // Aperçu dans la page (ordinateur) ; sur téléphone, « Ouvrir » affiche le PDF en plein écran.
-          <iframe
-            src={viewUrl}
-            title={t("previewTitle", { title: document.title })}
-            className="hidden h-[75vh] w-full rounded-[1.4rem] border border-hairline bg-white sm:block"
-          />
+        {document.lockedAt && (
+          <p role="status" className={ui.warning}>
+            {t("editor.lockedBanner", { date: page.fmt.short(document.lockedAt) })}
+          </p>
         )}
-        <p className="text-sm text-ink-soft sm:hidden">{t("previewMobile")}</p>
+        {/* Visionneuse : toutes les pages, zoom, miniatures (ordinateur). */}
+        {viewUrl && <PdfWorkspace url={viewUrl} />}
       </div>
 
       <div className="min-w-0 space-y-6">
@@ -171,18 +179,39 @@ export default async function DocumentPage({
           </h2>
           <ul className="space-y-2">
             {found.versions.map((version) => (
-              <li key={version.id} className="flex items-center justify-between gap-3 text-sm">
-                <span className="text-night">
+              <li
+                key={version.id}
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm"
+              >
+                <span className="whitespace-nowrap text-night">
                   {t("versions.item", { number: version.number })}
                   <span className="text-ink-soft">
                     {" · "}
                     {page.fmt.short(version.createdAt)} · {formatBytes(version.bytes, page.locale)}
                   </span>
                 </span>
-                {version.id !== versionId && (
-                  <a href={link("attachment", version.id)!} className="font-medium text-accent underline">
-                    {t("download")}
-                  </a>
+                {version.id !== versionId ? (
+                  <span className="flex shrink-0 items-center gap-3">
+                    <a href={link("attachment", version.id)!} className="font-medium text-accent underline">
+                      {t("download")}
+                    </a>
+                    {!trashed && !document.lockedAt && (
+                      <ActionForm
+                        action={restoreVersionAction}
+                        submitLabel={t("versions.restore")}
+                        variant="link"
+                        confirm={t("versions.restoreConfirm", { number: version.number })}
+                      >
+                        <Hidden
+                          values={{ tenantId: page.tenantId, documentId: document.id, versionId: version.id }}
+                        />
+                      </ActionForm>
+                    )}
+                  </span>
+                ) : (
+                  <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-[0.8125rem] font-medium text-accent">
+                    {t("versions.current")}
+                  </span>
                 )}
               </li>
             ))}
