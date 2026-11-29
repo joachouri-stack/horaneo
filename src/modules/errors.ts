@@ -107,4 +107,9 @@ export type AppErrorCode =
   | "document_signing"
   | "signer_duplicate"
   | "signature_quota_reached"
-  | "signature_closed";
+  | "signature_closed"
+  | "document_tool_unavailable"
+  | "document_wrong_password"
+  | "document_password_invalid"
+  | "document_not_protected"
+  | "document_shares_full";

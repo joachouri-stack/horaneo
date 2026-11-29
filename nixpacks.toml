@@ -1,0 +1,4 @@
+# Construction de l'application par Coolify (Nixpacks).
+# qpdf : PDF protégés par mot de passe ; ghostscript : copies PDF/A (rubrique Documents).
+[phases.setup]
+aptPkgs = ["...", "qpdf", "ghostscript"]

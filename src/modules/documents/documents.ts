@@ -44,6 +44,7 @@ import {
   pageLayoutInput,
 } from "@/lib/documents/pages";
 import { extractPdfText } from "@/lib/documents/text";
+import { isPdfEncrypted } from "@/lib/documents/pdf-tools";
 import {
   DocumentFileError,
   prepareDocumentFile,
@@ -88,7 +89,11 @@ export type DocumentAction =
   | "signature_cancelled"
   | "signer_signed"
   | "signer_declined"
-  | "signature_completed";
+  | "signature_completed"
+  | "unlocked"
+  | "exported"
+  | "shared"
+  | "share_revoked";
 
 const UUID = z.uuid();
 
@@ -282,6 +287,7 @@ async function storeNewDocument(
       mimeType: prepared.mimeType,
       bytes: prepared.body.length,
       pageCount: prepared.pageCount,
+      encrypted: prepared.encrypted ?? false,
       originalName: input.fileName.slice(0, 255) || null,
       createdByUserId: input.userId,
     });
@@ -435,7 +441,7 @@ export const updateInput = z.object({
   customerId: UUID.nullable(),
 });
 
-async function activeDocument(tx: Transaction, tenantId: string, documentId: string) {
+export async function activeDocument(tx: Transaction, tenantId: string, documentId: string) {
   const [row] = await tx
     .select()
     .from(documents)
@@ -700,6 +706,7 @@ export async function addDocumentVersion(
         bytes: input.body.length,
         pageCount: input.pageCount,
         ocrText: input.ocrText,
+        encrypted: await isPdfEncrypted(input.body),
       })
       .where(eq(documents.id, document.id));
   } catch (error) {
@@ -710,7 +717,7 @@ export async function addDocumentVersion(
 }
 
 /** Document modifiable : de l'entreprise, hors corbeille, non verrouillé (ex. facture émise). */
-async function editableDocument(tx: Transaction, tenantId: string, documentId: string) {
+export async function editableDocument(tx: Transaction, tenantId: string, documentId: string) {
   await assertFeature(tx, tenantId, "documents");
   const current = await activeDocument(tx, tenantId, documentId);
   if (current.deletedAt) throw new AppError("not_found");

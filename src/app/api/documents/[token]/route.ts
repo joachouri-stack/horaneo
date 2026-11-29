@@ -1,7 +1,10 @@
 import { withTenant } from "@/db/access";
 import { readDocumentLinkToken } from "@/lib/documents/link";
+import { documentErrorResponse, documentFileResponse } from "@/lib/documents/response";
 import { documentStorage } from "@/lib/storage";
-import { downloadName, logDocumentEvent, readDocumentFile } from "@/modules/documents/documents";
+import { logDocumentEvent, readDocumentFile } from "@/modules/documents/documents";
+import { exportDocumentFile } from "@/modules/documents/sharing";
+import { AppError } from "@/modules/errors";
 
 /**
  * Fichier d'un document, par un lien signé valable quelques minutes (créé
@@ -32,17 +35,59 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/docu
     link.businessId,
   ).catch(() => null);
   if (!file) return notFound();
-  const name = downloadName(file.title);
-  const ascii = name.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "");
-  return new Response(new Uint8Array(file.body), {
-    headers: {
-      "content-type": file.mimeType,
-      "content-length": String(file.body.length),
-      "content-disposition": `${link.disposition}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`,
-      "cache-control": "private, no-store",
-      "x-content-type-options": "nosniff",
-      "referrer-policy": "no-referrer",
-      "x-robots-tag": "noindex",
-    },
+  return documentFileResponse({
+    body: file.body,
+    title: file.title,
+    mimeType: file.mimeType,
+    disposition: link.disposition,
   });
+}
+
+/**
+ * Copie convertie (PDF/A, PDF protégé par un mot de passe), à télécharger.
+ * Seulement avec un lien créé pour une personne de l'équipe ; le mot de passe
+ * arrive dans le corps de la requête, jamais dans l'adresse.
+ */
+export async function POST(request: Request, { params }: RouteContext<"/api/documents/[token]">) {
+  const link = readDocumentLinkToken((await params).token);
+  if (!link || !link.userId) return notFound();
+  const body = (await request.json().catch(() => null)) as {
+    format?: unknown;
+    password?: unknown;
+    restrict?: unknown;
+  } | null;
+  const input =
+    body?.format === "protected"
+      ? {
+          format: "protected" as const,
+          password: String(body.password ?? ""),
+          restrict: body.restrict === true,
+        }
+      : body?.format === "pdfa"
+        ? { format: "pdfa" as const }
+        : null;
+  if (!input) return documentErrorResponse("invalid", 400);
+  try {
+    const file = await withTenant(
+      link.tenantId,
+      (tx) =>
+        exportDocumentFile(tx, documentStorage(), link.tenantId, {
+          ...input,
+          versionId: link.versionId,
+          userId: link.userId,
+        }),
+      undefined,
+      link.businessId,
+    );
+    return documentFileResponse({
+      body: file.body,
+      title: file.title,
+      disposition: "attachment",
+      suffix: input.format === "pdfa" ? "PDF-A" : undefined,
+    });
+  } catch (error) {
+    if (error instanceof AppError) return documentErrorResponse(error.code, 400);
+    console.error("[documents] export", error);
+    return documentErrorResponse("document_tool_unavailable", 500);
+  }
 }

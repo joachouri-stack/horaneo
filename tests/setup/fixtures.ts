@@ -345,6 +345,13 @@ export async function createTenantWithData(db: TestDb, label: string) {
     width: 170,
     height: 60,
   });
+  await db.insert(s.documentShares).values({
+    businessId,
+    tenantId,
+    documentId: document.id,
+    versionId: document.id,
+    expiresAt: soon,
+  });
   await db.insert(s.documentAssets).values({
     businessId,
     tenantId,

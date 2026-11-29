@@ -109,6 +109,8 @@ export async function createSignatureRequest(
     .where(and(eq(documents.id, input.documentId), eq(documents.tenantId, tenantId)));
   if (!document || document.deletedAt || !document.currentVersionId) throw new AppError("not_found");
   if (document.lockedAt) throw new AppError("document_locked");
+  // PDF protégé : la version signée ne pourrait pas être produite.
+  if (document.encrypted) throw new AppError("document_protected");
   if (await pendingRequestOf(tx, tenantId, document.id)) throw new AppError("document_signing");
   const emails = input.signers.map((signer) => signer.email);
   if (new Set(emails).size !== emails.length) throw new AppError("signer_duplicate", "signers");

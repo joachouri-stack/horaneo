@@ -495,6 +495,8 @@ const GRID_PRO = {
   advancedCrm: false,
   commerce: true,
   formation: true,
+  // PDF protégé par un mot de passe, liens de partage avec mot de passe (Documents).
+  documentProtection: true,
 } satisfies PlanFeatures;
 
 const GRID_BUSINESS = {
