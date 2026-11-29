@@ -832,3 +832,13 @@ html,
 body {
   overflow-x: clip;
 }
+
+/*
+ * Textes réservés aux lecteurs d'écran (sr-only, en position absolue) : ancrés en haut à
+ * gauche. Placés dans une rangée qui défile de côté (équipe de l'agenda, dossiers…), ils
+ * élargissaient sinon toute la page sur téléphone (page décalée, bande blanche).
+ */
+.sr-only {
+  top: 0;
+  left: 0;
+}

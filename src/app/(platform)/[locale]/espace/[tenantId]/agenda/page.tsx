@@ -780,11 +780,15 @@ export default async function AgendaPage({
     <div className="overflow-hidden rounded-[1.4rem] border border-hairline bg-white">
       {/*
         Seules les grilles larges (plusieurs membres, semaine) défilent, et seulement de côté :
-        jamais un second défilement vertical dans la page.
+        jamais un second défilement vertical dans la page. « relative » : les textes réservés aux
+        lecteurs d'écran (sr-only, en position absolue) restent dans la grille au lieu d'élargir
+        toute la page sur téléphone.
       */}
       <div
         className={
-          options.wide ? "overflow-x-auto overflow-y-hidden overscroll-x-contain" : "overflow-hidden"
+          options.wide
+            ? "relative overflow-x-auto overflow-y-hidden overscroll-x-contain"
+            : "relative overflow-hidden"
         }
       >
         <div className={`flex ${options.wide ? "min-w-fit" : "w-full"}`}>
