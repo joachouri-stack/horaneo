@@ -105,7 +105,7 @@ export default async function CustomersPage({
           </Link>
           <Link
             href={`${page.base}/clientes/nouvelle`}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[0.95rem] font-medium text-white shadow-[0_1px_2px_rgba(15,24,48,.08)] transition hover:bg-accent-strong"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-[0.95rem] font-medium text-white shadow-[0_1px_2px_rgba(15,24,48,.08)] transition"
           >
             <DashIcon d={DASH_ICONS.plus} className="h-5 w-5" />
             {t("new")}
@@ -131,7 +131,7 @@ export default async function CustomersPage({
           <button
             type="submit"
             aria-label={tCommon("search")}
-            className="inline-flex min-h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent text-white transition hover:bg-accent-strong"
+            className="inline-flex min-h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white transition"
           >
             <svg
               aria-hidden="true"

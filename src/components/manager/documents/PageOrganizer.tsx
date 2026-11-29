@@ -550,7 +550,7 @@ export function PageOrganizer({
             type="button"
             disabled={!changed || busy}
             onClick={() => void save()}
-            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent px-5 font-medium text-white transition hover:bg-accent-strong disabled:opacity-50"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-5 font-medium text-white transition disabled:opacity-50"
           >
             {busy ? t("saving") : t("save")}
           </button>

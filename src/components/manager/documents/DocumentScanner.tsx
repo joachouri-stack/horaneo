@@ -263,7 +263,7 @@ export function DocumentScanner({
 
   const button =
     "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-[0.95rem] font-medium transition disabled:opacity-60";
-  const primary = `${button} bg-accent text-white hover:bg-accent-strong`;
+  const primary = `${button} bg-brand text-white`;
   const secondary = `${button} border border-hairline bg-white text-night hover:border-accent-line`;
 
   return (

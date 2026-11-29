@@ -22,7 +22,7 @@ Promesse : « Votre activité. Un seul outil. Plus de liberté. »
 | Fond | Blanc `#FFFFFF`, sections claires `#F6F8FC`, fond des espaces `#F7F8FC` |
 | Titres | `#0B1033` ; texte courant `#3D4457` ; texte secondaire `#5B6275` |
 | Filets et bordures | `#E6E9F0` |
-| Réservation (accent) | Bleu `#3B5BF6`, foncé `#2A40C9`, pâle `#EEF2FF` |
+| Réservation (accent) | Indigo `#5046E5` (milieu du dégradé du logo), foncé `#3D33C4`, pâle `#EFEEFE` |
 | Commerce (accent) | Violet `#7B3FE4`, foncé `#5F2BC4`, pâle `#F3EEFF` |
 | Formation (accent) | Bleu ciel `#1678C9`, foncé `#0F5EA3`, pâle `#E8F3FD` |
 | Pack mis en avant (Pro) | Fond bleu nuit, touches lavande `#A99BFF`, bouton en dégradé violet → bleu |
@@ -52,7 +52,7 @@ Règles :
 ## 5. Les boutons
 
 - Coins arrondis modérés (0,75rem), hauteur 48px, texte en graisse 500, flèche fine à droite.
-- **Principal :** fond de l'accent de la solution (dans l'accroche et sur le pack Pro : dégradé violet → bleu). Un seul par bloc ; l'action secondaire est un bouton blanc à filet.
+- **Principal :** dégradé de l'arc du logo, violet `#7B3FE4` → bleu `#2563EB` (utilitaire `bg-brand`, plus foncé au survol), sur le site commercial comme dans les espaces gérante et admin (décision de novembre 2026 : les boutons doivent rappeler le logo). Un seul par bloc ; l'action secondaire est un bouton blanc à filet. Les petits éléments (pastilles choisies, interrupteurs, liens) restent dans l'accent uni.
 - **En-tête :** « Créer mon site », dégradé violet → bleu sur l'en-tête bleu nuit (même libellé que le bouton principal de la page).
 
 ## 6. Les cartes

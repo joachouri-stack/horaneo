@@ -91,7 +91,7 @@ export async function TeamBoard({
 
       {/* Ajout d'un membre : un bouton, le formulaire s'ouvre au toucher. */}
       <details className="group rounded-[1.4rem] border border-hairline bg-white open:p-5">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-center gap-2 rounded-[1.4rem] bg-accent px-5 font-medium text-white group-open:hidden [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-center gap-2 rounded-[1.4rem] bg-brand px-5 font-medium text-white group-open:hidden [&::-webkit-details-marker]:hidden">
           <DashIcon d={DASH_ICONS.plus} className="h-5 w-5" />
           {t("addMember")}
         </summary>

@@ -254,10 +254,10 @@ html:has(body.saas) {
  * utilitaires bg-accent, text-accent, bg-accent-soft…
  */
 [data-solution="booking"] {
-  --accent: #3b5bf6;
-  --accent-strong: #2a40c9;
-  --accent-soft: #eef2ff;
-  --accent-line: #d6defd;
+  --accent: #5046e5;
+  --accent-strong: #3d33c4;
+  --accent-soft: #efeefe;
+  --accent-line: #dad7fb;
 }
 [data-solution="commerce"] {
   --accent: #7b3fe4;
@@ -272,10 +272,22 @@ html:has(body.saas) {
   --accent-line: #c9e2f8;
 }
 @theme inline {
-  --color-accent: var(--accent, #3b5bf6);
-  --color-accent-strong: var(--accent-strong, #2a40c9);
-  --color-accent-soft: var(--accent-soft, #eef2ff);
-  --color-accent-line: var(--accent-line, #d6defd);
+  --color-accent: var(--accent, #5046e5);
+  --color-accent-strong: var(--accent-strong, #3d33c4);
+  --color-accent-soft: var(--accent-soft, #efeefe);
+  --color-accent-line: var(--accent-line, #dad7fb);
+}
+
+/*
+ * Boutons principaux : le dégradé de l'arc du logo (violet → bleu), foncé au survol.
+ * Le bleu de fin est assez soutenu pour que le texte blanc reste lisible.
+ */
+@utility bg-brand {
+  background-color: #5046e5;
+  background-image: linear-gradient(110deg, #7b3fe4 0%, #2563eb 100%);
+  &:hover:not(:disabled) {
+    background-image: linear-gradient(110deg, #6a2fd6 0%, #1d4ed8 100%);
+  }
 }
 
 /* Contenu propre à une solution : seul celui de la solution choisie s'affiche. */

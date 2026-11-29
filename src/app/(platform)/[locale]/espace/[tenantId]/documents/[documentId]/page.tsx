@@ -145,7 +145,7 @@ export default async function DocumentPage({
           {editable && (
             <Link
               href={`${page.base}/documents/${document.id}/modifier`}
-              className={`${button} min-h-14 w-full bg-accent px-7 text-[1.0625rem] text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)] hover:bg-accent-strong`}
+              className={`${button} min-h-14 w-full bg-brand px-7 text-[1.0625rem] text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)]`}
             >
               <Icon path="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" />
               {t("edit.modify")}
