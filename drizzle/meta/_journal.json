@@ -708,6 +708,13 @@
       "when": 1795958904798,
       "tag": "0100_sms_option_price",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1795958964798,
+      "tag": "0101_tablet_offer_business_v2",
+      "breakpoints": true
     }
   ]
 }

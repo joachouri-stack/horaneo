@@ -41,10 +41,10 @@ describe.skipIf(!hasTestDatabase)("valeurs de départ en base", () => {
       expect(plan.noCommitmentFeeCents).toBeNull();
       expect(plan.features.onlineBooking).toBe(true);
     }
-    // Offre tablette : rattachée au Business, 100 places, suspendue au départ (réactivable dans l'admin).
+    // Offre tablette : rattachée au nouveau Business, 100 places, suspendue au départ (réactivable dans l'admin).
     const [offer] = await db.select().from(launchOffers);
     expect(offer).toMatchObject({ quota: 100, requiresCommitment: true, isActive: false });
-    expect(offer.planId).toBe(rows.find((plan) => plan.code === "business")!.id);
+    expect(offer.planId).toBe(rows.find((plan) => plan.code === "business-v2")!.id);
   });
 
   it("insère les options sans inventer de tarif, sauf l'option SMS (7,90 € par mois)", async () => {

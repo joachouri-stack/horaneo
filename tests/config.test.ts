@@ -133,7 +133,7 @@ describe("valeurs de départ des packs", () => {
     ])
       expect(DEFAULT_PLATFORM_SETTINGS.features_soon).toContain(key);
     expect(DEFAULT_LAUNCH_OFFERS[0]).toMatchObject({
-      planCode: "business",
+      planCode: "business-v2",
       quota: 100,
       requiresCommitment: true,
     });

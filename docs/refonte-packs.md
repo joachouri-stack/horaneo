@@ -90,7 +90,7 @@ Le Starter et le Pro sont réunis ; il ne reste que deux packs en vente (migrati
 - L'option n'est proposée qu'avec un abonnement mensuel payant en cours : jamais de SMS offerts par erreur.
 - Une dépendance d'option déjà comprise dans le pack (ex. réservation en ligne) n'a plus à être activée séparément.
 
-À faire : rattacher au besoin l'offre tablette (`/admin/offres`) au nouveau Business.
+- Offre tablette : rattachée au nouveau Business (migration `0101`), toujours suspendue et invisible des prospects ; elle se réactive dans `/admin/offres`.
 
 ## 10. Devis (Business)
 
