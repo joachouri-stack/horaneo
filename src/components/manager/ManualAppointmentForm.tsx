@@ -64,12 +64,15 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
   const eligible = staff.filter((member) => serviceIds.every((id) => member.serviceIds.includes(id)));
   const [staffId, setStaffId] = useState<string>(defaults.staffId ?? staff[0]?.id ?? "");
   const [date, setDate] = useState(defaults.date);
-  // Les 7 jours à partir d'aujourd'hui (fuseau de l'établissement) ; une date plus loin : « Autre date ».
-  const quickDays = Array.from({ length: 7 }, (_, index) => addDays(defaults.today, index));
+  // Les 14 jours à partir d'aujourd'hui (fuseau de l'établissement), en une bande qui défile ;
+  // une date plus loin : « Autre date ».
+  const quickDays = Array.from({ length: 14 }, (_, index) => addDays(defaults.today, index));
   const [period, setPeriod] = useState<(typeof PERIODS)[number]["key"] | null>(null);
   const [otherDate, setOtherDate] = useState(!quickDays.includes(defaults.date));
-  const [time, setTime] = useState(defaults.time);
-  const [timeChosen, setTimeChosen] = useState(Boolean(defaults.timeChosen));
+  // Aucune heure tant qu'elle n'est pas touchée (sauf heure venue de l'agenda) : pas d'heure cachée.
+  const [time, setTime] = useState(defaults.timeChosen ? defaults.time : "");
+  // Heure saisie à la main (ou venue de l'agenda) : gardée même hors des créneaux libres.
+  const [manualTime, setManualTime] = useState(Boolean(defaults.timeChosen));
   const [free, setFree] = useState<string[] | null>(null);
   const [mode, setMode] = useState<"existing" | "new">("existing");
   const [query, setQuery] = useState("");
@@ -80,8 +83,6 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
   const [newFirstName, setNewFirstName] = useState("");
   const [customer, setCustomer] = useState<{ id: string; name: string } | null>(defaults.customer);
   const [serviceQuery, setServiceQuery] = useState("");
-  // Liste des prestations repliée une fois un choix fait : l'étape « Quand ? » remonte.
-  const [listOpen, setListOpen] = useState(true);
   const effectiveStaff = eligible.some((member) => member.id === staffId) ? staffId : (eligible[0]?.id ?? "");
 
   useEffect(() => {
@@ -90,15 +91,13 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
     void freeSlotsAction(tenantId, serviceIds, effectiveStaff, date).then((times) => {
       if (cancelled) return;
       setFree(times);
-      // L'heure choisie n'est plus libre : on propose le premier créneau libre de la journée.
-      if (!timeChosen) {
-        setTime((current) => (times.length > 0 && !times.includes(current) ? times[0] : current));
-      }
+      // L'heure touchée n'est plus libre (autre jour, autre membre) : à choisir de nouveau.
+      if (!manualTime) setTime((current) => (times.includes(current) ? current : ""));
     });
     return () => {
       cancelled = true;
     };
-  }, [tenantId, serviceIds, effectiveStaff, date, timeChosen]);
+  }, [tenantId, serviceIds, effectiveStaff, date, manualTime]);
 
   useEffect(() => {
     if (mode !== "existing" || query.trim().length < 2) return;
@@ -123,10 +122,9 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
     else groups.push({ name: service.category, items: [service] });
   }
   const selected = services.filter((service) => serviceIds.includes(service.id));
-  const toggle = (id: string, checked: boolean) => {
+  // La liste reste en place quand on touche une prestation : la page ne bouge pas.
+  const toggle = (id: string, checked: boolean) =>
     setServiceIds(checked ? [...serviceIds, id] : serviceIds.filter((value) => value !== id));
-    if (checked) setListOpen(false);
-  };
   /** Durée lisible : « 45 min », « 1 h », « 1 h 10 ». */
   const duration = (minutes: number) => {
     const h = Math.floor(minutes / 60);
@@ -134,11 +132,22 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
     return h === 0 ? t("durationM", { m }) : m === 0 ? t("durationH", { h }) : t("durationHM", { h, m });
   };
 
-  /** « sam. 5 » : jour de la semaine et numéro, pour les pastilles des jours. */
-  const dayLabel = (day: string) =>
-    new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", timeZone: "UTC" }).format(
-      new Date(`${day}T12:00:00Z`),
-    );
+  /** Morceaux d'une date AAAA-MM-JJ pour la bande des jours : « lun. », « 1 », « déc. ». */
+  const dayPart = (day: string, part: "weekday" | "day" | "month") =>
+    new Intl.DateTimeFormat(locale, {
+      [part]: part === "day" ? "numeric" : "short",
+      timeZone: "UTC",
+    }).format(new Date(`${day}T12:00:00Z`));
+  /** « mardi 1 décembre » : date du récapitulatif. */
+  const longDate = (day: string) =>
+    new Intl.DateTimeFormat(locale, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      timeZone: "UTC",
+    }).format(new Date(`${day}T12:00:00Z`));
+  const totalMinutes = selected.reduce((sum, service) => sum + service.durationMinutes, 0);
+  const staffName = staff.find((member) => member.id === effectiveStaff)?.name ?? "";
   const pill =
     "min-h-11 rounded-full border-2 border-navy/15 px-4 font-semibold text-night first-letter:uppercase aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white";
 
@@ -307,24 +316,7 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
           <span className={number}>2</span>
           {t("services")}
         </legend>
-        {selected.length > 0 && (
-          <p className="text-sm font-semibold text-night">
-            {t("selected", {
-              names: selected.map((service) => service.name).join(", "),
-              duration: duration(selected.reduce((sum, service) => sum + service.durationMinutes, 0)),
-            })}
-          </p>
-        )}
-        {selected.length > 0 && !listOpen && (
-          <button
-            type="button"
-            onClick={() => setListOpen(true)}
-            className="inline-flex min-h-11 items-center font-semibold text-night underline"
-          >
-            {t("changeServices")}
-          </button>
-        )}
-        <div className={selected.length > 0 && !listOpen ? "hidden" : "space-y-3"}>
+        <div className="space-y-3">
           {services.length > 6 && (
             <>
               <label htmlFor="m-service-search" className="sr-only">
@@ -354,7 +346,10 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
                       onChange={(event) => toggle(service.id, event.target.checked)}
                       className="sr-only"
                     />
-                    <span className="font-semibold">{service.name}</span>
+                    <span className="font-semibold">
+                      {serviceIds.includes(service.id) && <span aria-hidden="true">✓ </span>}
+                      {service.name}
+                    </span>
                     <span className="shrink-0 text-sm whitespace-nowrap opacity-80">
                       {duration(service.durationMinutes)}
                     </span>
@@ -403,36 +398,47 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
             )}
           </>
         )}
-        {/* Quel jour : les 7 prochains jours en pastilles, ou une autre date au calendrier. */}
+        {/* Quel jour : une bande des 14 prochains jours qui défile, ou une autre date au calendrier. */}
         <div>
           <p className={ui.label}>{t("date")}</p>
-          <div className="flex flex-wrap gap-2">
-            {quickDays.map((day, index) => (
-              <button
-                key={day}
-                type="button"
-                onClick={() => {
-                  setDate(day);
-                  setOtherDate(false);
-                }}
-                aria-pressed={!otherDate && date === day}
-                className={pill}
-              >
-                {index === 0 ? t("today") : index === 1 ? t("tomorrow") : dayLabel(day)}
-              </button>
-            ))}
+          <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:thin]">
+            {quickDays.map((day, index) => {
+              const showMonth = index === 0 || day.endsWith("-01");
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  onClick={() => {
+                    setDate(day);
+                    setOtherDate(false);
+                  }}
+                  aria-pressed={!otherDate && date === day}
+                  aria-label={longDate(day)}
+                  className="flex min-h-16 w-14 flex-none snap-start flex-col items-center justify-center rounded-2xl border-2 border-navy/15 text-night aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white"
+                >
+                  <span className="text-xs font-medium uppercase opacity-80">
+                    {index === 0 ? t("todayShort") : dayPart(day, "weekday")}
+                  </span>
+                  <span className="text-lg leading-tight font-semibold tabular-nums">
+                    {dayPart(day, "day")}
+                  </span>
+                  {showMonth && <span className="text-[0.6875rem] opacity-70">{dayPart(day, "month")}</span>}
+                </button>
+              );
+            })}
             <button
               type="button"
               onClick={() => setOtherDate(true)}
               aria-pressed={otherDate}
-              className={pill}
+              className="flex min-h-16 flex-none snap-start flex-col items-center justify-center rounded-2xl border-2 border-dashed border-navy/25 px-3 text-sm font-semibold text-night aria-pressed:border-solid aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white"
             >
+              <span aria-hidden="true">📅</span>
               {t("otherDate")}
             </button>
           </div>
           <input type="hidden" name="date" value={date} />
           {otherDate && (
-            <div className="mt-3 max-w-64">
+            <div className="mt-2 max-w-64">
               <label htmlFor="m-date" className="sr-only">
                 {t("date")}
               </label>
@@ -440,6 +446,7 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
                 id="m-date"
                 type="date"
                 value={date}
+                min={defaults.today}
                 onChange={(event) => setDate(event.target.value)}
                 className={ui.input}
                 required
@@ -474,7 +481,7 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
                       ))}
                     </div>
                   )}
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
                     {free
                       .filter((slot) => periodOf(slot) === shownPeriod)
                       .map((slot) => (
@@ -483,10 +490,10 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
                           type="button"
                           onClick={() => {
                             setTime(slot);
-                            setTimeChosen(true);
+                            setManualTime(false);
                           }}
                           aria-pressed={time === slot}
-                          className="min-h-11 rounded-full border-2 border-navy/15 px-4 font-semibold text-night tabular-nums aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white"
+                          className="min-h-11 rounded-full border-2 border-navy/15 px-1 font-semibold text-night tabular-nums aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white"
                         >
                           {slot}
                         </button>
@@ -497,28 +504,33 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
             </div>
           )
         )}
-        {/* Heure hors créneaux libres (rendez-vous exceptionnel) : repliée par défaut. */}
-        <details className="group" open={free !== null && free.length === 0}>
-          <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-night underline">
-            {t("otherTime")}
-          </summary>
-          <div className="mt-2 max-w-48">
-            <label htmlFor="m-time" className={ui.label}>
-              {t("time")}
-            </label>
-            <input
-              id="m-time"
-              type="time"
-              step={300}
-              value={time}
-              onChange={(event) => {
-                setTime(event.target.value);
-                setTimeChosen(true);
-              }}
-              className={ui.input}
-            />
-          </div>
-        </details>
+        {/* Heure hors créneaux libres (rendez-vous exceptionnel) : seulement une fois la prestation choisie. */}
+        {serviceIds.length > 0 && free !== null && (
+          <details
+            className="group"
+            open={free.length === 0 || (manualTime && Boolean(time) && !free.includes(time))}
+          >
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-night underline">
+              {t("otherTime")}
+            </summary>
+            <div className="mt-2 max-w-48">
+              <label htmlFor="m-time" className={ui.label}>
+                {t("time")}
+              </label>
+              <input
+                id="m-time"
+                type="time"
+                step={300}
+                value={manualTime ? time : ""}
+                onChange={(event) => {
+                  setTime(event.target.value);
+                  setManualTime(true);
+                }}
+                className={ui.input}
+              />
+            </div>
+          </details>
+        )}
       </fieldset>
 
       <details>
@@ -532,6 +544,25 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
           <textarea id="m-note" name="internalNote" rows={2} className={ui.input} />
         </div>
       </details>
+
+      {/* Récapitulatif juste au-dessus du bouton : ce qui va être enregistré, ou ce qu'il manque. */}
+      <p
+        role="status"
+        className={`rounded-xl px-4 py-3 text-[0.9375rem] ${
+          time && serviceIds.length > 0 ? "bg-accent-soft font-semibold text-night" : "bg-mist-50 text-ink/70"
+        }`}
+      >
+        {serviceIds.length === 0
+          ? t("recapNoService")
+          : !time
+            ? t("recapNoTime")
+            : t(free !== null && !free.includes(time) ? "recapOutside" : "recap", {
+                date: longDate(date),
+                time,
+                name: staffName,
+                duration: duration(totalMinutes),
+              })}
+      </p>
     </ActionForm>
   );
 }

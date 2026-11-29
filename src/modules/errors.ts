@@ -15,6 +15,7 @@ export type AppErrorCode =
   | "invalid"
   | "chatbot_unavailable"
   | "manual_customer_missing"
+  | "manual_time_missing"
   | "booking_group_reschedule"
   | "booking_blocked"
   | "manual_service_missing"
