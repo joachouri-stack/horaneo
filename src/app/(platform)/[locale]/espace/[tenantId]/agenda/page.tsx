@@ -60,9 +60,14 @@ type GridColumn = {
 /** Coche (client venu). */
 const CHECK_ICON = "M5 12l5 5L20 7";
 const CROSS_ICON = "M6 6l12 12M18 6 6 18";
-/** Cliente absente : fond hachuré gris (par-dessus la couleur), nom barré et croix rouge. */
-const NO_SHOW_CLASS =
-  "bg-[repeating-linear-gradient(135deg,rgba(255,255,255,.75)_0_5px,rgba(15,24,48,.06)_5px_10px)] text-ink-soft!";
+/** Cliente absente : couleur adoucie (grisée), nom barré et croix rouge. */
+const NO_SHOW_CLASS = "opacity-60 saturate-[.35] text-ink-soft!";
+/** Icônes des indisponibilités (congé, créneau bloqué, fermeture). */
+const TIME_OFF_ICONS: Record<string, string> = {
+  leave: "M3 18h18M5 18c0-4 3-7 7-7s7 3 7 7M12 4v3M5.6 7.6l1.4 1.4M18.4 7.6 17 9",
+  block: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM5.6 5.6l12.8 12.8",
+  closure: "M4 21V8l8-5 8 5v13M9 21v-6h6v6",
+};
 
 /** Pas des créneaux cliquables de la frise (minutes). */
 const SLOT_MINUTES = 30;
@@ -908,7 +913,7 @@ export default async function AgendaPage({
                       return (
                         <div
                           key={`${index}-${gap.from}-${gap.to}`}
-                          className="absolute inset-x-0 bg-[repeating-linear-gradient(45deg,#fafbfd,#fafbfd_6px,#f3f5f9_6px,#f3f5f9_12px)]"
+                          className="absolute inset-x-0 bg-[#f4f5f9]"
                           style={{ top: top(gap.from), height: top(gap.to) - top(gap.from) }}
                         >
                           {isBreak && (
@@ -923,21 +928,39 @@ export default async function AgendaPage({
                       <Link
                         key={off.id}
                         href={`${page.base}/indisponibilites/${off.id}`}
-                        className="absolute inset-x-1 z-[5] overflow-hidden rounded-lg border border-[#dde1ea] border-l-4 border-l-[#aab2c2] bg-[repeating-linear-gradient(135deg,#f5f6f9,#f5f6f9_7px,#eceff4_7px,#eceff4_14px)] px-2 py-1.5 leading-tight transition hover:border-accent-line hover:border-l-accent"
+                        className="absolute inset-x-1 z-[5] flex items-start gap-2 overflow-hidden rounded-xl border border-[#e1e4ee] bg-[#eef0f6] px-2.5 py-2 leading-tight shadow-[0_1px_2px_rgba(15,24,48,.05)] transition hover:border-accent-line"
                         style={{
                           top: top(off.from) + 1,
                           height: Math.max(top(off.to) - top(off.from) - 2, 20),
                         }}
                       >
-                        <span className="block truncate text-[0.8125rem] font-semibold text-night">
-                          {t(`timeOff.${off.kind}` as "timeOff.leave")}
+                        <span
+                          aria-hidden="true"
+                          className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-white text-ink-soft shadow-[0_1px_2px_rgba(15,24,48,.06)]"
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            className="size-3.5"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={2}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d={TIME_OFF_ICONS[off.kind] ?? TIME_OFF_ICONS.block} />
+                          </svg>
                         </span>
-                        {/* Heures de l'absence, sauf si elle couvre toute la journée affichée. */}
-                        {(off.from > firstHour * 60 || off.to < lastHour * 60) && (
-                          <span className="block truncate text-[0.75rem] tabular-nums text-ink-soft">
-                            {clock(off.from)}–{clock(off.to)}
+                        <span className="min-w-0">
+                          <span className="block truncate text-[0.8125rem] font-semibold text-night">
+                            {t(`timeOff.${off.kind}` as "timeOff.leave")}
                           </span>
-                        )}
+                          {/* Heures de l'absence, sauf si elle couvre toute la journée affichée. */}
+                          {(off.from > firstHour * 60 || off.to < lastHour * 60) && (
+                            <span className="block truncate text-[0.75rem] tabular-nums text-ink-soft">
+                              {clock(off.from)}–{clock(off.to)}
+                            </span>
+                          )}
+                        </span>
                       </Link>
                     ))}
                     {column.appointments.map((item) => {
