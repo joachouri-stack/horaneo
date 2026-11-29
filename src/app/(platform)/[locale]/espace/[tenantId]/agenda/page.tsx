@@ -1,3 +1,4 @@
+import { AppointmentLabel, ServiceLabel } from "@/components/manager/ServiceLabel";
 import { Fragment, type ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
@@ -1018,6 +1019,7 @@ export default async function AgendaPage({
                       const size = Math.max(top(minutesOf(item.endsAt)) - from, 30);
                       // Case assez haute : la prestation passe en entier sur une deuxième ligne.
                       const tall = size >= 52;
+                      const nameClass = `font-semibold ${place.lanes > 2 ? "text-[0.75rem]" : "text-[0.875rem]"} ${item.status === "no_show" ? `text-ink-soft ${place.lanes > 1 ? "" : "line-through"}` : "text-night"}`;
                       return (
                         <Link
                           key={item.id}
@@ -1065,37 +1067,28 @@ export default async function AgendaPage({
                               ))}
                             </span>
                           )}
-                          {/* Prénom, puis la prestation : en entier si la case est assez large,
-                              sinon en initiales (« MR » pour « Massage relaxant »). */}
-                          <span className="flex min-w-0 items-baseline gap-1.5">
-                            <span
-                              className={`min-w-0 truncate font-semibold [flex-shrink:0.3] ${place.lanes > 2 ? "text-[0.75rem]" : "text-[0.875rem]"} ${item.status === "no_show" ? `text-ink-soft ${place.lanes > 1 ? "" : "line-through"}` : "text-night"}`}
-                            >
+                          {/* Prénom, puis la prestation : en entier dès qu'elle tient dans la place
+                              restante, sinon en initiales (« MR » pour « Massage relaxant »). */}
+                          {item.services.length > 0 && !tall ? (
+                            <AppointmentLabel
+                              name={place.lanes > 1 ? item.customerName.split(/\s+/)[0] : item.customerName}
+                              firstName={item.customerName.split(/\s+/)[0]}
+                              service={item.services.join(" + ")}
+                              initials={item.services.map(serviceInitials).join("+")}
+                              nameClassName={nameClass}
+                              serviceClassName="text-[0.8125rem] text-ink-soft"
+                            />
+                          ) : (
+                            <span className={`block truncate ${nameClass}`}>
                               {place.lanes > 1 ? item.customerName.split(/\s+/)[0] : item.customerName}
                             </span>
-                            {item.services.length > 0 && !tall && (
-                              <>
-                                <span className="hidden min-w-0 truncate text-[0.8125rem] text-ink-soft @[13rem]:inline">
-                                  {item.services.join(" + ")}
-                                </span>
-                                <span
-                                  aria-hidden="true"
-                                  title={item.services.join(" + ")}
-                                  className="hidden shrink-0 rounded bg-white/70 px-1 text-[0.6875rem] font-semibold tracking-wide text-ink-soft @[4.5rem]:inline @[13rem]:hidden"
-                                >
-                                  {item.services.map(serviceInitials).join("+")}
-                                </span>
-                              </>
-                            )}
-                          </span>
+                          )}
                           {item.services.length > 0 && tall && (
-                            <span className="block truncate text-[0.8125rem] text-ink-soft">
-                              {/* Colonne très étroite : initiales, sinon le nom entier. */}
-                              <span className="@[6.5rem]:hidden" title={item.services.join(" + ")}>
-                                {item.services.map(serviceInitials).join("+")}
-                              </span>
-                              <span className="hidden @[6.5rem]:inline">{item.services.join(" + ")}</span>
-                            </span>
+                            <ServiceLabel
+                              full={item.services.join(" + ")}
+                              initials={item.services.map(serviceInitials).join("+")}
+                              className="text-[0.8125rem] text-ink-soft"
+                            />
                           )}
                         </Link>
                       );
