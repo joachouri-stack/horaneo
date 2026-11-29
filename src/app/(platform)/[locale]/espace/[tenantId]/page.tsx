@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { siteSetupView } from "@/modules/setup/site-setup";
 import { DASH_ICONS, DashIcon, panel, StatCard, Trend } from "@/components/manager/DashboardWidgets";
-import { DayTimeline } from "@/components/manager/DayTimeline";
+import { DayTimeline, UpcomingList } from "@/components/manager/DayTimeline";
 import { InstallAppCard } from "@/components/manager/InstallAppCard";
 import { PushReminder } from "@/components/manager/PushReminder";
 import { SmsOptionReminder } from "@/components/manager/SmsOptionReminder";
@@ -15,6 +15,7 @@ import { dashboardStats, trendPercent } from "@/modules/stats/dashboard";
 import { openShopOrdersCount } from "@/modules/shop/orders";
 import { agendaStaffFilter, canAccess } from "@/modules/team/access";
 import { capitalize } from "@/lib/text";
+import { addDays, utcToLocal } from "@/modules/booking/time";
 
 /**
  * Accueil de l'espace gérante : salutation et actions, rappels utiles, agenda du jour
@@ -72,6 +73,7 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
           }),
         )
       : [];
+  const today = utcToLocal(now, tz).date;
   const shortDay = new Intl.DateTimeFormat(page.locale, {
     weekday: "short",
     day: "numeric",
@@ -165,19 +167,22 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
           aria-labelledby="rdv-du-jour"
           className={`${panel} min-w-0 ${showStats ? "lg:col-span-2" : ""}`}
         >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-3 flex items-center justify-between gap-3">
             <h2
               id="rdv-du-jour"
-              className="flex items-center gap-3 font-display text-[1.2rem] font-semibold text-night"
+              className="flex items-center gap-2.5 font-display text-[1.2rem] font-semibold text-night"
             >
               {t("title")}
-              <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-sans text-sm font-medium text-accent-strong">
-                {t("count", { count: summary.count })}
-              </span>
+              {/* Le nombre seulement s'il y a des rendez-vous (sinon la phrase dessous le dit). */}
+              {summary.count > 0 && (
+                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-sans text-sm font-medium text-accent-strong">
+                  {summary.count}
+                </span>
+              )}
             </h2>
             <Link
               href={`${page.base}/agenda`}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2 text-[0.9375rem] font-medium text-accent hover:bg-accent-soft"
+              className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl px-2 text-[0.9375rem] font-medium text-accent hover:bg-accent-soft"
             >
               {t("openAgenda")}
               <DashIcon d={DASH_ICONS.arrow} className="h-4 w-4" />
@@ -185,24 +190,20 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
           </div>
           {summary.appointments.length === 0 ? (
             <div className="space-y-5">
-              <div className="flex items-center gap-4 rounded-2xl bg-mist-50 p-5">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-accent">
-                  <DashIcon d={DASH_ICONS.clock} className="h-[22px] w-[22px]" />
-                </span>
-                <p className="text-ink-soft">{t("empty")}</p>
-              </div>
+              <p className="text-ink-soft">{t("empty")}</p>
               {upcoming.length > 0 && (
-                <div className="space-y-3">
+                <div className="space-y-3 border-t border-hairline pt-4">
                   <h3 className="text-sm font-medium uppercase tracking-[0.08em] text-ink-soft">
                     {t("upcoming")}
                   </h3>
-                  <DayTimeline
+                  <UpcomingList
                     items={upcoming}
-                    tenantId={page.tenantId}
                     base={page.base}
                     time={page.fmt.time}
-                    now={now}
-                    day={(date) => shortDay.format(date)}
+                    dayOf={(date) => {
+                      const day = utcToLocal(date, tz).date;
+                      return day === addDays(today, 1) ? t("tomorrow") : capitalize(shortDay.format(date));
+                    }}
                   />
                 </div>
               )}

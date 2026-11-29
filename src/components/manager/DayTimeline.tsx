@@ -124,3 +124,81 @@ export async function DayTimeline({
     </ol>
   );
 }
+
+/**
+ * Prochains rendez-vous (accueil, journée vide) : une ligne compacte par rendez-vous
+ * (heure, cliente et prestation, membre), regroupés sous le jour (« Demain », « Mar. 1 déc. »).
+ */
+export async function UpcomingList({
+  items,
+  base,
+  time,
+  dayOf,
+}: {
+  items: AgendaAppointment[];
+  base: string;
+  time: (date: Date) => string;
+  /** Libellé du jour d'un rendez-vous (« Demain », « Mar. 1 déc. »). */
+  dayOf: (date: Date) => string;
+}) {
+  const t = await getTranslations("manager");
+  const groups: { label: string; items: AgendaAppointment[] }[] = [];
+  for (const item of items) {
+    const label = dayOf(item.startsAt);
+    const group = groups.find((entry) => entry.label === label);
+    if (group) group.items.push(item);
+    else groups.push({ label, items: [item] });
+  }
+  return (
+    <div className="space-y-4">
+      {groups.map((group) => (
+        <section key={group.label}>
+          <h4 className="mb-1.5 text-sm font-semibold text-night first-letter:uppercase">{group.label}</h4>
+          <ul className="divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline bg-white">
+            {group.items.map((item) => {
+              const color = item.staffColor ?? "#3a4bb8";
+              return (
+                <li key={item.id}>
+                  <Link
+                    href={`${base}/rendez-vous/${item.id}`}
+                    className="flex min-h-14 items-center gap-3 px-3.5 py-2.5 transition hover:bg-[#fafbff]"
+                  >
+                    <span className="w-12 shrink-0 font-display text-[1rem] font-semibold text-night tabular-nums">
+                      {time(item.startsAt)}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="h-8 w-1 shrink-0 rounded-full"
+                      style={{ backgroundColor: color }}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium text-night">{item.customerName}</span>
+                      <span className="block truncate text-sm text-ink-soft">
+                        {item.services.join(" + ")}
+                      </span>
+                    </span>
+                    {item.status !== "confirmed" && (
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${STATUS_STYLE[item.status] ?? ""}`}
+                      >
+                        {t(`status.${item.status}`)}
+                      </span>
+                    )}
+                    <span
+                      title={item.staffName}
+                      className="flex size-7 shrink-0 items-center justify-center rounded-full text-[0.75rem] font-semibold text-white"
+                      style={{ backgroundColor: color }}
+                    >
+                      <span aria-hidden="true">{initials(item.staffName)}</span>
+                      <span className="sr-only">{item.staffName}</span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
