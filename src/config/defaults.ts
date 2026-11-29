@@ -685,7 +685,7 @@ export const DEFAULT_GRID_PLANS: PlanSeed[] = [
       documentStorageMb: 20480,
       signatureRequestsPerMonth: 200,
     },
-    features: { ...GRID_BUSINESS, documentInvoicing: true, documentQuotes: true },
+    features: { ...GRID_BUSINESS, documentInvoicing: true, documentQuotes: true, documentAiSort: true },
   },
 ];
 

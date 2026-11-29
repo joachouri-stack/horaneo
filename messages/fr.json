@@ -841,12 +841,12 @@
           "card": "Scanner de documents"
         },
         "documentEdit": {
-          "label": "Modifier un PDF, le signer, organiser ses pages",
-          "card": "Modifier et signer vos PDF"
+          "label": "Modifier un PDF : texte, images, pages",
+          "card": "Modifier vos documents PDF"
         },
         "documentSignatures": {
-          "label": "Documents à faire signer par vos clientes, par mois",
-          "card": "{count} signatures de clientes par mois"
+          "label": "Faire signer vos clientes en ligne, par mois",
+          "card": "Faire signer en ligne ({count} signatures par mois)"
         },
         "documentInvoicing": {
           "label": "Factures et avoirs numérotés, automatiques après le rendez-vous si vous le souhaitez",
@@ -867,6 +867,18 @@
         "documentStamps": {
           "label": "Tampon électronique de l'entreprise",
           "card": "Tampon électronique inclus"
+        },
+        "documentAiSort": {
+          "label": "Drive rangé par l'IA : chaque document importé est classé tout seul dans le bon dossier",
+          "card": "Drive rangé par l'IA (documents classés automatiquement)"
+        },
+        "documentSign": {
+          "label": "Signer vos documents et y poser votre tampon",
+          "card": "Signer vos documents"
+        },
+        "documentExport": {
+          "label": "Exporter et partager : PDF, images, lien de partage",
+          "card": "Exporter et partager vos documents"
         }
       }
     },
@@ -1353,7 +1365,7 @@
       "purpose": "Utilisation",
       "purposeText": "Ces données servent à gérer vos rendez-vous (confirmation, rappel, modification ou annulation), vos achats et vos avantages (fidélité, carte cadeau). Elles ne sont jamais vendues. Les offres commerciales ne vous sont envoyées qu'avec votre accord, et chacune contient un lien pour ne plus en recevoir.",
       "processor": "Sous-traitant",
-      "processorText": "Le site et les réservations sont gérés par le service {product}, qui agit pour le compte de l'établissement. Les paiements sont traités par Stripe, les e-mails et SMS sont envoyés par Brevo, et les questions posées à l'assistant du site sont traitées par Anthropic (États-Unis, avec les garanties prévues par le RGPD). La carte du plan d'accès est fournie par OpenStreetMap.",
+      "processorText": "Le site et les réservations sont gérés par le service {product}, qui agit pour le compte de l'établissement. Les paiements sont traités par Stripe, les e-mails et SMS sont envoyés par Brevo, les questions posées à l'assistant du site, et le texte des documents que l'établissement fait ranger automatiquement, sont traités par Anthropic (États-Unis, avec les garanties prévues par le RGPD). La carte du plan d'accès est fournie par OpenStreetMap.",
       "retention": "Durée de conservation",
       "retentionText": "Vos données sont conservées pendant la durée de la relation avec l'établissement. Vous pouvez demander leur suppression à tout moment, depuis votre espace client ou auprès de l'établissement : vos nom, coordonnées et notes sont alors effacés. Seuls les dates et montants de vos rendez-vous et achats sont gardés, pour la comptabilité.",
       "rights": "Vos droits",
@@ -2391,7 +2403,8 @@
         "documentProtection": "PDF protégé par mot de passe, partage avec mot de passe (Documents)",
         "documentInvoicing": "Factures et avoirs numérotés (Documents)",
         "documentQuotes": "Devis préremplis (Documents)",
-        "documentForms": "Formulaires et décharges à signer avant le rendez-vous (Documents)"
+        "documentForms": "Formulaires et décharges à signer avant le rendez-vous (Documents)",
+        "documentAiSort": "Drive rangé par l'IA (Documents)"
       },
       "description": "Accroche",
       "descriptionHint": "Affichée sous le nom du pack sur le site commercial.",
@@ -4795,7 +4808,9 @@
         "into": "Ils seront rangés dans « {folder} ».",
         "intoNone": "Ils seront à classer plus tard.",
         "intoCustomer": "Ils seront rattachés à la fiche de {name}.",
-        "close": "Fermer"
+        "close": "Fermer",
+        "intoAi": "L'IA les range dans le bon dossier.",
+        "sortedInto": "Rangé dans « {folder} »"
       },
       "customer": {
         "label": "Fiche cliente",
@@ -4852,7 +4867,8 @@
         "generated": "Créé automatiquement",
         "sent": "Envoyé par e-mail",
         "form_completed": "Formulaire rempli et signé par la cliente",
-        "more": "Voir {count, plural, one {l'action précédente} other {les # actions précédentes}}"
+        "more": "Voir {count, plural, one {l'action précédente} other {les # actions précédentes}}",
+        "auto_sorted": "Rangé par l'IA"
       },
       "trash": {
         "title": "Corbeille",

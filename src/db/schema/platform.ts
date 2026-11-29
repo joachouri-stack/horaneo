@@ -155,6 +155,8 @@ export type PlanFeatures = {
   documents?: boolean;
   /** Tampon électronique : bibliothèque des tampons de l'entreprise (Documents). */
   documentStamps?: boolean;
+  /** Drive rangé par l'IA : un document importé sans dossier est classé automatiquement (Documents). */
+  documentAiSort?: boolean;
   /** PDF protégé par un mot de passe, liens de partage avec mot de passe (Documents). */
   documentProtection?: boolean;
   /** Factures et avoirs numérotés, automatiques ou non (Documents). */

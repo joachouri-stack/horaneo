@@ -9,6 +9,8 @@ import { form } from "@/lib/admin/mutation";
 import { managerMutation, managerQuery } from "@/lib/manager/access";
 import { documentFileUrl } from "@/lib/documents/link";
 import { documentStorage } from "@/lib/storage";
+import { documentSorter } from "@/lib/ai/document-sorter";
+import { aiSortCandidate, applyAiSort } from "@/modules/documents/ai-sort";
 import { createAsset, deleteAsset } from "@/modules/documents/assets";
 import {
   cancelSignatureRequest,
@@ -60,7 +62,7 @@ export async function importDocumentAction(_previous: Previous, data: FormData) 
   const bytes = (await form.file(data, "file")) ?? new Uint8Array();
   const fileName = file instanceof File ? file.name : "";
   const t = await getTranslations("manager.documents");
-  return managerMutation(tenantId, "documents", "document.imported", (tx, { userId }) =>
+  const result = await managerMutation(tenantId, "documents", "document.imported", (tx, { userId }) =>
     importDocument(tx, documentStorage(), tenantId, {
       bytes,
       fileName,
@@ -71,6 +73,32 @@ export async function importDocumentAction(_previous: Previous, data: FormData) 
       fallbackTitle: t("untitled"),
     }),
   );
+  if (!result.ok || !result.data) return result;
+  const sortedInto = optionalId(data, "categoryId") ? null : await sortWithAi(tenantId, result.data.id);
+  return { ...result, data: { ...result.data, sortedInto } };
+}
+
+/**
+ * Drive rangé par l'IA (pack Business) : document importé sans dossier, rangé par l'IA
+ * hors transaction. Renvoie le nom du dossier choisi, ou null (rien à faire, ou pas de choix sûr).
+ */
+async function sortWithAi(tenantId: string, documentId: string): Promise<string | null> {
+  const sorter = documentSorter();
+  if (!sorter) return null;
+  try {
+    const candidate = await managerQuery(tenantId, "documents", (tx) =>
+      aiSortCandidate(tx, tenantId, documentId),
+    );
+    if (!candidate) return null;
+    const categoryId = await sorter.pick(candidate);
+    if (!categoryId) return null;
+    const applied = await managerMutation(tenantId, "documents", "document.auto_sorted", (tx, { userId }) =>
+      applyAiSort(tx, tenantId, { documentId, categoryId, userId }),
+    );
+    return applied.ok ? (applied.data ?? null) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Scan terminé : pages recadrées (dans l'ordre), texte lu, titre et classement choisis. */
@@ -83,7 +111,7 @@ export async function scanDocumentAction(_previous: Previous, data: FormData) {
       .map(async (file) => new Uint8Array(await file.arrayBuffer())),
   );
   const t = await getTranslations("manager.documents");
-  return managerMutation(tenantId, "documents", "document.scanned", (tx, { userId }) =>
+  const result = await managerMutation(tenantId, "documents", "document.scanned", (tx, { userId }) =>
     importScannedDocument(tx, documentStorage(), tenantId, {
       pages,
       title: form.text(data, "title"),
@@ -94,6 +122,9 @@ export async function scanDocumentAction(_previous: Previous, data: FormData) {
       fallbackTitle: t("untitled"),
     }),
   );
+  if (!result.ok || !result.data) return result;
+  const sortedInto = optionalId(data, "categoryId") ? null : await sortWithAi(tenantId, result.data.id);
+  return { ...result, data: { ...result.data, sortedInto } };
 }
 
 export async function updateDocumentAction(_previous: Previous, data: FormData) {

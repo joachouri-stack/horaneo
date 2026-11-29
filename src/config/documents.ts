@@ -137,3 +137,10 @@ export const DOCUMENT_FONT_ALIASES: Record<string, string> = {
 
 /** Temps maximum pour trouver une police installée sur le serveur. */
 export const DOCUMENT_FONT_LOOKUP_MS = 3000;
+
+/** Drive rangé par l'IA : modèle utilisé pour choisir le dossier d'un document importé. */
+export const DOCUMENT_AI_SORT_MODEL = "claude-haiku-5-5";
+/** Texte du document envoyé à l'IA au plus (début du document : titre, en-tête). */
+export const DOCUMENT_AI_SORT_MAX_CHARS = 6000;
+/** Temps maximum pour la réponse de l'IA ; au-delà, le document reste « à classer ». */
+export const DOCUMENT_AI_SORT_TIMEOUT_MS = 15_000;

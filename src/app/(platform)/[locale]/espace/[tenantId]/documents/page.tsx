@@ -172,6 +172,7 @@ export default async function DocumentsPage({
             folderName={openFolder?.name}
             customerId={customer?.id}
             customerName={customerName || undefined}
+            aiSort={Boolean(page.tenant.features.documentAiSort)}
           />
           <Link
             href={`${page.base}/documents/scanner${customer ? `?cliente=${customer.id}` : ""}`}
