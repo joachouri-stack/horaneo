@@ -64,6 +64,9 @@ export function AgendaDrag({
     if (!container) return;
     let pending: { event: PointerEvent; element: HTMLElement; timer: number | null } | null = null;
     let drag: Drag | null = null;
+    // Certains navigateurs de téléphone interrompent les « pointer events » pendant le geste
+    // (pointercancel) : on suit alors le doigt avec les « touch events » jusqu'au lâcher.
+    let followTouch = false;
 
     const columnAt = (x: number, y: number) => {
       const found = document
@@ -131,6 +134,7 @@ export function AgendaDrag({
       }
       document.body.style.userSelect = "";
       drag = null;
+      followTouch = false;
       setBubble(null);
     };
 
@@ -166,6 +170,7 @@ export function AgendaDrag({
         current.element.style.opacity = "";
         current.element.style.boxShadow = "";
         drag = null;
+        followTouch = false;
         setBubble(null);
         document.body.style.userSelect = "";
         router.refresh();
@@ -218,20 +223,37 @@ export function AgendaDrag({
       }
     };
 
+    const drop = () => {
+      suppressClick.current = true;
+      // Le clic qui suit éventuellement le lâcher arrive tout de suite ; sinon, on l'oublie.
+      window.setTimeout(() => (suppressClick.current = false), 400);
+      void finish();
+    };
+
     const onPointerUp = () => {
       if (pending?.timer) window.clearTimeout(pending.timer);
       pending = null;
-      if (drag) {
-        suppressClick.current = true;
-        // Le clic qui suit éventuellement le lâcher arrive tout de suite ; sinon, on l'oublie.
-        window.setTimeout(() => (suppressClick.current = false), 400);
-        void finish();
+      if (drag && !followTouch) drop();
+    };
+
+    const onPointerCancel = (event: PointerEvent) => {
+      // Geste au doigt interrompu par le navigateur : le doigt est toujours là, on continue.
+      if (drag && event.pointerType !== "mouse") {
+        followTouch = true;
+        return;
       }
+      onPointerUp();
     };
 
     // Pendant un déplacement au doigt, la page ne défile pas.
     const onTouchMove = (event: TouchEvent) => {
-      if (drag) event.preventDefault();
+      if (!drag) return;
+      event.preventDefault();
+      const touch = event.touches[0];
+      if (followTouch && touch) move(touch.clientX, touch.clientY);
+    };
+    const onTouchEnd = () => {
+      if (drag && followTouch) drop();
     };
     // Après un déplacement, le clic qui suit n'ouvre pas le rendez-vous.
     const onClick = (event: MouseEvent) => {
@@ -251,8 +273,10 @@ export function AgendaDrag({
     container.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove, { passive: false });
     window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerUp);
-    container.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("pointercancel", onPointerCancel);
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", onTouchEnd);
+    window.addEventListener("touchcancel", onTouchEnd);
     container.addEventListener("click", onClick, true);
     container.addEventListener("contextmenu", onContextMenu);
     window.addEventListener("keydown", onKey);
@@ -260,13 +284,22 @@ export function AgendaDrag({
       container.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerUp);
-      container.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("pointercancel", onPointerCancel);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchEnd);
       container.removeEventListener("click", onClick, true);
       container.removeEventListener("contextmenu", onContextMenu);
       window.removeEventListener("keydown", onKey);
     };
   }, [tenantId, firstMinute, hourHeight, router, t, tErrors]);
+
+  // Message de réussite effacé après quelques secondes (une erreur reste jusqu'au geste suivant).
+  useEffect(() => {
+    if (!message?.ok) return;
+    const timer = window.setTimeout(() => setMessage(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
 
   // Agenda rechargé : le bloc déplacé est maintenant à sa vraie place, on retire son décalage.
   useEffect(() => {
@@ -291,10 +324,11 @@ export function AgendaDrag({
       <p role="status" className="sr-only">
         {saving ? t("saving") : ""}
       </p>
+      {/* Résultat toujours visible à l'écran, même si l'agenda est long. */}
       {message && (
         <p
           role={message.ok ? "status" : "alert"}
-          className={`mt-3 rounded-xl px-4 py-2.5 text-[0.9375rem] font-medium ${
+          className={`fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-xl px-4 py-3 text-center text-[0.9375rem] font-medium shadow-[0_14px_30px_-12px_rgba(15,24,48,.45)] ${
             message.ok ? "bg-[#e8f6ef] text-success" : "bg-danger-soft text-danger"
           }`}
         >

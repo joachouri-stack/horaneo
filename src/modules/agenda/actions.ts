@@ -162,12 +162,15 @@ export async function moveAppointment(
     .select({ serviceId: appointmentItems.serviceId })
     .from(appointmentItems)
     .where(eq(appointmentItems.appointmentId, appointment.id));
-  await assertStaffDoesServices(
-    tx,
-    tenantId,
-    target.staffId,
-    items.map((item) => item.serviceId).filter((id): id is string => Boolean(id)),
-  );
+  // Nouveau membre : il doit faire ces prestations. Même membre : seul l'horaire change (un
+  // rendez-vous ajouté à la main peut avoir été confié à un membre hors de ses prestations).
+  if (target.staffId !== appointment.staffId)
+    await assertStaffDoesServices(
+      tx,
+      tenantId,
+      target.staffId,
+      items.map((item) => item.serviceId).filter((id): id is string => Boolean(id)),
+    );
   const duration = appointment.endsAt.getTime() - appointment.startsAt.getTime();
   const buffer = appointment.blockedUntil.getTime() - appointment.endsAt.getTime();
   try {

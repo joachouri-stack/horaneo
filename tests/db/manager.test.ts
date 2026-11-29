@@ -261,6 +261,17 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
           ),
         ),
       ).toBe("staff_lacks_service");
+      // Rendez-vous confié (à la main) à un membre hors de ses prestations : il change quand même
+      // d'heure chez ce membre.
+      await owner
+        .update(appointments)
+        .set({ staffId: s.ines!.id })
+        .where(eq(appointments.id, a.appointmentId));
+      await asManager(s.id, (tx) =>
+        moveAppointment(tx, s.id, a.appointmentId, { start: at("16:00"), staffId: s.ines!.id }),
+      );
+      const [later] = await owner.select().from(appointments).where(eq(appointments.id, a.appointmentId));
+      expect(later.startsAt.toISOString()).toBe(at("16:00").toISOString());
     });
   });
 
