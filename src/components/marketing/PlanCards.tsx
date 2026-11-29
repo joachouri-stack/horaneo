@@ -14,15 +14,7 @@ import {
 } from "@/modules/billing/yearly";
 import { ttcHintCents } from "@/modules/billing/vat";
 import { PlanSpotlight } from "./PlanSpotlight";
-import {
-  ArrowLine,
-  CheckLine,
-  CrownLine,
-  DiamondLine,
-  GiftLine,
-  LeafLine,
-  TabletLine,
-} from "./line-icons";
+import { ArrowLine, CheckLine, CrownLine, DiamondLine, GiftLine, LeafLine, TabletLine } from "./line-icons";
 
 type CardPlan = {
   id: string;
@@ -394,10 +386,14 @@ export async function PlanCards({
                   plan: pickLocalized(plans[index + 1].name, locale),
                   items: new Intl.ListFormat(locale, { type: "conjunction" }).format(
                     card.missing.map((item, i) => {
-                      const key = `rows.${item.key}.cardUnlimited`;
-                      const text = tGrid.has(key as "rows.photos.label")
-                        ? tGrid(key as "rows.photos.label")
-                        : tGrid(`rows.${item.key}.label` as "rows.photos.label");
+                      // Intitulé court de la carte (sans quantité), sinon celui du comparatif.
+                      const base = `rows.${item.key}`;
+                      const short = [`${base}.cardUnlimited`, `${base}.card`].find(
+                        (key) =>
+                          tGrid.has(key as "rows.photos.label") &&
+                          !String(tGrid.raw(key as "rows.photos.label")).includes("{"),
+                      );
+                      const text = tGrid((short ?? `${base}.label`) as "rows.photos.label");
                       return i === 0 ? text : text.charAt(0).toLowerCase() + text.slice(1);
                     }),
                   ),
