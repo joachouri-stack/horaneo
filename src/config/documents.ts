@@ -71,3 +71,29 @@ export const SIGNATURE_REMINDER_DAYS = 3;
 
 /** Relances automatiques au plus, par personne. */
 export const SIGNATURE_MAX_REMINDERS = 2;
+
+/** Mot de passe d'un PDF protégé ou d'un lien de partage : longueur minimale et maximale. */
+export const DOCUMENT_PASSWORD_MIN = 6;
+export const DOCUMENT_PASSWORD_MAX = 100;
+
+/** Durée maximale d'un traitement (PDF/A, mot de passe) sur le serveur, en millisecondes. */
+export const DOCUMENT_TOOL_TIMEOUT_MS = 60_000;
+
+/**
+ * Profil de couleurs sRGB cherché sur le serveur pour le PDF/A (installé avec
+ * Ghostscript). La variable DOCUMENTS_ICC_PROFILE peut donner un autre chemin.
+ */
+export const DOCUMENT_ICC_CANDIDATES = [
+  "/usr/share/color/icc/ghostscript/srgb.icc",
+  "/usr/share/color/icc/sRGB.icc",
+  "/usr/share/color/icc/colord/sRGB.icc",
+];
+
+/** Liens de partage : durées proposées, en jours. */
+export const DOCUMENT_SHARE_DAYS = [1, 7, 30] as const;
+
+/** Liens de partage actifs au plus, par document. */
+export const DOCUMENT_MAX_ACTIVE_SHARES = 10;
+
+/** Export en images : résolution (points par pouce). */
+export const DOCUMENT_IMAGE_EXPORT_DPI = 150;

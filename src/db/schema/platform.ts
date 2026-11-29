@@ -155,6 +155,8 @@ export type PlanFeatures = {
   documents?: boolean;
   /** Tampon électronique : bibliothèque des tampons de l'entreprise (Documents). */
   documentStamps?: boolean;
+  /** PDF protégé par un mot de passe, liens de partage avec mot de passe (Documents). */
+  documentProtection?: boolean;
   [feature: string]: boolean | undefined;
 };
 

@@ -28,6 +28,7 @@ import {
   updateDocument,
 } from "@/modules/documents/documents";
 import { assertFeature } from "@/modules/quotas";
+import { createShare, revokeShare, unlockDocument, zipCandidates } from "@/modules/documents/sharing";
 
 /** Actions de la rubrique Documents : droits « documents » revérifiés à chaque fois. */
 
@@ -274,4 +275,64 @@ export async function remindSignersAction(_previous: Previous, data: FormData) {
   return managerMutation(tenantId, "documents", "document.signature_reminded", (tx) =>
     remindSigners(tx, tenantId, { requestId: uuid.parse(form.text(data, "requestId")) }),
   );
+}
+
+/** Enlève le mot de passe d'un PDF importé (nouvelle version libre, modifiable). */
+export async function unlockDocumentAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "document.unlocked", (tx, { userId }) =>
+    unlockDocument(tx, documentStorage(), tenantId, {
+      documentId: uuid.parse(form.text(data, "documentId")),
+      password: String(data.get("password") ?? ""),
+      userId,
+    }),
+  );
+}
+
+/** Lien de partage de la version actuelle (durée, mot de passe facultatif). */
+export async function createShareAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "document.shared", async (tx, { userId }) => {
+    await createShare(tx, tenantId, {
+      documentId: uuid.parse(form.text(data, "documentId")),
+      days: Number(form.text(data, "days")),
+      password: String(data.get("password") ?? ""),
+      restrict: form.bool(data, "restrict"),
+      userId,
+    });
+  });
+}
+
+export async function revokeShareAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "document.share_revoked", (tx, { userId }) =>
+    revokeShare(tx, tenantId, { shareId: uuid.parse(form.text(data, "shareId")), userId }),
+  );
+}
+
+/** Liens signés des documents d'une page de la liste (même recherche), pour un ZIP fait dans le navigateur. */
+export async function zipLinksAction(
+  tenantId: string,
+  filter: { q?: string; category?: string; sort?: string; page?: number; customerId?: string },
+) {
+  const tenant = uuid.parse(tenantId);
+  return managerQuery(tenant, "documents", async (tx, { userId }) => {
+    const rows = await zipCandidates(tx, tenant, {
+      q: String(filter?.q ?? ""),
+      category: String(filter?.category ?? ""),
+      sort: (["recent", "oldest", "title"] as const).find((value) => value === filter?.sort) ?? "recent",
+      page: Number(filter?.page ?? 1) || 1,
+      customerId: filter?.customerId || undefined,
+    });
+    return rows.map((row) => ({
+      title: row.title,
+      url: documentFileUrl({
+        tenantId: tenant,
+        businessId: row.businessId,
+        versionId: row.versionId,
+        disposition: "attachment",
+        userId,
+      }),
+    }));
+  });
 }

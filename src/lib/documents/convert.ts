@@ -21,9 +21,12 @@ export class DocumentFileError extends Error {
 export type PreparedDocument = {
   body: Uint8Array;
   mimeType: "application/pdf";
-  pageCount: number;
+  /** Nombre de pages ; inconnu pour un PDF chiffré qui demande un mot de passe. */
+  pageCount: number | null;
   /** Le fichier envoyé était une photo, convertie en PDF. */
   converted: boolean;
+  /** PDF protégé par un mot de passe ou des restrictions. */
+  encrypted?: boolean;
 };
 
 type Kind = "pdf" | "jpeg" | "png" | "webp" | "heic" | null;
@@ -129,8 +132,24 @@ export async function prepareDocumentFile(bytes: Uint8Array): Promise<PreparedDo
     try {
       // PDF protégé par un mot de passe : accepté, il reste protégé.
       const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
-      return { body: bytes, mimeType: "application/pdf", pageCount: pdf.getPageCount(), converted: false };
+      return {
+        body: bytes,
+        mimeType: "application/pdf",
+        pageCount: pdf.getPageCount(),
+        converted: false,
+        encrypted: pdf.isEncrypted,
+      };
     } catch {
+      // PDF chiffré que la bibliothèque ne sait pas lire (ex. AES-256 avec objets compressés) :
+      // accepté tel quel, il reste protégé jusqu'à ce que la protection soit enlevée.
+      if (hasEncryptDictionary(bytes))
+        return {
+          body: bytes,
+          mimeType: "application/pdf",
+          pageCount: null,
+          converted: false,
+          encrypted: true,
+        };
       throw new DocumentFileError("damaged");
     }
   }
@@ -142,4 +161,12 @@ export async function prepareDocumentFile(bytes: Uint8Array): Promise<PreparedDo
     if (error instanceof DocumentFileError) throw error;
     throw new DocumentFileError("damaged");
   }
+}
+
+/** Le PDF déclare un chiffrement (entrée /Encrypt de sa table de références). */
+export function hasEncryptDictionary(bytes: Uint8Array): boolean {
+  // La déclaration est à la fin du fichier (dernière table de références) ou dans l'en-tête linéarisé.
+  const tail = Buffer.from(bytes.subarray(Math.max(0, bytes.length - 64 * 1024))).toString("latin1");
+  const head = Buffer.from(bytes.subarray(0, 64 * 1024)).toString("latin1");
+  return /\/Encrypt\s+\d+\s+\d+\s+R/.test(tail) || /\/Encrypt\s+\d+\s+\d+\s+R/.test(head);
 }

@@ -83,6 +83,8 @@ export const documents = pgTable(
      */
     lockedAt: utc(),
     lockedReason: text(),
+    /** PDF protégé par un mot de passe ou des restrictions (non modifiable avant de l'enlever). */
+    encrypted: boolean().notNull().default(false),
     /** Corbeille : supprimé définitivement après le délai de la configuration. */
     deletedAt: utc(),
     ...timestamps(),
@@ -321,5 +323,45 @@ export const signatureSigners = pgTable(
     unique("signature_signers_position_key").on(t.requestId, t.position),
     check("signature_signers_name", sql`length(${t.name}) between 1 and 120`),
     check("signature_signers_email", sql`length(${t.email}) between 3 and 254`),
+  ],
+);
+
+/**
+ * Lien de partage d'un document : une adresse publique, valable quelques
+ * jours, qui donne une version précise (celle du moment du partage). Le lien
+ * est signé ; le mot de passe éventuel n'est gardé que sous forme d'empreinte.
+ */
+export const documentShares = pgTable(
+  "document_shares",
+  {
+    id: id(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    businessId: uuid()
+      .notNull()
+      .default(sql`app_current_business()`),
+    documentId: uuid().notNull(),
+    versionId: uuid().notNull(),
+    expiresAt: utc().notNull(),
+    revokedAt: utc(),
+    /** Empreinte scrypt du mot de passe (le PDF donné est alors protégé par ce mot de passe). */
+    passwordHash: text(),
+    /** Avec mot de passe : impression, copie et modification interdites dans le PDF. */
+    restrict: boolean().notNull().default(false),
+    views: integer().notNull().default(0),
+    downloads: integer().notNull().default(0),
+    lastAccessAt: utc(),
+    createdByUserId: uuid().references(() => users.id, { onDelete: "set null" }),
+    createdAt: utc().notNull().defaultNow(),
+  },
+  (t) => [
+    businessForeignKey("document_shares_business_fk", t, "cascade"),
+    foreignKey({
+      name: "document_shares_document_fk",
+      columns: [t.businessId, t.documentId],
+      foreignColumns: [documents.businessId, documents.id],
+    }).onDelete("cascade"),
+    index("document_shares_document_idx").on(t.tenantId, t.documentId),
   ],
 );

@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
 import { DocumentImport } from "@/components/manager/documents/DocumentImport";
 import { DocumentIcon } from "@/components/manager/documents/DocumentIcon";
+import { ZipDownload } from "@/components/manager/documents/ZipDownload";
 import { panel } from "@/components/manager/DashboardWidgets";
 import { ui } from "@/components/ui/styles";
 import { DOCUMENT_DEFAULT_CATEGORIES } from "@/config/documents";
@@ -277,7 +278,15 @@ export default async function DocumentsPage({
         </div>
       ) : (
         <>
-          <p className="text-sm text-ink-soft">{t("count", { count: result.total })}</p>
+          <div className="flex flex-wrap items-center justify-between gap-x-4">
+            <p className="text-sm text-ink-soft">{t("count", { count: result.total })}</p>
+            <ZipDownload
+              tenantId={page.tenantId}
+              filter={{ q, category, sort, page: pageNumber, customerId: customer?.id }}
+              count={result.items.length}
+              zipName={t("title")}
+            />
+          </div>
           <ul
             className={
               asList

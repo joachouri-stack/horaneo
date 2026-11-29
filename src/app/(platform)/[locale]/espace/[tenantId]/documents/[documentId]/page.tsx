@@ -27,6 +27,7 @@ import {
   cancelSignatureRequestAction,
   remindSignersAction,
   trashDocumentAction,
+  unlockDocumentAction,
   updateDocumentAction,
 } from "../actions";
 
@@ -130,13 +131,21 @@ export default async function DocumentPage({
           )}
           {!trashed && versionId && (
             <Link
+              href={`${page.base}/documents/${document.id}/exporter`}
+              className={`${button} border border-hairline bg-white text-night hover:border-accent-line`}
+            >
+              {t("exportLink")}
+            </Link>
+          )}
+          {!trashed && versionId && (
+            <Link
               href={`${page.base}/documents/${document.id}/pages`}
               className={`${button} border border-hairline bg-white text-night hover:border-accent-line`}
             >
               {t("organize.link")}
             </Link>
           )}
-          {!trashed && !document.lockedAt && !signing && versionId && (
+          {!trashed && !document.lockedAt && !document.encrypted && !signing && versionId && (
             <Link
               href={`${page.base}/documents/${document.id}/signature`}
               className={`${button} border border-hairline bg-white text-night hover:border-accent-line`}
@@ -144,7 +153,7 @@ export default async function DocumentPage({
               {t("signature.request")}
             </Link>
           )}
-          {!trashed && !document.lockedAt && !signing && versionId && (
+          {!trashed && !document.lockedAt && !document.encrypted && !signing && versionId && (
             <Link
               href={`${page.base}/documents/${document.id}/modifier`}
               className={`${button} border border-hairline bg-white text-night hover:border-accent-line`}
@@ -163,6 +172,29 @@ export default async function DocumentPage({
       </div>
 
       <div className="min-w-0 space-y-6">
+        {!trashed && document.encrypted && !document.lockedAt && !signing && (
+          <section aria-labelledby="unlock" className={panel}>
+            <h2 id="unlock" className="mb-2 font-display text-[1.1rem] font-semibold text-night">
+              {t("unlock.title")}
+            </h2>
+            <p className="mb-4 text-sm text-ink-soft">{t("unlock.intro")}</p>
+            <ActionForm
+              action={unlockDocumentAction}
+              submitLabel={t("unlock.submit")}
+              successMessage={t("unlock.done")}
+              className="space-y-4"
+            >
+              <Hidden values={{ tenantId: page.tenantId, documentId: document.id }} />
+              <TextField
+                name="password"
+                type="password"
+                label={t("unlock.password")}
+                autoComplete="off"
+                hint={t("unlock.passwordHint")}
+              />
+            </ActionForm>
+          </section>
+        )}
         {!trashed && (
           <section aria-labelledby="classement" className={panel}>
             <h2 id="classement" className="mb-4 font-display text-[1.1rem] font-semibold text-night">

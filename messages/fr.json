@@ -2341,7 +2341,8 @@
         "commerce": "Module Commerce",
         "formation": "Module Formation",
         "documents": "Rubrique Documents (import, classement, visionneuse)",
-        "documentStamps": "Tampon électronique (Documents)"
+        "documentStamps": "Tampon électronique (Documents)",
+        "documentProtection": "PDF protégé par mot de passe, partage avec mot de passe (Documents)"
       },
       "description": "Accroche",
       "descriptionHint": "Affichée sous le nom du pack sur le site commercial.",
@@ -2783,12 +2784,17 @@
     "document_quota_reached": "Le nombre maximal de documents de votre pack est atteint. Videz la corbeille ou passez à un pack supérieur.",
     "document_category_exists": "Une catégorie porte déjà ce nom.",
     "document_locked": "Ce document est verrouillé : son contenu ne peut plus être modifié.",
-    "document_protected": "Ce PDF est protégé par un mot de passe et ne peut pas être modifié ici.",
+    "document_protected": "Ce PDF est protégé par un mot de passe : enlevez d'abord la protection depuis la fiche du document (section « PDF protégé »).",
     "document_assets_full": "Le nombre maximal est atteint : supprimez-en un avant d'en ajouter un autre.",
     "document_signing": "Une signature est en cours sur ce document : il ne peut pas être modifié avant la fin (ou l'annulation de la demande).",
     "signer_duplicate": "La même adresse e-mail figure deux fois.",
     "signature_quota_reached": "Le nombre de demandes de signature du mois prévu par votre pack est atteint.",
-    "signature_closed": "Cette demande de signature n'est plus ouverte (déjà signée, annulée ou expirée)."
+    "signature_closed": "Cette demande de signature n'est plus ouverte (déjà signée, annulée ou expirée).",
+    "document_tool_unavailable": "Ce traitement n'est pas disponible pour le moment. Réessayez plus tard ou contactez l'assistance.",
+    "document_wrong_password": "Mot de passe incorrect.",
+    "document_password_invalid": "Mot de passe trop court ou trop long (une seule ligne, voir l'indication sous le champ).",
+    "document_not_protected": "Ce PDF n'est pas protégé.",
+    "document_shares_full": "Le nombre maximal de liens de partage actifs est atteint pour ce document : désactivez-en un avant d'en créer un autre."
   },
   "status": {
     "draft": "En création",
@@ -4739,7 +4745,11 @@
         "signature_cancelled": "Demande de signature annulée",
         "signer_signed": "Signé par une personne invitée",
         "signer_declined": "Signature refusée",
-        "signature_completed": "Toutes les signatures reçues (version signée)"
+        "signature_completed": "Toutes les signatures reçues (version signée)",
+        "unlocked": "Protection par mot de passe enlevée",
+        "exported": "Exporté",
+        "shared": "Lien de partage créé",
+        "share_revoked": "Lien de partage désactivé"
       },
       "trash": {
         "title": "Corbeille",
@@ -5038,6 +5048,87 @@
         "reminded": "Relance envoyée.",
         "cancel": "Annuler la demande",
         "cancelConfirm": "Annuler cette demande de signature ? Les liens envoyés ne fonctionneront plus."
+      },
+      "exportLink": "Exporter et partager",
+      "zip": {
+        "button": "Télécharger cette page en ZIP ({count, plural, one {# document} other {# documents}})",
+        "working": "Préparation du ZIP… {done} sur {total}",
+        "done": "ZIP téléchargé.",
+        "error": "Le ZIP n'a pas pu être préparé. Vérifiez la connexion et réessayez."
+      },
+      "unlock": {
+        "title": "PDF protégé",
+        "intro": "Ce PDF est protégé par un mot de passe ou des restrictions : il ne peut pas être modifié, signé ni converti. Entrez son mot de passe pour enlever la protection (une nouvelle version, libre, est créée ; l'originale reste dans les versions).",
+        "password": "Mot de passe du PDF",
+        "passwordHint": "Laissez vide si le PDF s'ouvre sans mot de passe.",
+        "submit": "Enlever la protection",
+        "done": "Protection enlevée : le document peut maintenant être modifié."
+      },
+      "export": {
+        "back": "← Retour au document",
+        "title": "Exporter et partager « {title} »",
+        "subtitle": "Téléchargez une copie dans le format voulu, ou créez un lien à envoyer.",
+        "encrypted": "Ce PDF est protégé par un mot de passe : enlevez d'abord la protection depuis la fiche du document pour l'exporter en images ou en PDF/A.",
+        "working": "Préparation…",
+        "networkError": "La copie n'a pas pu être préparée. Vérifiez la connexion et réessayez.",
+        "images": {
+          "title": "Images",
+          "intro": "Chaque page devient une image. Plusieurs pages : un fichier ZIP qui les contient toutes.",
+          "format": "Format des images",
+          "png": "PNG (meilleure qualité)",
+          "jpeg": "JPG (plus léger)",
+          "button": "Télécharger en images",
+          "progress": "Page {page} sur {total}…",
+          "page": "page {number}",
+          "done": "{count, plural, one {Image téléchargée.} other {# images téléchargées (ZIP).}}",
+          "error": "Les images n'ont pas pu être préparées. Réessayez.",
+          "protected": "Ce PDF est protégé : enlevez d'abord la protection depuis la fiche du document."
+        },
+        "pdfa": {
+          "title": "PDF/A (archivage)",
+          "intro": "Format conçu pour être conservé et relu dans de nombreuses années : les polices et les couleurs sont incluses dans le fichier. Utile pour vos archives comptables et administratives.",
+          "button": "Télécharger en PDF/A",
+          "done": "PDF/A téléchargé."
+        },
+        "protect": {
+          "title": "PDF protégé par un mot de passe",
+          "intro": "Une copie qui ne s'ouvre qu'avec le mot de passe choisi (chiffrement AES 256 bits). Le document gardé dans Sirine ne change pas.",
+          "upgrade": "La protection par mot de passe est comprise dans les packs Pro et Business.",
+          "password": "Mot de passe",
+          "confirm": "Retapez le mot de passe",
+          "hint": "Au moins {min} caractères. Transmettez-le à la personne autrement que par le même e-mail (SMS, téléphone).",
+          "restrict": "Interdire aussi l'impression, la copie du texte et la modification",
+          "button": "Télécharger le PDF protégé",
+          "mismatch": "Les deux mots de passe ne sont pas identiques.",
+          "warning": "Sirine ne garde pas ce mot de passe : notez-le, il ne pourra pas être retrouvé.",
+          "done": "PDF protégé téléchargé."
+        },
+        "share": {
+          "title": "Lien de partage",
+          "intro": "Une adresse à envoyer (e-mail, SMS, WhatsApp) : la personne ouvre ou télécharge le document sans compte. Le lien donne la version actuelle et cesse de fonctionner à la date choisie, ou dès que vous le désactivez.",
+          "duration": "Valable",
+          "days": "{count, plural, one {# jour} other {# jours}}",
+          "password": "Mot de passe (facultatif)",
+          "passwordHint": "Au moins {min} caractères. Le PDF téléchargé s'ouvrira aussi avec ce mot de passe. Sirine ne le garde pas en clair : notez-le.",
+          "passwordUpgrade": "Le mot de passe sur un lien est compris dans les packs Pro et Business.",
+          "create": "Créer le lien",
+          "created": "Lien créé : copiez-le ci-dessous.",
+          "activeTitle": "Liens actifs",
+          "none": "Aucun lien actif.",
+          "linkLabel": "Lien {number}",
+          "copy": "Copier",
+          "copied": "Copié",
+          "until": "jusqu'au {date}",
+          "withPassword": "avec mot de passe",
+          "withoutPassword": "sans mot de passe",
+          "stats": "{views, plural, =0 {jamais ouvert} one {ouvert # fois} other {ouvert # fois}}, {downloads, plural, =0 {jamais téléchargé} one {téléchargé # fois} other {téléchargé # fois}}",
+          "revoke": "Désactiver",
+          "revokeConfirm": "Désactiver ce lien ? La personne qui l'a reçu ne pourra plus ouvrir le document.",
+          "revoked": "Lien désactivé.",
+          "closedTitle": "Anciens liens",
+          "isRevoked": "désactivé",
+          "isExpired": "expiré"
+        }
       }
     }
   },
@@ -5979,5 +6070,24 @@
       "footer": "Signature électronique simple. Les heures sont données dans le fuseau de l'établissement et en temps universel (UTC). L'empreinte du document signé est conservée avec lui.",
       "caption": "Signé électroniquement par {name} le {date}"
     }
+  },
+  "share": {
+    "invalidTitle": "Lien introuvable",
+    "invalidText": "Ce lien de partage n'existe pas. Vérifiez l'adresse reçue ou demandez un nouveau lien à l'établissement.",
+    "expiredTitle": "Lien expiré",
+    "expiredText": "Ce lien de partage n'est plus valable. Demandez un nouveau lien à {business}.",
+    "revokedTitle": "Lien désactivé",
+    "revokedText": "Ce document n'est plus partagé. Pour le recevoir, contactez {business}.",
+    "sharedBy": "Document partagé par {business}",
+    "details": "{pages, plural, =0 {PDF} one {PDF · # page} other {PDF · # pages}} · {size} · disponible jusqu'au {date}",
+    "open": "Ouvrir",
+    "download": "Télécharger",
+    "passwordIntro": "Ce document est protégé par un mot de passe. L'établissement vous l'a transmis séparément.",
+    "password": "Mot de passe",
+    "submit": "Télécharger le document",
+    "working": "Préparation…",
+    "passwordNote": "Le PDF téléchargé demandera aussi ce mot de passe à l'ouverture.",
+    "networkError": "Le document n'a pas pu être téléchargé. Vérifiez la connexion et réessayez.",
+    "done": "Document téléchargé."
   }
 }

@@ -428,6 +428,8 @@ Ces règles sont vérifiées par les tests (`tests/db/`) :
 
 Le déploiement complet (image Docker, sauvegardes horaires vers R2, alertes, procédure de restauration) sera finalisé aux étapes 12 et 13. Le principe :
 
+Coolify construit l'application avec Nixpacks : `nixpacks.toml` y ajoute **qpdf** et **Ghostscript** (rubrique Documents : PDF protégés par mot de passe, copies PDF/A). Sans eux, ces deux exports affichent « non disponible » ; le reste fonctionne.
+
 1. Dans Coolify, créer une base **PostgreSQL 16** sans port public.
 2. Créer une application reliée au dépôt GitHub (branche `main`). Renseigner les variables de `.env.example`, avec l'adresse interne de la base dans `DATABASE_URL` (propriétaire) et `APP_DATABASE_URL` (rôle `app_runtime`, avec un long mot de passe aléatoire), ainsi que `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `BREVO_API_KEY` et les variables `R2_*` du stockage des photos.
 3. Commande de construction : `pnpm install --frozen-lockfile && pnpm build`. Démarrage : `pnpm start`. Il applique d'abord tout seul les migrations en attente et les valeurs de départ (`pnpm db:deploy` = `db:migrate` puis `db:seed`, relançables sans risque), puis lance le site : plus rien à taper après un Redeploy. Si une migration échoue, le site ne démarre pas (rien n'est appliqué à moitié) : le message d'erreur est dans les journaux (Logs) de l'application. `pnpm db:roles` ne sert qu'à la première installation, ou si le mot de passe de `APP_DATABASE_URL` change.
