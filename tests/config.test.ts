@@ -123,15 +123,10 @@ describe("valeurs de départ des packs", () => {
     // Une fonction pas encore développée (ex. caisse certifiée NF525) n'est jamais présentée comme incluse.
     // Boutique en ligne : livrée, présentée comme incluse.
     expect(DEFAULT_PLATFORM_SETTINGS.features_soon).not.toContain("commerce");
-    for (const key of [
-      "formation",
-      "whatsappAssistant",
-      "aiTexts",
-      "aiImages",
-      "cashRegisterNf525",
-      "multilingual",
-    ])
+    for (const key of ["formation", "whatsappAssistant", "aiTexts", "aiImages", "cashRegisterNf525"])
       expect(DEFAULT_PLATFORM_SETTINGS.features_soon).toContain(key);
+    // Site multilingue : proposé sur demande dans le Business (fait par l'équipe), pas « Bientôt ».
+    expect(DEFAULT_PLATFORM_SETTINGS.features_soon).not.toContain("multilingual");
     expect(DEFAULT_LAUNCH_OFFERS[0]).toMatchObject({
       planCode: "business-v2",
       quota: 100,

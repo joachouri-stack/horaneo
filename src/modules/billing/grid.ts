@@ -244,11 +244,7 @@ const CARD_ORDER = [
   "favicon",
   "winback",
 ];
-/**
- * Fonctions annoncées (« Bientôt ») montrées quand même sur les cartes, avec l'étiquette
- * « Bientôt » : celles qui font choisir le pack. Les autres restent dans le comparatif.
- */
-export const CARD_SOON_KEYS = ["multilingual"];
+
 const cardRank = (key: string) => {
   const index = CARD_ORDER.indexOf(key);
   return index === -1 ? CARD_ORDER.length : index;
@@ -299,10 +295,10 @@ export function gridCard(plan: GridPlan, plans: GridPlan[], soon: ReadonlySet<st
   ];
   return {
     previous: previous?.code ?? null,
-    /** Disponible aujourd'hui, et les quelques fonctions annoncées qui font choisir le pack (« Bientôt »). */
-    included: added.filter((item) => !item.soon || CARD_SOON_KEYS.includes(item.key)),
+    /** Disponible aujourd'hui. */
+    included: added.filter((item) => !item.soon),
     /** Annoncé (« Bientôt »), présenté à part. */
-    upcoming: added.filter((item) => item.soon && !CARD_SOON_KEYS.includes(item.key)),
+    upcoming: added.filter((item) => item.soon),
     missing,
   };
 }

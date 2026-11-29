@@ -45,7 +45,7 @@ describe("grille à deux packs", () => {
     expect(pro.slice(0, 2)).toEqual(["fullSite", "members"]);
     const business = gridCard(ON_SALE[1], ON_SALE, SOON).included;
     expect(business.slice(0, 2).map((line) => line.key)).toEqual(["members", "multilingual"]);
-    expect(business[1].soon).toBe(true);
+    expect(business[1].soon).toBe(false);
   });
 });
 
@@ -125,11 +125,11 @@ describe("grille des packs : une seule source pour les cartes et le comparatif",
   it("carte : ce que le pack ajoute au précédent, les fonctions annoncées à part", () => {
     const card = gridCard(business, GRID, SOON);
     expect(card.previous).toBe("pro");
-    // Seule fonction annoncée montrée sur la carte : le site multilingue, avec « Bientôt ».
-    expect(card.included.filter((line) => line.soon).map((line) => line.key)).toEqual(["multilingual"]);
-    // Chatbot : inclus dans le Business, sans « Bientôt ».
-    expect(card.included.map((line) => line.key)).toContain("aiChatbot");
-    expect(card.upcoming.map((line) => line.key)).not.toContain("multilingual");
+    expect(card.included.every((line) => !line.soon)).toBe(true);
+    // Chatbot et site multilingue (sur demande) : inclus dans le Business, sans « Bientôt ».
+    expect(card.included.map((line) => line.key)).toEqual(
+      expect.arrayContaining(["aiChatbot", "multilingual"]),
+    );
     expect(card.upcoming.map((line) => line.key)).not.toContain("aiChatbot");
     // Business : mêmes 100 SMS que le Pro, donc pas répétés sur sa carte.
     expect(card.included.map((line) => line.key)).not.toContain("sms");
