@@ -698,7 +698,8 @@ export const DEFAULT_GRID_PLANS: PlanSeed[] = [
 export const DEFAULT_LAUNCH_OFFERS = [
   {
     code: "business-tablet",
-    planCode: "business",
+    // Rattachée au Business de la grille à deux packs ; suspendue (invisible des prospects).
+    planCode: "business-v2",
     // Suspendue pour l'instant (réactivable dans Admin → Offres).
     isActive: false,
     quota: 100,

@@ -95,16 +95,16 @@ describe.skipIf(!hasTestDatabase)("offre de lancement et quotas", () => {
       .set({ quota: start + 2 })
       .where(eq(launchOffers.id, offerId));
 
-    await order("business", false);
-    await order("pro", true);
+    await order("business-v2", false);
+    await order("pro-v2", true);
     expect((await offer()).taken).toBe(start);
 
-    const first = await order("business", true);
+    const first = await order("business-v2", true);
     expect((await offer()).remaining).toBe(1);
-    const second = await order("business", true);
+    const second = await order("business-v2", true);
     expect(await offer()).toMatchObject({ remaining: 0, open: false });
     // Offre complète : une nouvelle commande Business ne retient plus de place.
-    await order("business", true);
+    await order("business-v2", true);
     expect((await offer()).taken).toBe(start + 2);
 
     // Premier paiement : place confirmée, éligibilité à vérifier ; refus : place libérée.
