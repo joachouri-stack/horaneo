@@ -5,6 +5,7 @@ import { Hidden, SelectField, TextField } from "@/components/admin/fields";
 import { panel } from "@/components/manager/DashboardWidgets";
 import { CustomerPicker } from "@/components/manager/documents/CustomerPicker";
 import { PdfWorkspace } from "@/components/manager/documents/PdfWorkspace";
+import { ShareFileButton } from "@/components/manager/documents/ShareFileButton";
 import { ui } from "@/components/ui/styles";
 import { DOCUMENT_TRASH_DAYS } from "@/config/documents";
 import { Link } from "@/i18n/navigation";
@@ -163,10 +164,22 @@ export default async function DocumentPage({
                   {t("actions.sign")}
                 </Link>
               ) : null}
-              <Link href={`${page.base}/documents/${document.id}/exporter`} className={tile}>
-                <Icon path="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
-                {t("actions.share")}
-              </Link>
+              {downloadUrl ? (
+                <ShareFileButton
+                  fileUrl={downloadUrl}
+                  title={document.title}
+                  fallbackHref={`${page.base}/documents/${document.id}/exporter`}
+                  className={tile}
+                >
+                  <Icon path="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
+                  {t("actions.share")}
+                </ShareFileButton>
+              ) : (
+                <Link href={`${page.base}/documents/${document.id}/exporter`} className={tile}>
+                  <Icon path="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
+                  {t("actions.share")}
+                </Link>
+              )}
               {downloadUrl && (
                 <a href={downloadUrl} className={tile}>
                   <Icon path="M12 3v12M7 10l5 5 5-5M5 20h14" />
@@ -179,6 +192,10 @@ export default async function DocumentPage({
                   {t("actions.more")}
                 </summary>
                 <div className="absolute right-0 z-20 mt-2 w-60 rounded-2xl border border-hairline bg-white p-1 shadow-lg">
+                  <Link href={`${page.base}/documents/${document.id}/exporter`} className={menuItem}>
+                    <Icon path="M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5z" />
+                    {t("actions.export")}
+                  </Link>
                   <Link href={`${page.base}/documents/${document.id}/pages`} className={menuItem}>
                     <Icon path="M8 3h11v14H8zM5 7v14h11" />
                     {t("organize.link")}

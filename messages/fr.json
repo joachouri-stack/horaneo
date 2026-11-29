@@ -5437,7 +5437,8 @@
       "actions": {
         "sign": "Faire signer",
         "share": "Partager",
-        "more": "Plus"
+        "more": "Plus",
+        "export": "Exporter (mot de passe, lien, PDF/A…)"
       },
       "tabs": {
         "label": "Rubriques des documents",
