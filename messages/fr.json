@@ -2903,7 +2903,8 @@
     "form_incomplete": "Une réponse obligatoire manque.",
     "form_consent_missing": "Cochez la case pour confirmer vos réponses.",
     "form_signature_missing": "Signez dans le cadre prévu.",
-    "manual_time_missing": "Choisissez une heure : touchez un créneau libre, ou tapez-la dans le champ « Heure »."
+    "manual_time_missing": "Choisissez une heure : touchez un créneau libre, ou tapez-la dans le champ « Heure ».",
+    "staff_lacks_service": "Ce membre ne fait pas cette prestation : ajoutez-la dans sa fiche (Équipe), ou choisissez un autre membre."
   },
   "status": {
     "draft": "En création",
@@ -3420,7 +3421,15 @@
       "added": "Rendez-vous ajouté à l'agenda.",
       "addedView": "Voir le rendez-vous",
       "addedSeries": "{count, plural, one {# rendez-vous ajouté à l'agenda.} other {# rendez-vous ajoutés à l'agenda.}}",
-      "addedSkipped": "Déjà pris, non ajoutés : {dates}."
+      "addedSkipped": "Déjà pris, non ajoutés : {dates}.",
+      "drag": {
+        "hint": "Astuce : faites glisser un rendez-vous pour changer son heure ou son membre (sur téléphone : appui long, puis glissez).",
+        "bubbleWith": "{time} · {name}",
+        "confirm": "Déplacer le rendez-vous de {name} à {time} ? Le client est prévenu du nouvel horaire.",
+        "confirmWith": "Déplacer le rendez-vous de {name} à {time} avec {staff} ? Le client est prévenu si l'horaire change.",
+        "saving": "Déplacement du rendez-vous…",
+        "done": "Rendez-vous déplacé."
+      }
     },
     "unavailability": {
       "title": "Je ne suis pas disponible",

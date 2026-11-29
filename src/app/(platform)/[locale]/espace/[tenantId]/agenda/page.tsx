@@ -29,6 +29,7 @@ import {
   utcToLocal,
 } from "@/modules/booking/time";
 import { clientTints } from "@/lib/agenda-tints";
+import { AgendaDrag } from "@/components/manager/AgendaDrag";
 import { capitalize } from "@/lib/text";
 
 const HOUR_HEIGHT = 72; // pixels par heure dans les vues jour et semaine
@@ -52,7 +53,7 @@ type GridColumn = {
   /** Plages fermées (minutes depuis minuit), grisées. */
   closed: { from: number; to: number }[];
   /** Créneaux vides cliquables : nouveau rendez-vous ce jour-là (et pour ce membre). */
-  slot?: { date: string; staffId: string | null };
+  slot?: { date: string; staffId: string | null; staffName?: string };
 };
 
 /** Coche (client venu). */
@@ -774,177 +775,202 @@ export default async function AgendaPage({
     );
 
   const grid = (columns: GridColumn[], options: { nowColumn: string | null; wide: boolean }) => (
-    <div className="overflow-hidden rounded-[1.4rem] border border-hairline bg-white">
-      <div className="overflow-x-auto">
-        <div className={`flex ${options.wide ? "min-w-fit" : "w-full"}`}>
-          {/* Heures. */}
-          <div
-            className="sticky left-0 z-20 w-12 shrink-0 border-r border-hairline bg-white sm:w-14"
-            aria-hidden="true"
-          >
-            <div className="h-14 border-b border-hairline" />
-            <div className="relative" style={{ height }}>
-              {Array.from({ length: lastHour - firstHour }, (_, index) => (
-                <span
-                  key={index}
-                  className="absolute right-2 -translate-y-1/2 text-[0.8125rem] text-ink-soft tabular-nums first:translate-y-0"
-                  style={{ top: index * HOUR_HEIGHT + (index === 0 ? 4 : 0) }}
-                >
-                  {String(firstHour + index).padStart(2, "0")}:00
-                </span>
-              ))}
+    // Glisser un rendez-vous vers une autre heure ou un autre membre (souris, ou appui long au doigt).
+    <AgendaDrag tenantId={page.tenantId} firstMinute={firstHour * 60} hourHeight={HOUR_HEIGHT}>
+      <div className="overflow-hidden rounded-[1.4rem] border border-hairline bg-white">
+        <div className="overflow-x-auto">
+          <div className={`flex ${options.wide ? "min-w-fit" : "w-full"}`}>
+            {/* Heures. */}
+            <div
+              className="sticky left-0 z-20 w-12 shrink-0 border-r border-hairline bg-white sm:w-14"
+              aria-hidden="true"
+            >
+              <div className="h-14 border-b border-hairline" />
+              <div className="relative" style={{ height }}>
+                {Array.from({ length: lastHour - firstHour }, (_, index) => (
+                  <span
+                    key={index}
+                    className="absolute right-2 -translate-y-1/2 text-[0.8125rem] text-ink-soft tabular-nums first:translate-y-0"
+                    style={{ top: index * HOUR_HEIGHT + (index === 0 ? 4 : 0) }}
+                  >
+                    {String(firstHour + index).padStart(2, "0")}:00
+                  </span>
+                ))}
+              </div>
             </div>
-          </div>
-          {columns.map((column) => {
-            // Rendez-vous qui se chevauchent : côte à côte.
-            const lanes = layoutLanes(column.appointments);
-            return (
-              <div
-                key={column.key}
-                className={`border-r border-hairline last:border-r-0 ${options.wide ? "w-44 shrink-0 sm:w-52 lg:min-w-40 lg:flex-1" : "min-w-0 flex-1"}`}
-              >
-                <div className="flex h-14 items-center justify-center border-b border-hairline px-2">
-                  {column.header}
-                </div>
-                <div className="relative" style={{ height }}>
-                  {/* Lignes des heures et demi-heures. */}
-                  {Array.from({ length: lastHour - firstHour }, (_, index) => (
-                    <div key={index} aria-hidden="true">
-                      <div
-                        className="absolute inset-x-0 border-t border-hairline"
-                        style={{ top: index * HOUR_HEIGHT }}
-                      />
-                      <div
-                        className="absolute inset-x-0 border-t border-dashed border-hairline/70"
-                        style={{ top: index * HOUR_HEIGHT + HOUR_HEIGHT / 2 }}
-                      />
-                    </div>
-                  ))}
-                  {/*
+            {columns.map((column) => {
+              // Rendez-vous qui se chevauchent : côte à côte.
+              const lanes = layoutLanes(column.appointments);
+              return (
+                <div
+                  key={column.key}
+                  className={`border-r border-hairline last:border-r-0 ${options.wide ? "w-44 shrink-0 sm:w-52 lg:min-w-40 lg:flex-1" : "min-w-0 flex-1"}`}
+                >
+                  <div className="flex h-14 items-center justify-center border-b border-hairline px-2">
+                    {column.header}
+                  </div>
+                  <div
+                    className="relative"
+                    style={{ height }}
+                    // Zone où l'on peut lâcher un rendez-vous déplacé.
+                    data-drop-date={column.slot?.date}
+                    data-drop-staff={column.slot?.staffId ?? ""}
+                    data-drop-staff-name={column.slot?.staffName ?? ""}
+                  >
+                    {/* Lignes des heures et demi-heures. */}
+                    {Array.from({ length: lastHour - firstHour }, (_, index) => (
+                      <div key={index} aria-hidden="true">
+                        <div
+                          className="absolute inset-x-0 border-t border-hairline"
+                          style={{ top: index * HOUR_HEIGHT }}
+                        />
+                        <div
+                          className="absolute inset-x-0 border-t border-dashed border-hairline/70"
+                          style={{ top: index * HOUR_HEIGHT + HOUR_HEIGHT / 2 }}
+                        />
+                      </div>
+                    ))}
+                    {/*
                     Créneau vide : un clic ouvre un nouveau rendez-vous déjà rempli (jour, heure,
                     membre). Hors du parcours au clavier : le bouton « + » de la colonne suffit.
                   */}
-                  {column.slot &&
-                    Array.from({ length: ((lastHour - firstHour) * 60) / SLOT_MINUTES }, (_, index) => {
-                      const from = firstHour * 60 + index * SLOT_MINUTES;
-                      const to = from + SLOT_MINUTES;
-                      const blocked = [...column.closed, ...column.timeOff].some(
-                        (gap) => gap.from < to && gap.to > from,
+                    {column.slot &&
+                      Array.from({ length: ((lastHour - firstHour) * 60) / SLOT_MINUTES }, (_, index) => {
+                        const from = firstHour * 60 + index * SLOT_MINUTES;
+                        const to = from + SLOT_MINUTES;
+                        const blocked = [...column.closed, ...column.timeOff].some(
+                          (gap) => gap.from < to && gap.to > from,
+                        );
+                        if (blocked) return null;
+                        const time = `${String(Math.floor(from / 60)).padStart(2, "0")}:${String(from % 60).padStart(2, "0")}`;
+                        const search = new URLSearchParams({ date: column.slot!.date, heure: time });
+                        if (column.slot!.staffId) search.set("membre", column.slot!.staffId);
+                        return (
+                          <Link
+                            key={time}
+                            href={`${page.base}/rendez-vous/nouveau?${search.toString()}`}
+                            tabIndex={-1}
+                            aria-label={t("addAt", { time })}
+                            className="group absolute inset-x-0 flex items-start px-2 pt-0.5 text-[0.75rem] font-medium text-accent hover:bg-accent-soft/60"
+                            style={{ top: top(from), height: top(to) - top(from) }}
+                          >
+                            <span aria-hidden="true" className="opacity-0 group-hover:opacity-100">
+                              + {time}
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    {/* Hors horaires d'ouverture : grisé. */}
+                    {column.closed.map((gap, index) => {
+                      // Coupure au milieu de la journée (déjeuner…) : affichée comme une pause.
+                      const isBreak =
+                        gap.from > firstHour * 60 &&
+                        gap.to < lastHour * 60 &&
+                        top(gap.to) - top(gap.from) >= 22;
+                      return (
+                        <div
+                          key={`${index}-${gap.from}-${gap.to}`}
+                          className="absolute inset-x-0 bg-[repeating-linear-gradient(45deg,#fafbfd,#fafbfd_6px,#f3f5f9_6px,#f3f5f9_12px)]"
+                          style={{ top: top(gap.from), height: top(gap.to) - top(gap.from) }}
+                        >
+                          {isBreak && (
+                            <span className="m-1 inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-0.5 text-[0.8125rem] font-medium text-ink-soft shadow-[0_1px_2px_rgba(15,24,48,.06)]">
+                              {t("break")} · {clock(gap.from)}–{clock(gap.to)}
+                            </span>
+                          )}
+                        </div>
                       );
-                      if (blocked) return null;
-                      const time = `${String(Math.floor(from / 60)).padStart(2, "0")}:${String(from % 60).padStart(2, "0")}`;
-                      const search = new URLSearchParams({ date: column.slot!.date, heure: time });
-                      if (column.slot!.staffId) search.set("membre", column.slot!.staffId);
+                    })}
+                    {column.timeOff.map((off) => (
+                      <Link
+                        key={off.id}
+                        href={`${page.base}/indisponibilites/${off.id}`}
+                        className="absolute inset-x-1 rounded-lg border border-dashed border-[#d5dae4] bg-[#f4f6fa] p-1.5 text-[0.8125rem] text-ink-soft transition hover:border-accent-line"
+                        style={{ top: top(off.from), height: Math.max(top(off.to) - top(off.from), 18) }}
+                      >
+                        {t(`timeOff.${off.kind}` as "timeOff.leave")}
+                      </Link>
+                    ))}
+                    {column.appointments.map((item) => {
+                      const place = lanes.get(item.id) ?? { lane: 0, lanes: 1 };
+                      const from = top(minutesOf(item.startsAt));
+                      const size = Math.max(top(minutesOf(item.endsAt)) - from, 30);
+                      const compact = size < 52;
                       return (
                         <Link
-                          key={time}
-                          href={`${page.base}/rendez-vous/nouveau?${search.toString()}`}
-                          tabIndex={-1}
-                          aria-label={t("addAt", { time })}
-                          className="group absolute inset-x-0 flex items-start px-2 pt-0.5 text-[0.75rem] font-medium text-accent hover:bg-accent-soft/60"
-                          style={{ top: top(from), height: top(to) - top(from) }}
+                          key={item.id}
+                          href={`${page.base}/rendez-vous/${item.id}`}
+                          draggable={false}
+                          // Rendez-vous confirmé : on peut le faire glisser (heure, membre).
+                          {...(item.status === "confirmed"
+                            ? {
+                                "data-drag-id": item.id,
+                                "data-drag-staff": item.staffId,
+                                "data-drag-name": item.customerName,
+                                "data-drag-date": utcToLocal(item.startsAt, tz).date,
+                                "data-drag-start": minutesOf(item.startsAt),
+                              }
+                            : {})}
+                          className={`absolute z-10 overflow-hidden rounded-lg border-l-4 [-webkit-touch-callout:none] ${item.status === "confirmed" ? "cursor-grab active:cursor-grabbing" : ""} px-2 py-1 text-[0.8125rem] leading-tight shadow-[0_1px_2px_rgba(15,24,48,.06)] transition hover:z-20 hover:shadow-[0_8px_20px_-10px_rgba(15,24,48,.35)] ${
+                            item.status === "no_show" ? NO_SHOW_CLASS : ""
+                          }`}
+                          style={{
+                            top: from + 1,
+                            height: size - 2,
+                            left: `calc(${(place.lane / place.lanes) * 100}% + 3px)`,
+                            width: `calc(${100 / place.lanes}% - 6px)`,
+                            borderLeftColor: item.staffColor ?? DEFAULT_COLOR,
+                            backgroundColor: tints.get(item.id),
+                          }}
                         >
-                          <span aria-hidden="true" className="opacity-0 group-hover:opacity-100">
-                            + {time}
+                          <span className="flex items-center gap-1 text-[0.8125rem] text-ink tabular-nums">
+                            {page.fmt.time(item.startsAt)}
+                            {place.lanes === 1 && <> – {page.fmt.time(item.endsAt)}</>}
+                            {/* État du rendez-vous en un coup d'œil (lu aussi par les lecteurs d'écran). */}
+                            <span className="ml-auto flex shrink-0 items-center gap-0.5">
+                              {stateIcons(item).map((icon) => (
+                                <span
+                                  key={icon.key}
+                                  title={t(`icons.${icon.key}`)}
+                                  className={icon.className}
+                                >
+                                  <DashIcon d={icon.d} className="h-3.5 w-3.5" />
+                                  <span className="sr-only">{t(`icons.${icon.key}`)}</span>
+                                </span>
+                              ))}
+                            </span>
                           </span>
+                          <span
+                            className={`block truncate font-medium ${item.status === "no_show" ? "text-ink-soft line-through" : "text-night"}`}
+                          >
+                            {item.customerName}
+                          </span>
+                          {!compact && (
+                            <span className="block truncate text-ink">{item.services.join(" + ")}</span>
+                          )}
                         </Link>
                       );
                     })}
-                  {/* Hors horaires d'ouverture : grisé. */}
-                  {column.closed.map((gap, index) => {
-                    // Coupure au milieu de la journée (déjeuner…) : affichée comme une pause.
-                    const isBreak =
-                      gap.from > firstHour * 60 &&
-                      gap.to < lastHour * 60 &&
-                      top(gap.to) - top(gap.from) >= 22;
-                    return (
-                      <div
-                        key={`${index}-${gap.from}-${gap.to}`}
-                        className="absolute inset-x-0 bg-[repeating-linear-gradient(45deg,#fafbfd,#fafbfd_6px,#f3f5f9_6px,#f3f5f9_12px)]"
-                        style={{ top: top(gap.from), height: top(gap.to) - top(gap.from) }}
-                      >
-                        {isBreak && (
-                          <span className="m-1 inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-0.5 text-[0.8125rem] font-medium text-ink-soft shadow-[0_1px_2px_rgba(15,24,48,.06)]">
-                            {t("break")} · {clock(gap.from)}–{clock(gap.to)}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                  {column.timeOff.map((off) => (
-                    <Link
-                      key={off.id}
-                      href={`${page.base}/indisponibilites/${off.id}`}
-                      className="absolute inset-x-1 rounded-lg border border-dashed border-[#d5dae4] bg-[#f4f6fa] p-1.5 text-[0.8125rem] text-ink-soft transition hover:border-accent-line"
-                      style={{ top: top(off.from), height: Math.max(top(off.to) - top(off.from), 18) }}
-                    >
-                      {t(`timeOff.${off.kind}` as "timeOff.leave")}
-                    </Link>
-                  ))}
-                  {column.appointments.map((item) => {
-                    const place = lanes.get(item.id) ?? { lane: 0, lanes: 1 };
-                    const from = top(minutesOf(item.startsAt));
-                    const size = Math.max(top(minutesOf(item.endsAt)) - from, 30);
-                    const compact = size < 52;
-                    return (
-                      <Link
-                        key={item.id}
-                        href={`${page.base}/rendez-vous/${item.id}`}
-                        className={`absolute z-10 overflow-hidden rounded-lg border-l-4 px-2 py-1 text-[0.8125rem] leading-tight shadow-[0_1px_2px_rgba(15,24,48,.06)] transition hover:z-20 hover:shadow-[0_8px_20px_-10px_rgba(15,24,48,.35)] ${
-                          item.status === "no_show" ? NO_SHOW_CLASS : ""
-                        }`}
-                        style={{
-                          top: from + 1,
-                          height: size - 2,
-                          left: `calc(${(place.lane / place.lanes) * 100}% + 3px)`,
-                          width: `calc(${100 / place.lanes}% - 6px)`,
-                          borderLeftColor: item.staffColor ?? DEFAULT_COLOR,
-                          backgroundColor: tints.get(item.id),
-                        }}
-                      >
-                        <span className="flex items-center gap-1 text-[0.8125rem] text-ink tabular-nums">
-                          {page.fmt.time(item.startsAt)}
-                          {place.lanes === 1 && <> – {page.fmt.time(item.endsAt)}</>}
-                          {/* État du rendez-vous en un coup d'œil (lu aussi par les lecteurs d'écran). */}
-                          <span className="ml-auto flex shrink-0 items-center gap-0.5">
-                            {stateIcons(item).map((icon) => (
-                              <span key={icon.key} title={t(`icons.${icon.key}`)} className={icon.className}>
-                                <DashIcon d={icon.d} className="h-3.5 w-3.5" />
-                                <span className="sr-only">{t(`icons.${icon.key}`)}</span>
-                              </span>
-                            ))}
-                          </span>
-                        </span>
-                        <span
-                          className={`block truncate font-medium ${item.status === "no_show" ? "text-ink-soft line-through" : "text-night"}`}
+                    {/* Maintenant. */}
+                    {(options.nowColumn === "*" || options.nowColumn === column.key) &&
+                      nowMinute >= firstHour * 60 &&
+                      nowMinute <= lastHour * 60 && (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 z-30 border-t-2 border-[#6d3ae0]"
+                          style={{ top: top(nowMinute) }}
                         >
-                          {item.customerName}
-                        </span>
-                        {!compact && (
-                          <span className="block truncate text-ink">{item.services.join(" + ")}</span>
-                        )}
-                      </Link>
-                    );
-                  })}
-                  {/* Maintenant. */}
-                  {(options.nowColumn === "*" || options.nowColumn === column.key) &&
-                    nowMinute >= firstHour * 60 &&
-                    nowMinute <= lastHour * 60 && (
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 z-30 border-t-2 border-[#6d3ae0]"
-                        style={{ top: top(nowMinute) }}
-                      >
-                        <span className="absolute -left-1 -top-[5px] size-2 rounded-full bg-[#6d3ae0]" />
-                      </div>
-                    )}
+                          <span className="absolute -left-1 -top-[5px] size-2 rounded-full bg-[#6d3ae0]" />
+                        </div>
+                      )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
-    </div>
+    </AgendaDrag>
   );
 
   // ─── Semaine : sept colonnes sur ordinateur, liste par jour sur téléphone ──
@@ -1157,7 +1183,7 @@ export default async function AgendaPage({
       appointments: memberAppointments,
       timeOff: timeOffOf(date, member.id),
       closed: work === null ? closedOf(date) : [...closedOf(date), ...gapsOutside(work)],
-      slot: member.inactive ? undefined : { date, staffId: member.id },
+      slot: member.inactive ? undefined : { date, staffId: member.id, staffName: member.name },
     };
   });
 

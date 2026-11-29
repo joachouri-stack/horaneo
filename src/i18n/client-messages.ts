@@ -23,6 +23,7 @@ export const CLIENT_MESSAGE_PATHS = [
   "formFill",
   "home.options",
   "languages",
+  "manager.agenda.drag",
   "manager.appointment",
   "manager.back",
   "manager.customers",

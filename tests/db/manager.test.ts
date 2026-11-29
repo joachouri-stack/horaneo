@@ -260,7 +260,7 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
             moveAppointment(tx, s.id, a.appointmentId, { start: at("16:00"), staffId: s.ines!.id }),
           ),
         ),
-      ).toBe("slot_unavailable");
+      ).toBe("staff_lacks_service");
     });
   });
 
