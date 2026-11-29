@@ -153,15 +153,9 @@ export default async function TenantOverviewPage({
         </p>
       )}
 
-      <Section title={tSetup("title")}>
-        {!setup ? (
-          <div className="space-y-3">
-            <p className="text-ink/70">{tSetup("none")}</p>
-            <ActionForm action={startSiteSetupAction} submitLabel={tSetup("start")} variant="secondary">
-              <Hidden values={{ tenantId }} />
-            </ActionForm>
-          </div>
-        ) : (
+      {/* Mise en route : la carte n'apparaît que si un suivi est ouvert (repliée une fois le site validé). */}
+      {setup && (
+        <Section title={tSetup("title")} collapsible={Boolean(setup.approvedAt)}>
           <div className="space-y-4">
             <p>
               {setup.submittedAt
@@ -203,8 +197,8 @@ export default async function TenantOverviewPage({
               </>
             )}
           </div>
-        )}
-      </Section>
+        </Section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section
@@ -233,14 +227,31 @@ export default async function TenantOverviewPage({
               <p className="text-sm text-ink/70">{item.hint}</p>
             </ActionForm>
           ))}
-          <p className="mt-4 text-sm text-ink/70">
-            {t("countryTimezone", {
-              country: regionName.of(tenant.country) ?? tenant.country,
-              timezone: tenant.timezone,
-              currency: currencyName.of(tenant.currency) ?? tenant.currency,
-            })}
-            {tenant.phone ? ` · ${formatPhone(tenant.phone)}` : ""}
-          </p>
+          {tenant.phone && <p className="mt-4 text-sm text-ink/70">{formatPhone(tenant.phone)}</p>}
+          {/* Pays, fuseau horaire et devise : rarement utiles, repliés. */}
+          <details className="mt-2 text-sm text-ink/70">
+            <summary className="hn-summary cursor-pointer py-2 font-medium text-night">
+              {t("moreInfo")}
+            </summary>
+            <p className="pb-1">
+              {t("countryTimezone", {
+                country: regionName.of(tenant.country) ?? tenant.country,
+                timezone: tenant.timezone,
+                currency: currencyName.of(tenant.currency) ?? tenant.currency,
+              })}
+            </p>
+          </details>
+          {/* Aucun suivi de mise en route : un simple lien pour en ouvrir un. */}
+          {!setup && (
+            <ActionForm
+              action={startSiteSetupAction}
+              submitLabel={tSetup("start")}
+              variant="link"
+              className="mt-2"
+            >
+              <Hidden values={{ tenantId }} />
+            </ActionForm>
+          )}
         </Section>
 
         <Section title={t("plan")}>
@@ -502,22 +513,30 @@ export default async function TenantOverviewPage({
           ))}
         </ul>
         {plan.features.customDomain ? (
-          <ActionForm
-            action={addDomainAction}
-            submitLabel={t("addDomain")}
-            successMessage={t("domainAdded")}
-            variant="secondary"
-            resetOnSuccess
-            className="mt-4 space-y-3"
-          >
-            <Hidden values={{ tenantId }} />
-            <TextField
-              name="hostname"
-              label={t("addDomain")}
-              placeholder={t("domainPlaceholder")}
-              hint={t("markActiveHint")}
-            />
-          </ActionForm>
+          // Un bouton ; le formulaire d'ajout s'ouvre au toucher.
+          <details className="group mt-4">
+            <summary
+              className={`${ui.secondaryButton} cursor-pointer list-none group-open:hidden sm:w-auto [&::-webkit-details-marker]:hidden`}
+            >
+              + {t("addDomainButton")}
+            </summary>
+            <ActionForm
+              action={addDomainAction}
+              submitLabel={t("addDomain")}
+              successMessage={t("domainAdded")}
+              variant="secondary"
+              resetOnSuccess
+              className="space-y-3 rounded-xl border border-accent-line p-4"
+            >
+              <Hidden values={{ tenantId }} />
+              <TextField
+                name="hostname"
+                label={t("addDomain")}
+                placeholder={t("domainPlaceholder")}
+                hint={t("markActiveHint")}
+              />
+            </ActionForm>
+          </details>
         ) : (
           <p className="mt-4 text-sm text-ink/70">{t("noCustomDomain")}</p>
         )}

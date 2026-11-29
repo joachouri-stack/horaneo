@@ -17,6 +17,8 @@ import {
   addCategoryLogo,
   deleteCategory,
   deleteService,
+  moveCategory,
+  moveService,
   saveCategory,
   saveService,
 } from "@/modules/catalog/services";
@@ -410,6 +412,21 @@ export async function deleteCategoryAction(_previous: Previous, data: FormData) 
   return adminMutation(
     { action: "category.deleted", tenantId, targetId: id, businessId: businessIdOf(data) },
     (tx) => deleteCategory(tx, tenantId, id),
+  );
+}
+
+/** Place d'une catégorie ou d'une prestation : « monter » ou « descendre » d'un cran. */
+export async function moveCatalogAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const id = idOf(data)!;
+  const direction = form.text(data, "direction") === "up" ? "up" : "down";
+  const kind = form.text(data, "kind") === "category" ? "category" : "service";
+  return adminMutation(
+    { action: `${kind}.moved`, tenantId, targetId: id, businessId: businessIdOf(data) },
+    (tx) =>
+      kind === "category"
+        ? moveCategory(tx, tenantId, id, direction)
+        : moveService(tx, tenantId, id, direction),
   );
 }
 

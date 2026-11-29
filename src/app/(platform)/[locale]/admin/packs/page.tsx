@@ -1,7 +1,8 @@
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { CheckboxField, Hidden, SelectField, TextField } from "@/components/admin/fields";
+import { ChipCheckboxes, Hidden, SelectField, TextField, ToggleField } from "@/components/admin/fields";
+import { LimitField } from "@/components/admin/LimitField";
 import { ui } from "@/components/ui/styles";
 import { pickLocalized } from "@/i18n/locales";
 import { resolveLocale } from "@/i18n/translator";
@@ -10,11 +11,13 @@ import { requireAdmin } from "@/lib/auth/session";
 import { centsToInput, formatMoney } from "@/lib/format";
 import { Link } from "@/i18n/navigation";
 import { getPlatformSetting } from "@/modules/settings";
-import { FEATURE_KEYS } from "@/modules/billing/admin";
+import { FEATURE_CATEGORY, FEATURE_KEYS } from "@/modules/billing/admin";
+import { GRID_CATEGORIES } from "@/modules/billing/grid";
 import { planAllowsBooking } from "@/modules/billing/features";
 import { listPlans } from "@/modules/tenants/queries";
 import { savePlanAction } from "./actions";
 
+/** Limites d'un pack : 0 = non inclus, vide = illimité (les SMS ne sont jamais illimités). */
 const LIMITS = [
   "pages",
   "onlineBookingsPerMonth",
@@ -25,9 +28,7 @@ const LIMITS = [
   "documents",
   "documentStorageMb",
   "signatureRequestsPerMonth",
-] as const;
-/** Quotas mensuels des outils intelligents : 0 = non inclus, vide = illimité. */
-const AI_LIMITS = [
+  // Quotas mensuels des outils intelligents.
   "aiChatConversations",
   "chatbotQuestions",
   "whatsappConversations",
@@ -35,6 +36,9 @@ const AI_LIMITS = [
   "aiImages",
   "extraLanguages",
 ] as const;
+
+/** Au-delà de ce nombre de fonctions, un thème est replié dans le formulaire d'un pack. */
+const LONG_GROUP = 10;
 
 /**
  * Packs : prix, limites et fonctions (réglages, jamais écrits dans le code). La page ne montre
@@ -122,11 +126,22 @@ async function PlanEditor({
   plans: Awaited<ReturnType<typeof listPlans>>;
   noticeDays: number;
 }) {
-  const [t, tCommon] = await Promise.all([getTranslations("admin.plans"), getTranslations("common")]);
+  const [t, tCommon, tCategories] = await Promise.all([
+    getTranslations("admin.plans"),
+    getTranslations("common"),
+    getTranslations("home.grid.categories"),
+  ]);
   const locale = resolveLocale(await getLocale());
+  const included = FEATURE_KEYS.filter((key) => Boolean(plan.features[key]));
+  // Fonctions rangées par thème (ordre du comparatif du site commercial).
+  const groups = GRID_CATEGORIES.map((category) => ({
+    category,
+    keys: FEATURE_KEYS.filter((key) => FEATURE_CATEGORY[key] === category),
+  })).filter((group) => group.keys.length > 0);
   return (
     <ActionForm action={savePlanAction} submitLabel={tCommon("save")} className="mt-4 space-y-4">
       <Hidden values={{ planId: plan.id }} />
+      <ToggleField name="isPublic" label={t("isPublic")} defaultChecked={plan.isPublic} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           id={`name-${plan.id}`}
@@ -134,13 +149,6 @@ async function PlanEditor({
           label={t("name")}
           defaultValue={plan.name.fr}
           required
-        />
-        <TextField
-          id={`description-${plan.id}`}
-          name="description"
-          label={t("description")}
-          hint={t("descriptionHint")}
-          defaultValue={plan.description?.fr ?? ""}
         />
         <TextField
           id={`price-${plan.id}`}
@@ -151,83 +159,124 @@ async function PlanEditor({
           defaultValue={centsToInput(plan.priceCents)}
           required
         />
-        <TextField
-          id={`noCommitmentFee-${plan.id}`}
-          name="noCommitmentFee"
-          inputMode="decimal"
-          label={t("noCommitmentFee")}
-          hint={t("noCommitmentFeeHint")}
-          defaultValue={plan.noCommitmentFeeCents === null ? "" : centsToInput(plan.noCommitmentFeeCents)}
-        />
-        {/* Pack « site seul » : le pack avec réservation qui le reprend entièrement. */}
-        {!planAllowsBooking(plan.features) && plan.bookingTwinCode && (
-          <SelectField
-            id={`twin-${plan.id}`}
-            name="bookingTwinCode"
-            label={t("bookingTwin")}
-            hint={t("bookingTwinHint")}
-            defaultValue={plan.bookingTwinCode ?? ""}
-            options={[
-              { value: "", label: t("none") },
-              ...plans
-                .filter((item) => planAllowsBooking(item.features))
-                .map((item) => ({ value: item.code, label: pickLocalized(item.name, locale) })),
-            ]}
-          />
-        )}
-        {LIMITS.map((key) => (
-          <TextField
-            key={key}
-            id={`${key}-${plan.id}`}
-            name={key}
-            type="number"
-            inputMode="numeric"
-            label={t(key)}
-            hint={t("unlimitedHint")}
-            defaultValue={plan.limits[key] ?? ""}
-          />
-        ))}
-        {AI_LIMITS.map((key) => (
-          <TextField
-            key={key}
-            id={`${key}-${plan.id}`}
-            name={key}
-            type="number"
-            inputMode="numeric"
-            label={t(key)}
-            hint={t("aiLimitHint")}
-            defaultValue={plan.limits[key] ?? ""}
-          />
-        ))}
-        <TextField
-          id={`sms-${plan.id}`}
-          name="smsPerMonth"
-          type="number"
-          inputMode="numeric"
-          label={t("smsPerMonth")}
-          defaultValue={plan.limits.smsPerMonth ?? 0}
-          required
-        />
       </div>
-      <details className="rounded-[var(--radius-card)] border border-navy/10 p-4">
-        <summary className="hn-summary cursor-pointer py-2.5 font-semibold text-night">
-          {t("features")}
+      <details className="group/opts rounded-xl bg-mist-50 px-4">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-medium text-night [&::-webkit-details-marker]:hidden">
+          {tCommon("moreOptions")}
+          <span aria-hidden="true" className="text-ink/50 transition group-open/opts:rotate-180">
+            ▾
+          </span>
         </summary>
-        <fieldset className="mt-3">
-          <legend className="sr-only">{t("features")}</legend>
-          <div className="grid sm:grid-cols-2">
-            {FEATURE_KEYS.map((key) => (
-              <CheckboxField
-                key={key}
-                name={`feature_${key}`}
-                label={t(`featureLabels.${key}`)}
-                defaultChecked={Boolean(plan.features[key])}
-              />
-            ))}
-          </div>
-        </fieldset>
+        <div className="grid gap-4 pb-4 sm:grid-cols-2">
+          <TextField
+            id={`description-${plan.id}`}
+            name="description"
+            label={t("description")}
+            hint={t("descriptionHint")}
+            defaultValue={plan.description?.fr ?? ""}
+          />
+          <TextField
+            id={`noCommitmentFee-${plan.id}`}
+            name="noCommitmentFee"
+            inputMode="decimal"
+            label={t("noCommitmentFee")}
+            hint={t("noCommitmentFeeHint")}
+            defaultValue={plan.noCommitmentFeeCents === null ? "" : centsToInput(plan.noCommitmentFeeCents)}
+          />
+          {/* Pack « site seul » : le pack avec réservation qui le reprend entièrement. */}
+          {!planAllowsBooking(plan.features) && plan.bookingTwinCode && (
+            <SelectField
+              id={`twin-${plan.id}`}
+              name="bookingTwinCode"
+              label={t("bookingTwin")}
+              hint={t("bookingTwinHint")}
+              defaultValue={plan.bookingTwinCode ?? ""}
+              options={[
+                { value: "", label: t("none") },
+                ...plans
+                  .filter((item) => planAllowsBooking(item.features))
+                  .map((item) => ({ value: item.code, label: pickLocalized(item.name, locale) })),
+              ]}
+            />
+          )}
+        </div>
       </details>
-      <CheckboxField name="isPublic" label={t("isPublic")} defaultChecked={plan.isPublic} />
+      <details className="group rounded-[var(--radius-card)] border border-navy/10 p-4">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-night [&::-webkit-details-marker]:hidden">
+          {t("limits")}
+          <span aria-hidden="true" className="text-ink/50 transition group-open:rotate-180">
+            ▾
+          </span>
+        </summary>
+        <p className="mt-2 text-sm text-ink/70">{t("limitsHint")}</p>
+        <div className="mt-2">
+          {LIMITS.map((key) => (
+            <LimitField
+              key={key}
+              id={`${key}-${plan.id}`}
+              name={key}
+              label={t(key)}
+              unlimitedLabel={t("unlimited")}
+              defaultValue={plan.limits[key] ?? null}
+            />
+          ))}
+          <LimitField
+            id={`sms-${plan.id}`}
+            name="smsPerMonth"
+            label={t("smsPerMonth")}
+            unlimitedLabel={t("unlimited")}
+            defaultValue={plan.limits.smsPerMonth ?? 0}
+            allowUnlimited={false}
+          />
+        </div>
+      </details>
+      <details className="group rounded-[var(--radius-card)] border border-navy/10 p-4">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-night [&::-webkit-details-marker]:hidden">
+          <span>
+            {t("features")}
+            <span className="block text-sm font-normal text-ink/70">
+              {t("featuresCount", { count: included.length, total: FEATURE_KEYS.length })}
+            </span>
+          </span>
+          <span aria-hidden="true" className="text-ink/50 transition group-open:rotate-180">
+            ▾
+          </span>
+        </summary>
+        <p className="mt-2 text-sm text-ink/70">{t("featuresHint")}</p>
+        <div className="mt-3 space-y-5">
+          {groups.map(({ category, keys }) => {
+            const chips = (
+              <ChipCheckboxes
+                name="feature"
+                legend={tCategories(category)}
+                options={keys.map((key) => ({ value: key, label: t(`featureLabels.${key}`) }))}
+                defaultValues={included}
+              />
+            );
+            if (keys.length <= LONG_GROUP) return <div key={category}>{chips}</div>;
+            // Thème long : replié, le titre et le compte restent visibles (pastilles toujours envoyées).
+            return (
+              <details key={category} className="group/theme">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                  <span>
+                    <span className="block font-medium text-night">{tCategories(category)}</span>
+                    <span className="block text-sm text-ink/70">
+                      {t("featuresCount", {
+                        count: keys.filter((key) => included.includes(key)).length,
+                        total: keys.length,
+                      })}
+                    </span>
+                  </span>
+                  <span aria-hidden="true" className="text-ink/50 transition group-open/theme:rotate-180">
+                    ▾
+                  </span>
+                </summary>
+                <div className="mt-2 [&_legend]:sr-only">{chips}</div>
+              </details>
+            );
+          })}
+        </div>
+      </details>
       <p className="text-sm text-ink/70">{plan.stripePriceId ? t("cardReady") : t("noStripe")}</p>
     </ActionForm>
   );
