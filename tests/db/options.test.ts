@@ -15,7 +15,14 @@ import { loadSiteData } from "@/modules/site/data";
 import { createTenant } from "@/modules/tenants/create";
 import { createFakeBilling } from "../setup/fake-billing";
 import { openSales } from "../setup/fixtures";
-import { hasTestDatabase, openAppDb, openTestDb, pgErrorCode, type TestDb } from "../setup/db";
+import {
+  hasTestDatabase,
+  openAppDb,
+  openTestDb,
+  pgErrorCode,
+  type TestDb,
+  withThreePackGrid,
+} from "../setup/db";
 
 /** Options à la carte : commande, facturation Stripe (simulée), droits du site, activation par l'admin. */
 const START = new Date("2026-10-05T08:00:00Z");
@@ -31,12 +38,14 @@ describe.skipIf(!hasTestDatabase)("options à la carte", () => {
   let app: TestDb;
   let n = 0;
   let closeSales: (() => Promise<unknown>) | undefined;
+  let closeGrid: (() => Promise<unknown>) | undefined;
   const billing = createFakeBilling();
 
   beforeAll(async () => {
     owner = await openTestDb();
     app = openAppDb();
     closeSales = await openSales(owner);
+    closeGrid = await withThreePackGrid(owner);
     // Tarifs fixés pour ces tests (aucun tarif n'est inventé dans les valeurs de départ).
     for (const [code, priceCents] of Object.entries(PRICES))
       await owner
@@ -50,6 +59,7 @@ describe.skipIf(!hasTestDatabase)("options à la carte", () => {
       ?.update(planOptions)
       .set({ priceCents: null, stripePriceId: null, stripeProductId: null })
       .where(inArray(planOptions.code, Object.keys(PRICES)));
+    await closeGrid?.();
     await closeSales?.();
     await app?.$client.end();
     await owner?.$client.end();
@@ -156,30 +166,26 @@ describe.skipIf(!hasTestDatabase)("options à la carte", () => {
   it("admin : ajout et retrait d'une option sur l'abonnement Stripe, dépendances respectées", async () => {
     const { tenant, subscription } = await orderedSite("pro", []);
     expect(await codesOf(tenant.id)).toEqual([]);
-    expect(
-      await errorCode(
-        platform((tx) =>
-          setTenantOption(tx, tenant.id, { code: "online-payment", active: true }, billing.gateway),
-        ),
-      ),
-    ).toBe("option_requires");
-    await platform((tx) =>
-      setTenantOption(tx, tenant.id, { code: "booking", active: true }, billing.gateway),
-    );
+    // Le Pro comprend déjà la réservation en ligne : le paiement par carte s'ajoute directement.
     await platform((tx) =>
       setTenantOption(tx, tenant.id, { code: "online-payment", active: true }, billing.gateway),
     );
+    expect(await codesOf(tenant.id)).toEqual(["online-payment"]);
+    await platform((tx) =>
+      setTenantOption(tx, tenant.id, { code: "booking", active: true }, billing.gateway),
+    );
     expect(billing.subscriptions.get(subscription.id)!.optionItems).toHaveLength(2);
     expect(await codesOf(tenant.id)).toEqual(["booking", "online-payment"]);
-    expect(
-      await errorCode(
-        platform((tx) => setTenantOption(tx, tenant.id, { code: "booking", active: false }, billing.gateway)),
-      ),
-    ).toBe("option_required_by");
+    // Réservation comprise dans le pack : son option se coupe sans couper le paiement par carte.
+    await platform((tx) =>
+      setTenantOption(tx, tenant.id, { code: "booking", active: false }, billing.gateway),
+    );
+    expect(await codesOf(tenant.id)).toEqual(["online-payment"]);
     await platform((tx) =>
       setTenantOption(tx, tenant.id, { code: "online-payment", active: false }, billing.gateway),
     );
-    expect(await codesOf(tenant.id)).toEqual(["booking"]);
+    expect(await codesOf(tenant.id)).toEqual([]);
+    expect(billing.subscriptions.get(subscription.id)!.optionItems).toHaveLength(0);
     // Sans tarif fixé, une option ne peut pas être ajoutée à un abonnement payant.
     expect(
       await errorCode(

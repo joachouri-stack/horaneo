@@ -16,14 +16,16 @@ describe.skipIf(!hasTestDatabase)("valeurs de départ en base", () => {
     await db?.$client.end();
   });
 
-  it("insère les packs Starter, Pro et Business, et garde le Basic gratuit et les anciens packs hors vente", async () => {
+  it("insère les packs Pro et Business, et garde le Basic gratuit et les anciens packs hors vente", async () => {
     const rows = await db.select().from(plans);
     expect(rows.map((plan) => plan.code).sort()).toEqual([
       "basic",
       "business",
+      "business-v2",
       "essentiel",
       "express",
       "pro",
+      "pro-v2",
       "serenite",
       "signature",
       "starter",
@@ -31,11 +33,10 @@ describe.skipIf(!hasTestDatabase)("valeurs de départ en base", () => {
     ]);
     const sold = rows.filter((plan) => plan.isPublic).sort((a, b) => a.sortOrder - b.sortOrder);
     expect(sold.map((plan) => [plan.code, plan.priceCents])).toEqual([
-      ["starter", 1999],
-      ["pro", 3290],
-      ["business", 4600],
+      ["pro-v2", 1990],
+      ["business-v2", 3290],
     ]);
-    // Aucuns frais de création, réservation incluse dans les trois packs.
+    // Aucuns frais de création, réservation incluse dans les deux packs.
     for (const plan of sold) {
       expect(plan.noCommitmentFeeCents).toBeNull();
       expect(plan.features.onlineBooking).toBe(true);
@@ -58,7 +59,7 @@ describe.skipIf(!hasTestDatabase)("valeurs de départ en base", () => {
       .set({ value: 7 })
       .where(sql`key = 'go_live_delay_days'`);
     await seed(testDatabaseUrl!);
-    expect(await db.select().from(plans)).toHaveLength(9);
+    expect(await db.select().from(plans)).toHaveLength(11);
     expect(await db.select().from(launchOffers)).toHaveLength(1);
     expect(await db.select().from(planOptions)).toHaveLength(DEFAULT_PLAN_OPTIONS.length);
     const [delay] = await db

@@ -10,7 +10,7 @@ import { createOrder, linkOrderToTenant } from "@/modules/orders/orders";
 import { createTenant } from "@/modules/tenants/create";
 import { createFakeBilling } from "../setup/fake-billing";
 import { openSales } from "../setup/fixtures";
-import { hasTestDatabase, openAppDb, openTestDb, type TestDb } from "../setup/db";
+import { hasTestDatabase, openAppDb, openTestDb, type TestDb, withThreePackGrid } from "../setup/db";
 
 /** Paiement à l'année : prix Stripe annuel (mois offerts), abonnement suivi, changement de pack. */
 const START = new Date("2026-10-05T08:00:00Z");
@@ -20,15 +20,18 @@ describe.skipIf(!hasTestDatabase)("facturation à l'année", () => {
   let app: TestDb;
   let n = 0;
   let closeSales: (() => Promise<unknown>) | undefined;
+  let closeGrid: (() => Promise<unknown>) | undefined;
   const billing = createFakeBilling();
 
   beforeAll(async () => {
     owner = await openTestDb();
     app = openAppDb();
     closeSales = await openSales(owner);
+    closeGrid = await withThreePackGrid(owner);
   });
 
   afterAll(async () => {
+    await closeGrid?.();
     await closeSales?.();
     await app?.$client.end();
     await owner?.$client.end();

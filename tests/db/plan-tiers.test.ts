@@ -19,7 +19,7 @@ import { saveStaff } from "@/modules/team/staff";
 import { createTenant } from "@/modules/tenants/create";
 import { createFakeBilling } from "../setup/fake-billing";
 import { openSales } from "../setup/fixtures";
-import { hasTestDatabase, openAppDb, openTestDb, type TestDb } from "../setup/db";
+import { hasTestDatabase, openAppDb, openTestDb, type TestDb, withThreePackGrid } from "../setup/db";
 
 /**
  * Packs Starter, Pro, Business : un site Starter n'a aucune fonction des packs supérieurs
@@ -32,14 +32,17 @@ describe.skipIf(!hasTestDatabase)("packs : fonctions réservées et passage au p
   let app: TestDb;
   let n = 0;
   let closeSales: (() => Promise<unknown>) | undefined;
+  let closeGrid: (() => Promise<unknown>) | undefined;
   const billing = createFakeBilling();
 
   beforeAll(async () => {
     owner = await openTestDb();
     app = openAppDb();
     closeSales = await openSales(owner);
+    closeGrid = await withThreePackGrid(owner);
   });
   afterAll(async () => {
+    await closeGrid?.();
     await closeSales?.();
     await app?.$client.end();
     await owner?.$client.end();

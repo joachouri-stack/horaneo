@@ -601,17 +601,21 @@ describe.skipIf(!hasTestDatabase)("espace admin : modules", () => {
       expect(overview?.counts).toEqual({ services: 0, members: 0, photos: 0 });
       const stats = await platform((tx) => getDashboardStats(tx));
       expect(stats.drafts).toBeGreaterThan(0);
-      expect(stats.byPlan.map((plan) => plan.code)).toEqual([
-        "basic",
-        "starter",
-        "pro",
-        "business",
-        "essentiel",
-        "serenite",
-        "express",
-        "vitrine",
-        "signature",
-      ]);
+      expect(stats.byPlan.map((plan) => plan.code).sort()).toEqual(
+        [
+          "basic",
+          "starter",
+          "pro-v2",
+          "pro",
+          "business-v2",
+          "business",
+          "essentiel",
+          "serenite",
+          "express",
+          "vitrine",
+          "signature",
+        ].sort(),
+      );
     });
   });
 });
