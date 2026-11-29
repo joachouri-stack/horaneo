@@ -76,7 +76,12 @@ export default async function InvoicePage({
         </div>
         {related && (
           <p className={`${credit ? ui.success : ui.warning} flex flex-wrap items-center gap-x-2`}>
-            <span>{t(credit ? "creditOf" : "creditedBy", { number: related.number })}</span>
+            <span>
+              {t.rich(credit ? "creditOf" : "creditedBy", {
+                number: related.number,
+                nowrap: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
+              })}
+            </span>
             <Link
               href={`${page.base}/documents/factures/${related.id}`}
               className="inline-flex min-h-11 items-center font-medium underline"
