@@ -110,7 +110,7 @@ export const DEFAULT_PLATFORM_SETTINGS = {
   } as LegalIdentity,
   /** Pack de SMS supplémentaires : nombre de SMS et prix TTC en centimes. */
   sms_pack_size: 100,
-  sms_pack_price_cents: 800,
+  sms_pack_price_cents: 900,
   /** Alerte à la gérante quand ce pourcentage du quota de SMS du mois est atteint (puis à 100 %). */
   sms_warning_percent: 80,
   /** Délai de mise en ligne annoncé après une commande, en jours ouvrés. */

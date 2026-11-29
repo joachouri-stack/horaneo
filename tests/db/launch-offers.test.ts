@@ -22,6 +22,7 @@ describe.skipIf(!hasTestDatabase)("offre de lancement et quotas", () => {
   let closeGrid: (() => Promise<unknown>) | undefined;
   let offerId: string;
   let quotaBefore: number;
+  let activeBefore: boolean;
   const billing = createFakeBilling();
 
   beforeAll(async () => {
@@ -32,12 +33,13 @@ describe.skipIf(!hasTestDatabase)("offre de lancement et quotas", () => {
     const [offer] = await owner.select().from(launchOffers);
     offerId = offer.id;
     quotaBefore = offer.quota;
+    activeBefore = offer.isActive;
   });
 
   afterAll(async () => {
     await owner
       ?.update(launchOffers)
-      .set({ quota: quotaBefore, isActive: true })
+      .set({ quota: quotaBefore, isActive: activeBefore })
       .where(eq(launchOffers.id, offerId));
     await closeGrid?.();
     await closeSales?.();
