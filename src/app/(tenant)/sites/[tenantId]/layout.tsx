@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { InstallCapture } from "@/components/install/InstallCapture";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
@@ -36,6 +36,12 @@ import "../../../globals.css";
  * le proxy, qui a reconnu le domaine. Couleurs et ambiance du client ; la
  * palette du SaaS n'est jamais utilisée.
  */
+
+/**
+ * Téléphone : pas de zoom automatique de l'iPhone quand on touche un champ (la page restait
+ * ensuite décalée, avec un bord blanc). Le zoom avec deux doigts reste possible.
+ */
+export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1 };
 
 export async function generateMetadata({ params }: LayoutProps<"/sites/[tenantId]">): Promise<Metadata> {
   const { tenantId } = await params;
