@@ -17,6 +17,7 @@ export const GRID_CATEGORIES = [
   "commerce",
   "formation",
   "crm",
+  "documents",
   "marketing",
   "payments",
   "ai",
@@ -50,6 +51,8 @@ type RowDef = {
   highlight?: boolean;
   /** Listée dans « Non inclus » même si elle est annoncée (« Bientôt »), en plus des 3 lignes. */
   notIncludedEvenIfSoon?: boolean;
+  /** Quota stocké dans une autre unité : divisé par ce nombre à l'affichage (Mo → Go). */
+  scale?: number;
 };
 
 const ROWS: RowDef[] = [
@@ -101,6 +104,27 @@ const ROWS: RowDef[] = [
   { key: "customerFollowUp", category: "crm", feature: "customerFollowUp", detail: true },
   { key: "advancedCrm", category: "crm", feature: "advancedCrm" },
   { key: "dataExport", category: "crm", feature: "dataExport" },
+  // Documents : rangement, signature, factures et formulaires (quotas des packs)
+  { key: "documents", category: "documents", feature: "documents", limit: "documents" },
+  {
+    key: "documentStorage",
+    category: "documents",
+    feature: "documents",
+    limit: "documentStorageMb",
+    scale: 1024,
+  },
+  { key: "documentScan", category: "documents", feature: "documents", detail: true },
+  { key: "documentEdit", category: "documents", feature: "documents", detail: true },
+  {
+    key: "documentSignatures",
+    category: "documents",
+    feature: "documents",
+    limit: "signatureRequestsPerMonth",
+  },
+  { key: "documentInvoicing", category: "documents", feature: "documentInvoicing" },
+  { key: "documentForms", category: "documents", feature: "documentForms" },
+  { key: "documentProtection", category: "documents", feature: "documentProtection", detail: true },
+  { key: "documentStamps", category: "documents", feature: "documentStamps" },
   // Marketing et fidélisation
   { key: "promoCodes", category: "marketing", feature: "promoCodes" },
   { key: "birthdayOffer", category: "marketing", feature: "promoCodes" },
@@ -151,7 +175,8 @@ function cellOf(def: RowDef, plan: GridPlan): GridCell {
   const value = plan.limits[def.limit];
   // Quota à 0 : non inclus (ex. SMS du Basic).
   if (value === 0) return { included: false };
-  return { included: true, count: value ?? null };
+  if (value === null || value === undefined) return { included: true, count: null };
+  return { included: true, count: def.scale ? Math.round((value / def.scale) * 10) / 10 : value };
 }
 
 const sameCell = (a: GridCell, b: GridCell) => JSON.stringify(a) === JSON.stringify(b);
