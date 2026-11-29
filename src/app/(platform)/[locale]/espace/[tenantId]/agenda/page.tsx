@@ -33,6 +33,31 @@ import { clientTints } from "@/lib/agenda-tints";
 import { AgendaDrag } from "@/components/manager/AgendaDrag";
 import { capitalize } from "@/lib/text";
 
+/** Initiales d'une prestation pour les cases étroites : « Massage relaxant » → « MR ». */
+const SMALL_WORDS = new Set([
+  "de",
+  "du",
+  "des",
+  "la",
+  "le",
+  "les",
+  "aux",
+  "au",
+  "et",
+  "en",
+  "sur",
+  "à",
+  "d",
+  "l",
+]);
+function serviceInitials(name: string) {
+  const words = name.split(/[\s'’-]+/).filter((word) => word && !SMALL_WORDS.has(word.toLowerCase()));
+  return (words.length > 0 ? words : [name])
+    .slice(0, 3)
+    .map((word) => word[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 const HOUR_HEIGHT = 72; // pixels par heure dans les vues jour et semaine
 const VIEW_PARAM = { day: "jour", week: "semaine", month: "mois" } as const;
 const MONTH_PREVIEW = 3; // rendez-vous écrits dans une case du mois (écran large)
@@ -991,7 +1016,6 @@ export default async function AgendaPage({
                       const place = lanes.get(item.id) ?? { lane: 0, lanes: 1 };
                       const from = top(minutesOf(item.startsAt));
                       const size = Math.max(top(minutesOf(item.endsAt)) - from, 30);
-                      const compact = size < 52;
                       return (
                         <Link
                           key={item.id}
@@ -1007,7 +1031,7 @@ export default async function AgendaPage({
                                 "data-drag-start": minutesOf(item.startsAt),
                               }
                             : {})}
-                          className={`absolute z-10 overflow-hidden rounded-lg border-l-4 [-webkit-touch-callout:none] ${item.status === "confirmed" ? "cursor-grab active:cursor-grabbing" : ""} ${place.lanes > 2 ? "px-1" : "px-2"} py-1 text-[0.8125rem] leading-tight shadow-[0_1px_2px_rgba(15,24,48,.06)] transition hover:z-20 hover:shadow-[0_8px_20px_-10px_rgba(15,24,48,.35)] ${
+                          className={`@container absolute z-10 overflow-hidden rounded-lg border-l-4 [-webkit-touch-callout:none] ${item.status === "confirmed" ? "cursor-grab active:cursor-grabbing" : ""} ${place.lanes > 2 ? "px-1" : "px-2"} py-1 text-[0.8125rem] leading-tight shadow-[0_1px_2px_rgba(15,24,48,.06)] transition hover:z-20 hover:shadow-[0_8px_20px_-10px_rgba(15,24,48,.35)] ${
                             item.status === "no_show" ? NO_SHOW_CLASS : ""
                           }`}
                           style={{
@@ -1039,16 +1063,29 @@ export default async function AgendaPage({
                               ))}
                             </span>
                           )}
-                          <span
-                            className={`block truncate font-semibold ${place.lanes > 2 ? "text-[0.75rem]" : "text-[0.875rem]"} ${item.status === "no_show" ? `text-ink-soft ${place.lanes > 1 ? "" : "line-through"}` : "text-night"}`}
-                          >
-                            {place.lanes > 1 ? item.customerName.split(/\s+/)[0] : item.customerName}
-                          </span>
-                          {!compact && place.lanes < 3 && (
-                            <span className="block truncate text-[0.8125rem] text-ink-soft">
-                              {item.services.join(" + ")}
+                          {/* Prénom, puis la prestation : en entier si la case est assez large,
+                              sinon en initiales (« MR » pour « Massage relaxant »). */}
+                          <span className="flex min-w-0 items-baseline gap-1.5">
+                            <span
+                              className={`min-w-0 truncate font-semibold [flex-shrink:0.3] ${place.lanes > 2 ? "text-[0.75rem]" : "text-[0.875rem]"} ${item.status === "no_show" ? `text-ink-soft ${place.lanes > 1 ? "" : "line-through"}` : "text-night"}`}
+                            >
+                              {place.lanes > 1 ? item.customerName.split(/\s+/)[0] : item.customerName}
                             </span>
-                          )}
+                            {item.services.length > 0 && (
+                              <>
+                                <span className="hidden min-w-0 truncate text-[0.8125rem] text-ink-soft @[10rem]:inline">
+                                  {item.services.join(" + ")}
+                                </span>
+                                <span
+                                  aria-hidden="true"
+                                  title={item.services.join(" + ")}
+                                  className="hidden shrink-0 rounded bg-white/70 px-1 text-[0.6875rem] font-semibold tracking-wide text-ink-soft @[4.5rem]:inline @[10rem]:hidden"
+                                >
+                                  {item.services.map(serviceInitials).join("+")}
+                                </span>
+                              </>
+                            )}
+                          </span>
                         </Link>
                       );
                     })}
