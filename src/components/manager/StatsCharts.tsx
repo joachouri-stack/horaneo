@@ -174,6 +174,7 @@ export function BarChart({
   summary,
   highlight,
   valueLabels = false,
+  average,
 }: {
   values: number[];
   labels: string[];
@@ -184,9 +185,11 @@ export function BarChart({
   highlight?: number;
   /** Montant écrit au-dessus de chaque barre (peu de barres seulement). */
   valueLabels?: boolean;
+  /** Ligne pointillée de repère (moyenne), avec son libellé. */
+  average?: { value: number; label: string };
 }) {
   const width = 720;
-  const height = 300;
+  const height = valueLabels ? 260 : 300;
   const pad = { top: valueLabels ? 52 : 20, right: 16, bottom: 48, left: valueLabels ? 16 : 124 };
   const innerW = width - pad.left - pad.right;
   const innerH = height - pad.top - pad.bottom;
@@ -218,6 +221,18 @@ export function BarChart({
             </g>
           ))}
         {valueLabels && <line x1={pad.left} x2={width - pad.right} y1={base} y2={base} stroke="#e6e9f0" />}
+        {average && average.value > 0 && (
+          <line
+            aria-hidden="true"
+            x1={pad.left}
+            x2={width - pad.right}
+            y1={y(average.value)}
+            y2={y(average.value)}
+            stroke="#5b6275"
+            strokeDasharray="5 6"
+            strokeWidth="1.5"
+          />
+        )}
         {values.map((value, index) => {
           const x = pad.left + index * step + (step - barW) / 2;
           const muted = highlight !== undefined && index !== highlight;
@@ -229,7 +244,7 @@ export function BarChart({
                 <path
                   d={barPath(x, y(value), barW, base)}
                   fill={color}
-                  fillOpacity={muted ? 0.4 : 1}
+                  fillOpacity={muted ? 0.3 : 1}
                   className="transition-opacity group-hover:opacity-80"
                 />
               )}
@@ -260,109 +275,291 @@ export function BarChart({
           );
         })}
       </svg>
+      {average && average.value > 0 && (
+        // Légende sous le graphique : le libellé ne chevauche jamais les barres.
+        <figcaption className="mt-2 flex items-center gap-2 text-sm text-ink-soft">
+          <span aria-hidden="true" className="w-5 border-t-[1.5px] border-dashed border-ink-soft" />
+          {average.label}
+        </figcaption>
+      )}
     </figure>
   );
 }
 
-/** Anneau de progression vers un objectif : pourcentage au centre, valeur et reste en dessous. */
-export function GoalRing({
+/**
+ * Barres empilées jour par jour (rendez-vous en ligne + ajoutés par la gérante) : une
+ * couleur par série, un fin espace blanc entre les deux parties, légende, info-bulle au
+ * survol. Plus lisible que des courbes pour des petits nombres qui varient chaque jour.
+ */
+export function StackedBarChart({
+  labels,
+  series,
+  summary,
+}: {
+  labels: string[];
+  series: Series[];
+  summary: string;
+}) {
+  const width = 720;
+  const height = 280;
+  const pad = { top: 16, right: 16, bottom: 48, left: 72 };
+  const innerW = width - pad.left - pad.right;
+  const innerH = height - pad.top - pad.bottom;
+  const totals = labels.map((_, index) => series.reduce((sum, item) => sum + (item.values[index] ?? 0), 0));
+  const max = niceMax(Math.max(1, ...totals));
+  const base = pad.top + innerH;
+  const scale = (value: number) => (value / max) * innerH;
+  const step = innerW / Math.max(labels.length, 1);
+  const barW = Math.max(step * 0.62, 2);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => ratio * max);
+  const every = Math.max(1, Math.ceil(labels.length / 6));
+  return (
+    <figure className="mt-4">
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label={summary}>
+        {ticks.map((tick) => (
+          <g key={tick}>
+            <line
+              x1={pad.left}
+              x2={width - pad.right}
+              y1={base - scale(tick)}
+              y2={base - scale(tick)}
+              stroke="#e6e9f0"
+              strokeDasharray={tick === 0 ? undefined : "3 4"}
+            />
+            <text
+              x={pad.left - 10}
+              y={base - scale(tick) + 6}
+              textAnchor="end"
+              className={AXIS_TEXT}
+              fill="#5b6275"
+            >
+              {tick}
+            </text>
+          </g>
+        ))}
+        {labels.map((label, index) => {
+          const x = pad.left + index * step + (step - barW) / 2;
+          let top = base;
+          const parts = series
+            .map((item) => ({ item, value: item.values[index] ?? 0 }))
+            .filter((part) => part.value > 0);
+          return (
+            <g key={label} className="group">
+              <rect x={pad.left + index * step} y={pad.top} width={step} height={innerH} fill="transparent" />
+              {parts.map((part, position) => {
+                const bottom = top;
+                const segment = scale(part.value);
+                top = bottom - segment;
+                const last = position === parts.length - 1;
+                // Espace blanc de 2 unités entre deux parties ; seule la dernière est arrondie en haut.
+                const gap = position > 0 ? 2 : 0;
+                return last ? (
+                  <path
+                    key={part.item.label}
+                    d={barPath(x, top, barW, bottom - gap)}
+                    fill={part.item.color}
+                    className="transition-opacity group-hover:opacity-80"
+                  />
+                ) : (
+                  <rect
+                    key={part.item.label}
+                    x={x}
+                    y={top}
+                    width={barW}
+                    height={Math.max(segment - gap, 0)}
+                    fill={part.item.color}
+                    className="transition-opacity group-hover:opacity-80"
+                  />
+                );
+              })}
+              {(index % every === 0 || index === labels.length - 1) && (
+                <text
+                  x={x + barW / 2}
+                  y={height - 12}
+                  textAnchor="middle"
+                  className={AXIS_TEXT}
+                  fill="#5b6275"
+                >
+                  {label}
+                </text>
+              )}
+              <title>
+                {[label, ...series.map((item) => `${item.label} : ${item.values[index] ?? 0}`)].join(" · ")}
+              </title>
+            </g>
+          );
+        })}
+      </svg>
+      <figcaption className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-soft">
+        {series.map((item) => (
+          <span key={item.label} className="inline-flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="size-2.5 rounded-sm"
+              style={{ backgroundColor: item.color }}
+            />
+            {item.label}
+          </span>
+        ))}
+      </figcaption>
+    </figure>
+  );
+}
+
+/** Où en est un objectif : en avance, en retard, atteint, ou non atteint (mois terminé). */
+export type GoalStatus = "ahead" | "behind" | "reached" | "missed";
+
+const STATUS_STYLE: Record<GoalStatus, { className: string; icon: string }> = {
+  ahead: { className: "bg-success-soft text-success-ink", icon: "M5 12l4 4 10-10" },
+  reached: { className: "bg-success-soft text-success-ink", icon: "M5 12l4 4 10-10" },
+  behind: { className: "bg-warning-soft text-warning-ink", icon: "M12 8v5m0 3.5v.01" },
+  missed: { className: "bg-[#eef0f5] text-ink-soft", icon: "M7 12h10" },
+};
+
+/**
+ * Progression vers un objectif du mois : barre horizontale à l'accent, repère du rythme
+ * attendu aujourd'hui (mois en cours), état écrit et pictogramme (jamais la couleur seule).
+ */
+export function GoalBar({
   label,
   value,
   goal,
-  color,
   valueText,
   goalText,
-  remainingText,
+  detailText,
+  pace,
+  paceLabel,
+  status,
+  statusLabel,
 }: {
   label: string;
   value: number;
   goal: number;
-  color: string;
   valueText: string;
   goalText: string;
-  remainingText: string;
+  /** « Encore 679 € pour l'atteindre », « Objectif atteint »… */
+  detailText: string;
+  /** Part du mois écoulée (0 à 1), seulement pour le mois en cours. */
+  pace: number | null;
+  paceLabel: string;
+  status: GoalStatus;
+  statusLabel: string;
 }) {
   const ratio = goal > 0 ? value / goal : 0;
-  const percent = Math.round(ratio * 100);
-  const radius = 40;
-  const circumference = 2 * Math.PI * radius;
-  const shown = Math.min(ratio, 1) * circumference;
+  const style = STATUS_STYLE[status];
   return (
-    <div className="flex flex-col items-center text-center">
-      <div className="relative size-24 sm:size-32">
-        <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
-          <circle cx="50" cy="50" r={radius} fill="none" stroke="#eef1f6" strokeWidth="9" />
-          <circle
-            cx="50"
-            cy="50"
-            r={radius}
-            fill="none"
-            stroke={color}
-            strokeWidth="9"
-            strokeLinecap="round"
-            strokeDasharray={`${shown} ${circumference}`}
-          />
-        </svg>
-        <span className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="font-display text-[1.15rem] font-semibold leading-none text-night tabular-nums sm:text-[1.6rem]">
-            {percent} %
-          </span>
-          {ratio >= 1 && (
-            <span className="mt-1 rounded-full bg-success-soft px-2 py-px text-[0.8125rem] font-medium text-[#1e7a4c]">
-              ✓
-            </span>
-          )}
-        </span>
+    <div className="rounded-2xl border border-hairline bg-white p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[0.9375rem] font-medium text-night">{label}</p>
+          <p className="mt-0.5 text-sm text-ink-soft">
+            <span className="font-semibold text-night tabular-nums">{valueText}</span> / {goalText}
+          </p>
+        </div>
+        <p className="font-display text-[1.6rem] font-semibold leading-none text-night tabular-nums">
+          {Math.round(ratio * 100)}&nbsp;%
+        </p>
       </div>
-      <p className="mt-3 text-sm font-medium leading-tight text-night sm:text-base">{label}</p>
-      <p className="text-sm text-ink-soft sm:text-sm">
-        <span className="font-medium text-night tabular-nums">{valueText}</span> / {goalText}
-      </p>
-      <p className="mt-0.5 hidden text-sm text-ink-soft sm:block">{remainingText}</p>
+      <div
+        className="relative mt-4 h-2.5 rounded-full bg-[#eef0f6]"
+        role="img"
+        aria-label={`${label} : ${valueText} / ${goalText} · ${statusLabel}`}
+      >
+        <div
+          className="h-full rounded-full bg-accent transition-[width] duration-700 ease-out motion-reduce:transition-none"
+          style={{ width: `${Math.min(ratio, 1) * 100}%` }}
+        />
+        {pace !== null && pace > 0 && pace < 1 && (
+          <span
+            aria-hidden="true"
+            title={paceLabel}
+            className="absolute -top-1.5 -bottom-1.5 w-0.5 rounded-full bg-night/70"
+            style={{ left: `calc(${pace * 100}% - 1px)` }}
+          />
+        )}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium ${style.className}`}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-3.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d={style.icon} />
+          </svg>
+          {statusLabel}
+        </span>
+        <span className="text-ink-soft">{detailText}</span>
+      </div>
+      {pace !== null && pace > 0 && pace < 1 && (
+        <p className="mt-2 flex items-center gap-1.5 text-[0.8125rem] text-ink-soft">
+          <span aria-hidden="true" className="inline-block h-3 w-0.5 rounded-full bg-night/70" />
+          {paceLabel}
+        </p>
+      )}
     </div>
   );
 }
 
-/** Petit cercle d'objectif d'un mois précédent : pourcentage au centre, mois et montant dessous. */
-export function MiniGoalRing({
-  monthLabel,
-  value,
-  goal,
-  color,
-  valueText,
+/**
+ * Objectifs des mois précédents : une ligne par objectif, une case par mois avec le
+ * pourcentage atteint et une petite barre (pleine au-delà de 100 %).
+ */
+export function GoalHistory({
+  months,
+  rows,
 }: {
-  monthLabel: string;
-  value: number;
-  goal: number;
-  color: string;
-  valueText: string;
+  months: string[];
+  rows: { label: string; cells: { value: string; ratio: number }[] }[];
 }) {
-  const ratio = goal > 0 ? value / goal : 0;
-  const radius = 40;
-  const circumference = 2 * Math.PI * radius;
-  const shown = Math.min(ratio, 1) * circumference;
   return (
-    <div className="flex flex-col items-center text-center">
-      <div className="relative size-16 sm:size-20">
-        <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
-          <circle cx="50" cy="50" r={radius} fill="none" stroke="#eef1f6" strokeWidth="10" />
-          <circle
-            cx="50"
-            cy="50"
-            r={radius}
-            fill="none"
-            stroke={color}
-            strokeWidth="10"
-            strokeLinecap="round"
-            strokeDasharray={`${shown} ${circumference}`}
-          />
-        </svg>
-        <span className="absolute inset-0 flex items-center justify-center font-display text-[0.9375rem] font-semibold text-night tabular-nums">
-          {Math.round(ratio * 100)} %
-        </span>
-      </div>
-      <p className="mt-2 text-sm font-medium leading-tight text-night">{capitalize(monthLabel)}</p>
-      <p className="text-[0.8125rem] text-ink-soft tabular-nums">{valueText}</p>
+    <div className="mt-4 overflow-hidden rounded-2xl border border-hairline">
+      <table className="w-full table-fixed text-sm">
+        <thead>
+          <tr className="bg-[#f7f8fb] text-ink-soft">
+            <th scope="col" className="w-[34%] px-3 py-2 text-left font-medium sm:px-4">
+              <span className="sr-only">{rows.map((row) => row.label).join(", ")}</span>
+            </th>
+            {months.map((month) => (
+              <th key={month} scope="col" className="px-2 py-2 text-left font-medium sm:px-3">
+                {capitalize(month)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label} className="border-t border-hairline">
+              <th scope="row" className="px-3 py-3 text-left font-medium text-night sm:px-4">
+                {row.label}
+              </th>
+              {row.cells.map((cell, index) => (
+                <td key={index} className="px-2 py-3 align-top sm:px-3">
+                  <span className="block font-semibold text-night tabular-nums">
+                    {Math.round(cell.ratio * 100)}&nbsp;%
+                  </span>
+                  <span className="mt-0.5 block truncate text-[0.8125rem] text-ink-soft tabular-nums">
+                    {cell.value}
+                  </span>
+                  <span aria-hidden="true" className="mt-1.5 block h-1.5 rounded-full bg-[#eef0f6]">
+                    <span
+                      className={`block h-full rounded-full ${cell.ratio >= 1 ? "bg-success" : "bg-accent/70"}`}
+                      style={{ width: `${Math.min(cell.ratio, 1) * 100}%` }}
+                    />
+                  </span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -400,7 +597,7 @@ export function HourHeat({
               title={label(hour, count)}
               className="h-12 w-full rounded-lg"
               style={{
-                backgroundColor: `color-mix(in srgb, #3a4bb8 ${Math.round(8 + (count / max) * 82)}%, white)`,
+                backgroundColor: `color-mix(in srgb, #5046e5 ${Math.round(8 + (count / max) * 82)}%, white)`,
               }}
             />
             <span aria-hidden="true" className="text-[0.8125rem] text-ink-soft tabular-nums">
