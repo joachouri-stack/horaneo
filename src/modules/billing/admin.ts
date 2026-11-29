@@ -18,6 +18,7 @@ import { AppError } from "@/modules/errors";
 import { normalizePhone } from "@/modules/phone";
 import { getPlatformSetting, setPlatformSetting } from "@/modules/settings";
 import type { BillingGateway } from "./gateway";
+import type { GridCategory } from "./grid";
 import { EVERYTHING_IN, HIGHLIGHT_KEYS, MAX_HIGHLIGHTS, twinRuleViolations } from "./showcase";
 import { ensurePlanPrice, isLive } from "./subscriptions";
 import { monthlyEquivalentCents, yearlyPriceCents } from "./yearly";
@@ -110,6 +111,90 @@ export const FEATURE_KEYS = [
   "documentQuotes",
   "documentForms",
 ] as const;
+
+/**
+ * Thème de chaque fonction, pour ranger le formulaire d'un pack (mêmes thèmes que le
+ * comparatif du site commercial). Toute nouvelle fonction doit y être classée.
+ */
+export const FEATURE_CATEGORY = {
+  fullSite: "site",
+  sitePages: "site",
+  contactButtons: "site",
+  contactForm: "site",
+  gallery: "site",
+  testimonials: "site",
+  businessSections: "site",
+  selfEditing: "site",
+  richContent: "site",
+  advancedPresentation: "site",
+  advancedBranding: "site",
+  premiumBranding: "site",
+  brandingFooter: "site",
+  multilingual: "site",
+  qrPoster: "site",
+  logoCreation: "site",
+  kickoffCall: "site",
+  copywriting: "site",
+  photoRetouch: "site",
+  setupAssistance: "site",
+  localSeo: "site",
+  seoPages: "site",
+  advancedSeo: "site",
+  searchConsole: "site",
+  googleBusiness: "site",
+  onlineBooking: "booking",
+  socialBooking: "booking",
+  staffPlanning: "booking",
+  customerSpace: "booking",
+  commerce: "commerce",
+  stockManagement: "commerce",
+  cashRegisterNf525: "commerce",
+  formation: "formation",
+  customerFile: "crm",
+  customerFollowUp: "crm",
+  advancedCrm: "crm",
+  dataExport: "crm",
+  documents: "documents",
+  documentInvoicing: "documents",
+  documentQuotes: "documents",
+  documentForms: "documents",
+  documentProtection: "documents",
+  documentStamps: "documents",
+  promoCodes: "marketing",
+  promotions: "marketing",
+  googleReviews: "marketing",
+  loyalty: "marketing",
+  giftCards: "marketing",
+  marketingAutomation: "marketing",
+  onlinePayment: "payments",
+  paymentLinks: "payments",
+  accountingExport: "payments",
+  aiChatbot: "ai",
+  aiTexts: "ai",
+  aiImages: "ai",
+  aiMessaging: "ai",
+  whatsappAssistant: "messaging",
+  stats: "stats",
+  advancedStats: "stats",
+  monthlySummary: "stats",
+  performanceInsights: "stats",
+  visibilityReport: "stats",
+  mobileReady: "hosting",
+  customDomain: "hosting",
+  freeDomain: "hosting",
+  maintenance: "hosting",
+  securityProtection: "hosting",
+  monthlyUpdate: "hosting",
+  onDemandUpdates: "hosting",
+  emailSupport: "support",
+  whatsappSupport: "support",
+  ticketSupport: "support",
+  helpCenter: "support",
+  prioritySupport: "support",
+  priorityHumanSupport: "support",
+  dedicatedSupport: "support",
+  technicalSupport247: "support",
+} as const satisfies Record<(typeof FEATURE_KEYS)[number], GridCategory>;
 
 export const planInput = z.object({
   name: z.string().trim().min(1).max(40),

@@ -45,7 +45,8 @@ export async function savePlanAction(_previous: Previous, data: FormData) {
           // Cartes du site commercial : construites à partir des fonctions et quotas du pack.
           highlights: [],
           bookingTwinCode: form.text(data, "bookingTwinCode"),
-          features: FEATURE_KEYS.filter((key) => form.bool(data, `feature_${key}`)),
+          // Pastilles « feature » : une valeur par fonction cochée.
+          features: FEATURE_KEYS.filter((key) => data.getAll("feature").includes(key)),
           isPublic: form.bool(data, "isPublic"),
         },
         billingGateway(),
