@@ -6,13 +6,17 @@ import type { PDFDocumentProxy, PDFPageProxy, PageViewport } from "pdfjs-dist";
 import { editDocumentAction } from "@/app/(platform)/[locale]/espace/[tenantId]/documents/actions";
 import { ui } from "@/components/ui/styles";
 import { useRouter } from "@/i18n/navigation";
+import { styleOfName } from "@/lib/documents/font-names";
+import { fallbackFamily, FontRegistry, readLoadedFont, sampleColors, type PreviewSpan } from "./pdf-text";
 import { openPdf } from "./pdfjs";
 
 /**
  * Visionneuse des PDF (PDF.js, fichiers servis par Sirine) : toutes les pages,
  * zoom, miniatures sur ordinateur, page suivante/précédente sur téléphone.
- * En mode « editable », outils de « Modifier » : remplacer un texte (touchez-le),
- * ajouter un texte, masquer une zone ; enregistrés comme une nouvelle version.
+ * En mode « editable », « Modifier » : on touche un texte, un panneau
+ * s'ouvre pour le changer, et l'aperçu s'affiche dans la police, la taille
+ * et la couleur du document. Aussi : ajouter un texte, effacer une zone,
+ * signer ou tamponner, poser une image. Enregistré comme une nouvelle version.
  */
 
 type FontFamily = "sans" | "serif" | "mono";
@@ -25,57 +29,46 @@ type TextItem = {
   font: FontFamily;
   bold: boolean;
   italic: boolean;
+  /** Nom de la police dans le PDF (« ABCDEF+Calibri-Bold »). */
+  fontRef: string | null;
 };
 
-/** Polices d'écran proches des polices standard du PDF enregistré (Helvetica, Times, Courier). */
-const FONT_CSS: Record<FontFamily, string> = {
-  sans: 'Helvetica, Arial, "Liberation Sans", "Nimbus Sans", sans-serif',
-  serif: '"Times New Roman", Times, "Liberation Serif", "Nimbus Roman", serif',
-  mono: '"Courier New", Courier, "Liberation Mono", monospace',
-};
-
-/** Famille et style d'une police du PDF, d'après son nom (« ABCDEF+Arial-BoldMT ») et ce que PDF.js en sait. */
-function fontStyleOf(
-  name: string,
-  family: string,
-  flags: { bold?: boolean; italic?: boolean },
-): Pick<TextItem, "font" | "bold" | "italic"> {
+/** Famille générique d'une police du PDF, d'après son nom et ce que PDF.js en sait. */
+function familyGuess(name: string, family: string): FontFamily {
   const clean = name.replace(/^[A-Z]{6}\+/, "");
-  const font: FontFamily =
-    /courier|mono|consol|menlo|typewriter/i.test(clean) || family === "monospace"
-      ? "mono"
-      : /times|serif|roman|georgia|garamond|cambria|book|baskerville|didot|palatino|minion/i.test(clean) &&
-          !/sans/i.test(clean)
-        ? "serif"
-        : family === "serif" && !/sans|arial|helvet|calibri|verdana/i.test(clean)
-          ? "serif"
-          : "sans";
-  return {
-    font,
-    bold: Boolean(flags.bold) || /bold|black|heavy|semibold|demi|,b\b/i.test(clean),
-    italic: Boolean(flags.italic) || /italic|oblique|,i\b/i.test(clean),
-  };
+  if (/courier|mono|consol|menlo|typewriter/i.test(clean) || family === "monospace") return "mono";
+  if (/times|serif|roman|georgia|garamond|cambria|caladea|baskerville|didot|palatino|minion/i.test(clean))
+    return /sans/i.test(clean) ? "sans" : "serif";
+  if (family === "serif" && !/sans|arial|helvet|calibri|carlito|verdana/i.test(clean)) return "serif";
+  return "sans";
 }
 type PageInfo = { proxy: PDFPageProxy; width: number; height: number; items: TextItem[] | null };
 type Rect = { x: number; y: number; width: number; height: number };
+type TextEdit = {
+  id: string;
+  kind: "text";
+  page: number;
+  x: number;
+  y: number;
+  text: string;
+  fontSize: number;
+  font: FontFamily;
+  bold: boolean;
+  italic: boolean;
+  color: string;
+  fontRef: string | null;
+  cover: Rect | null;
+  coverColor: string;
+  /** Couleur du texte d'origine (proposée en premier). */
+  originalColor: string;
+  /** Texte d'origine remplacé (pour le retrouver si on le touche de nouveau). */
+  source: string | null;
+};
 type Edit =
-  | {
-      id: string;
-      kind: "text";
-      page: number;
-      x: number;
-      y: number;
-      text: string;
-      fontSize: number;
-      font: FontFamily;
-      bold: boolean;
-      italic: boolean;
-      color: string;
-      cover: Rect | null;
-    }
-  | ({ id: string; kind: "cover"; page: number } & Rect)
+  | TextEdit
+  | ({ id: string; kind: "cover"; page: number; color: string } & Rect)
   | ({ id: string; kind: "image"; page: number; ref: string; data?: string; src: string } & Rect);
-type Tool = "replace" | "add" | "cover" | "signature" | "stamp" | "image";
+type Tool = "replace" | "add" | "cover" | "sign" | "image";
 /** Tampon ou signature enregistrés (aperçu en data URL). */
 export type EditorAsset = {
   id: string;
@@ -98,7 +91,41 @@ type Armed = {
 const PLACED_WIDTH = { signature: 150, stamp: 110, image: 180 } as const;
 
 const COLORS = ["#111111", "#1e3a8a", "#b91c1c"];
+const colorDistance = (a: string, b: string) => {
+  const channels = (hex: string) =>
+    [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
+  const [x, y] = [channels(a), channels(b)];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+};
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+/** Largeur du panneau de modification d'un texte (écran d'ordinateur). */
+const PANEL_WIDTH = 352;
+
+/** Icônes des outils (traits simples, couleur du texte). */
+const TOOL_ICONS: Record<Tool, string> = {
+  replace: "M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16v4Z M13.5 6.5l4 4",
+  add: "M5 6V4h14v2 M12 4v16 M9 20h6",
+  cover: "M7 21h10 M5.5 13.5 13 6l5 5-7.5 7.5H8Z M10 9.5l5 5",
+  sign: "M3 17c3 0 4-6 6-6s1 6 3 6 2-3 4-3 2 2 5 2 M3 21h18",
+  image: "M4 5h16v14H4Z M4 15l4-4 5 5 3-3 4 4 M15 9h.01",
+};
+
+function ToolIcon({ tool }: { tool: Tool }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-5 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={TOOL_ICONS[tool]} />
+    </svg>
+  );
+}
 
 /** Une page : rendue en image quand elle approche de l'écran ; calque d'édition par-dessus. */
 function PdfPage({
@@ -201,6 +228,8 @@ export function PdfWorkspace({
   const router = useRouter();
   const frame = useRef<HTMLDivElement>(null);
   const pageRefs = useRef(new Map<number, HTMLDivElement>());
+  // Polices du document, remplies avec les textes de chaque page (objet stable, lu à l'affichage).
+  const [fonts] = useState(() => new FontRegistry());
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [pages, setPages] = useState<PageInfo[]>([]);
   const [failed, setFailed] = useState<"protected" | "error" | null>(null);
@@ -229,7 +258,7 @@ export function PdfWorkspace({
     let loaded: PDFDocumentProxy | null = null;
     void (async () => {
       try {
-        loaded = await openPdf(url);
+        loaded = await openPdf(url, { fonts: editable });
         const list: PageInfo[] = [];
         for (let number = 1; number <= loaded.numPages; number += 1) {
           const proxy = await loaded.getPage(number);
@@ -248,7 +277,7 @@ export function PdfWorkspace({
       cancelled = true;
       void loaded?.destroy();
     };
-  }, [url]);
+  }, [url, editable]);
 
   // Largeur disponible : zoom « ajusté à la largeur » par défaut.
   useEffect(() => {
@@ -262,7 +291,7 @@ export function PdfWorkspace({
     return () => observer.disconnect();
   }, [pages]);
 
-  // Mode « Modifier » : textes de chaque page (pour les toucher et les remplacer).
+  // Mode « Modifier » : textes de chaque page et leurs polices (pour les toucher et les remplacer).
   useEffect(() => {
     if (!editable || pages.length === 0 || pages.every((page) => page.items)) return;
     let cancelled = false;
@@ -270,31 +299,30 @@ export function PdfWorkspace({
       const filled = await Promise.all(
         pages.map(async (page) => {
           if (page.items) return page;
-          // Charge les polices de la page (nom réel, gras, italique) avant de lire les textes.
+          // Charge les polices de la page (nom réel, lettres) avant de lire les textes.
           await page.proxy.getOperatorList().catch(() => null);
           const content = await page.proxy.getTextContent();
           const items: TextItem[] = [];
           for (const item of content.items) {
             if (!("str" in item) || !item.str.trim()) continue;
             const [, , c, d, e, f] = item.transform as number[];
-            // Police d'origine : nom réel (chargé avec la page) et famille devinée par PDF.js.
-            const loaded = page.proxy.commonObjs.has(item.fontName)
-              ? (page.proxy.commonObjs.get(item.fontName) as {
-                  name?: string;
-                  bold?: boolean;
-                  italic?: boolean;
-                })
+            const raw = page.proxy.commonObjs.has(item.fontName)
+              ? page.proxy.commonObjs.get(item.fontName)
               : null;
+            const loaded = readLoadedFont(item.fontName, raw);
+            if (loaded) fonts.add(loaded);
+            const name = loaded?.name ?? null;
+            const style = name ? styleOfName(name) : { bold: false, italic: false };
             items.push({
               str: item.str,
               x: e,
               y: f,
               width: item.width,
               size: Math.hypot(c, d) || item.height,
-              ...fontStyleOf(loaded?.name ?? item.fontName, content.styles[item.fontName]?.fontFamily ?? "", {
-                bold: loaded?.bold,
-                italic: loaded?.italic,
-              }),
+              font: familyGuess(name ?? "", content.styles[item.fontName]?.fontFamily ?? ""),
+              bold: style.bold,
+              italic: style.italic,
+              fontRef: name,
             });
           }
           return { ...page, items };
@@ -305,7 +333,7 @@ export function PdfWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [editable, pages]);
+  }, [editable, pages, fonts]);
 
   const viewportOf = useCallback(
     (page: number): PageViewport => pages[page - 1].proxy.getViewport({ scale }),
@@ -330,8 +358,13 @@ export function PdfWorkspace({
     const box = pageRefs.current.get(page)!.getBoundingClientRect();
     return [event.clientX - box.left, event.clientY - box.top];
   };
+  /** Couleurs du fond et de l'encre sous une zone (image de la page affichée). */
+  const colorsUnder = (page: number, rect: Rect) => {
+    const canvas = pageRefs.current.get(page)?.querySelector("canvas");
+    return canvas ? sampleColors(canvas, screenRect(page, rect)) : null;
+  };
 
-  const update = (id: string, change: Partial<Extract<Edit, { kind: "text" }>>) =>
+  const update = (id: string, change: Partial<TextEdit>) =>
     setEdits((list) =>
       list.map((edit) => (edit.id === id && edit.kind === "text" ? { ...edit, ...change } : edit)),
     );
@@ -341,6 +374,19 @@ export function PdfWorkspace({
   };
 
   const replaceItem = (page: number, item: TextItem) => {
+    const source = `${page}:${item.x}:${item.y}`;
+    const existing = edits.find((edit) => edit.kind === "text" && edit.source === source);
+    if (existing) {
+      setSelected(existing.id);
+      return;
+    }
+    const cover = {
+      x: item.x - 1,
+      y: item.y - item.size * 0.28,
+      width: item.width + 2,
+      height: item.size * 1.25,
+    };
+    const colors = colorsUnder(page, cover);
     const id = crypto.randomUUID();
     setEdits((list) => [
       ...list,
@@ -352,17 +398,15 @@ export function PdfWorkspace({
         y: item.y,
         text: item.str,
         fontSize: Math.round(item.size * 10) / 10,
-        // Même police que le texte remplacé (famille, gras, italique).
         font: item.font,
         bold: item.bold,
         italic: item.italic,
-        color: COLORS[0],
-        cover: {
-          x: item.x - 1,
-          y: item.y - item.size * 0.28,
-          width: item.width + 2,
-          height: item.size * 1.25,
-        },
+        color: colors?.text ?? COLORS[0],
+        originalColor: colors?.text ?? COLORS[0],
+        fontRef: item.fontRef,
+        cover,
+        coverColor: colors?.background ?? "#ffffff",
+        source,
       },
     ]);
     setSelected(id);
@@ -371,9 +415,18 @@ export function PdfWorkspace({
   const onPagePointerDown = (event: React.PointerEvent, page: number) => {
     if (!editable || event.target !== event.currentTarget) return;
     const point = localPoint(event, page);
+    if (selected) {
+      // Un premier toucher à côté ferme le panneau ouvert.
+      setSelected(null);
+      if (tool === "replace" || tool === "add") return;
+    }
     if (tool === "add") {
       const [x, y] = toPdf(page, point[0], point[1]);
       const id = crypto.randomUUID();
+      // Même police que le texte le plus proche de la page, s'il y en a.
+      const near = pages[page - 1].items
+        ?.map((item) => ({ item, distance: Math.hypot(item.x - x, item.y - y) }))
+        .sort((a, b) => a.distance - b.distance)[0]?.item;
       setEdits((list) => [
         ...list,
         {
@@ -381,18 +434,22 @@ export function PdfWorkspace({
           kind: "text",
           page,
           x,
-          y: y - 10,
+          y: y - (near?.size ?? 12) * 0.35,
           text: "",
-          fontSize: 12,
-          font: "sans",
+          fontSize: Math.round((near?.size ?? 12) * 10) / 10,
+          font: near?.font ?? "sans",
           bold: false,
           italic: false,
           color: COLORS[0],
+          originalColor: COLORS[0],
+          fontRef: near?.fontRef && !near.bold && !near.italic ? near.fontRef : null,
           cover: null,
+          coverColor: "#ffffff",
+          source: null,
         },
       ]);
       setSelected(id);
-    } else if ((tool === "signature" || tool === "stamp" || tool === "image") && armed) {
+    } else if ((tool === "sign" || tool === "image") && armed) {
       // Image posée centrée sur le point touché, à sa largeur proposée.
       const width = PLACED_WIDTH[armed.kind];
       const height = (width * armed.height) / armed.width;
@@ -417,8 +474,6 @@ export function PdfWorkspace({
     } else if (tool === "cover") {
       event.currentTarget.setPointerCapture(event.pointerId);
       setDrawing({ page, start: point, end: point });
-    } else {
-      setSelected(null);
     }
   };
 
@@ -464,8 +519,9 @@ export function PdfWorkspace({
       };
       if (rect.width > 3 && rect.height > 3) {
         const id = crypto.randomUUID();
-        setEdits((list) => [...list, { id, kind: "cover", page: drawing.page, ...rect }]);
-        setSelected(id);
+        // La zone prend la couleur du fond (pas toujours blanc).
+        const color = colorsUnder(drawing.page, rect)?.background ?? "#ffffff";
+        setEdits((list) => [...list, { id, kind: "cover", page: drawing.page, color, ...rect }]);
       }
       setDrawing(null);
     }
@@ -477,16 +533,26 @@ export function PdfWorkspace({
     if (!tenantId || !documentId) return;
     const payload = edits
       .map((edit) => {
-        const { id, ...rest } = edit;
-        void id;
-        if (rest.kind === "text" && !rest.text.trim())
-          return rest.cover ? { kind: "cover" as const, page: rest.page, ...rest.cover } : null;
-        if (rest.kind === "image") {
-          const { src, ...image } = rest;
+        if (edit.kind === "text") {
+          const { id, originalColor, source, ...rest } = edit;
+          void id;
+          void originalColor;
+          void source;
+          if (!rest.text.trim())
+            return rest.cover
+              ? { kind: "cover" as const, page: rest.page, color: rest.coverColor, ...rest.cover }
+              : null;
+          return rest;
+        }
+        if (edit.kind === "image") {
+          const { id, src, ...image } = edit;
+          void id;
           void src;
           return image;
         }
-        return rest;
+        const { id, ...cover } = edit;
+        void id;
+        return cover;
       })
       .filter(Boolean);
     if (payload.length === 0) return;
@@ -522,7 +588,27 @@ export function PdfWorkspace({
     if (element) pageRefs.current.set(page, element);
     else pageRefs.current.delete(page);
   }, []);
+  // Téléphone : le panneau occupe le bas de l'écran ; le texte modifié remonte au-dessus.
+  useEffect(() => {
+    if (!selected || !window.matchMedia("(max-width: 639px)").matches) return;
+    const frameId = requestAnimationFrame(() =>
+      document
+        .querySelector(`[data-edit="${selected}"]`)
+        ?.scrollIntoView({ block: "start", behavior: "smooth" }),
+    );
+    return () => cancelAnimationFrame(frameId);
+  }, [selected]);
   const selectedEdit = useMemo(() => edits.find((edit) => edit.id === selected) ?? null, [edits, selected]);
+
+  /** Aperçu d'un texte : lettres de la police du document si elle les a toutes, sinon police proche. */
+  const preview = (edit: TextEdit): { lines: PreviewSpan[][]; exact: boolean } => {
+    const lines = edit.text.split("\n");
+    const name = edit.fontRef ? fonts.pick(edit.fontRef, edit) : null;
+    const encoded = name ? lines.map((line) => fonts.encode(name, line)) : null;
+    if (encoded && encoded.every((line): line is PreviewSpan[] => line !== null))
+      return { lines: encoded, exact: true };
+    return { lines: lines.map((line) => [{ fontId: null, text: line }]), exact: false };
+  };
 
   if (failed) {
     return <p className={ui.warning}>{failed === "protected" ? t("protected") : t("error")}</p>;
@@ -532,24 +618,43 @@ export function PdfWorkspace({
     "inline-flex min-h-11 items-center justify-center rounded-full border px-4 text-[0.95rem] font-medium transition";
   const chipOn = "border-accent bg-accent text-white";
   const chipOff = "border-hairline bg-white text-night hover:border-accent-line";
+  const toolList: Tool[] = ["replace", "add", "cover", "sign", "image"];
+  const signAssets = assets.filter((asset) => asset.kind === "signature");
+  const stampAssets = assets.filter((asset) => asset.kind === "stamp");
+
+  const assetButton = (asset: EditorAsset) => (
+    <button
+      key={asset.id}
+      type="button"
+      aria-pressed={armed?.ref === `${asset.kind}:${asset.id}`}
+      onClick={() =>
+        setArmed({
+          ref: `${asset.kind}:${asset.id}`,
+          src: asset.src,
+          width: asset.width,
+          height: asset.height,
+          kind: asset.kind,
+        })
+      }
+      className={`flex min-h-14 items-center gap-2 rounded-xl border-2 bg-white px-2 ${armed?.ref === `${asset.kind}:${asset.id}` ? "border-accent" : "border-hairline"}`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- aperçu privé en data URL */}
+      <img src={asset.src} alt="" className="h-10 w-24 object-contain" />
+      <span className="text-sm text-night">{asset.name}</span>
+    </button>
+  );
 
   return (
     <div className="min-w-0 space-y-3">
       {editable && (
         <div className="space-y-3">
           {invoiceWarning && <p className={ui.warning}>{tEdit("invoiceWarning")}</p>}
-          <p className="text-sm text-ink-soft">{tEdit(`hint.${tool}`)}</p>
-          <div role="toolbar" aria-label={tEdit("tools")} className="flex flex-wrap gap-2">
-            {(
-              [
-                "replace",
-                "add",
-                "cover",
-                "signature",
-                ...(assets.some((asset) => asset.kind === "stamp") ? (["stamp"] as const) : []),
-                "image",
-              ] as const
-            ).map((key) => (
+          <div
+            role="toolbar"
+            aria-label={tEdit("tools")}
+            className="grid grid-cols-5 gap-1 rounded-2xl border border-hairline bg-white p-1"
+          >
+            {toolList.map((key) => (
               <button
                 key={key}
                 type="button"
@@ -557,92 +662,22 @@ export function PdfWorkspace({
                 onClick={() => {
                   setTool(key);
                   setArmed(null);
+                  setSelected(null);
                 }}
-                className={`${chip} ${tool === key ? chipOn : chipOff}`}
+                className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[0.8125rem] font-medium leading-tight transition sm:flex-row sm:gap-2 sm:text-[0.95rem] ${
+                  tool === key ? "bg-accent text-white" : "text-night hover:bg-mist-50"
+                }`}
               >
-                {tEdit(`tool.${key}`)}
+                <ToolIcon tool={key} />
+                <span className="text-center">{tEdit(`tool.${key}`)}</span>
               </button>
             ))}
           </div>
-          {selectedEdit?.kind === "text" && (
-            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-hairline bg-white p-2">
-              <button
-                type="button"
-                onClick={() => update(selectedEdit.id, { fontSize: Math.max(4, selectedEdit.fontSize - 1) })}
-                aria-label={tEdit("smaller")}
-                className={`${chip} ${chipOff}`}
-              >
-                A−
-              </button>
-              <span className="min-w-12 text-center text-sm tabular-nums text-ink-soft">
-                {Math.round(selectedEdit.fontSize)}
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  update(selectedEdit.id, { fontSize: Math.min(144, selectedEdit.fontSize + 1) })
-                }
-                aria-label={tEdit("bigger")}
-                className={`${chip} ${chipOff}`}
-              >
-                A+
-              </button>
-              <span role="group" aria-label={tEdit("fontLabel")} className="flex gap-1">
-                {(["sans", "serif", "mono"] as const).map((family) => (
-                  <button
-                    key={family}
-                    type="button"
-                    aria-pressed={selectedEdit.font === family}
-                    title={tEdit(`font.${family}`)}
-                    aria-label={tEdit(`font.${family}`)}
-                    onClick={() => update(selectedEdit.id, { font: family })}
-                    className={`${chip} ${selectedEdit.font === family ? chipOn : chipOff}`}
-                    style={{ fontFamily: FONT_CSS[family] }}
-                  >
-                    Aa
-                  </button>
-                ))}
-              </span>
-              <button
-                type="button"
-                aria-pressed={selectedEdit.bold}
-                onClick={() => update(selectedEdit.id, { bold: !selectedEdit.bold })}
-                className={`${chip} ${selectedEdit.bold ? chipOn : chipOff} font-bold`}
-              >
-                {tEdit("bold")}
-              </button>
-              <button
-                type="button"
-                aria-pressed={selectedEdit.italic}
-                onClick={() => update(selectedEdit.id, { italic: !selectedEdit.italic })}
-                className={`${chip} ${selectedEdit.italic ? chipOn : chipOff} italic`}
-              >
-                {tEdit("italic")}
-              </button>
-              {COLORS.map((color, index) => (
-                <button
-                  key={color}
-                  type="button"
-                  aria-pressed={selectedEdit.color === color}
-                  aria-label={tEdit(`color.${index}` as "color.0")}
-                  onClick={() => update(selectedEdit.id, { color })}
-                  className={`size-11 rounded-full border-4 ${selectedEdit.color === color ? "border-accent" : "border-white"}`}
-                  style={{ backgroundColor: color }}
-                />
-              ))}
-              <button
-                type="button"
-                onClick={() => remove(selectedEdit.id)}
-                className={`${chip} border-danger-line bg-white text-danger-ink`}
-              >
-                {tEdit("remove")}
-              </button>
-            </div>
-          )}
-          {(tool === "signature" || tool === "stamp") && (
-            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-hairline bg-white p-2">
-              {assets.filter((asset) => asset.kind === tool).length === 0 ? (
-                <p className="px-2 text-sm text-ink-soft">
+          <p className="text-sm text-ink-soft">{tEdit(`hint.${tool}`)}</p>
+          {tool === "sign" && (
+            <div className="space-y-2 rounded-2xl border border-hairline bg-white p-3">
+              {signAssets.length === 0 && stampAssets.length === 0 ? (
+                <p className="text-sm text-ink-soft">
                   {tEdit("noSignature")}{" "}
                   {signaturesHref && (
                     <a href={signaturesHref} className="font-medium text-accent underline">
@@ -651,29 +686,10 @@ export function PdfWorkspace({
                   )}
                 </p>
               ) : (
-                assets
-                  .filter((asset) => asset.kind === tool)
-                  .map((asset) => (
-                    <button
-                      key={asset.id}
-                      type="button"
-                      aria-pressed={armed?.ref === `${asset.kind}:${asset.id}`}
-                      onClick={() =>
-                        setArmed({
-                          ref: `${asset.kind}:${asset.id}`,
-                          src: asset.src,
-                          width: asset.width,
-                          height: asset.height,
-                          kind: asset.kind,
-                        })
-                      }
-                      className={`flex min-h-14 items-center gap-2 rounded-xl border-2 px-2 ${armed?.ref === `${asset.kind}:${asset.id}` ? "border-accent" : "border-hairline"}`}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- aperçu privé en data URL */}
-                      <img src={asset.src} alt="" className="h-10 w-24 object-contain" />
-                      <span className="text-sm text-night">{asset.name}</span>
-                    </button>
-                  ))
+                <div className="flex flex-wrap gap-2">
+                  {signAssets.map(assetButton)}
+                  {stampAssets.map(assetButton)}
+                </div>
               )}
             </div>
           )}
@@ -714,39 +730,21 @@ export function PdfWorkspace({
               {imageError && <p className="text-sm font-medium text-danger-ink">{imageError}</p>}
             </div>
           )}
-          {selectedEdit?.kind === "image" && (
-            <button
-              type="button"
-              onClick={() => remove(selectedEdit.id)}
-              className={`${chip} border-danger-line bg-white text-danger-ink`}
-            >
-              {tEdit("removeImage")}
-            </button>
-          )}
-          {selectedEdit?.kind === "cover" && (
-            <button
-              type="button"
-              onClick={() => remove(selectedEdit.id)}
-              className={`${chip} border-danger-line bg-white text-danger-ink`}
-            >
-              {tEdit("removeCover")}
-            </button>
-          )}
         </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => goTo(current - 1)}
             disabled={current <= 1}
             aria-label={t("previous")}
-            className={`${chip} ${chipOff} disabled:opacity-40`}
+            className={`${chip} ${chipOff} w-11 px-0 disabled:opacity-40`}
           >
             ‹
           </button>
-          <span className="text-sm tabular-nums text-ink-soft" aria-live="polite">
+          <span className="px-1 text-sm tabular-nums text-ink-soft" aria-live="polite">
             {pages.length > 0 ? t("pageOf", { page: current, total: pages.length }) : t("loading")}
           </span>
           <button
@@ -754,24 +752,25 @@ export function PdfWorkspace({
             onClick={() => goTo(current + 1)}
             disabled={current >= pages.length}
             aria-label={t("next")}
-            className={`${chip} ${chipOff} disabled:opacity-40`}
+            className={`${chip} ${chipOff} w-11 px-0 disabled:opacity-40`}
           >
             ›
           </button>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => zoomBy(-1)}
             aria-label={t("zoomOut")}
-            className={`${chip} ${chipOff}`}
+            className={`${chip} ${chipOff} w-11 px-0`}
           >
             −
           </button>
           <button
             type="button"
             onClick={() => setZoom(null)}
-            className={`${chip} ${zoom === null ? chipOn : chipOff}`}
+            aria-pressed={zoom === null}
+            className={`${chip} ${chipOff} aria-pressed:border-accent-line aria-pressed:text-accent`}
           >
             {t("fit")}
           </button>
@@ -779,7 +778,7 @@ export function PdfWorkspace({
             type="button"
             onClick={() => zoomBy(1)}
             aria-label={t("zoomIn")}
-            className={`${chip} ${chipOff}`}
+            className={`${chip} ${chipOff} w-11 px-0`}
           >
             +
           </button>
@@ -813,6 +812,9 @@ export function PdfWorkspace({
           {!pdf && <p className="p-6 text-center text-ink-soft">{t("loading")}</p>}
           {pages.map((info, index) => {
             const number = index + 1;
+            const pageWidth = info.width * scale;
+            const pageHeight = info.height * scale;
+            const pageEdits = edits.filter((edit) => edit.page === number);
             return (
               <PdfPage
                 key={number}
@@ -830,6 +832,74 @@ export function PdfWorkspace({
                     onPointerMove={(event) => onPagePointerMove(event, number)}
                     onPointerUp={onPagePointerUp}
                   >
+                    {/* Aperçu : caches de la couleur du fond, nouveaux textes dans la police du document. */}
+                    <svg
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
+                      width={pageWidth}
+                      height={pageHeight}
+                    >
+                      {pageEdits.map((edit) => {
+                        if (edit.kind === "cover") {
+                          const box = screenRect(number, edit);
+                          return (
+                            <rect
+                              key={edit.id}
+                              x={box.left}
+                              y={box.top}
+                              width={box.width}
+                              height={box.height}
+                              fill={edit.color}
+                            />
+                          );
+                        }
+                        if (edit.kind !== "text") return null;
+                        const [left, baseline] = toScreen(number, edit.x, edit.y);
+                        const size = edit.fontSize * scale;
+                        const { lines, exact } = preview(edit);
+                        const cover = edit.cover ? screenRect(number, edit.cover) : null;
+                        return (
+                          <g key={edit.id}>
+                            {cover && (
+                              <rect
+                                x={cover.left}
+                                y={cover.top}
+                                width={cover.width}
+                                height={cover.height}
+                                fill={edit.coverColor}
+                              />
+                            )}
+                            {lines.map((spans, line) => (
+                              <text
+                                key={line}
+                                x={left}
+                                y={baseline + line * size * 1.2}
+                                fontSize={size}
+                                fill={edit.color}
+                                style={{ whiteSpace: "pre" }}
+                                fontWeight={exact ? 400 : edit.bold ? 700 : 400}
+                                fontStyle={!exact && edit.italic ? "italic" : "normal"}
+                                fontFamily={fallbackFamily(edit.fontRef, edit.font)}
+                              >
+                                {spans.map((span, spanIndex) => (
+                                  <tspan
+                                    key={spanIndex}
+                                    fontFamily={
+                                      span.fontId
+                                        ? `"${span.fontId}", ${fallbackFamily(edit.fontRef, edit.font)}`
+                                        : undefined
+                                    }
+                                  >
+                                    {span.text}
+                                  </tspan>
+                                ))}
+                              </text>
+                            ))}
+                          </g>
+                        );
+                      })}
+                    </svg>
+
                     {tool === "replace" &&
                       info.items?.map((item, itemIndex) => {
                         const box = screenRect(number, {
@@ -850,31 +920,38 @@ export function PdfWorkspace({
                           />
                         );
                       })}
-                    {edits
-                      .filter((edit) => edit.page === number)
-                      .map((edit) => {
-                        if (edit.kind === "image") {
-                          const box = screenRect(number, edit);
-                          const active = selected === edit.id;
-                          return (
-                            <div key={edit.id} className="absolute" style={box}>
-                              {/* eslint-disable-next-line @next/next/no-img-element -- image locale (data URL) */}
-                              <img
-                                src={edit.src}
-                                alt=""
-                                draggable={false}
-                                onPointerDown={(event) => {
-                                  event.stopPropagation();
-                                  setSelected(edit.id);
-                                  event.currentTarget.setPointerCapture(event.pointerId);
-                                  const [sx, sy] = localPoint(event, number);
-                                  setMoving({ id: edit.id, dx: sx - box.left, dy: sy - box.top });
-                                }}
-                                onPointerMove={(event) => onPagePointerMove(event, number)}
-                                onPointerUp={onPagePointerUp}
-                                className={`h-full w-full cursor-move touch-none select-none ${active ? "outline outline-2 outline-accent" : "outline-dashed outline-1 outline-accent/40"}`}
-                              />
-                              {active && (
+
+                    {pageEdits.map((edit) => {
+                      const active = selected === edit.id;
+                      if (edit.kind === "image") {
+                        const box = screenRect(number, edit);
+                        return (
+                          <div key={edit.id} className="absolute" style={box}>
+                            {/* eslint-disable-next-line @next/next/no-img-element -- image locale (data URL) */}
+                            <img
+                              src={edit.src}
+                              alt=""
+                              draggable={false}
+                              onPointerDown={(event) => {
+                                event.stopPropagation();
+                                setSelected(edit.id);
+                                event.currentTarget.setPointerCapture(event.pointerId);
+                                const [sx, sy] = localPoint(event, number);
+                                setMoving({ id: edit.id, dx: sx - box.left, dy: sy - box.top });
+                              }}
+                              onPointerMove={(event) => onPagePointerMove(event, number)}
+                              onPointerUp={onPagePointerUp}
+                              className={`h-full w-full cursor-move touch-none select-none ${active ? "outline outline-2 outline-accent" : "outline-dashed outline-1 outline-accent/40"}`}
+                            />
+                            {active && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => remove(edit.id)}
+                                  className="absolute -top-12 left-0 inline-flex min-h-11 items-center rounded-full border border-danger-line bg-white px-3 text-sm font-medium text-danger-ink shadow"
+                                >
+                                  {tEdit("removeImage")}
+                                </button>
                                 <button
                                   type="button"
                                   aria-label={tEdit("resize")}
@@ -887,78 +964,206 @@ export function PdfWorkspace({
                                   onPointerUp={onPagePointerUp}
                                   className="absolute -bottom-4 -right-4 size-9 cursor-nwse-resize touch-none rounded-full border-2 border-white bg-accent shadow"
                                 />
-                              )}
-                            </div>
-                          );
-                        }
-                        if (edit.kind === "cover") {
-                          return (
+                              </>
+                            )}
+                          </div>
+                        );
+                      }
+                      if (edit.kind === "cover") {
+                        const box = screenRect(number, edit);
+                        return (
+                          <div key={edit.id} className="absolute" style={box}>
                             <button
-                              key={edit.id}
                               type="button"
                               aria-label={tEdit("coverLabel")}
                               onClick={() => setSelected(edit.id)}
-                              className={`absolute bg-white ${selected === edit.id ? "outline outline-2 outline-accent" : "outline-dashed outline-1 outline-ink-soft/40"}`}
-                              style={screenRect(number, edit)}
+                              className={`absolute inset-0 ${active ? "outline outline-2 outline-accent" : "outline-dashed outline-1 outline-ink-soft/40"}`}
                             />
-                          );
-                        }
+                            {active && (
+                              <button
+                                type="button"
+                                onClick={() => remove(edit.id)}
+                                className="absolute -top-12 left-0 inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-danger-line bg-white px-3 text-sm font-medium text-danger-ink shadow"
+                              >
+                                {tEdit("removeCover")}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      }
+                      // Texte : zone qu'on touche pour le rouvrir, qu'on glisse pour le déplacer.
+                      const [left, baseline] = toScreen(number, edit.x, edit.y);
+                      const size = edit.fontSize * scale;
+                      const lines = edit.text.split("\n");
+                      const widest = Math.max(1, ...lines.map((line) => line.length));
+                      const width = Math.max(
+                        edit.cover ? screenRect(number, edit.cover).width : 0,
+                        widest * size * 0.55,
+                        size * 3,
+                      );
+                      const height = lines.length * size * 1.2 + size * 0.3;
+                      return (
+                        <button
+                          key={edit.id}
+                          type="button"
+                          data-edit={edit.id}
+                          aria-label={tEdit("editText", { text: edit.text || "…" })}
+                          onPointerDown={(event) => {
+                            event.stopPropagation();
+                            if (!active) {
+                              setSelected(edit.id);
+                              return;
+                            }
+                            event.currentTarget.setPointerCapture(event.pointerId);
+                            const [sx, sy] = localPoint(event, number);
+                            setMoving({ id: edit.id, dx: sx - left, dy: sy - baseline });
+                          }}
+                          onPointerMove={(event) => onPagePointerMove(event, number)}
+                          onPointerUp={onPagePointerUp}
+                          className={`absolute scroll-mt-28 rounded-sm ${active ? "cursor-move touch-none outline-dashed outline-2 outline-accent" : "outline-dashed outline-1 outline-accent/40"}`}
+                          style={{ left: left - 2, top: baseline - size * 0.95, width: width + 4, height }}
+                        />
+                      );
+                    })}
+
+                    {selectedEdit?.kind === "text" &&
+                      selectedEdit.page === number &&
+                      (() => {
+                        const edit = selectedEdit;
                         const [left, baseline] = toScreen(number, edit.x, edit.y);
                         const size = edit.fontSize * scale;
-                        const lines = Math.max(1, edit.text.split("\n").length);
+                        const below =
+                          baseline + (edit.text.split("\n").length - 1) * size * 1.2 + size * 0.5 + 8;
+                        const top = below + 260 > pageHeight ? Math.max(0, baseline - size - 268) : below;
+                        const panelLeft = Math.max(0, Math.min(left - 2, pageWidth - PANEL_WIDTH));
+                        const { exact } = preview(edit);
+                        // Couleur d'origine d'abord ; une couleur presque identique n'est pas répétée.
+                        const colors = [
+                          edit.originalColor,
+                          ...COLORS.filter((color) => colorDistance(color, edit.originalColor) > 60),
+                        ];
                         return (
-                          <div key={edit.id}>
-                            {edit.cover && (
-                              <div className="absolute bg-white" style={screenRect(number, edit.cover)} />
-                            )}
-                            <div className="absolute" style={{ left, top: baseline - size * 0.95 }}>
-                              {selected === edit.id && (
-                                <button
-                                  type="button"
-                                  aria-label={tEdit("move")}
-                                  onPointerDown={(event) => {
-                                    event.stopPropagation();
-                                    event.currentTarget.setPointerCapture(event.pointerId);
-                                    const [sx, sy] = localPoint(event, number);
-                                    setMoving({ id: edit.id, dx: sx - left, dy: sy - baseline });
-                                  }}
-                                  onPointerMove={(event) => onPagePointerMove(event, number)}
-                                  onPointerUp={onPagePointerUp}
-                                  className="absolute -top-11 left-0 flex size-10 sm:-left-11 sm:top-0 cursor-move touch-none items-center justify-center rounded-full bg-accent text-white shadow"
-                                >
-                                  ✥
-                                </button>
-                              )}
+                          <div
+                            role="dialog"
+                            aria-label={tEdit("panelTitle")}
+                            onPointerDown={(event) => event.stopPropagation()}
+                            className="fixed inset-x-2 bottom-24 z-40 space-y-3 rounded-2xl border border-hairline bg-white p-3 shadow-xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-[var(--panel-left)] sm:top-[var(--panel-top)] sm:w-[22rem]"
+                            style={
+                              {
+                                "--panel-left": `${panelLeft}px`,
+                                "--panel-top": `${top}px`,
+                              } as React.CSSProperties
+                            }
+                          >
+                            <label className="block">
+                              <span className="mb-1 block text-sm font-medium text-night">
+                                {tEdit("textLabel")}
+                              </span>
                               <textarea
                                 value={edit.text}
-                                autoFocus={selected === edit.id}
-                                onFocus={() => setSelected(edit.id)}
+                                autoFocus
                                 onChange={(event) => update(edit.id, { text: event.target.value })}
-                                aria-label={tEdit("textLabel")}
-                                rows={lines}
+                                rows={Math.min(4, Math.max(1, edit.text.split("\n").length))}
                                 spellCheck
-                                className={`block resize-none overflow-hidden whitespace-pre bg-transparent p-0 leading-[1.2] outline-none ${
-                                  selected === edit.id ? "ring-2 ring-accent/50" : "ring-1 ring-accent/20"
-                                }`}
-                                style={{
-                                  fontSize: size,
-                                  fontWeight: edit.bold ? 700 : 400,
-                                  fontStyle: edit.italic ? "italic" : "normal",
-                                  color: edit.color,
-                                  fontFamily: FONT_CSS[edit.font],
-                                  width: Math.max(
-                                    size * 4,
-                                    (Math.max(...edit.text.split("\n").map((line) => line.length)) + 2) *
-                                      size *
-                                      0.56,
-                                  ),
-                                  height: lines * size * 1.2 + 4,
-                                }}
+                                className={`${ui.input} min-h-11 resize-none py-2`}
                               />
+                            </label>
+                            <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+                              <span className="inline-flex items-center rounded-full border border-hairline">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    update(edit.id, { fontSize: Math.max(4, edit.fontSize - 1) })
+                                  }
+                                  aria-label={tEdit("smaller")}
+                                  className="inline-flex size-11 items-center justify-center rounded-full font-medium text-night hover:bg-mist-50"
+                                >
+                                  A−
+                                </button>
+                                <span className="min-w-8 text-center text-sm tabular-nums text-ink-soft">
+                                  {Math.round(edit.fontSize)}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    update(edit.id, { fontSize: Math.min(144, edit.fontSize + 1) })
+                                  }
+                                  aria-label={tEdit("bigger")}
+                                  className="inline-flex size-11 items-center justify-center rounded-full font-medium text-night hover:bg-mist-50"
+                                >
+                                  A+
+                                </button>
+                              </span>
+                              <button
+                                type="button"
+                                aria-pressed={edit.bold}
+                                aria-label={tEdit("bold")}
+                                title={tEdit("bold")}
+                                onClick={() => update(edit.id, { bold: !edit.bold })}
+                                className={`${chip} ${edit.bold ? chipOn : chipOff} w-11 px-0 font-bold`}
+                              >
+                                G
+                              </button>
+                              <button
+                                type="button"
+                                aria-pressed={edit.italic}
+                                aria-label={tEdit("italic")}
+                                title={tEdit("italic")}
+                                onClick={() => update(edit.id, { italic: !edit.italic })}
+                                className={`${chip} ${edit.italic ? chipOn : chipOff} w-11 px-0 font-serif italic`}
+                              >
+                                I
+                              </button>
+                              <span role="group" aria-label={tEdit("colorLabel")} className="flex gap-1">
+                                {colors.map((color, index) => (
+                                  <button
+                                    key={color}
+                                    type="button"
+                                    aria-pressed={edit.color === color}
+                                    aria-label={
+                                      color === edit.originalColor
+                                        ? tEdit("colorOriginal")
+                                        : tEdit(`color.${COLORS.indexOf(color)}` as "color.0")
+                                    }
+                                    title={
+                                      color === edit.originalColor
+                                        ? tEdit("colorOriginal")
+                                        : tEdit(`color.${COLORS.indexOf(color)}` as "color.0")
+                                    }
+                                    onClick={() => update(edit.id, { color })}
+                                    className={`size-11 shrink-0 rounded-full border-4 ${edit.color === color ? "border-accent" : "border-white"} ${index === 0 ? "ring-1 ring-hairline" : ""}`}
+                                    style={{ backgroundColor: color }}
+                                  />
+                                ))}
+                              </span>
+                            </div>
+                            <p className="text-[0.8125rem] text-ink-soft">
+                              {edit.fontRef
+                                ? exact
+                                  ? tEdit("sameFont")
+                                  : tEdit("closeFont")
+                                : tEdit("newText")}
+                            </p>
+                            <div className="flex items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() => remove(edit.id)}
+                                className="inline-flex min-h-11 items-center px-1 text-sm font-medium text-danger-ink underline"
+                              >
+                                {edit.source ? tEdit("restoreText") : tEdit("remove")}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSelected(null)}
+                                className="inline-flex min-h-11 items-center rounded-xl bg-accent px-5 font-medium text-white"
+                              >
+                                {tEdit("done")}
+                              </button>
                             </div>
                           </div>
                         );
-                      })}
+                      })()}
+
                     {drawing?.page === number && (
                       <div
                         className="absolute border-2 border-dashed border-accent bg-white/80"
@@ -993,10 +1198,13 @@ export function PdfWorkspace({
             <button
               type="button"
               disabled={edits.length === 0 || saving}
-              onClick={() => setEdits([])}
+              onClick={() => {
+                setEdits((list) => list.slice(0, -1));
+                setSelected(null);
+              }}
               className={`${chip} ${chipOff} disabled:opacity-40`}
             >
-              {tEdit("undoAll")}
+              {tEdit("undo")}
             </button>
             <button
               type="button"

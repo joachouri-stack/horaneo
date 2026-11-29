@@ -4709,7 +4709,6 @@
       "noCategory": "Sans dossier",
       "search": "Nom du document ou cliente",
       "searchButton": "Rechercher",
-      "sortLabel": "Trier",
       "sort": {
         "recent": "Plus récents",
         "oldest": "Plus anciens",
@@ -4742,12 +4741,7 @@
         "admin": "Administratif"
       },
       "import": {
-        "title": "Importer des documents",
-        "hint": "PDF ou photos (converties en PDF). Vous pouvez en choisir plusieurs à la fois.",
-        "hintCustomer": "Les documents importés ici seront rattachés à la fiche de {name}.",
-        "category": "Dossier",
         "noCategory": "À classer plus tard",
-        "choose": "Choisir des fichiers ou les déposer ici",
         "sending": "Envoi en cours…",
         "formats": "PDF ou photos · 10 Mo maximum par fichier",
         "progress": "{done, plural, one {# importé} other {# importés}} sur {total}",
@@ -4757,7 +4751,13 @@
           "sending": "Envoi…",
           "done": "Importé",
           "error": "Erreur"
-        }
+        },
+        "button": "Importer",
+        "dropHere": "Déposez vos fichiers pour les importer",
+        "into": "Ils seront rangés dans « {folder} ».",
+        "intoNone": "Ils seront à classer plus tard.",
+        "intoCustomer": "Ils seront rattachés à la fiche de {name}.",
+        "close": "Fermer"
       },
       "customer": {
         "label": "Fiche cliente",
@@ -4854,7 +4854,6 @@
         "empty": "Aucun document rattaché à cette fiche.",
         "scan": "Scanner"
       },
-      "scanLink": "Scanner un document",
       "scan": {
         "pageTitle": "Scanner un document",
         "subtitle": "Photographiez chaque page : elle est recadrée et redressée automatiquement, puis tout est réuni dans un seul PDF.",
@@ -4929,24 +4928,21 @@
         "tools": "Outils",
         "tool": {
           "replace": "Modifier un texte",
-          "add": "Ajouter du texte",
-          "cover": "Masquer une zone",
-          "signature": "Signature",
-          "stamp": "Tampon",
+          "add": "Ajouter un texte",
+          "cover": "Effacer",
+          "sign": "Signer",
           "image": "Image"
         },
         "hint": {
-          "replace": "Touchez un texte du document pour le remplacer.",
+          "replace": "Touchez le texte à changer : il garde la police, la taille et la couleur du document.",
           "add": "Touchez l'endroit où écrire.",
-          "cover": "Glissez sur la zone à cacher (elle sera recouverte de blanc).",
-          "signature": "Choisissez votre signature, puis touchez l'endroit où la poser.",
-          "stamp": "Choisissez un tampon, puis touchez l'endroit où le poser.",
+          "cover": "Glissez le doigt sur la zone à effacer : elle prend la couleur du fond.",
+          "sign": "Choisissez une signature ou un tampon, puis touchez l'endroit où le poser.",
           "image": "Choisissez une image (logo, photo…), puis touchez l'endroit où la poser."
         },
         "replaceItem": "Modifier « {text} »",
-        "textLabel": "Texte",
-        "coverLabel": "Zone masquée",
-        "move": "Déplacer le texte",
+        "textLabel": "Nouveau texte",
+        "coverLabel": "Zone effacée",
         "smaller": "Texte plus petit",
         "bigger": "Texte plus grand",
         "bold": "Gras",
@@ -4955,26 +4951,29 @@
           "1": "Bleu",
           "2": "Rouge"
         },
-        "remove": "Retirer",
-        "removeCover": "Retirer la zone masquée",
+        "remove": "Supprimer ce texte",
+        "removeCover": "Supprimer la zone effacée",
         "changes": "{count, plural, =0 {Aucune modification} one {# modification} other {# modifications}}",
-        "undoAll": "Tout annuler",
         "save": "Enregistrer",
         "saving": "Enregistrement…",
         "networkError": "Connexion interrompue : réessayez.",
         "noSignature": "Aucune signature enregistrée.",
         "createSignature": "Créer ma signature",
         "imageLabel": "Image à poser",
-        "removeImage": "Retirer l'image",
+        "removeImage": "Supprimer",
         "resize": "Agrandir ou réduire l'image",
         "italic": "Italique",
-        "fontLabel": "Police",
-        "font": {
-          "sans": "Police droite (comme Arial)",
-          "serif": "Police à empattements (comme Times)",
-          "mono": "Police machine à écrire (comme Courier)"
-        },
-        "saveHint": "Une nouvelle version est créée : l'original reste consultable."
+        "saveHint": "Une nouvelle version est créée : l'original reste consultable.",
+        "panelTitle": "Modifier le texte",
+        "editText": "Modifier le texte « {text} »",
+        "colorLabel": "Couleur",
+        "colorOriginal": "Couleur d'origine",
+        "sameFont": "Même police que le document.",
+        "closeFont": "Certaines lettres n'existent pas dans la police enregistrée dans ce document : la police la plus proche sera utilisée.",
+        "newText": "Écrit dans la police du texte le plus proche.",
+        "restoreText": "Remettre le texte d'origine",
+        "done": "Terminé",
+        "undo": "Annuler"
       },
       "organize": {
         "link": "Organiser les pages",
@@ -5012,8 +5011,6 @@
         "saving": "Enregistrement…",
         "networkError": "Connexion interrompue : réessayez."
       },
-      "signaturesLink": "Mes signatures",
-      "stampsLink": "Tampons",
       "assets": {
         "signaturesTitle": "Mes signatures",
         "signaturesSubtitle": "Enregistrez votre signature une fois, puis posez-la sur vos documents avec « Modifier ». Vous seule pouvez utiliser vos signatures.",
@@ -5128,7 +5125,6 @@
         "cancel": "Annuler la demande",
         "cancelConfirm": "Annuler cette demande de signature ? Les liens envoyés ne fonctionneront plus."
       },
-      "exportLink": "Exporter et partager",
       "zip": {
         "button": "Tout télécharger ({count, plural, one {# document} other {# documents}})",
         "working": "Préparation du ZIP… {done} sur {total}",
@@ -5209,7 +5205,6 @@
           "isExpired": "expiré"
         }
       },
-      "invoicesLink": "Factures",
       "invoices": {
         "back": "← Documents",
         "backList": "← Factures",
@@ -5352,7 +5347,6 @@
           "fileName": "factures-{year}"
         }
       },
-      "formsLink": "Formulaires",
       "forms": {
         "back": "← Documents",
         "backList": "← Formulaires",
@@ -5439,8 +5433,22 @@
         }
       },
       "openTab": "Ouvrir dans un onglet",
-      "toolsNav": "Outils des documents",
-      "signingBanner": "Une signature est en cours : le document ne peut pas être modifié avant la fin (ou l'annulation) de la demande."
+      "signingBanner": "Une signature est en cours : le document ne peut pas être modifié avant la fin (ou l'annulation) de la demande.",
+      "actions": {
+        "sign": "Faire signer",
+        "share": "Partager",
+        "more": "Plus"
+      },
+      "tabs": {
+        "label": "Rubriques des documents",
+        "documents": "Mes documents",
+        "invoices": "Factures",
+        "forms": "Formulaires",
+        "signatures": "Mes signatures",
+        "stamps": "Tampons"
+      },
+      "scanShort": "Scanner",
+      "sortCurrent": "Trier : {sort}"
     }
   },
   "notifications": {

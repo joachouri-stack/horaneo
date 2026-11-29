@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
 import { DocumentImport } from "@/components/manager/documents/DocumentImport";
+import { DocumentsTabs } from "@/components/manager/documents/DocumentsTabs";
 import { DocumentIcon } from "@/components/manager/documents/DocumentIcon";
 import { ZipDownload } from "@/components/manager/documents/ZipDownload";
 import { panel } from "@/components/manager/DashboardWidgets";
@@ -138,19 +139,18 @@ export default async function DocumentsPage({
     "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.95rem] font-medium transition";
   const chipOn = "border-accent bg-accent text-white";
   const chipOff = "border-hairline bg-white text-night hover:border-accent-line";
-  const tool =
-    "inline-flex min-h-11 items-center gap-2 rounded-xl border border-hairline bg-white px-4 text-[0.95rem] font-medium text-night transition hover:border-accent-line";
   const folder =
     "inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 text-[0.95rem] font-medium transition";
 
+  const openFolder = categories.find((item) => item.id === category);
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
             {t("title")}
           </h1>
-          <p className="mt-1 text-ink-soft">{t("subtitle")}</p>
           <p className="mt-1 text-sm text-ink-soft">
             {usage.maxDocuments === null
               ? t("usage.documentsUnlimited", { count: usage.documents })
@@ -164,64 +164,30 @@ export default async function DocumentsPage({
                 })}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {/* Les deux façons d'ajouter un document, côte à côte. */}
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+          <DocumentImport
+            tenantId={page.tenantId}
+            categoryId={openFolder?.id ?? ""}
+            folderName={openFolder?.name}
+            customerId={customer?.id}
+            customerName={customerName || undefined}
+          />
           <Link
             href={`${page.base}/documents/scanner${customer ? `?cliente=${customer.id}` : ""}`}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[0.95rem] font-medium text-white shadow-[0_1px_2px_rgba(15,24,48,.08)] transition hover:bg-accent-strong"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line hover:text-accent"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="size-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16" />
-            </svg>
-            {t("scanLink")}
+            <ToolIcon path="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16" />
+            {t("scanShort")}
           </Link>
         </div>
       </div>
 
-      {/* Outils de la rubrique : boutons avec pictogramme ; la corbeille en simple lien. */}
-      <nav aria-label={t("toolsNav")} className="flex flex-wrap items-center gap-2">
-        <Link href={`${page.base}/documents/factures`} className={tool}>
-          <ToolIcon path="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21zM9.5 8h5M9.5 12h5M9.5 16h3" />
-          {t("invoicesLink")}
-        </Link>
-        <Link href={`${page.base}/documents/formulaires`} className={tool}>
-          <ToolIcon path="M8 4h8v3H8zM6 5.5H4.5V21h15V5.5H18M8 12l2 2 4-4M8 17h8" />
-          {t("formsLink")}
-        </Link>
-        <Link href={`${page.base}/documents/signatures`} className={tool}>
-          <ToolIcon path="M3 17c3-1 4-9 7-9s1 9 4 9 3-4 4-4 1 2 3 2M3 21h18" />
-          {t("signaturesLink")}
-        </Link>
-        {page.tenant.features.documentStamps && (
-          <Link href={`${page.base}/documents/tampons`} className={tool}>
-            <ToolIcon path="M9 3h6v5l3 4H6l3-4zM4 15h16v3H4zM6 21h12" />
-            {t("stampsLink")}
-          </Link>
-        )}
-        <Link
-          href={`${page.base}/documents/corbeille`}
-          className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-ink-soft underline"
-        >
-          {t("trashLink")}
-        </Link>
-      </nav>
-
-      <div id="import">
-        <DocumentImport
-          tenantId={page.tenantId}
-          categories={categories.map(({ id, name }) => ({ id, name }))}
-          customerId={customer?.id}
-          customerName={customerName || undefined}
-        />
-      </div>
+      <DocumentsTabs
+        base={page.base}
+        current="documents"
+        stamps={Boolean(page.tenant.features.documentStamps)}
+      />
 
       {customer && (
         <p role="status" className={`${ui.warning} flex flex-wrap items-center justify-between gap-2`}>
@@ -232,60 +198,14 @@ export default async function DocumentsPage({
         </p>
       )}
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <form method="get" role="search" className="flex gap-2 lg:w-96">
-          {category && <input type="hidden" name="categorie" value={category} />}
-          {sort !== "recent" && <input type="hidden" name="tri" value={sort} />}
-          {asList && <input type="hidden" name="vue" value="liste" />}
-          {customer && <input type="hidden" name="cliente" value={customer.id} />}
-          <label htmlFor="q" className="sr-only">
-            {t("search")}
-          </label>
-          <input
-            id="q"
-            name="q"
-            type="search"
-            defaultValue={q}
-            placeholder={t("search")}
-            className={`${ui.input} min-w-0 flex-1`}
-          />
-          <button
-            type="submit"
-            className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl bg-accent px-5 font-medium text-white transition hover:bg-accent-strong"
-          >
-            {t("searchButton")}
-          </button>
-        </form>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-ink-soft">{t("sortLabel")}</span>
-          {SORTS.map((key) => (
-            <Link
-              key={key}
-              href={listHref({ tri: key === "recent" ? undefined : key })}
-              aria-current={sort === key ? "true" : undefined}
-              className={`${chip} ${sort === key ? chipOn : chipOff}`}
-            >
-              {t(`sort.${key}`)}
-            </Link>
-          ))}
-          <Link
-            href={listHref({
-              vue: asList ? undefined : "liste",
-              page: pageNumber > 1 ? pageNumber : undefined,
-            })}
-            className={`${chip} ${chipOff}`}
-          >
-            {asList ? t("view.grid") : t("view.list")}
-          </Link>
-        </div>
-      </div>
-
-      {/* Dossiers : toujours visibles (pas de défilement caché), avec leur nombre de documents. */}
+      {/* Dossiers : toujours visibles, avec leur nombre de documents. */}
       <nav aria-label={t("categoriesNav")}>
-        <ul className="flex flex-wrap gap-2">
+        {/* Téléphone : une ligne qui défile ; ordinateur : sur plusieurs lignes. */}
+        <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>li]:shrink-0">
           <li>
             <Link
               href={listHref({ categorie: undefined })}
+              aria-current={!category ? "true" : undefined}
               className={`${folder} ${!category ? chipOn : chipOff}`}
             >
               {t("allCategories")}
@@ -308,6 +228,7 @@ export default async function DocumentsPage({
             <li>
               <Link
                 href={listHref({ categorie: "none" })}
+                aria-current={category === "none" ? "true" : undefined}
                 className={`${folder} ${category === "none" ? chipOn : chipOff}`}
               >
                 {t("noCategory")}
@@ -321,16 +242,87 @@ export default async function DocumentsPage({
               className={`${folder} border-dashed border-accent-line bg-white text-accent hover:border-accent`}
             />
           </li>
-          <li>
-            <Link
-              href={`${page.base}/documents/categories`}
-              className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-ink-soft underline"
-            >
-              {t("categoriesLink")}
-            </Link>
-          </li>
         </ul>
+        <p className="mt-1 flex flex-wrap gap-x-4">
+          <Link
+            href={`${page.base}/documents/categories`}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-ink-soft underline"
+          >
+            {t("categoriesLink")}
+          </Link>
+          <Link
+            href={`${page.base}/documents/corbeille`}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-ink-soft underline"
+          >
+            {t("trashLink")}
+          </Link>
+        </p>
       </nav>
+
+      {/* Recherche, tri et affichage sur une seule ligne. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <form method="get" role="search" className="flex min-w-0 flex-1 basis-72 gap-2">
+          {category && <input type="hidden" name="categorie" value={category} />}
+          {sort !== "recent" && <input type="hidden" name="tri" value={sort} />}
+          {asList && <input type="hidden" name="vue" value="liste" />}
+          {customer && <input type="hidden" name="cliente" value={customer.id} />}
+          <label htmlFor="q" className="sr-only">
+            {t("search")}
+          </label>
+          <input
+            id="q"
+            name="q"
+            type="search"
+            defaultValue={q}
+            placeholder={t("search")}
+            className={`${ui.input} min-w-0 flex-1`}
+          />
+          <button
+            type="submit"
+            className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl border border-hairline bg-white px-4 font-medium text-night transition hover:border-accent-line hover:text-accent"
+          >
+            {t("searchButton")}
+          </button>
+        </form>
+        <details className="relative">
+          <summary
+            className={`${chip} ${chipOff} min-h-12 cursor-pointer list-none rounded-xl [&::-webkit-details-marker]:hidden`}
+          >
+            {t("sortCurrent", { sort: t(`sort.${sort}`) })}
+            <span aria-hidden="true">▾</span>
+          </summary>
+          <ul className="absolute right-0 z-20 mt-2 w-48 rounded-2xl border border-hairline bg-white p-1 shadow-lg">
+            {SORTS.map((key) => (
+              <li key={key}>
+                <Link
+                  href={listHref({ tri: key === "recent" ? undefined : key })}
+                  aria-current={sort === key ? "true" : undefined}
+                  className="flex min-h-11 items-center rounded-xl px-3 font-medium text-night hover:bg-mist-50 aria-[current=true]:text-accent"
+                >
+                  {t(`sort.${key}`)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+        <Link
+          href={listHref({
+            vue: asList ? undefined : "liste",
+            page: pageNumber > 1 ? pageNumber : undefined,
+          })}
+          aria-label={asList ? t("view.grid") : t("view.list")}
+          title={asList ? t("view.grid") : t("view.list")}
+          className={`${chip} ${chipOff} min-h-12 w-12 rounded-xl px-0`}
+        >
+          <ToolIcon
+            path={
+              asList
+                ? "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"
+                : "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"
+            }
+          />
+        </Link>
+      </div>
 
       {result.items.length === 0 ? (
         <div className={`${panel} text-center`}>

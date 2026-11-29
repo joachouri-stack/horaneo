@@ -1,7 +1,33 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import fontkit from "@pdf-lib/fontkit";
 import { PDFDict, PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { applyDocumentEdits, DocumentEditError } from "@/lib/documents/edit";
+import { familyOf, siblingName } from "@/lib/documents/font-names";
+import { DocumentFonts, parseToUnicode } from "@/lib/documents/pdf-fonts";
 import { extractPdfText } from "@/lib/documents/text";
+
+/** Document dont la police est incluse en sous-ensemble (comme un PDF de Word, Canva ou d'un navigateur). */
+async function subsetDocument() {
+  const pdf = await PDFDocument.create();
+  pdf.registerFontkit(fontkit);
+  const bytes = readFileSync(path.join(process.cwd(), "node_modules/dejavu-fonts-ttf/ttf/DejaVuSerif.ttf"));
+  const font = await pdf.embedFont(bytes, { subset: true });
+  pdf.addPage([595, 842]).drawText("Madame Sophie Martin", { x: 60, y: 700, size: 14, font });
+  const saved = await pdf.save({ useObjectStreams: false });
+  const name = /\/BaseFont\s*\/([^\s/>]+)/.exec(Buffer.from(saved).toString("latin1"))![1];
+  return { saved, name };
+}
+
+const fontNames = async (bytes: Uint8Array) =>
+  (await PDFDocument.load(bytes)).context
+    .enumerateIndirectObjects()
+    .flatMap(([, object]) =>
+      object instanceof PDFDict && object.get(PDFName.of("Type")) === PDFName.of("Font")
+        ? [String(object.get(PDFName.of("BaseFont")))]
+        : [],
+    );
 
 async function invoice() {
   const pdf = await PDFDocument.create();
@@ -94,5 +120,48 @@ describe("documents : « Modifier » un PDF", () => {
     await expect(
       applyDocumentEdits(await invoice(), [{ kind: "text", page: 1, x: 0, y: 0, text: "x", fontSize: 1 }]),
     ).rejects.toThrow();
+  });
+
+  it("réutilise la police incluse dans le document : aucune nouvelle police si toutes les lettres y sont", async () => {
+    const { saved, name } = await subsetDocument();
+    const before = await fontNames(saved);
+    const edited = await applyDocumentEdits(saved, [
+      { kind: "text", page: 1, x: 60, y: 650, text: "Madame Sophie Martin", fontSize: 14, fontRef: name },
+      // Lettres absentes du sous-ensemble : police complète de remplacement (pas de lettre manquante).
+      { kind: "text", page: 1, x: 60, y: 600, text: "Zoé Durand", fontSize: 14, fontRef: name },
+    ]);
+    const after = await fontNames(edited);
+    expect(after.filter((font) => font === `/${name}`)).toHaveLength(
+      before.filter((font) => font === `/${name}`).length,
+    );
+    expect(after.length).toBeGreaterThan(before.length);
+    const text = (await extractPdfText(edited)).replace(/\s+/g, " ");
+    expect(text.match(/Madame Sophie Martin/g)).toHaveLength(2);
+    expect(text).toContain("Zoé Durand");
+    // Sans la ligne « Zoé » : la seule police du document suffit.
+    const exact = await applyDocumentEdits(saved, [
+      { kind: "text", page: 1, x: 60, y: 650, text: "Martin Sophie", fontSize: 14, fontRef: name },
+    ]);
+    expect(await fontNames(exact)).toEqual(before);
+    expect(await extractPdfText(exact)).toContain("Martin Sophie");
+  });
+
+  it("lit les tables ToUnicode (caractères, plages, ligatures) et les noms de polices", async () => {
+    const map = parseToUnicode(
+      "beginbfchar\n<0003> <0020>\n<0010> <00660069>\nendbfchar\nbeginbfrange\n<0041> <0043> <0061>\n<0050> <0051> [<00E9> <20AC>]\nendbfrange",
+    );
+    expect(map.get(" ")).toBe(3);
+    expect(map.get("fi")).toBe(0x10);
+    expect(map.get("c")).toBe(0x43);
+    expect(map.get("€")).toBe(0x51);
+    expect(familyOf("ABCDEF+TimesNewRomanPS-BoldMT")).toBe("Times New Roman");
+    expect(familyOf("Calibri-Bold")).toBe("Calibri");
+    expect(
+      siblingName(["AAAAAA+Calibri", "BBBBBB+Calibri-Bold"], "AAAAAA+Calibri", { bold: true, italic: false }),
+    ).toBe("BBBBBB+Calibri-Bold");
+    const { saved, name } = await subsetDocument();
+    const fonts = new DocumentFonts(await PDFDocument.load(saved));
+    expect(fonts.encode(name, "Sophie")).not.toBeNull();
+    expect(fonts.encode(name, "Quentin")).toBeNull();
   });
 });

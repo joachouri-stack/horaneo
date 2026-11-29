@@ -1,4 +1,17 @@
 # Construction de l'application par Coolify (Nixpacks).
 # qpdf : PDF protégés par mot de passe ; ghostscript : copies PDF/A (rubrique Documents).
+# Polices libres (fontconfig) : éditeur de documents, quand la police incluse dans le PDF
+# n'a pas toutes les lettres (Carlito = mêmes dimensions que Calibri, Liberation = Arial, Times…).
 [phases.setup]
-aptPkgs = ["...", "qpdf", "ghostscript"]
+aptPkgs = [
+  "...",
+  "qpdf",
+  "ghostscript",
+  "fontconfig",
+  "fonts-liberation2",
+  "fonts-crosextra-carlito",
+  "fonts-crosextra-caladea",
+  "fonts-open-sans",
+  "fonts-lato",
+  "fonts-roboto",
+]
