@@ -359,22 +359,16 @@ export async function PlanCards({
               )}
               {card.included.slice(0, VISIBLE_LINES).map((item, i) => line(item, `i${i}`))}
             </ul>
-            {/* Listes longues : le reste se déplie, pour garder des cartes lisibles d'un coup d'œil. */}
+            {/* Listes longues : le détail est sur la page Comparatif (rangé par thème), pas déplié ici,
+                pour que les cartes restent courtes et de même hauteur. */}
             {card.included.length > VISIBLE_LINES && (
-              <details
-                className={`group/more relative mt-2.5 text-[1.0625rem] leading-snug ${phone("max-sm:text-[0.8125rem]")}`}
+              <Link
+                href="/comparatif"
+                className={`relative mt-2.5 inline-flex min-h-11 items-center gap-1.5 text-[0.9375rem] font-medium ${phone("max-sm:text-[0.75rem]")} underline-offset-4 hover:underline ${tint}`}
               >
-                <summary
-                  className={`inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-[0.9375rem] font-medium ${phone("max-sm:text-[0.75rem]")} underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden ${tint}`}
-                >
-                  <span className="group-open/more:hidden">{t("showAll")}</span>
-                  <span className="hidden group-open/more:inline">{t("showLess")}</span>
-                  <ArrowLine className="size-3.5 rotate-90 transition-transform group-open/more:-rotate-90" />
-                </summary>
-                <ul className="flex flex-col gap-2.5 pt-1">
-                  {card.included.slice(VISIBLE_LINES).map((item, i) => line(item, `r${i}`))}
-                </ul>
-              </details>
+                {t("showAllCount", { count: card.included.length - VISIBLE_LINES })}
+                <ArrowLine className="size-3.5" />
+              </Link>
             )}
 
             {/* Ce que le pack n'a pas : une seule ligne qui renvoie au pack suivant (plutôt qu'une liste en négatif). */}

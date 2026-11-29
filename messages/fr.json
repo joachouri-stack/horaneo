@@ -555,7 +555,8 @@
         "next": "Pack suivant",
         "goTo": "Voir le pack"
       },
-      "withNextPlan": "Avec le pack {plan} : {items}."
+      "withNextPlan": "Avec le pack {plan} : {items}.",
+      "showAllCount": "{count, plural, one {+ # autre fonction} other {+ # autres fonctions}}"
     },
     "grid": {
       "categories": {
