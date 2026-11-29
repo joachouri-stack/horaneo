@@ -1891,6 +1891,7 @@
         "active": "Active",
         "error": "Erreur",
         "addDomain": "Ajouter un nom de domaine personnel",
+        "addDomainButton": "Ajouter un nom de domaine",
         "domainPlaceholder": "www.institut-lea.fr",
         "markActive": "Confirmer que le domaine fonctionne",
         "markActiveConfirm": "Avez-vous vérifié que {host} s'ouvre bien sur le site ? S'il ne répond pas, le site sera inaccessible une fois ce domaine choisi comme adresse principale.",
@@ -1901,6 +1902,7 @@
         "noCustomDomain": "Le pack de ce client n'inclut pas de nom de domaine personnel.",
         "created": "Client depuis le {date}",
         "countryTimezone": "{country} · {timezone} · {currency}",
+        "moreInfo": "Pays, fuseau horaire et devise",
         "noMembers": "Aucun membre dans l'équipe : la réservation en ligne est impossible.",
         "stripe": "Paiement en ligne",
         "stripeState": {
@@ -1949,6 +1951,8 @@
       },
       "identity": {
         "title": "Coordonnées",
+        "siteContactHint": "Coordonnées affichées sur le site. Chaque entreprise peut aussi avoir les siennes (factures, mentions légales) dans",
+        "businessesLink": "Entreprises",
         "legalName": "Raison sociale",
         "siret": "SIRET",
         "vatNumber": "N° de TVA",
@@ -2092,6 +2096,8 @@
         "seoTitle": "Titre pour Google",
         "seoDescription": "Description pour Google",
         "published": "Page publiée",
+        "publishedBadge": "Publiée",
+        "hiddenBadge": "Masquée",
         "photo": "Photo de la page",
         "noPhoto": "Aucune photo",
         "pageNames": {
@@ -2168,6 +2174,9 @@
         "address1": "Adresse",
         "postalCode": "Code postal",
         "city": "Ville",
+        "contactTitle": "Coordonnées de l'entreprise",
+        "contactHint": "Pour cette entreprise seulement (factures, mentions légales, sa page). Celles du site se modifient dans",
+        "siteContactLink": "Coordonnées",
         "managers": "Gérante : {names}",
         "noManager": "Aucune gérante rattachée",
         "stripe": "Paiement en ligne : {state}",
@@ -2273,7 +2282,6 @@
       },
       "setup": {
         "title": "Mise en route du site",
-        "none": "Pas de suivi de mise en route pour ce site.",
         "start": "Ouvrir le suivi de mise en route",
         "notSubmitted": "Questionnaire pas encore envoyé par le client.",
         "submittedAt": "Questionnaire envoyé le {date}.",

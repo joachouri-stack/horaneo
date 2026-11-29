@@ -12,6 +12,7 @@ import {
   addCategoryLogoAction,
   deleteCategoryAction,
   deleteServiceAction,
+  moveCatalogAction,
   saveCategoryAction,
   saveServiceAction,
 } from "../../actions";
@@ -62,6 +63,7 @@ export default async function ServicesPage({
           deleteCategory: deleteCategoryAction,
           saveService: saveServiceAction,
           deleteService: deleteServiceAction,
+          move: moveCatalogAction,
         }}
       />
     </>

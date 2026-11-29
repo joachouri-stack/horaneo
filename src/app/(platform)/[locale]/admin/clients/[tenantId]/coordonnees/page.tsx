@@ -1,7 +1,9 @@
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, Section, SelectField, TextField } from "@/components/admin/fields";
+import { MoreOptions } from "@/components/admin/MoreOptions";
 import { WizardNav } from "@/components/admin/WizardNav";
+import { Link } from "@/i18n/navigation";
 import { loadTenantOverview } from "@/lib/admin/tenant";
 import { updateContactBarAction, updateIdentityAction, updateSocialAction } from "../../actions";
 
@@ -21,41 +23,52 @@ export default async function IdentityPage({
     <>
       <WizardNav tenantId={tenantId} current="coordonnees" active={assistant} />
       <Section title={t("title")}>
-        <ActionForm
-          action={updateIdentityAction}
-          submitLabel={tCommon("save")}
-          className="grid gap-4 sm:grid-cols-2"
-        >
+        {/* Coordonnées du site ; chaque entreprise peut avoir les siennes (onglet Entreprises). */}
+        <p className="mb-4 text-sm text-ink/70">
+          {t("siteContactHint")}{" "}
+          <Link
+            href={`/admin/clients/${tenantId}/entreprises`}
+            className="font-semibold text-night underline"
+          >
+            {t("businessesLink")}
+          </Link>
+        </p>
+        <ActionForm action={updateIdentityAction} submitLabel={tCommon("save")} className="space-y-4">
           <Hidden values={{ tenantId }} />
-          <TextField name="name" label={tCreate("name")} defaultValue={tenant.name} required />
-          <TextField name="slug" label={tCreate("slug")} defaultValue={tenant.slug} required />
-          <TextField name="phone" type="tel" label={tCreate("phone")} defaultValue={tenant.phone} />
-          <TextField name="email" type="email" label={tCreate("email")} defaultValue={tenant.email} />
-          <TextField name="addressLine1" label={t("address1")} defaultValue={tenant.addressLine1} />
-          <TextField name="addressLine2" label={t("address2")} defaultValue={tenant.addressLine2} />
-          <TextField name="postalCode" label={t("postalCode")} defaultValue={tenant.postalCode} />
-          <TextField name="city" label={t("city")} defaultValue={tenant.city} />
-          <TextField name="country" label={t("country")} defaultValue={tenant.country} required />
-          <TextField
-            name="timezone"
-            label={t("timezone")}
-            hint={t("timezoneHint")}
-            defaultValue={tenant.timezone}
-            required
-          />
-          <TextField
-            name="latitude"
-            inputMode="decimal"
-            label={t("latitude")}
-            hint={t("coordinatesHint")}
-            defaultValue={tenant.latitude}
-          />
-          <TextField
-            name="longitude"
-            inputMode="decimal"
-            label={t("longitude")}
-            defaultValue={tenant.longitude}
-          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField name="name" label={tCreate("name")} defaultValue={tenant.name} required />
+            <TextField name="phone" type="tel" label={tCreate("phone")} defaultValue={tenant.phone} />
+            <TextField name="email" type="email" label={tCreate("email")} defaultValue={tenant.email} />
+            <TextField name="addressLine1" label={t("address1")} defaultValue={tenant.addressLine1} />
+            <TextField name="addressLine2" label={t("address2")} defaultValue={tenant.addressLine2} />
+            <TextField name="postalCode" label={t("postalCode")} defaultValue={tenant.postalCode} />
+            <TextField name="city" label={t("city")} defaultValue={tenant.city} />
+          </div>
+          {/* Réglages techniques : repliés, envoyés avec le formulaire. */}
+          <MoreOptions>
+            <TextField name="slug" label={tCreate("slug")} defaultValue={tenant.slug} required />
+            <TextField name="country" label={t("country")} defaultValue={tenant.country} required />
+            <TextField
+              name="timezone"
+              label={t("timezone")}
+              hint={t("timezoneHint")}
+              defaultValue={tenant.timezone}
+              required
+            />
+            <TextField
+              name="latitude"
+              inputMode="decimal"
+              label={t("latitude")}
+              hint={t("coordinatesHint")}
+              defaultValue={tenant.latitude}
+            />
+            <TextField
+              name="longitude"
+              inputMode="decimal"
+              label={t("longitude")}
+              defaultValue={tenant.longitude}
+            />
+          </MoreOptions>
         </ActionForm>
       </Section>
       {/* Barre du bas sur téléphone : bouton à côté de « Réserver ». */}

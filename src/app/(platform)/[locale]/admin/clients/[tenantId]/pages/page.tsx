@@ -1,6 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { CheckboxField, Hidden, Section, SelectField, TextArea, TextField } from "@/components/admin/fields";
+import { Hidden, SelectField, TextArea, TextField, ToggleField } from "@/components/admin/fields";
+import { MoreOptions } from "@/components/admin/MoreOptions";
+import { ui } from "@/components/ui/styles";
 import { pickLocalized, type LocalizedText } from "@/i18n/locales";
 import { adminQuery } from "@/lib/admin/mutation";
 import { loadTenantOverview } from "@/lib/admin/tenant";
@@ -47,9 +49,28 @@ export default async function PagesPage({ params }: PageProps<"/[locale]/admin/c
         const content = (page?.content ?? {}) as PageContent;
         const photoField = PAGE_PHOTO_FIELD[pageKey];
         return (
-          <Section key={pageKey} title={t(`pageNames.${pageKey}`)}>
-            <ActionForm action={savePageAction} submitLabel={tCommon("save")}>
+          // Une ligne par page (nom et état), ouverte une à la fois.
+          <details key={pageKey} name="page" className={`${ui.card} group !py-2`}>
+            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+              <h2 className="min-w-0 flex-1 truncate text-lg font-bold">{t(`pageNames.${pageKey}`)}</h2>
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${page?.isPublished ? "bg-success/15 text-[#1e6b48]" : "bg-navy/5 text-ink/70"}`}
+              >
+                {page?.isPublished ? t("publishedBadge") : t("hiddenBadge")}
+              </span>
+              <span aria-hidden="true" className="shrink-0 text-ink/50 transition group-open:rotate-180">
+                ▾
+              </span>
+            </summary>
+            <ActionForm action={savePageAction} submitLabel={tCommon("save")} className="mt-2 mb-3 space-y-4">
               <Hidden values={{ tenantId, pageKey }} />
+              <div className="rounded-xl border border-navy/10 px-4">
+                <ToggleField
+                  name="isPublished"
+                  label={t("published")}
+                  defaultChecked={page?.isPublished ?? false}
+                />
+              </div>
               {PAGE_TEXT_FIELDS[pageKey].map((field) => (
                 <TextArea
                   key={field}
@@ -69,7 +90,8 @@ export default async function PagesPage({ params }: PageProps<"/[locale]/admin/c
                   defaultValue={(content[photoField] as string) ?? ""}
                 />
               )}
-              <div className="grid gap-4 sm:grid-cols-2">
+              {/* Titre et description pour Google : repliés, envoyés avec le formulaire. */}
+              <MoreOptions>
                 <TextField
                   id={`${pageKey}-seo-title`}
                   name="seoTitle"
@@ -82,14 +104,9 @@ export default async function PagesPage({ params }: PageProps<"/[locale]/admin/c
                   label={t("seoDescription")}
                   defaultValue={pickLocalized(page?.seoDescription, locale)}
                 />
-              </div>
-              <CheckboxField
-                name="isPublished"
-                label={t("published")}
-                defaultChecked={page?.isPublished ?? false}
-              />
+              </MoreOptions>
             </ActionForm>
-          </Section>
+          </details>
         );
       })}
     </>
