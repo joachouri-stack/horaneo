@@ -826,13 +826,21 @@ export default async function AgendaPage({
               />
               <div className="relative" style={{ height }}>
                 {Array.from({ length: lastHour - firstHour }, (_, index) => (
-                  <span
-                    key={index}
-                    className="absolute right-2 -translate-y-1/2 text-[0.75rem] font-medium text-ink-soft/80 tabular-nums first:translate-y-0"
-                    style={{ top: index * HOUR_HEIGHT + (index === 0 ? 4 : 0) }}
-                  >
-                    {hourLabel(firstHour + index)}
-                  </span>
+                  <Fragment key={index}>
+                    <span
+                      className="absolute right-2 -translate-y-1/2 text-[0.75rem] font-semibold text-ink-soft tabular-nums"
+                      style={{ top: index * HOUR_HEIGHT + (index === 0 ? 8 : 0) }}
+                    >
+                      {hourLabel(firstHour + index)}
+                    </span>
+                    {/* Demi-heure, plus discrète : on situe un rendez-vous sans lire d'heure dedans. */}
+                    <span
+                      className="absolute right-2 -translate-y-1/2 text-[0.6875rem] text-ink-soft/60 tabular-nums"
+                      style={{ top: index * HOUR_HEIGHT + HOUR_HEIGHT / 2 }}
+                    >
+                      {clock((firstHour + index) * 60 + 30)}
+                    </span>
+                  </Fragment>
                 ))}
               </div>
             </div>
@@ -995,11 +1003,13 @@ export default async function AgendaPage({
                             backgroundColor: tints.get(item.id),
                           }}
                         >
-                          <span className="flex items-center gap-1 text-[0.8125rem] text-ink tabular-nums">
-                            {page.fmt.time(item.startsAt)}
-                            {place.lanes === 1 && <> – {page.fmt.time(item.endsAt)}</>}
-                            {/* État du rendez-vous en un coup d'œil (lu aussi par les lecteurs d'écran). */}
-                            <span className="ml-auto flex shrink-0 items-center gap-0.5">
+                          {/* L'heure se lit dans la colonne de gauche : ici, le prénom d'abord. */}
+                          <span className="sr-only">
+                            {page.fmt.time(item.startsAt)} – {page.fmt.time(item.endsAt)} ·{" "}
+                          </span>
+                          {/* État du rendez-vous en un coup d'œil (lu aussi par les lecteurs d'écran). */}
+                          {stateIcons(item).length > 0 && (
+                            <span className="float-right ml-1 flex shrink-0 items-center gap-0.5 pt-px">
                               {stateIcons(item).map((icon) => (
                                 <span
                                   key={icon.key}
@@ -1011,14 +1021,16 @@ export default async function AgendaPage({
                                 </span>
                               ))}
                             </span>
-                          </span>
+                          )}
                           <span
-                            className={`block truncate font-medium ${item.status === "no_show" ? "text-ink-soft line-through" : "text-night"}`}
+                            className={`block text-[0.875rem] font-semibold ${place.lanes > 1 ? "line-clamp-2 break-words" : "truncate"} ${item.status === "no_show" ? "text-ink-soft line-through" : "text-night"}`}
                           >
                             {item.customerName}
                           </span>
                           {!compact && (
-                            <span className="block truncate text-ink">{item.services.join(" + ")}</span>
+                            <span className="block truncate text-[0.8125rem] text-ink-soft">
+                              {item.services.join(" + ")}
+                            </span>
                           )}
                         </Link>
                       );
