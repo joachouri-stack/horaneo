@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, Section } from "@/components/admin/fields";
+import { ui } from "@/components/ui/styles";
 import { pickLocalized } from "@/i18n/locales";
 import type { ActionResult } from "@/lib/actions/result";
 import { formatDate } from "@/lib/format";
@@ -51,6 +52,19 @@ export async function PhotosEditor({
           ) : null
         }
       >
+        {/* Ajout : un bouton en haut, le formulaire d'envoi s'ouvre au toucher. */}
+        <details className="group mb-5">
+          <summary
+            className={`${ui.primaryButton} cursor-pointer list-none group-open:hidden sm:w-auto [&::-webkit-details-marker]:hidden`}
+          >
+            + {t("upload")}
+          </summary>
+          <div className="rounded-xl border border-accent-line p-4">
+            <h3 className="mb-1 text-lg font-semibold text-night">{t("upload")}</h3>
+            <p className="mb-4 text-sm text-ink/70">{t("uploadHint")}</p>
+            {uploader}
+          </div>
+        </details>
         {photos.length === 0 && <p className="text-ink/70">{t("empty")}</p>}
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {photos.map((photo) => {
@@ -90,10 +104,6 @@ export async function PhotosEditor({
             );
           })}
         </ul>
-        <div className="mt-6 border-t border-navy/10 pt-6">
-          <p className="mb-4 text-sm text-ink/70">{t("uploadHint")}</p>
-          {uploader}
-        </div>
       </Section>
       {retired.length > 0 && (
         <Section title={t("restore")}>

@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { CheckboxField, Hidden, Section, SelectField, TextArea, TextField } from "@/components/admin/fields";
+import { Hidden, Section, SelectField, TextArea, TextField, ToggleField } from "@/components/admin/fields";
+import { MoreOptions } from "@/components/admin/MoreOptions";
 import { pickLocalized } from "@/i18n/locales";
 import { adminQuery } from "@/lib/admin/mutation";
 import { listActiveAssets } from "@/modules/media/assets";
@@ -40,6 +41,8 @@ export default async function BusinessesPage({
     adminQuery((tx) => reviewsCacheByBusiness(tx, tenantId)),
   ]);
   const locale = overview.tenant.defaultLocale as "fr";
+  // Identifiants uniques : plusieurs entreprises (et le formulaire d'ajout) sur la même page.
+  const idOf = (field: string, business?: { id: string }) => `${field}-${business?.id ?? "new"}`;
   const keyConfigured = googlePlacesProvider() !== null;
   const photoOptions = [
     { value: "", label: t("noPhoto") },
@@ -50,17 +53,85 @@ export default async function BusinessesPage({
         label: pickLocalized(photo.alt, locale) || tPhotos("number", { n: index + 1 }),
       })),
   ];
-  const fields = (business?: (typeof overview.businesses)[number]) => (
-    <>
-      <TextField name="name" label={t("name")} defaultValue={business?.name} required />
-      <TextField name="legalName" label={t("legalName")} defaultValue={business?.legalName} />
-      <TextField name="siret" inputMode="numeric" label={t("siret")} defaultValue={business?.siret} />
-      <TextField name="vatNumber" label={t("vatNumber")} defaultValue={business?.vatNumber} />
-      <TextField name="email" type="email" label={t("email")} defaultValue={business?.email} />
-      <TextField name="phone" type="tel" label={t("phone")} defaultValue={business?.phone} />
-      <TextField name="addressLine1" label={t("address1")} defaultValue={business?.addressLine1} />
-      <TextField name="postalCode" label={t("postalCode")} defaultValue={business?.postalCode} />
-      <TextField name="city" label={t("city")} defaultValue={business?.city} />
+  type Business = (typeof overview.businesses)[number];
+  /** Coordonnées propres à l'entreprise (factures, mentions légales), repliées : celles du site sont dans Coordonnées. */
+  const contactFields = (business?: Business) => (
+    <details className="group/contact rounded-xl border border-navy/10 px-4">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 font-medium text-night [&::-webkit-details-marker]:hidden">
+        {t("contactTitle")}
+        <span aria-hidden="true" className="shrink-0 text-ink/50 transition group-open/contact:rotate-180">
+          ▾
+        </span>
+      </summary>
+      <div className="space-y-4 pb-4">
+        <p className="text-sm text-ink/70">
+          {t("contactHint")}{" "}
+          <Link
+            href={`/admin/clients/${tenantId}/coordonnees`}
+            className="font-semibold text-night underline"
+          >
+            {t("siteContactLink")}
+          </Link>
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            id={idOf("email", business)}
+            name="email"
+            type="email"
+            label={t("email")}
+            defaultValue={business?.email}
+          />
+          <TextField
+            id={idOf("phone", business)}
+            name="phone"
+            type="tel"
+            label={t("phone")}
+            defaultValue={business?.phone}
+          />
+          <TextField
+            id={idOf("address1", business)}
+            name="addressLine1"
+            label={t("address1")}
+            defaultValue={business?.addressLine1}
+          />
+          <TextField
+            id={idOf("postal", business)}
+            name="postalCode"
+            label={t("postalCode")}
+            defaultValue={business?.postalCode}
+          />
+          <TextField
+            id={idOf("city", business)}
+            name="city"
+            label={t("city")}
+            defaultValue={business?.city}
+          />
+        </div>
+      </div>
+    </details>
+  );
+  /** Identité légale et code Google : rarement modifiés, sous « Plus d'options ». */
+  const legalFields = (business?: Business) => (
+    <MoreOptions>
+      <TextField
+        id={idOf("legal", business)}
+        name="legalName"
+        label={t("legalName")}
+        defaultValue={business?.legalName}
+      />
+      <TextField
+        id={idOf("siret", business)}
+        name="siret"
+        inputMode="numeric"
+        label={t("siret")}
+        defaultValue={business?.siret}
+      />
+      <TextField
+        id={idOf("vat", business)}
+        name="vatNumber"
+        label={t("vatNumber")}
+        defaultValue={business?.vatNumber}
+      />
       {business && (
         <TextField
           id={`place-${business.id}`}
@@ -70,7 +141,7 @@ export default async function BusinessesPage({
           defaultValue={business.googlePlaceId}
         />
       )}
-    </>
+    </MoreOptions>
   );
 
   // Clé Google absente : un seul avertissement en haut de la page, pas un par entreprise.
@@ -88,12 +159,17 @@ export default async function BusinessesPage({
     <>
       <p className="text-ink/80">{t("intro")}</p>
       {noGoogleKey && <p className="text-sm font-semibold text-night">{tReviews("noKey")}</p>}
-      {overview.businesses.map((business, index) => {
+      {overview.businesses.map((business) => {
         const managers = overview.managers.filter((manager) => manager.businessId === business.id);
         const status = statusOf(business);
         return (
-          // Une entreprise par bloc repliable ; la première est dépliée.
-          <details key={business.id} className={`${ui.card} group`} open={index === 0}>
+          // Une entreprise par bloc repliable, ouvert un à la fois (déplié s'il n'y en a qu'une).
+          <details
+            key={business.id}
+            name="entreprise"
+            className={`${ui.card} group`}
+            open={overview.businesses.length === 1}
+          >
             <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-xl font-bold">{business.name}</h2>
@@ -139,24 +215,31 @@ export default async function BusinessesPage({
               action={saveBusinessAction}
               submitLabel={t("saveBusiness")}
               successMessage={t("businessSaved")}
-              className="space-y-6"
+              className="space-y-4"
             >
               <Hidden values={{ tenantId, businessId: business.id }} />
               <fieldset className="space-y-4">
                 <legend className="mb-2 text-lg font-bold">{t("detailsTitle")}</legend>
-                <div className="grid gap-4 sm:grid-cols-2">{fields(business)}</div>
-              </fieldset>
-              <div className="space-y-2 border-t border-navy/10 pt-6">
-                <h3 className="text-lg font-bold">{t("onlineBooking")}</h3>
-                <CheckboxField
-                  name="onlineBookingEnabled"
-                  label={t("onlineBookingEnabled")}
-                  defaultChecked={booking.get(business.id) ?? true}
+                <TextField
+                  id={idOf("name", business)}
+                  name="name"
+                  label={t("name")}
+                  defaultValue={business.name}
+                  required
                 />
-                <p className="text-sm text-ink/70">{t("onlineBookingHint")}</p>
-              </div>
+                <div className="rounded-xl border border-navy/10 px-4">
+                  <ToggleField
+                    name="onlineBookingEnabled"
+                    label={t("onlineBookingEnabled")}
+                    hint={t("onlineBookingHint")}
+                    defaultChecked={booking.get(business.id) ?? true}
+                  />
+                </div>
+                {contactFields(business)}
+                {legalFields(business)}
+              </fieldset>
               {/* Page publique de l'entreprise : repliée, on l'ouvre pour la modifier. */}
-              <details className="border-t border-navy/10 pt-6">
+              <details className="border-t border-navy/10 pt-4">
                 <summary className="hn-summary cursor-pointer py-2 text-lg font-bold">{t("profile")}</summary>
                 <p className="mt-2 mb-4 text-sm text-ink/70">{t("profileHint")}</p>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -278,12 +361,14 @@ export default async function BusinessesPage({
           action={createBusinessAction}
           submitLabel={t("addSubmit")}
           resetOnSuccess
-          className="grid gap-4 sm:grid-cols-2"
+          className="space-y-4"
         >
           <Hidden values={{ tenantId }} />
-          {fields()}
+          <TextField id={idOf("name")} name="name" label={t("name")} required />
           <TextField name="managerEmail" type="email" label={t("managerEmail")} required />
           <TextField name="managerName" label={t("managerName")} />
+          {contactFields()}
+          {legalFields()}
         </ActionForm>
       </Section>
     </>
