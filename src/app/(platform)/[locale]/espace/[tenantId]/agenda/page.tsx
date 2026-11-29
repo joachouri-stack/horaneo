@@ -804,7 +804,10 @@ export default async function AgendaPage({
         <div
           className={
             // « clip » (et non « hidden ») : les en-têtes des colonnes restent collés en haut de l'écran.
-            options.wide ? "overflow-x-auto overflow-y-hidden overscroll-x-contain" : "overflow-clip"
+            // « relative » : les textes pour lecteurs d'écran restent dans la grille (page fixe sur téléphone).
+            options.wide
+              ? "relative overflow-x-auto overflow-y-hidden overscroll-x-contain"
+              : "relative overflow-clip"
           }
         >
           <div className={`flex ${options.wide ? "min-w-fit" : "w-full"}`}>
