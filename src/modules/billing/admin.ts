@@ -155,6 +155,7 @@ export const FEATURE_CATEGORY = {
   advancedCrm: "crm",
   dataExport: "crm",
   documents: "documents",
+  documentAiSort: "documents",
   documentInvoicing: "documents",
   documentQuotes: "documents",
   documentForms: "documents",
