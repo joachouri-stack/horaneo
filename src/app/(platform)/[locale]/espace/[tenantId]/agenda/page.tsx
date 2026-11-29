@@ -207,6 +207,15 @@ export default async function AgendaPage({
     typeof query.ajoute === "string"
       ? loadedAppointments.find((item) => item.id === query.ajoute)
       : undefined;
+  // Série de rendez-vous répétés : combien ont été ajoutés, et les dates déjà prises.
+  const seriesCount = typeof query.serie === "string" ? Number(query.serie) || 0 : 0;
+  const skippedDates =
+    typeof query.pris === "string"
+      ? query.pris
+          .split(",")
+          .filter((day) => DATE_PATTERN.test(day))
+          .slice(0, 26)
+      : [];
   // Rendez-vous à plusieurs membres : chacun de ses membres est affiché.
   const addedStaff = added
     ? loadedAppointments
@@ -298,10 +307,21 @@ export default async function AgendaPage({
           role="status"
           className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-[#e8f6ef] px-4 py-3 font-medium text-success"
         >
-          ✓ {t("added")}
+          ✓ {seriesCount > 1 ? t("addedSeries", { count: seriesCount }) : t("added")}
           <Link href={`${page.base}/rendez-vous/${added.id}`} className="font-semibold underline">
             {t("addedView")}
           </Link>
+          {skippedDates.length > 0 && (
+            <span className="block w-full text-[0.9375rem] font-normal text-ink">
+              {t("addedSkipped", {
+                dates: skippedDates
+                  .map((day) =>
+                    fmt({ weekday: "short", day: "numeric", month: "short" }).format(instant(day)),
+                  )
+                  .join(", "),
+              })}
+            </span>
+          )}
         </p>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">

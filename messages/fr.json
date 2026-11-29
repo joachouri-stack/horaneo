@@ -3239,7 +3239,12 @@
       "forms": "Formulaires",
       "formCompleted": "Rempli · voir le document signé",
       "formPending": "En attente de la cliente",
-      "formCancelled": "Annulé"
+      "formCancelled": "Annulé",
+      "seriesTitle": "Rendez-vous répété : {position} sur {total}",
+      "cancelSeries": "Annuler celui-ci et les suivants ({count})",
+      "cancelSeriesConfirm": "Annuler ce rendez-vous et les suivants de la série ({count} rendez-vous) ?",
+      "cancelSeriesHint": "Le client est prévenu pour chaque rendez-vous annulé.",
+      "cancelOnlyThis": "Annuler seulement celui-ci"
     },
     "manual": {
       "title": "Nouveau rendez-vous",
@@ -3297,7 +3302,14 @@
       "recapThen": ", puis ",
       "recapOutsideSuffix": "(hors créneaux libres)",
       "pickSeveral": "Plusieurs membres s'occupent du client ? Touchez-les tous : chacun fera une prestation, à la suite.",
-      "needMoreServices": "Choisissez une prestation pour chaque membre (au moins deux prestations)."
+      "needMoreServices": "Choisissez une prestation pour chaque membre (au moins deux prestations).",
+      "repeat": "Répéter",
+      "repeatOnce": "Une seule fois",
+      "repeatEvery": "{weeks, plural, one {Chaque semaine} other {Toutes les # semaines}}",
+      "repeatFor": "Pendant",
+      "repeatMonths": "{months} mois",
+      "repeatPreview": "{count} rendez-vous, le même jour et à la même heure, jusqu'au {last}. Une date déjà prise est passée, les autres sont enregistrées.",
+      "recapRepeat": "{weeks, plural, one {chaque semaine} other {toutes les # semaines}}, {count} fois"
     },
     "agenda": {
       "title": "Agenda",
@@ -3362,7 +3374,9 @@
         "restWeek": "cette semaine"
       },
       "added": "Rendez-vous ajouté à l'agenda.",
-      "addedView": "Voir le rendez-vous"
+      "addedView": "Voir le rendez-vous",
+      "addedSeries": "{count, plural, one {# rendez-vous ajouté à l'agenda.} other {# rendez-vous ajoutés à l'agenda.}}",
+      "addedSkipped": "Déjà pris, non ajoutés : {dates}."
     },
     "unavailability": {
       "title": "Je ne suis pas disponible",

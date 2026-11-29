@@ -190,6 +190,11 @@ export const appointments = pgTable(
      * code promo et le lien de gestion). Vide pour un rendez-vous seul.
      */
     groupId: uuid(),
+    /**
+     * Rendez-vous répété (ajouté à la main « chaque semaine pendant 2 mois ») : même identifiant
+     * pour toute la série. Vide pour un rendez-vous ponctuel.
+     */
+    seriesId: uuid(),
     locale: text().notNull().default("fr"),
     /** Prénom de la personne qui reçoit le soin, si la réservation est faite pour quelqu'un d'autre. */
     beneficiaryName: text(),
@@ -219,6 +224,9 @@ export const appointments = pgTable(
     index("appointments_group_idx")
       .on(t.groupId)
       .where(sql`${t.groupId} is not null`),
+    index("appointments_series_idx")
+      .on(t.seriesId)
+      .where(sql`${t.seriesId} is not null`),
     index("appointments_hold_idx")
       .on(t.holdExpiresAt)
       .where(sql`${t.status} = 'pending_payment'`),

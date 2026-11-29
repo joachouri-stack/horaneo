@@ -18,7 +18,9 @@ import {
 import { setPlatformAdmin } from "@/db/admin-role";
 import {
   cancelByManager,
+  cancelSeriesFrom,
   createManualAppointment,
+  createManualSeries,
   deleteAppointment,
   moveAppointment,
   setAttendance,
@@ -417,6 +419,47 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
           ),
         ),
       ).toBe("slot_unavailable");
+    });
+
+    it("rendez-vous répété : une date prise est passée, une seule confirmation, annulation des suivants", async () => {
+      const s = await setup();
+      const tuesday = (day: string) => localToUtc(day, "10:00", TZ);
+      // Le 2e mardi est déjà pris pour Léa.
+      await onlineBooking(s.id, s.massage.id, tuesday("2026-10-13"));
+      const series = await asManager(s.id, (tx) =>
+        createManualSeries(
+          tx,
+          s.id,
+          {
+            serviceIds: [s.massage.id],
+            staffId: s.lea.id,
+            start: tuesday("2026-10-06"),
+            newCustomer: { firstName: "Régulière", email: "reguliere@example.com" },
+          },
+          ["2026-10-06", "2026-10-13", "2026-10-20", "2026-10-27"].map(tuesday),
+        ),
+      );
+      expect(series.created).toHaveLength(3);
+      expect(series.skipped.map((value) => value.toISOString())).toEqual([
+        tuesday("2026-10-13").toISOString(),
+      ]);
+      const ids = series.created.map((item) => item.appointmentId);
+      const rows = await owner.select().from(appointments).where(inArray(appointments.id, ids));
+      expect(new Set(rows.map((row) => row.seriesId)).size).toBe(1);
+      expect(new Set(rows.map((row) => row.customerId)).size).toBe(1);
+      const confirmations = await owner
+        .select()
+        .from(messageLog)
+        .where(
+          and(inArray(messageLog.appointmentId, ids), eq(messageLog.templateKey, "customer.confirmation")),
+        );
+      expect(confirmations).toHaveLength(1);
+      // Annuler à partir du 2e rendez-vous de la série : les deux derniers.
+      const result = await asManager(s.id, (tx) => cancelSeriesFrom(tx, s.id, ids[1]));
+      expect(result.cancelled).toBe(2);
+      const after = await owner.select().from(appointments).where(inArray(appointments.id, ids));
+      expect(after.find((row) => row.id === ids[0])!.status).toBe("confirmed");
+      expect(after.filter((row) => row.status === "cancelled")).toHaveLength(2);
     });
 
     it("plusieurs membres : un rendez-vous chacun, à la suite, reliés, une seule confirmation", async () => {

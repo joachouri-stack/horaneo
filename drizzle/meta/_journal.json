@@ -722,6 +722,13 @@
       "when": 1795965599955,
       "tag": "0102_multilingual_on_request",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1795967792961,
+      "tag": "0103_appointment_series",
+      "breakpoints": true
     }
   ]
 }
