@@ -1,7 +1,7 @@
-import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { CheckboxField, Hidden, TextField } from "@/components/admin/fields";
+import { Hidden, TextField, ToggleField } from "@/components/admin/fields";
+import { Link } from "@/i18n/navigation";
 import { ui } from "@/components/ui/styles";
 import { pickLocalized } from "@/i18n/locales";
 import { resolveLocale } from "@/i18n/translator";
@@ -28,7 +28,13 @@ export default async function OptionsPage({ params }: PageProps<"/[locale]/admin
   return (
     <main id="contenu" className="mx-auto max-w-4xl space-y-6 px-4 py-8">
       <h1 className="text-3xl font-extrabold">{t("title")}</h1>
-      <AdminSubNav group="plans" current="/admin/options" />
+      {/* Page hors menu : on y arrive depuis Réglages → Prix (options payantes à la carte). */}
+      <Link
+        href="/admin/reglages"
+        className="inline-flex min-h-11 items-center font-semibold text-night underline"
+      >
+        {t("backToSettings")}
+      </Link>
       <p className="text-ink/80">{t("intro")}</p>
       {options.map((option) => (
         // Une option repliée : son nom, son tarif et sa disponibilité ; on l'ouvre pour la modifier.
@@ -74,11 +80,12 @@ export default async function OptionsPage({ params }: PageProps<"/[locale]/admin
               label={t("description")}
               defaultValue={option.description?.fr ?? ""}
             />
-            <div className="grid sm:grid-cols-2">
-              <CheckboxField name="isActive" label={t("isActive")} defaultChecked={option.isActive} />
-              <CheckboxField
+            <div>
+              <ToggleField name="isActive" label={t("isActive")} defaultChecked={option.isActive} />
+              <ToggleField
                 name="isAvailable"
                 label={t("isAvailable")}
+                hint={t("isAvailableHint")}
                 defaultChecked={option.isAvailable}
               />
             </div>

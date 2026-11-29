@@ -28,6 +28,7 @@ import {
 import { updatePage } from "@/modules/content/pages";
 import { saveTestimonial } from "@/modules/content/testimonials";
 import { updatePlatformSettings } from "@/modules/billing/admin";
+import { settingsFromForm } from "@/modules/billing/settings-form";
 import { AppError } from "@/modules/errors";
 import { getPlatformSetting } from "@/modules/settings";
 import {
@@ -208,6 +209,62 @@ describe.skipIf(!hasTestDatabase)("espace admin : modules", () => {
         platform((tx) => updatePlatformSettings(tx, { demo_url: "javascript:alert(1)" })),
       ).rejects.toThrow();
       expect(await platform((tx) => getPlatformSetting(tx, "vat_rate_percent"))).toBe(before);
+    });
+
+    it("réglages : chaque onglet n'enregistre que ses propres réglages, cases comprises", async () => {
+      const read = () =>
+        platform(async (tx) => ({
+          yearly: await getPlatformSetting(tx, "yearly_billing_enabled"),
+          noCommitment: await getPlatformSetting(tx, "offer_no_commitment"),
+          buyout: await getPlatformSetting(tx, "site_buyout_enabled"),
+          soon: await getPlatformSetting(tx, "features_soon"),
+          solutions: await getPlatformSetting(tx, "solutions"),
+          vat: await getPlatformSetting(tx, "vat_rate_percent"),
+          sms: await getPlatformSetting(tx, "sms_reminder_time"),
+        }));
+      // État de départ connu : paiement à l'année proposé, deux fonctions « Bientôt », rachat activé.
+      await platform((tx) =>
+        updatePlatformSettings(tx, {
+          yearly_billing_enabled: true,
+          offer_no_commitment: true,
+          site_buyout_enabled: true,
+          features_soon: ["giftCards", "loyalty"],
+        }),
+      );
+      const before = await read();
+
+      // Onglet « Messages » : aucune case, seule l'heure du rappel change.
+      const messages = new FormData();
+      messages.set("sms_reminder_time", "17:45");
+      await platform((tx) => updatePlatformSettings(tx, settingsFromForm(messages)));
+      expect(await read()).toEqual({ ...before, sms: "17:45" });
+
+      // Onglet « Prix » : paiement à l'année éteint (case déclarée mais absente), « Bientôt » intact.
+      const prices = new FormData();
+      prices.append("switches", "yearly_billing_enabled");
+      prices.set("vat_rate_percent", "5.5");
+      await platform((tx) => updatePlatformSettings(tx, settingsFromForm(prices)));
+      expect(await read()).toEqual({ ...before, sms: "17:45", yearly: false, vat: 5.5 });
+
+      // Onglet « Site commercial » : la liste « Bientôt » est remplacée, les cases du prix ne bougent pas.
+      const site = new FormData();
+      site.append("switches", "features_soon");
+      site.append("features_soon", "loyalty");
+      site.append("features_soon", "inconnue");
+      for (const code of ["booking", "commerce", "formation"])
+        site.set(`solution_${code}`, before.solutions.find((item) => item.code === code)!.status);
+      await platform((tx) => updatePlatformSettings(tx, settingsFromForm(site)));
+      expect(await read()).toEqual({ ...before, sms: "17:45", yearly: false, vat: 5.5, soon: ["loyalty"] });
+
+      // Remise en état pour les autres tests.
+      await platform((tx) =>
+        updatePlatformSettings(tx, {
+          yearly_billing_enabled: before.yearly,
+          vat_rate_percent: String(before.vat),
+          sms_reminder_time: String(before.sms),
+          features_soon: before.soon,
+        }),
+      );
     });
 
     it("réglages : une solution passe en « masquée » et le reste", async () => {
