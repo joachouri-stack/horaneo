@@ -17,6 +17,8 @@ type Props = {
   services: { id: string; name: string; durationMinutes: number; category: string | null }[];
   staff: { id: string; name: string; serviceIds: string[] }[];
   defaults: {
+    /** Aujourd'hui dans le fuseau de l'établissement (AAAA-MM-JJ). */
+    today: string;
     date: string;
     time: string;
     /** Heure choisie dans l'agenda : on la garde même si elle n'est pas dans les créneaux libres. */
@@ -34,6 +36,13 @@ const PERIODS = [
   { key: "afternoon", test: (hour: number) => hour >= 12 && hour < 17 },
   { key: "evening", test: (hour: number) => hour >= 17 },
 ] as const;
+
+/** Jour suivant d'une date AAAA-MM-JJ. */
+const addDays = (day: string, count: number) => {
+  const value = new Date(`${day}T12:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + count);
+  return value.toISOString().slice(0, 10);
+};
 
 /** Recherche sans tenir compte des accents ni des majuscules. */
 const fold = (value: string) =>
@@ -55,6 +64,10 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
   const eligible = staff.filter((member) => serviceIds.every((id) => member.serviceIds.includes(id)));
   const [staffId, setStaffId] = useState<string>(defaults.staffId ?? staff[0]?.id ?? "");
   const [date, setDate] = useState(defaults.date);
+  // Les 7 jours à partir d'aujourd'hui (fuseau de l'établissement) ; une date plus loin : « Autre date ».
+  const quickDays = Array.from({ length: 7 }, (_, index) => addDays(defaults.today, index));
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]["key"] | null>(null);
+  const [otherDate, setOtherDate] = useState(!quickDays.includes(defaults.date));
   const [time, setTime] = useState(defaults.time);
   const [timeChosen, setTimeChosen] = useState(Boolean(defaults.timeChosen));
   const [free, setFree] = useState<string[] | null>(null);
@@ -120,6 +133,27 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
     const m = minutes % 60;
     return h === 0 ? t("durationM", { m }) : m === 0 ? t("durationH", { h }) : t("durationHM", { h, m });
   };
+
+  /** « sam. 5 » : jour de la semaine et numéro, pour les pastilles des jours. */
+  const dayLabel = (day: string) =>
+    new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", timeZone: "UTC" }).format(
+      new Date(`${day}T12:00:00Z`),
+    );
+  const pill =
+    "min-h-11 rounded-full border-2 border-navy/15 px-4 font-semibold text-night first-letter:uppercase aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white";
+
+  // Moments de la journée qui ont des créneaux libres ; celui affiché suit l'heure choisie.
+  const periodOf = (slot: string) =>
+    PERIODS.find((item) => item.test(Number(slot.split(":")[0])))?.key ?? "morning";
+  const periodsWithSlots = PERIODS.map((item) => item.key).filter((key) =>
+    (free ?? []).some((slot) => periodOf(slot) === key),
+  );
+  const shownPeriod =
+    period && periodsWithSlots.includes(period)
+      ? period
+      : (free ?? []).includes(time)
+        ? periodOf(time)
+        : (periodsWithSlots[0] ?? "morning");
 
   const chip =
     "relative cursor-pointer rounded-[var(--radius-card)] border-2 px-4 py-3 has-[:checked]:border-navy has-[:checked]:bg-navy has-[:checked]:text-white";
@@ -342,25 +376,24 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
           <span className={number}>3</span>
           {t("when")}
         </legend>
+        {/* Avec qui : une pastille par membre (seulement s'il y a le choix). */}
         {eligible.length > 1 ? (
           <div>
-            <label htmlFor="m-staff" className={ui.label}>
-              {t("staff")}
-            </label>
-            <select
-              id="m-staff"
-              name="staffId"
-              value={effectiveStaff}
-              onChange={(event) => setStaffId(event.target.value)}
-              className={ui.input}
-              required
-            >
+            <p className={ui.label}>{t("staff")}</p>
+            <div className="flex flex-wrap gap-2">
               {eligible.map((member) => (
-                <option key={member.id} value={member.id}>
+                <button
+                  key={member.id}
+                  type="button"
+                  onClick={() => setStaffId(member.id)}
+                  aria-pressed={effectiveStaff === member.id}
+                  className={pill}
+                >
                   {member.name}
-                </option>
+                </button>
               ))}
-            </select>
+            </div>
+            <input type="hidden" name="staffId" value={effectiveStaff} />
           </div>
         ) : (
           <>
@@ -370,19 +403,49 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
             )}
           </>
         )}
+        {/* Quel jour : les 7 prochains jours en pastilles, ou une autre date au calendrier. */}
         <div>
-          <label htmlFor="m-date" className={ui.label}>
-            {t("date")}
-          </label>
-          <input
-            id="m-date"
-            name="date"
-            type="date"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-            className={ui.input}
-            required
-          />
+          <p className={ui.label}>{t("date")}</p>
+          <div className="flex flex-wrap gap-2">
+            {quickDays.map((day, index) => (
+              <button
+                key={day}
+                type="button"
+                onClick={() => {
+                  setDate(day);
+                  setOtherDate(false);
+                }}
+                aria-pressed={!otherDate && date === day}
+                className={pill}
+              >
+                {index === 0 ? t("today") : index === 1 ? t("tomorrow") : dayLabel(day)}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setOtherDate(true)}
+              aria-pressed={otherDate}
+              className={pill}
+            >
+              {t("otherDate")}
+            </button>
+          </div>
+          <input type="hidden" name="date" value={date} />
+          {otherDate && (
+            <div className="mt-3 max-w-64">
+              <label htmlFor="m-date" className="sr-only">
+                {t("date")}
+              </label>
+              <input
+                id="m-date"
+                type="date"
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
+                className={ui.input}
+                required
+              />
+            </div>
+          )}
         </div>
         <input type="hidden" name="time" value={time} />
         {serviceIds.length === 0 ? (
@@ -395,33 +458,40 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
                 <p className="text-sm text-ink/70">{t("noFreeSlots")}</p>
               ) : (
                 <div className="space-y-3">
-                  {PERIODS.map((period) => {
-                    const slots = free.filter((slot) => period.test(Number(slot.slice(0, 2))));
-                    if (slots.length === 0) return null;
-                    return (
-                      <div key={period.key}>
-                        <p className="mb-1 text-[0.8125rem] font-semibold tracking-wide text-ink/70 uppercase">
-                          {t(`periods.${period.key}`)}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {slots.map((slot) => (
-                            <button
-                              key={slot}
-                              type="button"
-                              onClick={() => {
-                                setTime(slot);
-                                setTimeChosen(true);
-                              }}
-                              aria-pressed={time === slot}
-                              className="min-h-11 rounded-full border-2 border-navy/15 px-4 font-semibold text-night tabular-nums aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white"
-                            >
-                              {slot}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {/* Un moment de la journée à la fois : moins de boutons à l'écran. */}
+                  {periodsWithSlots.length > 1 && (
+                    <div className="flex rounded-xl bg-[#eceff5] p-1">
+                      {periodsWithSlots.map((key) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => setPeriod(key)}
+                          aria-pressed={shownPeriod === key}
+                          className="flex min-h-10 flex-1 items-center justify-center rounded-lg px-2 text-[0.9375rem] font-medium text-ink-soft transition aria-pressed:bg-white aria-pressed:text-night aria-pressed:shadow-[0_1px_3px_rgba(15,24,48,.12)]"
+                        >
+                          {t(`periods.${key}`)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {free
+                      .filter((slot) => periodOf(slot) === shownPeriod)
+                      .map((slot) => (
+                        <button
+                          key={slot}
+                          type="button"
+                          onClick={() => {
+                            setTime(slot);
+                            setTimeChosen(true);
+                          }}
+                          aria-pressed={time === slot}
+                          className="min-h-11 rounded-full border-2 border-navy/15 px-4 font-semibold text-night tabular-nums aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white"
+                        >
+                          {slot}
+                        </button>
+                      ))}
+                  </div>
                 </div>
               )}
             </div>

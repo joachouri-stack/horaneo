@@ -60,6 +60,7 @@ export default async function NewAppointmentPage({
               serviceIds: member.serviceIds,
             }))}
           defaults={{
+            today: now.date,
             date,
             time,
             timeChosen: time === value("heure"),
