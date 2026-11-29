@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { NextIntlClientProvider } from "next-intl";
+import { spaceClientMessages } from "@/i18n/client-messages";
 import { ScrollToTop } from "@/components/admin/ScrollToTop";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { ManagerMain } from "@/components/manager/ManagerMain";
@@ -69,8 +70,8 @@ export default async function ManagerLayout({
   const siteUrl = primary && tenant.status === "active" ? tenantSiteUrl(primary.hostname) : null;
 
   return (
-    // Tous les textes (le site commercial n'envoie que les siens).
-    <NextIntlClientProvider messages={await getMessages()}>
+    // Textes des composants du navigateur seulement (pas tout le fichier) : pages et réponses légères.
+    <NextIntlClientProvider messages={spaceClientMessages(await getMessages())}>
       {/* Sur téléphone, pas de bandeau du logo : plus de place, et « Se déconnecter » passe dans « Plus ». */}
       <div className="hidden lg:block">
         <AppHeader />

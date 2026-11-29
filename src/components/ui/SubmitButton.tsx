@@ -21,7 +21,8 @@ export function SubmitButton({
       type="submit"
       disabled={pending}
       aria-busy={pending}
-      className={className}
+      // Pendant l'envoi : bouton estompé, curseur d'attente (même pour un style sur mesure).
+      className={`${className ?? ""} aria-busy:cursor-wait aria-busy:opacity-60`}
       onClick={(event) => {
         if (confirm && !window.confirm(confirm)) event.preventDefault();
       }}

@@ -5,6 +5,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { env, publicAppUrl } from "@/config/env";
 import { routing } from "@/i18n/routing";
+import { platformClientMessages } from "@/i18n/client-messages";
 import { resolveLocale } from "@/i18n/translator";
 // Polices fournies avec le projet : la construction ne dépend pas du réseau.
 import "@fontsource-variable/bricolage-grotesque/wght.css";
@@ -12,11 +13,6 @@ import "@fontsource-variable/outfit/wght.css";
 import "@fontsource/comfortaa/latin-700.css";
 import "@fontsource/comfortaa/cyrillic-700.css";
 import "../../globals.css";
-
-/** Textes propres aux espaces gérante et admin, envoyés seulement sur leurs pages. */
-// Textes des espaces (envoyés par leurs propres layouts) et du site des clients (réservation,
-// boutique : jamais affichés sur le site commercial) : pas envoyés au navigateur ici.
-const SPACE_NAMESPACES = ["manager", "admin", "notifications", "emails", "site", "booking"];
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -38,11 +34,9 @@ export default async function PlatformLayout({ children, params }: LayoutProps<"
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  // Textes envoyés au navigateur : ceux du site commercial seulement. Les espaces gérante et
-  // admin ajoutent les leurs (leurs layouts) : le site commercial reste léger.
-  const messages = Object.fromEntries(
-    Object.entries(await getMessages()).filter(([key]) => !SPACE_NAMESPACES.includes(key)),
-  );
+  // Textes envoyés au navigateur : seulement ceux de ses composants, hors espaces gérante et
+  // admin (leurs layouts envoient les leurs) : les pages restent légères.
+  const messages = platformClientMessages(await getMessages());
 
   return (
     <html lang={locale} className="antialiased">

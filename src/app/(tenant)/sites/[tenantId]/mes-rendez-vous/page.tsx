@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -143,12 +144,9 @@ export default async function CustomerSpacePage({ params }: PageProps<"/sites/[t
           </h1>
         </div>
         <form action={logoutAction}>
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-site-muted underline underline-offset-4"
-          >
+          <SubmitButton className="inline-flex min-h-11 items-center text-sm font-semibold text-site-muted underline underline-offset-4">
             {t("logout")}
-          </button>
+          </SubmitButton>
         </form>
       </div>
 

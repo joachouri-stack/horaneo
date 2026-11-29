@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ui } from "@/components/ui/styles";
 import { env } from "@/config/env";
 import { Link } from "@/i18n/navigation";
@@ -67,9 +68,9 @@ export default async function PaymentsPage({
           <form action={startStripeOnboardingAction} className="mt-4 space-y-3">
             <input type="hidden" name="tenantId" value={page.tenantId} />
             <p className="text-ink/80">{t("steps")}</p>
-            <button type="submit" className={`${ui.primaryButton} w-full sm:w-auto`}>
+            <SubmitButton className={`${ui.primaryButton} w-full sm:w-auto`}>
               {state === "not_started" ? t("start") : t("resume")}
-            </button>
+            </SubmitButton>
           </form>
         )}
 
