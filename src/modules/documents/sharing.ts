@@ -41,7 +41,10 @@ const TOOL_ERRORS: Record<PdfToolError["code"], AppErrorCode> = {
 };
 
 function toolError(error: unknown): never {
-  if (error instanceof PdfToolError) throw new AppError(TOOL_ERRORS[error.code], "password");
+  if (error instanceof PdfToolError) {
+    if (error.detail) console.error(`[documents] ${error.message}: ${error.detail.slice(0, 500)}`);
+    throw new AppError(TOOL_ERRORS[error.code], "password");
+  }
   throw error;
 }
 

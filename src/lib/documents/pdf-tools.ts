@@ -21,7 +21,11 @@ import {
  */
 
 export class PdfToolError extends Error {
-  constructor(public code: "unavailable" | "password" | "protected" | "damaged" | "invalid_password") {
+  constructor(
+    public code: "unavailable" | "password" | "protected" | "damaged" | "invalid_password",
+    /** Message de l'outil (journaux du serveur seulement ; jamais de mot de passe). */
+    public detail = "",
+  ) {
     super(`pdf_tool_${code}`);
   }
 }
@@ -92,6 +96,7 @@ export async function protectPdf(
   if (!validPdfPassword(options.password)) throw new PdfToolError("invalid_password");
   return inTempDir(async (dir) => {
     await writeFile(path.join(dir, "in.pdf"), bytes);
+    // Mots de passe nommés (qpdf 11 et suivants) : un mot de passe qui commence par « - » reste un mot de passe.
     const args = [
       "--encrypt",
       `--user-password=${options.password}`,
@@ -100,12 +105,15 @@ export async function protectPdf(
       "--bits=256",
       ...(options.restrict ? ["--print=none", "--modify=none", "--extract=n", "--annotate=n"] : []),
       "--",
+      "in.pdf",
+      "out.pdf",
     ];
-    await writeFile(path.join(dir, "args"), `${args.join("\n")}\n`, { mode: 0o600 });
-    const result = await run("qpdf", ["@args", "in.pdf", "out.pdf"], dir);
+    // Un argument par ligne, sans ligne vide finale (lue comme un argument vide par certaines versions).
+    await writeFile(path.join(dir, "args"), args.join("\n"), { mode: 0o600 });
+    const result = await run("qpdf", ["@args"], dir);
     // 3 : avertissements, le fichier est produit quand même.
     if (result.code === 2 && /password/i.test(result.stderr)) throw new PdfToolError("protected");
-    if (result.code !== 0 && result.code !== 3) throw new PdfToolError("damaged");
+    if (result.code !== 0 && result.code !== 3) throw new PdfToolError("damaged", result.stderr);
     return new Uint8Array(await readFile(path.join(dir, "out.pdf")));
   });
 }
@@ -126,7 +134,7 @@ export async function unlockPdf(bytes: Uint8Array, password: string): Promise<Ui
       dir,
     );
     if (result.code === 2 && /password/i.test(result.stderr)) throw new PdfToolError("password");
-    if (result.code !== 0 && result.code !== 3) throw new PdfToolError("damaged");
+    if (result.code !== 0 && result.code !== 3) throw new PdfToolError("damaged", result.stderr);
     return new Uint8Array(await readFile(path.join(dir, "out.pdf")));
   });
 }
@@ -175,7 +183,7 @@ export async function convertToPdfA(bytes: Uint8Array): Promise<Uint8Array> {
       ],
       dir,
     );
-    if (result.code !== 0) throw new PdfToolError("damaged");
+    if (result.code !== 0) throw new PdfToolError("damaged", result.stderr);
     const out = new Uint8Array(await readFile(path.join(dir, "out.pdf")));
     if (out.length === 0) throw new PdfToolError("damaged");
     return out;
