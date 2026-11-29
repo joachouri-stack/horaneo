@@ -112,8 +112,13 @@ export default async function QuotePage({
           <p className="mt-1 text-sm text-ink-soft">{t("validUntil", { date: validUntil })}</p>
         </div>
         {invoice && (
-          <p className={ui.success}>
-            {t("invoicedBy", { number: invoice.number })}{" "}
+          <p className={`${ui.success} flex flex-wrap items-center gap-x-2`}>
+            <span>
+              {t.rich("invoicedBy", {
+                number: invoice.number,
+                nowrap: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
+              })}
+            </span>
             <Link
               href={`${page.base}/documents/factures/${invoice.id}`}
               className="inline-flex min-h-11 items-center font-medium underline"

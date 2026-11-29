@@ -287,6 +287,8 @@ export async function renderBusinessPdf(
     meta: string[];
     /** Mentions ajoutées après celle de la franchise de TVA. */
     notes: string[];
+    /** Cadre de signature de la cliente (devis). */
+    signature?: { heading: string; lines: string[] };
   },
 ) {
   const locale = resolveLocale(options.locale);
@@ -349,6 +351,7 @@ export async function renderBusinessPdf(
         ]
       : [[t("invoices.pdf.total"), money(totals.total)]],
     notes: [...(standard ? [] : [t("invoices.pdf.franchise")]), ...options.notes],
+    signature: options.signature,
     footer: [
       ...(content.footer ? [content.footer] : []),
       [

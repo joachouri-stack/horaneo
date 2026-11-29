@@ -21,6 +21,8 @@ export type InvoicePdf = {
   totals: [string, string][];
   /** Mentions sous les totaux (franchise de TVA, motif de l'avoir…). */
   notes: string[];
+  /** Cadre vide pour la signature de la cliente (devis : « Bon pour accord »), sous les mentions. */
+  signature?: { heading: string; lines: string[] };
   footer: string[];
 };
 
@@ -217,6 +219,35 @@ export async function buildInvoicePdf(input: InvoicePdf): Promise<Uint8Array> {
       y -= 13;
     }
     y -= 4;
+  }
+
+  // Cadre de signature, à droite : titre, consignes, puis place libre pour signer.
+  if (input.signature) {
+    const sigWidth = width / 2 - 10;
+    const sigX = MARGIN + width - sigWidth;
+    const sigLines = input.signature.lines.flatMap((line) =>
+      wrap(printable(line, regular.font), regular.pdf, 8.5, sigWidth - 24),
+    );
+    const sigHeight = 30 + sigLines.length * 12 + 70;
+    y -= 12;
+    ensure(sigHeight);
+    page.drawRectangle({
+      x: sigX,
+      y: y - sigHeight,
+      width: sigWidth,
+      height: sigHeight,
+      borderColor: LINE,
+      borderWidth: 1,
+    });
+    const sigTop = y;
+    y -= 18;
+    text(input.signature.heading, sigX + 12, { size: 8, font: bold, color: SOFT });
+    y -= 14;
+    for (const line of sigLines) {
+      text(line, sigX + 12, { size: 8.5, color: SOFT });
+      y -= 12;
+    }
+    y = sigTop - sigHeight - 10;
   }
 
   // Bas de page : sur chaque page.

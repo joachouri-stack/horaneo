@@ -5279,10 +5279,10 @@
         "previous": "← Précédentes",
         "next": "Suivantes →",
         "newTitle": "Nouvelle facture",
-        "alreadyInvoiced": "Une facture existe déjà : {number}.",
+        "alreadyInvoiced": "Une facture existe déjà : <nowrap>{number}</nowrap>.",
         "openInvoice": "Voir la facture",
-        "creditOf": "Cet avoir annule la facture {number}.",
-        "creditedBy": "Cette facture est annulée par l'avoir {number}.",
+        "creditOf": "Cet avoir annule la facture <nowrap>{number}</nowrap>.",
+        "creditedBy": "Cette facture est annulée par l'avoir <nowrap>{number}</nowrap>.",
         "open": "Voir",
         "openPdf": "Ouvrir le PDF",
         "downloadPdf": "Télécharger",
@@ -5456,11 +5456,13 @@
         "invoiceConfirm": "Créer la facture à partir du devis {number} ? Elle sera numérotée et ne pourra plus être modifiée.",
         "invoiceDone": "Facture créée.",
         "invoiceNeedsPlan": "La transformation en facture demande les factures numérotées, comprises dans le pack {plans}.",
-        "invoicedBy": "Ce devis a été transformé en facture {number}.",
+        "invoicedBy": "Ce devis a été transformé en facture <nowrap>{number}</nowrap>.",
         "openInvoice": "Voir la facture",
         "redoHint": "Pour corriger un devis, refaites-en un nouveau (le contenu d'un devis émis ne change plus).",
         "form": {
           "name": "Nom sur le devis",
+          "linesIntro": "Indiquez les prix proposés à la cliente.",
+          "linesIntroVat": "Indiquez les prix TTC proposés à la cliente : le HT et la TVA sont calculés.",
           "send": "Envoyer le devis à {email} par e-mail",
           "confirm": "Émettre ce devis ? Il reçoit un numéro et son contenu ne pourra plus être modifié.",
           "issue": "Émettre le devis",
@@ -6597,7 +6599,8 @@
       "title": "DEVIS",
       "customer": "POUR",
       "validUntil": "Valable jusqu'au {date}",
-      "agreement": "Bon pour accord : date et signature de la cliente, précédées de la mention « Bon pour accord »."
+      "signatureTitle": "BON POUR ACCORD",
+      "agreement": "Date et signature, précédées de la mention manuscrite « Bon pour accord »."
     }
   },
   "forms": {

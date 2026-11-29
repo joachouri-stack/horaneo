@@ -66,7 +66,10 @@ export default async function NewInvoicePage({
         </p>
       ) : existing ? (
         <p className={ui.warning}>
-          {t("alreadyInvoiced", { number: existing.number })}{" "}
+          {t.rich("alreadyInvoiced", {
+            number: existing.number,
+            nowrap: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
+          })}{" "}
           <Link href={`${back}/${existing.id}`} className="font-medium underline">
             {t("openInvoice")}
           </Link>

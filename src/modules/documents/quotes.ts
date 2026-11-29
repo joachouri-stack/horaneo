@@ -106,7 +106,11 @@ export async function renderQuotePdf(
     title: t("quotes.pdf.title"),
     customerHeading: t("quotes.pdf.customer"),
     meta: [t("quotes.pdf.validUntil", { date: until })],
-    notes: [t("quotes.pdf.agreement")],
+    notes: [],
+    signature: {
+      heading: t("quotes.pdf.signatureTitle"),
+      lines: [t("quotes.pdf.agreement")],
+    },
   });
 }
 
