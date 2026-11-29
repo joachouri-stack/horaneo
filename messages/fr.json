@@ -2342,7 +2342,8 @@
         "formation": "Module Formation",
         "documents": "Rubrique Documents (import, classement, visionneuse)",
         "documentStamps": "Tampon électronique (Documents)",
-        "documentProtection": "PDF protégé par mot de passe, partage avec mot de passe (Documents)"
+        "documentProtection": "PDF protégé par mot de passe, partage avec mot de passe (Documents)",
+        "documentInvoicing": "Factures et avoirs numérotés (Documents)"
       },
       "description": "Accroche",
       "descriptionHint": "Affichée sous le nom du pack sur le site commercial.",
@@ -2794,7 +2795,13 @@
     "document_wrong_password": "Mot de passe incorrect.",
     "document_password_invalid": "Mot de passe trop court ou trop long (une seule ligne, voir l'indication sous le champ).",
     "document_not_protected": "Ce PDF n'est pas protégé.",
-    "document_shares_full": "Le nombre maximal de liens de partage actifs est atteint pour ce document : désactivez-en un avant d'en créer un autre."
+    "document_shares_full": "Le nombre maximal de liens de partage actifs est atteint pour ce document : désactivez-en un avant d'en créer un autre.",
+    "invoice_settings_missing": "Avant d'émettre une facture, complétez les réglages de facturation (régime de TVA, SIRET, adresse).",
+    "invoice_prefix_same": "Les factures et les avoirs doivent avoir des préfixes différents.",
+    "invoice_total_invalid": "Le total de la facture doit être supérieur à zéro.",
+    "invoice_exists": "Ce rendez-vous ou cette commande a déjà une facture. Pour la refaire, annulez-la d'abord par un avoir.",
+    "invoice_already_credited": "Cette facture est déjà annulée par un avoir.",
+    "invoice_no_email": "Aucune adresse e-mail n'est indiquée sur cette facture."
   },
   "status": {
     "draft": "En création",
@@ -3161,7 +3168,9 @@
       "totalSaved": "Montant enregistré.",
       "linkedTitle": "Même réservation, à la suite :",
       "linkedPart": "{name} · {start} – {end}",
-      "linkedTotal": "Le total et l'acompte sont sur le premier rendez-vous de la réservation. Annuler l'un annule toute la réservation."
+      "linkedTotal": "Le total et l'acompte sont sur le premier rendez-vous de la réservation. Annuler l'un annule toute la réservation.",
+      "invoice": "Faire la facture",
+      "invoiceOpen": "Voir la facture {number}"
     },
     "manual": {
       "title": "Nouveau rendez-vous",
@@ -4749,7 +4758,9 @@
         "unlocked": "Protection par mot de passe enlevée",
         "exported": "Exporté",
         "shared": "Lien de partage créé",
-        "share_revoked": "Lien de partage désactivé"
+        "share_revoked": "Lien de partage désactivé",
+        "generated": "Créé automatiquement",
+        "sent": "Envoyé par e-mail"
       },
       "trash": {
         "title": "Corbeille",
@@ -5092,7 +5103,7 @@
         },
         "protect": {
           "title": "PDF protégé par un mot de passe",
-          "intro": "Une copie qui ne s'ouvre qu'avec le mot de passe choisi (chiffrement AES 256 bits). Le document gardé dans Sirine ne change pas.",
+          "intro": "Une copie qui ne s'ouvre qu'avec le mot de passe choisi (chiffrement AES 256 bits). Le document rangé dans vos documents ne change pas.",
           "upgrade": "La protection par mot de passe est comprise dans les packs Pro et Business.",
           "password": "Mot de passe",
           "confirm": "Retapez le mot de passe",
@@ -5100,7 +5111,7 @@
           "restrict": "Interdire aussi l'impression, la copie du texte et la modification",
           "button": "Télécharger le PDF protégé",
           "mismatch": "Les deux mots de passe ne sont pas identiques.",
-          "warning": "Sirine ne garde pas ce mot de passe : notez-le, il ne pourra pas être retrouvé.",
+          "warning": "Ce mot de passe n'est gardé nulle part : notez-le, il ne pourra pas être retrouvé.",
           "done": "PDF protégé téléchargé."
         },
         "share": {
@@ -5109,7 +5120,7 @@
           "duration": "Valable",
           "days": "{count, plural, one {# jour} other {# jours}}",
           "password": "Mot de passe (facultatif)",
-          "passwordHint": "Au moins {min} caractères. Le PDF téléchargé s'ouvrira aussi avec ce mot de passe. Sirine ne le garde pas en clair : notez-le.",
+          "passwordHint": "Au moins {min} caractères. Le PDF téléchargé s'ouvrira aussi avec ce mot de passe. Il n'est pas gardé en clair : notez-le.",
           "passwordUpgrade": "Le mot de passe sur un lien est compris dans les packs Pro et Business.",
           "create": "Créer le lien",
           "created": "Lien créé : copiez-le ci-dessous.",
@@ -5128,6 +5139,149 @@
           "closedTitle": "Anciens liens",
           "isRevoked": "désactivé",
           "isExpired": "expiré"
+        }
+      },
+      "invoicesLink": "Factures",
+      "invoices": {
+        "back": "← Documents",
+        "backList": "← Factures",
+        "title": "Factures et avoirs",
+        "subtitle": "Des factures numérotées automatiquement, rangées dans vos documents et prêtes à envoyer.",
+        "upsell": {
+          "title": "Factures et avoirs",
+          "text": "Créez des factures numérotées en quelques secondes, automatiquement après chaque rendez-vous si vous le souhaitez, et envoyez-les par e-mail. Compris dans les packs Pro et Business.",
+          "cta": "Voir les packs"
+        },
+        "notReady": "Avant la première facture, complétez les réglages de facturation.",
+        "notReadyLink": "Ouvrir les réglages",
+        "notReadyOwner": "Demandez à la gérante de compléter les réglages de facturation.",
+        "new": "Nouvelle facture",
+        "settingsLink": "Réglages",
+        "export": "Exporter pour le comptable (CSV)",
+        "search": "Numéro ou nom de la cliente",
+        "searchButton": "Rechercher",
+        "empty": "Aucune facture pour l'instant.",
+        "emptyHint": "Créez-en une avec « Nouvelle facture », ou depuis un rendez-vous (« Faire la facture »).",
+        "emptySearch": "Aucune facture ne correspond.",
+        "invoiceNumber": "Facture {number}",
+        "creditNumber": "Avoir {number}",
+        "credited": "Annulée",
+        "sent": "Envoyée",
+        "pagination": "Pages",
+        "previous": "← Précédentes",
+        "next": "Suivantes →",
+        "newTitle": "Nouvelle facture",
+        "alreadyInvoiced": "Une facture existe déjà : {number}.",
+        "openInvoice": "Voir la facture",
+        "creditOf": "Cet avoir annule la facture {number}.",
+        "creditedBy": "Cette facture est annulée par l'avoir {number}.",
+        "open": "Voir",
+        "openPdf": "Ouvrir le PDF",
+        "downloadPdf": "Télécharger",
+        "inDocuments": "Dans les documents",
+        "content": "Contenu",
+        "vatRate": "TVA {rate}",
+        "totalHt": "Total HT",
+        "vatAt": "TVA {rate}",
+        "totalTtc": "Total TTC",
+        "total": "Total",
+        "reasonShown": "Motif : {reason}",
+        "sendTitle": "Envoyer à la cliente",
+        "sendIntro": "Elle reçoit à {email} un e-mail avec un lien pour télécharger le PDF.",
+        "sentOn": "Envoyée le {date} à {email}.",
+        "send": "Envoyer par e-mail",
+        "sendAgain": "Renvoyer",
+        "sendDone": "E-mail en cours d'envoi.",
+        "noEmail": "Aucune adresse e-mail sur cette facture : téléchargez le PDF pour le remettre à la cliente.",
+        "creditTitle": "Annuler par un avoir",
+        "creditIntro": "Une facture émise ne se modifie ni ne se supprime. En cas d'erreur, un avoir du même montant l'annule ; vous pourrez ensuite en faire une nouvelle.",
+        "reason": "Motif",
+        "reasonPlaceholder": "Ex. : erreur de prix",
+        "creditSend": "Envoyer aussi l'avoir à la cliente par e-mail",
+        "creditSubmit": "Créer l'avoir",
+        "creditConfirm": "Annuler la facture {number} par un avoir ? Cette action est définitive.",
+        "creditDone": "Avoir créé.",
+        "redoHint": "Pour refacturer, créez une nouvelle facture.",
+        "form": {
+          "customerTitle": "Cliente",
+          "name": "Nom sur la facture",
+          "email": "E-mail (facultatif)",
+          "address": "Adresse (facultatif)",
+          "addressPlaceholder": "Rue, code postal, ville",
+          "linesTitle": "Lignes",
+          "linesIntro": "Indiquez les prix payés par la cliente.",
+          "linesIntroVat": "Indiquez les prix TTC payés par la cliente : le HT et la TVA sont calculés.",
+          "lineNumber": "Ligne {number}",
+          "removeLine": "Retirer",
+          "label": "Désignation",
+          "quantity": "Quantité",
+          "price": "Prix unitaire (€)",
+          "priceTtc": "Prix TTC (€)",
+          "vat": "TVA",
+          "lineTotal": "Montant : {amount}",
+          "addLine": "+ Ajouter une ligne",
+          "totalTtc": "Total TTC",
+          "total": "Total",
+          "franchise": "La mention « TVA non applicable, art. 293 B du CGI » est ajoutée.",
+          "send": "Envoyer la facture à {email} par e-mail",
+          "sendNoEmail": "Ajoutez un e-mail pour pouvoir l'envoyer",
+          "amountError": "Vérifiez les montants et les quantités (ex. : 45,50).",
+          "confirm": "Émettre cette facture ? Elle reçoit un numéro et ne pourra plus être modifiée (seulement annulée par un avoir).",
+          "issue": "Émettre la facture",
+          "issuing": "Émission…",
+          "finalHint": "Une fois émise, la facture est numérotée, rangée dans vos documents et verrouillée.",
+          "networkError": "La facture n'a pas pu être émise. Vérifiez la connexion et réessayez."
+        },
+        "settings": {
+          "back": "← Factures",
+          "title": "Réglages de facturation",
+          "subtitle": "Ces informations figurent sur chaque facture. Elles s'appliquent aux factures suivantes, jamais à celles déjà émises.",
+          "save": "Enregistrer",
+          "choose": "À choisir",
+          "vatRegime": "TVA",
+          "vatRegimeHint": "En micro-entreprise sous le seuil de TVA, choisissez « non applicable ». En cas de doute, demandez à votre comptable.",
+          "franchise": "TVA non applicable (franchise en base)",
+          "standard": "Je facture la TVA",
+          "vatRate": "Taux de TVA habituel",
+          "vatRateHint": "Proposé sur chaque ligne (si vous facturez la TVA) ; modifiable ligne par ligne.",
+          "invoicePrefix": "Début des numéros de facture",
+          "creditNotePrefix": "Début des numéros d'avoir",
+          "prefixExample": "Exemple : {example}. La numérotation repart à 1 chaque année.",
+          "footer": "Mentions en bas de facture (facultatif)",
+          "footerHint": "Ex. : conditions de paiement, coordonnées bancaires.",
+          "autoTitle": "Factures automatiques",
+          "autoAttended": "Créer la facture quand un rendez-vous est marqué « venue »",
+          "autoAttendedHint": "Prestations et remise reprises du rendez-vous. Seulement pour les rendez-vous qui suivent l'activation.",
+          "autoShop": "Créer la facture quand une commande de la boutique est payée",
+          "autoSend": "Envoyer ces factures automatiques à la cliente par e-mail",
+          "autoSendHint": "Si son adresse e-mail est connue.",
+          "identity": {
+            "title": "Votre entreprise sur les factures",
+            "name": "Nom",
+            "siret": "SIRET",
+            "address": "Adresse",
+            "vatNumber": "N° de TVA intracommunautaire",
+            "missing": "À compléter",
+            "change": "Pour corriger ces informations, écrivez à l'assistance : elles servent aussi à vos mentions légales."
+          },
+          "legal": "Les factures n'enregistrent pas les encaissements : elles ne remplacent pas un logiciel de caisse."
+        },
+        "csv": {
+          "invoice": "Facture",
+          "credit_note": "Avoir",
+          "columns": [
+            "Date",
+            "Numéro",
+            "Type",
+            "Cliente",
+            "Montant HT",
+            "Taux TVA (%)",
+            "TVA",
+            "Montant TTC",
+            "Facture annulée",
+            "Motif"
+          ],
+          "fileName": "factures-{year}"
         }
       }
     }
@@ -5522,6 +5676,16 @@
         "open": "Télécharger le document signé"
       },
       "security": "Ce lien est personnel : ne le transférez pas. Si vous n'attendiez pas ce message, ignorez-le."
+    },
+    "invoice": {
+      "subject": "Votre facture {number} – {business}",
+      "creditSubject": "Votre avoir {number} – {business}",
+      "title": "Votre facture",
+      "creditTitle": "Votre avoir",
+      "intro": "{business} vous envoie votre facture n° {number}, d'un montant de {amount}.",
+      "creditIntro": "{business} vous envoie l'avoir n° {number}, d'un montant de {amount}, qui annule une facture précédente.",
+      "until": "Le lien ci-dessous permet de la télécharger jusqu'au {date}. Pensez à l'enregistrer.",
+      "open": "Télécharger le document"
     }
   },
   "legal": {
@@ -6089,5 +6253,37 @@
     "passwordNote": "Le PDF téléchargé demandera aussi ce mot de passe à l'ouverture.",
     "networkError": "Le document n'a pas pu être téléchargé. Vérifiez la connexion et réessayez.",
     "done": "Document téléchargé."
+  },
+  "invoices": {
+    "documentTitle": "Facture {number} – {name}",
+    "creditDocumentTitle": "Avoir {number} – {name}",
+    "discountLine": "Remise",
+    "deliveryLine": "Livraison",
+    "pdf": {
+      "title": "FACTURE",
+      "creditTitle": "AVOIR",
+      "number": "N° {number}",
+      "date": "Date : {date}",
+      "creditOf": "Annule la facture n° {number}",
+      "siret": "SIRET {value}",
+      "vatNumber": "N° TVA {value}",
+      "customer": "FACTURÉ À",
+      "columns": {
+        "label": "Désignation",
+        "quantity": "Qté",
+        "unit": "Prix unitaire",
+        "unitTtc": "P.U. TTC",
+        "vat": "TVA",
+        "total": "Montant",
+        "totalTtc": "Montant TTC"
+      },
+      "totalHt": "Total HT",
+      "vatAt": "TVA {rate}",
+      "totalTtc": "Total TTC",
+      "total": "Total",
+      "franchise": "TVA non applicable, art. 293 B du CGI.",
+      "reason": "Motif : {reason}"
+    },
+    "adjustmentLine": "Ajustement du prix"
   }
 }

@@ -352,6 +352,29 @@ export async function createTenantWithData(db: TestDb, label: string) {
     versionId: document.id,
     expiresAt: soon,
   });
+  await db.insert(s.invoiceCounters).values({ businessId, tenantId, kind: "invoice", year: 2026, last: 1 });
+  await db.insert(s.invoices).values({
+    businessId,
+    tenantId,
+    kind: "invoice",
+    number: "F2026-0001",
+    year: 2026,
+    sequence: 1,
+    customerName: "Cliente",
+    lines: [{ label: "Soin", quantity: 1, unitCents: 5000, vatRate: 0 }],
+    totalCents: 5000,
+    vatCents: 0,
+    vatRegime: "franchise",
+    seller: {
+      name: "Institut",
+      legalName: null,
+      siret: null,
+      vatNumber: null,
+      address: null,
+      email: null,
+      phone: null,
+    },
+  });
   await db.insert(s.documentAssets).values({
     businessId,
     tenantId,

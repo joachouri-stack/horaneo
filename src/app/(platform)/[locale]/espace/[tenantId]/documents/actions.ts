@@ -29,6 +29,13 @@ import {
 } from "@/modules/documents/documents";
 import { assertFeature } from "@/modules/quotas";
 import { createShare, revokeShare, unlockDocument, zipCandidates } from "@/modules/documents/sharing";
+import {
+  creditInvoice,
+  issueInvoice,
+  sendInvoice,
+  updateInvoicingSettings,
+} from "@/modules/documents/invoices";
+import { sendQueuedSoon } from "@/lib/jobs/tick";
 
 /** Actions de la rubrique Documents : droits « documents » revérifiés à chaque fois. */
 
@@ -335,4 +342,52 @@ export async function zipLinksAction(
       }),
     }));
   });
+}
+
+/** Réglages de facturation de l'entreprise (gérante seulement). */
+export async function saveInvoicingSettingsAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "owner", "invoicing.settings_updated", (tx) =>
+    updateInvoicingSettings(tx, tenantId, {
+      vatRegime: form.text(data, "vatRegime") as "franchise" | "standard",
+      vatRate: Number(form.text(data, "vatRate") || 2000),
+      invoicePrefix: form.text(data, "invoicePrefix"),
+      creditNotePrefix: form.text(data, "creditNotePrefix"),
+      footer: form.text(data, "footer"),
+      autoAttended: form.bool(data, "autoAttended"),
+      autoShop: form.bool(data, "autoShop"),
+      autoSend: form.bool(data, "autoSend"),
+    }),
+  );
+}
+
+/** Émission d'une facture (formulaire de la gérante). */
+export async function issueInvoiceAction(tenantId: string, payload: unknown) {
+  const tenant = uuid.parse(tenantId);
+  const body = (payload ?? {}) as Parameters<typeof issueInvoice>[3];
+  return managerMutation(tenant, "documents", "invoice.issued", async (tx, { userId }) => {
+    const invoice = await issueInvoice(tx, documentStorage(), tenant, { ...body, userId });
+    return { id: invoice.id, number: invoice.number };
+  });
+}
+
+export async function creditInvoiceAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "invoice.credited", async (tx, { userId }) => {
+    await creditInvoice(tx, documentStorage(), tenantId, {
+      invoiceId: uuid.parse(form.text(data, "invoiceId")),
+      reason: form.text(data, "reason"),
+      send: form.bool(data, "send"),
+      userId,
+    });
+  });
+}
+
+export async function sendInvoiceAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const result = await managerMutation(tenantId, "documents", "invoice.sent", (tx, { userId }) =>
+    sendInvoice(tx, tenantId, { invoiceId: uuid.parse(form.text(data, "invoiceId")), userId }),
+  );
+  if (result.ok) sendQueuedSoon();
+  return result;
 }

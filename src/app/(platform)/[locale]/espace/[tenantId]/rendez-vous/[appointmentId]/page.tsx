@@ -12,6 +12,7 @@ import { loadBookingContext } from "@/modules/booking/availability";
 import { utcToLocal } from "@/modules/booking/time";
 import { customerMessagesOf } from "@/modules/messages/queue";
 import { depositSummary } from "@/modules/payments/refunds";
+import { invoiceFor } from "@/modules/documents/invoices";
 import { formatPhone } from "@/modules/phone";
 import {
   cancelAppointmentAction,
@@ -40,7 +41,9 @@ export default async function AppointmentPage({
   const { appointmentId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(appointmentId)) notFound();
   const [t, tCommon] = await Promise.all([getTranslations("manager"), getTranslations("common")]);
-  const { item, staff, deposit, messages } = await page.db(async (tx) => ({
+  const invoicing = Boolean(page.tenant.features.documentInvoicing) && canAccess(page.space, "documents");
+  const { item, staff, deposit, messages, invoice } = await page.db(async (tx) => ({
+    invoice: invoicing ? await invoiceFor(tx, page.tenantId, { appointmentId }) : null,
     messages: await customerMessagesOf(tx, page.tenantId, appointmentId),
     item: await getAppointmentDetail(tx, page.tenantId, appointmentId, page.locale),
     staff: (await loadBookingContext(tx, page.tenantId)).staff,
@@ -197,6 +200,18 @@ export default async function AppointmentPage({
                 },
               )}`}
           </p>
+        )}
+        {invoicing && item.isLead && ["confirmed", "attended"].includes(item.status) && (
+          <Link
+            href={
+              invoice
+                ? `${page.base}/documents/factures/${invoice.id}`
+                : `${page.base}/documents/factures/nouvelle?rdv=${item.id}`
+            }
+            className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4"
+          >
+            {invoice ? t("appointment.invoiceOpen", { number: invoice.number }) : t("appointment.invoice")}
+          </Link>
         )}
         {item.customerNote && (
           <p className="mt-3 rounded bg-mist-50 p-3">

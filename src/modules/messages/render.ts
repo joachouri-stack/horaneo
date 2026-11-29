@@ -25,6 +25,8 @@ import {
   documents,
   signatureRequests,
   signatureSigners,
+  documentShares,
+  invoices,
   tenants,
   users,
   type PlanFeatures,
@@ -49,6 +51,7 @@ import { writeReviewUrl } from "@/modules/reviews/google";
 import { appointmentCalendarPath, SITE_PATHS } from "@/modules/site/paths";
 import { isDemoTenant } from "@/modules/site/demo";
 import { signerLinkToken } from "@/lib/documents/signer-link";
+import { shareLinkToken } from "@/lib/documents/share-link";
 import { renderEmail } from "./layout";
 import type { MessageTemplate } from "./queue";
 import { fitSingleSms, smsSenderName, toGsm7 } from "./senders";
@@ -330,6 +333,7 @@ export async function renderMessage(
   if (template === "collaborator.invite") return renderCollaboratorInvite(tx, row, tenant, options);
   if (template === "signer.request" || template === "signer.completed")
     return renderSigner(tx, row, template, tenant, options);
+  if (template === "customer.invoice") return renderInvoice(tx, row, tenant, options);
   if (template.startsWith("manager.")) return renderManager(tx, row, template, tenant, options);
   return renderCustomer(tx, row, template, tenant, options);
 }
@@ -1141,6 +1145,71 @@ async function renderSigner(
     kind: "email",
     to: [signer.email],
     subject,
+    html,
+    text,
+    fromName: business,
+    replyTo: tenant.email,
+  };
+}
+
+// ─── Factures ─────────────────────────────────────────────────────────────────
+
+/** Facture ou avoir envoyé à la cliente : un lien de téléchargement (lien de partage). */
+async function renderInvoice(
+  tx: Transaction,
+  row: MessageRow,
+  tenant: TenantInfo,
+  options: RenderOptions,
+): Promise<Rendered> {
+  const data = row.data as { invoiceId?: string; shareId?: string };
+  if (!data.invoiceId || !data.shareId) return { kind: "skip", reason: "no_invoice" };
+  const [found] = await tx
+    .select({ invoice: invoices, business: businesses.name, share: documentShares })
+    .from(invoices)
+    .innerJoin(businesses, eq(businesses.id, invoices.businessId))
+    .innerJoin(documentShares, eq(documentShares.id, data.shareId))
+    .where(eq(invoices.id, data.invoiceId));
+  if (!found || !found.invoice.customerEmail) return { kind: "skip", reason: "no_invoice" };
+  if (found.share.revokedAt) return { kind: "skip", reason: "share_revoked" };
+  const { invoice } = found;
+  const email = invoice.customerEmail!;
+  const locale = resolveLocale(row.locale);
+  const t = await getTranslator(locale);
+  const fmt = formatters(locale, tenant.timezone);
+  const business = found.business || tenant.name;
+  const credit = invoice.kind === "credit_note";
+  const token = shareLinkToken({
+    tenantId: tenant.id,
+    businessId: invoice.businessId,
+    shareId: found.share.id,
+  });
+  const url = `${options.appUrl}/${locale}/partage/${token}`;
+  const amount = formatMoney(Math.abs(invoice.totalCents), tenant.currency, locale, { cents: true });
+  const { html, text } = renderEmail({
+    locale,
+    brandName: business,
+    logoUrl: logoUrlOf(tenant, options),
+    color: tenant.color,
+    title: t(credit ? "notifications.invoice.creditTitle" : "notifications.invoice.title"),
+    paragraphs: [
+      t("notifications.common.hello", { name: invoice.customerName }),
+      t(credit ? "notifications.invoice.creditIntro" : "notifications.invoice.intro", {
+        business,
+        number: invoice.number,
+        amount,
+      }),
+      t("notifications.invoice.until", { date: fmt.date(found.share.expiresAt) }),
+    ],
+    action: { label: t("notifications.invoice.open"), url },
+    footer: tenantFooter(tenant),
+  });
+  return {
+    kind: "email",
+    to: [email],
+    subject: t(credit ? "notifications.invoice.creditSubject" : "notifications.invoice.subject", {
+      business,
+      number: invoice.number,
+    }),
     html,
     text,
     fromName: business,

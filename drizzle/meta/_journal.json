@@ -659,6 +659,20 @@
       "when": 1795917473255,
       "tag": "0093_document_shares",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1795939374526,
+      "tag": "0094_invoices",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1795939756733,
+      "tag": "0095_invoice_auto_since",
+      "breakpoints": true
     }
   ]
 }

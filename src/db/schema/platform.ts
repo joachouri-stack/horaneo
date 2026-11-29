@@ -157,6 +157,8 @@ export type PlanFeatures = {
   documentStamps?: boolean;
   /** PDF protégé par un mot de passe, liens de partage avec mot de passe (Documents). */
   documentProtection?: boolean;
+  /** Factures et avoirs numérotés, automatiques ou non (Documents). */
+  documentInvoicing?: boolean;
   [feature: string]: boolean | undefined;
 };
 
