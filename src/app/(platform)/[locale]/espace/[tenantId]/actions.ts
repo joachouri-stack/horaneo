@@ -45,7 +45,9 @@ import { storage } from "@/lib/storage";
 import {
   cancelByManager,
   deleteAppointment,
+  cancelSeriesFrom,
   createManualAppointment,
+  createManualSeries,
   moveAppointment,
   setAttendance,
   updateAppointmentTotal,
@@ -54,7 +56,8 @@ import {
 import { getPlanSlotsForRange, getSlotsForRange, loadBookingContext } from "@/modules/booking/availability";
 import { setOnlineBooking, updateBookingSettings } from "@/modules/booking/settings";
 import { disableCalendarFeed, renewCalendarFeed } from "@/modules/agenda/calendar-feed";
-import { DATE_PATTERN, localToUtc } from "@/modules/booking/time";
+import { DATE_PATTERN, localToUtc, utcToLocal } from "@/modules/booking/time";
+import { REPEAT_MONTHS, REPEAT_WEEKS, seriesDates } from "@/modules/agenda/series";
 import {
   deleteCategory,
   deleteService,
@@ -172,6 +175,15 @@ export async function cancelAppointmentAction(_previous: Previous, data: FormDat
   );
 }
 
+/** Rendez-vous répété : annule celui-ci et tous les suivants de la série. */
+export async function cancelSeriesAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "agenda", "appointment.series_cancelled", async (tx, { space }) => {
+    await assertAppointmentInScope(tx, tenantId, space, idOf(data)!);
+    return cancelSeriesFrom(tx, tenantId, idOf(data)!, form.optional(data, "reason"));
+  });
+}
+
 /** Suppression d'un rendez-vous terminé, puis retour à l'agenda (la page du rendez-vous n'existe plus). */
 export async function deleteAppointmentAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
@@ -227,15 +239,22 @@ export async function createManualAction(
   if (form.all(data, "serviceIds").length === 0)
     return { ok: false, error: "manual_service_missing", field: "serviceIds" };
   if (!form.text(data, "time")) return { ok: false, error: "manual_time_missing", field: "time" };
+  // Répéter (facultatif) : toutes les N semaines pendant M mois.
+  const everyWeeks = Number(form.text(data, "repeatWeeks")) || 0;
+  const months = Number(form.text(data, "repeatMonths")) || 0;
+  const repeated =
+    (REPEAT_WEEKS as readonly number[]).includes(everyWeeks) &&
+    (REPEAT_MONTHS as readonly number[]).includes(months);
   const result = await managerMutation(tenantId, "agenda", "appointment.created", async (tx, { space }) => {
     assertStaffInScope(space, form.text(data, "staffId"));
     const staffPlan = form.all(data, "staffPlan");
     for (const id of staffPlan) assertStaffInScope(space, id);
-    return createManualAppointment(tx, tenantId, {
+    const start = await localStart(tx, tenantId, data);
+    const details = {
       serviceIds: form.all(data, "serviceIds"),
       staffId: form.text(data, "staffId"),
       staffPlan: staffPlan.length > 0 ? staffPlan : undefined,
-      start: await localStart(tx, tenantId, data),
+      start,
       customerId,
       newCustomer: customerId
         ? undefined
@@ -248,12 +267,34 @@ export async function createManualAction(
             birthDay: Number(form.optional(data, "birthDay")) || null,
           },
       internalNote: form.optional(data, "internalNote"),
-    });
+    };
+    if (!repeated)
+      return { ...(await createManualAppointment(tx, tenantId, details)), created: 1, skipped: [] };
+    const [{ timezone }] = await tx
+      .select({ timezone: tenants.timezone })
+      .from(tenants)
+      .where(eq(tenants.id, tenantId));
+    const time = form.text(data, "time");
+    const series = await createManualSeries(
+      tx,
+      tenantId,
+      details,
+      seriesDates(form.text(data, "date"), everyWeeks, months).map((day) => localToUtc(day, time, timezone)),
+    );
+    return {
+      appointmentId: series.appointmentId,
+      created: series.created.length,
+      skipped: series.skipped.map((value) => utcToLocal(value, timezone).date),
+    };
   });
   if (!result.ok) return result;
-  // Retour à l'agenda, sur le jour du rendez-vous : on le voit tout de suite à sa place.
+  // Retour à l'agenda, sur le jour du (premier) rendez-vous : on le voit tout de suite à sa place.
+  const { appointmentId, created, skipped } = result.data!;
+  const search = new URLSearchParams({ date: form.text(data, "date"), ajoute: appointmentId });
+  if (repeated) search.set("serie", String(created));
+  if (skipped.length > 0) search.set("pris", skipped.join(","));
   redirect({
-    href: `/espace/${tenantId}/agenda?date=${form.text(data, "date")}&ajoute=${result.data!.appointmentId}`,
+    href: `/espace/${tenantId}/agenda?${search.toString()}`,
     locale: resolveLocale(await getLocale()),
   });
   return result;
