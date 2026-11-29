@@ -282,6 +282,14 @@ html:has(body.saas) {
  * Boutons principaux : le dégradé de l'arc du logo (violet → bleu), foncé au survol.
  * Le bleu de fin est assez soutenu pour que le texte blanc reste lisible.
  */
+/* Cadre fin au dégradé du logo, sur fond blanc (bandeau de l'agenda). */
+.hn-brand-frame {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(110deg, #7b3fe4, #2563eb) border-box;
+}
+
 @utility bg-brand {
   background-color: #5046e5;
   background-image: linear-gradient(110deg, #7b3fe4 0%, #2563eb 100%);

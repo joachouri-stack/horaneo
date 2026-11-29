@@ -448,8 +448,8 @@ export default async function AgendaPage({
   const onDay = (day: string) => appointments.filter((item) => utcToLocal(item.startsAt, tz).date === day);
 
   /**
-   * Bandeau bleu nuit en tête du calendrier (jour, semaine, mois) : période en grand, flèches
-   * rondes, retour à aujourd'hui, nombre de rendez-vous ; halos violet et bleu de la marque.
+   * Bandeau clair en tête du calendrier (jour, semaine, mois) : période en grand, flèches
+   * rondes au dégradé du logo, retour à aujourd'hui, nombre de rendez-vous.
    */
   const banner = (
     heading: ReactNode,
@@ -457,19 +457,11 @@ export default async function AgendaPage({
     rest: "rest" | "restDay" | "restWeek",
     extra?: ReactNode,
   ) => (
-    <div className="relative overflow-hidden bg-navy px-4 pb-3 pt-4 text-white sm:px-6 sm:pt-5">
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-20 -top-32 size-64 rounded-full bg-[radial-gradient(circle,rgba(123,63,228,.55),transparent_65%)]"
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-36 -left-24 size-60 rounded-full bg-[radial-gradient(circle,rgba(47,128,255,.45),transparent_65%)]"
-      />
+    <div className="relative px-4 pb-3 pt-4 text-night sm:px-6 sm:pt-5">
       <div className="relative flex items-center justify-between gap-3">
         <h2
           aria-live="polite"
-          className="text-white font-display text-[1.35rem] font-semibold leading-tight tracking-[-0.025em] sm:text-[1.6rem]"
+          className="font-display text-[1.35rem] font-semibold leading-tight tracking-[-0.025em] text-night sm:text-[1.6rem]"
         >
           {heading}
         </h2>
@@ -477,7 +469,7 @@ export default async function AgendaPage({
           {!isCurrent && (
             <Link
               href={link({ date: today })}
-              className="flex min-h-11 items-center rounded-full border border-white/15 bg-white/10 px-3 text-sm font-medium transition hover:bg-white/20"
+              className="flex min-h-11 items-center rounded-full border border-accent-line bg-white px-3 text-sm font-medium text-accent transition hover:bg-accent-soft"
             >
               {t("isToday")}
             </Link>
@@ -485,28 +477,28 @@ export default async function AgendaPage({
           <Link
             href={link({ date: shift(-1) })}
             aria-label={t("previous")}
-            className="flex size-11 items-center justify-center rounded-full border border-white/15 bg-white/10 transition hover:bg-white/20"
+            className="flex size-11 items-center justify-center rounded-full bg-brand text-white shadow-[0_6px_14px_-8px_rgba(80,70,229,.8)]"
           >
             <DashIcon d="M15 6l-6 6 6 6" className="h-5 w-5" />
           </Link>
           <Link
             href={link({ date: shift(1) })}
             aria-label={t("next")}
-            className="flex size-11 items-center justify-center rounded-full border border-white/15 bg-white/10 transition hover:bg-white/20"
+            className="flex size-11 items-center justify-center rounded-full bg-brand text-white shadow-[0_6px_14px_-8px_rgba(80,70,229,.8)]"
           >
             <DashIcon d="M9 6l6 6-6 6" className="h-5 w-5" />
           </Link>
         </div>
       </div>
-      <p className="relative mt-1 text-sm text-white/70">
-        <strong className="font-semibold text-white">{t("monthStats.count", { count })}</strong>{" "}
+      <p className="relative mt-1 text-sm text-ink-soft">
+        <strong className="font-semibold text-night">{t("monthStats.count", { count })}</strong>{" "}
         {t(`monthStats.${rest}`)}
       </p>
       {extra}
     </div>
   );
   const bannerCard =
-    "overflow-hidden rounded-[1.6rem] bg-white shadow-[0_1px_2px_rgba(15,24,48,.05),0_18px_40px_-20px_rgba(11,16,51,.35)]";
+    "hn-brand-frame overflow-hidden rounded-[1.6rem] shadow-[0_1px_2px_rgba(15,24,48,.05),0_14px_32px_-22px_rgba(80,70,229,.45)]";
 
   // ─── Mois : calendrier, une case par jour (le détail s'ouvre en vue jour) ──
   if (view === "month") {
@@ -523,11 +515,11 @@ export default async function AgendaPage({
     return (
       <div className="space-y-5">
         {header}
-        {/* Calendrier du mois : bandeau bleu nuit aux halos de la marque, cases arrondies. */}
+        {/* Calendrier du mois : bandeau clair au cadre du dégradé du logo, cases arrondies. */}
         <div className={bannerCard}>
           {banner(
             <>
-              <span>{capitalize(monthName)}</span> <span className="text-[#a99bff]">{monthYear}</span>
+              <span>{capitalize(monthName)}</span> <span className="text-accent">{monthYear}</span>
             </>,
             monthCount,
             "rest",
@@ -535,7 +527,7 @@ export default async function AgendaPage({
               {gridDays.slice(0, 7).map((day) => (
                 <p
                   key={day}
-                  className="text-center text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-white/55"
+                  className="text-center text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink-soft"
                 >
                   <span className="sm:hidden">{weekdayNarrow.format(instant(day))}</span>
                   <span className="max-sm:hidden">{weekdayName.format(instant(day)).replace(".", "")}</span>
