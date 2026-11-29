@@ -726,8 +726,15 @@
     {
       "idx": 103,
       "version": "7",
-      "when": 1795967748872,
-      "tag": "0103_document_ai_sort",
+      "when": 1795967792961,
+      "tag": "0103_appointment_series",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1795968660102,
+      "tag": "0104_document_ai_sort",
       "breakpoints": true
     }
   ]

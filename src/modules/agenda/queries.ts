@@ -199,7 +199,11 @@ export async function getAppointmentDetail(
   locale: Locale,
 ) {
   const [row] = await tx
-    .select({ startsAt: appointments.startsAt, groupId: appointments.groupId })
+    .select({
+      startsAt: appointments.startsAt,
+      groupId: appointments.groupId,
+      seriesId: appointments.seriesId,
+    })
     .from(appointments)
     .where(and(eq(appointments.id, appointmentId), eq(appointments.tenantId, tenantId)));
   if (!row) return null;
@@ -232,7 +236,21 @@ export async function getAppointmentDetail(
         )
         .orderBy(asc(appointments.startsAt))
     : [];
-  return { ...item, linked, isLead: !row.groupId || row.groupId === appointmentId };
+  // Rendez-vous répété : toute la série (une ligne par rendez-vous, premières parties seulement).
+  const series = row.seriesId
+    ? await tx
+        .select({ id: appointments.id, startsAt: appointments.startsAt, status: appointments.status })
+        .from(appointments)
+        .where(
+          and(
+            eq(appointments.tenantId, tenantId),
+            eq(appointments.seriesId, row.seriesId),
+            or(isNull(appointments.groupId), eq(appointments.groupId, appointments.id)),
+          ),
+        )
+        .orderBy(asc(appointments.startsAt))
+    : [];
+  return { ...item, linked, series, isLead: !row.groupId || row.groupId === appointmentId };
 }
 
 /**

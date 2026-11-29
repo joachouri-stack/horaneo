@@ -143,11 +143,11 @@ export async function HomeHero({ site, cta }: { site: Site; cta: { href: string;
               sizes="(min-width: 1024px) 45vw, 100vw"
               priority
               alt=""
-              className="aspect-[5/4] w-full rounded-[2rem] lg:aspect-[4/5] lg:rounded-t-[999px] lg:rounded-b-[2rem] object-cover shadow-[0_30px_60px_-30px_rgba(0,0,0,.45)]"
+              className="aspect-[5/4] w-full rounded-[2rem] object-cover shadow-[0_30px_60px_-30px_rgba(0,0,0,.45)]"
             />
           ) : (
             // Pas encore de photo : un médaillon aux couleurs du salon plutôt qu'un bloc vide.
-            <div className="flex aspect-[5/4] w-full items-center justify-center rounded-[2rem] bg-site-accent lg:aspect-[4/5] lg:rounded-t-[999px] lg:rounded-b-[2rem]">
+            <div className="flex aspect-[5/4] w-full items-center justify-center rounded-[2rem] bg-site-accent">
               <span className="font-site-display text-[7rem] font-semibold leading-none text-site-on-button opacity-90">
                 {initials(site.tenant.name)}
               </span>

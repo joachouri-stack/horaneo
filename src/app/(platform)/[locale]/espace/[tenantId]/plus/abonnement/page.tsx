@@ -33,6 +33,17 @@ import {
 const RESULTS = ["upgraded", "downgraded", "downgrade_scheduled", "cancel_scheduled", "kept"] as const;
 
 /** Pack, échéances, utilisation du mois, changement de pack et carte bancaire. */
+/** Barre de remplissage d'une limite du pack (orange près de la limite, rouge au-delà). */
+function UsageBar({ used, limit }: { used: number; limit: number }) {
+  const share = limit > 0 ? Math.min(used / limit, 1) : 1;
+  const tone = used > limit ? "bg-danger" : share >= 0.8 ? "bg-[#e08a2c]" : "bg-accent";
+  return (
+    <div className="mt-2 h-2 overflow-hidden rounded-full bg-mist-50" aria-hidden="true">
+      <div className={`h-full rounded-full ${tone}`} style={{ width: `${Math.round(share * 100)}%` }} />
+    </div>
+  );
+}
+
 export default async function SubscriptionPage({
   params,
   searchParams,
@@ -150,6 +161,9 @@ export default async function SubscriptionPage({
     { label: t("photos"), used: usage.photos, limit: limits.photos },
     { label: t("services"), used: usage.services, limit: limits.services },
   ];
+  const limited = rows.filter(
+    (row): row is (typeof rows)[number] & { limit: number } => row.limit !== null && row.limit !== undefined,
+  );
 
   const keepForm = canManage && (
     <form action={changeSubscriptionAction}>
@@ -296,25 +310,29 @@ export default async function SubscriptionPage({
           </form>
         )}
 
-        <h2 className="mt-6 font-semibold">{t("usage")}</h2>
-        <ul className="mt-2 divide-y divide-navy/10">
-          {rows.map((row) => {
-            const over = row.limit !== null && row.limit !== undefined && row.used > row.limit;
-            return (
-              <li key={row.label} className="py-3">
-                <div className="flex justify-between gap-3">
-                  <span>{row.label}</span>
-                  <span className={`text-right font-semibold ${over ? "text-danger" : ""}`}>
-                    {row.limit === null || row.limit === undefined
-                      ? `${row.used} · ${t("unlimited")}`
-                      : t("of", { used: row.used, limit: row.limit })}
-                  </span>
-                </div>
-                {over && <p className="mt-1 text-sm text-danger">{t("overLimit")}</p>}
-              </li>
-            );
-          })}
-        </ul>
+        {/* Utilisation : seulement ce qui a une limite (l'illimité n'apprend rien), avec une barre. */}
+        {limited.length > 0 && (
+          <>
+            <h2 className="mt-6 font-semibold">{t("usage")}</h2>
+            <ul className="mt-2 space-y-4">
+              {limited.map((row) => {
+                const over = row.used > row.limit;
+                return (
+                  <li key={row.label}>
+                    <div className="flex justify-between gap-3">
+                      <span>{row.label}</span>
+                      <span className={`text-right font-semibold ${over ? "text-danger" : ""}`}>
+                        {t("of", { used: row.used, limit: row.limit })}
+                      </span>
+                    </div>
+                    <UsageBar used={row.used} limit={row.limit} />
+                    {over && <p className="mt-1 text-sm text-danger">{t("overLimit")}</p>}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
       </section>
 
       {sms && (
@@ -407,29 +425,27 @@ export default async function SubscriptionPage({
                     {t("smsQuotaAlmost", { used: sms.used, limit: sms.limit })}
                   </p>
                 )}
-              <dl className="mt-3 divide-y divide-navy/10">
-                {[
-                  {
-                    label: t("smsUsed"),
-                    value:
-                      sms.limit === null ? String(sms.used) : t("of", { used: sms.used, limit: sms.limit }),
-                  },
-                  {
-                    label: t("smsRemaining"),
-                    value: sms.remaining === null ? t("unlimited") : String(sms.remaining),
-                  },
-                  { label: t("smsReset"), value: page.fmt.short(new Date(`${sms.resetsOn}T12:00:00Z`)) },
-                  { label: t("smsExtra"), value: String(sms.packsRemaining) },
-                ].map((row) => (
-                  <div key={row.label} className="flex justify-between gap-3 py-3">
-                    <dt>{row.label}</dt>
-                    <dd className="text-right font-semibold">{row.value}</dd>
-                  </div>
-                ))}
-              </dl>
+              {/* Une barre et une phrase au lieu de quatre lignes de chiffres. */}
+              <div className="mt-3">
+                <p className="font-semibold text-night">
+                  {sms.limit === null
+                    ? t("smsUsedUnlimited", { used: sms.used })
+                    : t("smsUsedOf", { used: sms.used, limit: sms.limit })}
+                </p>
+                {sms.limit !== null && sms.limit > 0 && <UsageBar used={sms.used} limit={sms.limit} />}
+                <p className="mt-2 text-sm text-ink/70">
+                  {t("smsResetOn", { date: page.fmt.short(new Date(`${sms.resetsOn}T12:00:00Z`)) })}
+                  {sms.packsRemaining > 0 && ` · ${t("smsExtraLeft", { count: sms.packsRemaining })}`}
+                </p>
+              </div>
             </>
           )}
-          <p className="mt-3 text-sm text-ink/70">{t("smsRules")}</p>
+          <details className="mt-3 text-sm text-ink/70">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-night underline">
+              {t("smsHowItWorks")}
+            </summary>
+            <p className="mt-1">{t("smsRules")}</p>
+          </details>
           {data.canBuySms && configured && data.smsOffer.priceCents > 0 && (
             <form action={buySmsPackAction} className="mt-4">
               <input type="hidden" name="tenantId" value={page.tenantId} />

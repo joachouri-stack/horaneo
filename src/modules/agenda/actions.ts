@@ -1,6 +1,7 @@
 import { releasePromoUse } from "@/modules/booking/holds";
 import { assertQuota } from "@/modules/quotas";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { MAX_SERIES_LENGTH } from "./series";
+import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Transaction } from "@/db/client";
 import {
@@ -225,6 +226,10 @@ export const manualAppointmentInput = z.object({
     })
     .optional(),
   internalNote: z.string().trim().max(500).optional(),
+  /** Rendez-vous d'une série (répété) : identifiant commun. */
+  seriesId: z.uuid().optional(),
+  /** Confirmation au client (une seule pour toute une série : celle du premier). */
+  notify: z.boolean().default(true),
 });
 
 /**
@@ -355,6 +360,7 @@ export async function createManualAppointment(
           locale: tenant.locale,
           internalNote: input.internalNote || null,
           groupId: lead ? null : inserted[0].id,
+          seriesId: input.seriesId ?? null,
         })
         .returning();
       inserted.push(row);
@@ -368,7 +374,7 @@ export async function createManualAppointment(
   }
   const created = inserted[0];
   await assignManageToken(tx, created.id);
-  await queueBookingConfirmed(tx, tenantId, created);
+  if (input.notify) await queueBookingConfirmed(tx, tenantId, created);
   let position = 0;
   await tx.insert(appointmentItems).values(
     segments.flatMap((segment, index) =>
@@ -385,6 +391,74 @@ export async function createManualAppointment(
     ),
   );
   return { appointmentId: created.id, customerId, appointmentIds: inserted.map((row) => row.id) };
+}
+
+/**
+ * Rendez-vous répété (« tous les mardis à 10 h pendant 2 mois ») : un rendez-vous par date, reliés
+ * par un même identifiant de série. Une date déjà prise est passée (les autres sont créées) et
+ * renvoyée dans `skipped`. Le client reçoit une seule confirmation, celle du premier rendez-vous ;
+ * les rappels partent avant chacun.
+ */
+export async function createManualSeries(
+  tx: Transaction,
+  tenantId: string,
+  raw: z.input<typeof manualAppointmentInput>,
+  starts: Date[],
+) {
+  if (starts.length === 0 || starts.length > MAX_SERIES_LENGTH) throw new AppError("invalid", "repeat");
+  const seriesId = crypto.randomUUID();
+  const created: { start: Date; appointmentId: string }[] = [];
+  const skipped: Date[] = [];
+  let customerId = raw.customerId;
+  for (const start of starts) {
+    try {
+      // Chaque date dans son propre point de reprise : une date prise n'annule pas les autres.
+      const result = await tx.transaction((savepoint) =>
+        createManualAppointment(savepoint, tenantId, {
+          ...raw,
+          start,
+          seriesId,
+          customerId,
+          newCustomer: customerId ? undefined : raw.newCustomer,
+          notify: created.length === 0,
+        }),
+      );
+      customerId = result.customerId;
+      created.push({ start, appointmentId: result.appointmentId });
+    } catch (error) {
+      if (error instanceof AppError && error.code === "slot_unavailable") skipped.push(start);
+      else throw error;
+    }
+  }
+  if (created.length === 0) throw new AppError("slot_unavailable", "start");
+  return { seriesId, appointmentId: created[0].appointmentId, created, skipped, customerId };
+}
+
+/** Annule ce rendez-vous d'une série et tous les suivants (encore à venir) ; renvoie le nombre annulé. */
+export async function cancelSeriesFrom(
+  tx: Transaction,
+  tenantId: string,
+  appointmentId: string,
+  reason?: string,
+) {
+  const appointment = await loadAppointment(tx, tenantId, appointmentId, true);
+  if (!appointment.seriesId) throw new AppError("not_found");
+  const following = await tx
+    .select({ id: appointments.id, groupId: appointments.groupId })
+    .from(appointments)
+    .where(
+      and(
+        eq(appointments.tenantId, tenantId),
+        eq(appointments.seriesId, appointment.seriesId),
+        gte(appointments.startsAt, appointment.startsAt),
+        inArray(appointments.status, ["confirmed", "pending_payment"]),
+      ),
+    )
+    .orderBy(asc(appointments.startsAt));
+  // Une réservation à plusieurs membres est annulée en entier par sa première partie.
+  const leads = following.filter((row) => isLead(row));
+  for (const row of leads) await cancelByManager(tx, tenantId, row.id, reason);
+  return { cancelled: leads.length };
 }
 
 export async function updateInternalNote(

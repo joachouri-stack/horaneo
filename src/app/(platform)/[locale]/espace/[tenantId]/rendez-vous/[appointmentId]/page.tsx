@@ -18,6 +18,7 @@ import { AppointmentForms } from "@/components/manager/documents/AppointmentForm
 import { formatPhone } from "@/modules/phone";
 import {
   cancelAppointmentAction,
+  cancelSeriesAction,
   deleteAppointmentAction,
   moveAppointmentAction,
   setAttendanceAction,
@@ -65,6 +66,11 @@ export default async function AppointmentPage({
   const staffChoices = ownStaff ? staff.filter((member) => member.id === ownStaff) : staff;
   const local = utcToLocal(item.startsAt, page.tenant.timezone);
   const active = item.status === "confirmed" || item.status === "pending_payment";
+  // Rendez-vous répété : nombre de rendez-vous encore prévus après celui-ci.
+  const followingInSeries = item.series.filter(
+    (entry) =>
+      entry.startsAt > item.startsAt && (entry.status === "confirmed" || entry.status === "pending_payment"),
+  ).length;
   const hidden = { tenantId: page.tenantId, id: item.id };
   const big =
     "inline-flex min-h-14 flex-1 items-center justify-center rounded-[var(--radius-card)] px-4 font-semibold";
@@ -110,6 +116,35 @@ export default async function AppointmentPage({
               ))}
             </ul>
             {!item.isLead && <p className="mt-1 text-ink/70">{t("appointment.linkedTotal")}</p>}
+          </div>
+        )}
+        {/* Rendez-vous répété : sa place dans la série, et les autres dates. */}
+        {item.series.length > 1 && (
+          <div className="mt-3 rounded-xl bg-mist-50 px-4 py-3 text-[0.9375rem]">
+            <p className="font-semibold text-night">
+              {t("appointment.seriesTitle", {
+                position:
+                  item.series.findIndex((entry) => entry.id === (item.isLead ? item.id : item.groupId)) + 1,
+                total: item.series.length,
+              })}
+            </p>
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {item.series.map((entry) => (
+                <li key={entry.id}>
+                  <Link
+                    href={`${page.base}/rendez-vous/${entry.id}`}
+                    aria-current={entry.id === item.id ? "page" : undefined}
+                    className={`inline-flex min-h-9 items-center rounded-full border px-3 text-sm aria-[current=page]:border-navy aria-[current=page]:bg-navy aria-[current=page]:text-white ${
+                      entry.status === "cancelled"
+                        ? "border-hairline text-ink/50 line-through"
+                        : "border-navy/15 text-night"
+                    }`}
+                  >
+                    {page.fmt.short(entry.startsAt)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </div>
@@ -426,9 +461,22 @@ export default async function AppointmentPage({
               ▾
             </span>
           </summary>
+          {/* Rendez-vous répété : annuler aussi tous les suivants, d'un coup. */}
+          {followingInSeries > 0 && (
+            <ActionForm
+              action={cancelSeriesAction}
+              submitLabel={t("appointment.cancelSeries", { count: followingInSeries + 1 })}
+              variant="dangerOutline"
+              confirm={t("appointment.cancelSeriesConfirm", { count: followingInSeries + 1 })}
+              className="mt-8 space-y-4"
+            >
+              <Hidden values={hidden} />
+              <p className="text-sm text-ink/70">{t("appointment.cancelSeriesHint")}</p>
+            </ActionForm>
+          )}
           <ActionForm
             action={cancelAppointmentAction}
-            submitLabel={t("appointment.cancel")}
+            submitLabel={t(followingInSeries > 0 ? "appointment.cancelOnlyThis" : "appointment.cancel")}
             variant="dangerOutline"
             confirm={t("appointment.cancelConfirm")}
             className="mt-8 space-y-4"

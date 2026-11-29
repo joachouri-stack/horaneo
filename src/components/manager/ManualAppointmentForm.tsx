@@ -10,6 +10,7 @@ import {
 import { ActionForm } from "@/components/admin/ActionForm";
 import { DayStrip } from "@/components/manager/DayStrip";
 import { ui } from "@/components/ui/styles";
+import { REPEAT_MONTHS, REPEAT_WEEKS, seriesDates } from "@/modules/agenda/series";
 import { birthMonthNames } from "@/modules/customers/birthday";
 
 type Props = {
@@ -96,6 +97,10 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
   // Plusieurs membres : chaque prestation est faite par l'un d'eux, à la suite. Par défaut, la 1re
   // prestation au 1er membre touché, la 2e au 2e, etc. ; modifiable prestation par prestation.
   const [assigned, setAssigned] = useState<Record<string, string>>({});
+  // Répéter (client régulier) : toutes les N semaines (0 : une seule fois) pendant M mois.
+  const [repeatWeeks, setRepeatWeeks] = useState(0);
+  const [repeatMonths, setRepeatMonths] = useState<number>(2);
+  const series = repeatWeeks > 0 ? seriesDates(date, repeatWeeks, repeatMonths) : [date];
   const severalMembers = chosenTeam.length > 1;
   const staffOf = (serviceId: string) => {
     if (!severalMembers) return chosenTeam[0] ?? "";
@@ -559,6 +564,46 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
             className={ui.input}
           />
         </div>
+        {/* Répéter : même jour de la semaine, même heure, pour un client régulier. */}
+        <div>
+          <p className={ui.label}>{t("repeat")}</p>
+          <div className="flex flex-wrap gap-2">
+            {[0, ...REPEAT_WEEKS].map((weeks) => (
+              <button
+                key={weeks}
+                type="button"
+                onClick={() => setRepeatWeeks(weeks)}
+                aria-pressed={repeatWeeks === weeks}
+                className={pill}
+              >
+                {weeks === 0 ? t("repeatOnce") : t("repeatEvery", { weeks })}
+              </button>
+            ))}
+          </div>
+          {repeatWeeks > 0 && (
+            <div className="mt-3">
+              <p className={ui.label}>{t("repeatFor")}</p>
+              <div className="flex flex-wrap gap-2">
+                {REPEAT_MONTHS.map((months) => (
+                  <button
+                    key={months}
+                    type="button"
+                    onClick={() => setRepeatMonths(months)}
+                    aria-pressed={repeatMonths === months}
+                    className={pill}
+                  >
+                    {t("repeatMonths", { months })}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 rounded-xl bg-mist-50 px-3 py-2 text-sm text-ink/80">
+                {t("repeatPreview", { count: series.length, last: longDate(series.at(-1) ?? date) })}
+              </p>
+              <input type="hidden" name="repeatWeeks" value={repeatWeeks} />
+              <input type="hidden" name="repeatMonths" value={repeatMonths} />
+            </div>
+          )}
+        </div>
       </fieldset>
 
       <details>
@@ -594,7 +639,9 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
                     t("recapPart", { service: service.name, name: nameOf(staffOf(service.id)) }),
                   )
                   .join(t("recapThen")),
-              })}${free !== null && !free.includes(time) ? ` ${t("recapOutsideSuffix")}` : ""}`}
+              })}${free !== null && !free.includes(time) ? ` ${t("recapOutsideSuffix")}` : ""}${
+                repeatWeeks > 0 ? ` · ${t("recapRepeat", { weeks: repeatWeeks, count: series.length })}` : ""
+              }`}
       </p>
     </ActionForm>
   );

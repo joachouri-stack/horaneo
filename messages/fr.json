@@ -3252,7 +3252,12 @@
       "forms": "Formulaires",
       "formCompleted": "Rempli · voir le document signé",
       "formPending": "En attente de la cliente",
-      "formCancelled": "Annulé"
+      "formCancelled": "Annulé",
+      "seriesTitle": "Rendez-vous répété : {position} sur {total}",
+      "cancelSeries": "Annuler celui-ci et les suivants ({count})",
+      "cancelSeriesConfirm": "Annuler ce rendez-vous et les suivants de la série ({count} rendez-vous) ?",
+      "cancelSeriesHint": "Le client est prévenu pour chaque rendez-vous annulé.",
+      "cancelOnlyThis": "Annuler seulement celui-ci"
     },
     "manual": {
       "title": "Nouveau rendez-vous",
@@ -3310,7 +3315,14 @@
       "recapThen": ", puis ",
       "recapOutsideSuffix": "(hors créneaux libres)",
       "pickSeveral": "Plusieurs membres s'occupent du client ? Touchez-les tous : chacun fera une prestation, à la suite.",
-      "needMoreServices": "Choisissez une prestation pour chaque membre (au moins deux prestations)."
+      "needMoreServices": "Choisissez une prestation pour chaque membre (au moins deux prestations).",
+      "repeat": "Répéter",
+      "repeatOnce": "Une seule fois",
+      "repeatEvery": "{weeks, plural, one {Chaque semaine} other {Toutes les # semaines}}",
+      "repeatFor": "Pendant",
+      "repeatMonths": "{months} mois",
+      "repeatPreview": "{count} rendez-vous, le même jour et à la même heure, jusqu'au {last}. Une date déjà prise est passée, les autres sont enregistrées.",
+      "recapRepeat": "{weeks, plural, one {chaque semaine} other {toutes les # semaines}}, {count} fois"
     },
     "agenda": {
       "title": "Agenda",
@@ -3375,7 +3387,9 @@
         "restWeek": "cette semaine"
       },
       "added": "Rendez-vous ajouté à l'agenda.",
-      "addedView": "Voir le rendez-vous"
+      "addedView": "Voir le rendez-vous",
+      "addedSeries": "{count, plural, one {# rendez-vous ajouté à l'agenda.} other {# rendez-vous ajoutés à l'agenda.}}",
+      "addedSkipped": "Déjà pris, non ajoutés : {dates}."
     },
     "unavailability": {
       "title": "Je ne suis pas disponible",
@@ -4077,10 +4091,6 @@
       "smsQuotaReached": "Les SMS du mois sont épuisés. Les clients qui ont donné leur e-mail reçoivent toujours leur rappel par e-mail ; les autres n'en reçoivent plus. Pour continuer les rappels par SMS, ajoutez des SMS ci-dessous.",
       "smsQuotaReachedPacks": "Les SMS du mois sont épuisés : vos SMS supplémentaires prennent le relais.",
       "smsQuotaAlmost": "Vous avez utilisé {used} des {limit} SMS de votre pack ce mois-ci.",
-      "smsUsed": "Utilisés ce mois-ci",
-      "smsRemaining": "Restants ce mois-ci",
-      "smsReset": "Remise à zéro le",
-      "smsExtra": "SMS supplémentaires disponibles",
       "smsRules": "Un rappel par SMS part la veille de chaque rendez-vous. Le compteur repart à zéro chaque mois, sans report des SMS non utilisés. Les SMS supplémentaires ne servent qu'une fois ceux du mois épuisés, et restent disponibles tant que votre abonnement est actif.",
       "smsBuy": "Ajouter {count} SMS pour {amount}",
       "smsBuyHint": "Vous payez par carte sur la page sécurisée de Stripe. Rien n'est facturé sans votre accord.",
@@ -4103,7 +4113,12 @@
       "exportLink": "Exporter mes données",
       "exportLocked": "L'export de vos données (clients, rendez-vous, paiements) est inclus dans les packs {plans}. Si vous résiliez, il s'ouvre pour vous jusqu'à la fin de votre abonnement.",
       "exportBeforeLeaving": "Avant de partir, téléchargez vos données : clients, rendez-vous, prestations et paiements. L'export reste ouvert jusqu'à la fin de votre abonnement, quel que soit votre pack.",
-      "upcoming": "+ {count, plural, one {# fonction bientôt disponible} other {# fonctions bientôt disponibles}}"
+      "upcoming": "+ {count, plural, one {# fonction bientôt disponible} other {# fonctions bientôt disponibles}}",
+      "smsUsedOf": "{used} SMS utilisés sur {limit} ce mois-ci",
+      "smsUsedUnlimited": "{used} SMS utilisés ce mois-ci",
+      "smsResetOn": "Le compteur repart à zéro le {date}",
+      "smsExtraLeft": "{count, plural, one {# SMS acheté en réserve} other {# SMS achetés en réserve}}",
+      "smsHowItWorks": "Comment ça marche ?"
     },
     "settings": {
       "title": "Réglages",
