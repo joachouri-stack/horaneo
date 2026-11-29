@@ -113,7 +113,7 @@ export function DocumentImport({
       <label
         htmlFor="import-files"
         title={destination}
-        className={`inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[0.95rem] font-medium text-white shadow-[0_1px_2px_rgba(15,24,48,.08)] transition hover:bg-accent-strong ${busy ? "opacity-60" : ""}`}
+        className={`inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand px-5 text-[0.95rem] font-medium text-white shadow-[0_1px_2px_rgba(15,24,48,.08)] transition ${busy ? "opacity-60" : ""}`}
       >
         <svg
           aria-hidden="true"

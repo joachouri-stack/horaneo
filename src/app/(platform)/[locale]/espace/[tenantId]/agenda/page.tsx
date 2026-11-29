@@ -311,7 +311,7 @@ export default async function AgendaPage({
         </form>
         <Link
           href={`${page.base}/rendez-vous/nouveau?date=${date}`}
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-[0.95rem] font-medium text-white shadow-[0_1px_2px_rgba(15,24,48,.08)] transition hover:bg-accent-strong sm:px-5"
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-[0.95rem] font-medium text-white shadow-[0_1px_2px_rgba(15,24,48,.08)] transition sm:px-5"
         >
           <DashIcon d={DASH_ICONS.plus} className="h-5 w-5" />
           <span>{t("newAppointment")}</span>
@@ -1164,7 +1164,7 @@ export default async function AgendaPage({
             className="flex flex-col items-start gap-3 rounded-2xl border border-hairline bg-white px-5 py-4 transition hover:border-accent hover:bg-accent-soft/40"
           >
             <span className="text-ink-soft">{t("emptyDay.title")}</span>
-            <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 font-medium text-white">
+            <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-4 font-medium text-white">
               <DashIcon d={DASH_ICONS.plus} className="h-5 w-5" />
               {t("emptyDay.action")}
             </span>

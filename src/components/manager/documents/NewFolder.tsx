@@ -68,7 +68,7 @@ export function NewFolder({ tenantId, className }: { tenantId: string; className
       <button
         type="submit"
         disabled={busy || !name.trim()}
-        className="inline-flex min-h-12 items-center rounded-xl bg-accent px-5 font-medium text-white disabled:opacity-50"
+        className="inline-flex min-h-12 items-center rounded-xl bg-brand px-5 font-medium text-white disabled:opacity-50"
       >
         {t("create")}
       </button>

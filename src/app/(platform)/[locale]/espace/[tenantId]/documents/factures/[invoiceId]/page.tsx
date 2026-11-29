@@ -91,7 +91,7 @@ export default async function InvoicePage({
               href={file("inline")!}
               target="_blank"
               rel="noopener"
-              className={`${button} bg-accent text-white hover:bg-accent-strong`}
+              className={`${button} bg-brand text-white`}
             >
               {t("openPdf")}
             </a>

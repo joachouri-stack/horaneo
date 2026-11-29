@@ -169,7 +169,7 @@ function coralStop(text: string) {
   );
 }
 const PRIMARY =
-  "hn-shine group inline-flex min-h-12 items-center gap-2 rounded-xl bg-accent px-5 text-[1.0625rem] font-medium text-white shadow-[0_12px_24px_-14px_var(--accent)] transition hover:-translate-y-px hover:bg-accent-strong motion-reduce:transition-none";
+  "hn-shine group inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand px-5 text-[1.0625rem] font-medium text-white shadow-[0_12px_24px_-14px_var(--accent)] transition hover:-translate-y-px motion-reduce:transition-none";
 /** Accroche sur fond bleu nuit : bouton principal au dégradé du logo, secondaire translucide. */
 const HERO_PRIMARY = `${PRIMARY} bg-[linear-gradient(120deg,var(--color-violet),var(--color-azure-dark))] shadow-[0_16px_36px_-14px_rgba(91,90,255,.85)]`;
 const HERO_SECONDARY =

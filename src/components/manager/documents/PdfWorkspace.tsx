@@ -1155,7 +1155,7 @@ export function PdfWorkspace({
                               <button
                                 type="button"
                                 onClick={() => setSelected(null)}
-                                className="inline-flex min-h-11 items-center rounded-xl bg-accent px-5 font-medium text-white"
+                                className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 font-medium text-white"
                               >
                                 {tEdit("done")}
                               </button>
@@ -1210,7 +1210,7 @@ export function PdfWorkspace({
               type="button"
               disabled={edits.length === 0 || saving}
               onClick={() => void save()}
-              className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent px-5 font-medium text-white transition hover:bg-accent-strong disabled:opacity-50"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-5 font-medium text-white transition disabled:opacity-50"
             >
               {saving ? tEdit("saving") : tEdit("save")}
             </button>

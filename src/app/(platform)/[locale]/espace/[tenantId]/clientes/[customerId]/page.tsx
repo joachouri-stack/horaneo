@@ -183,7 +183,7 @@ export default async function CustomerPage({
         </dl>
         <Link
           href={`${page.base}/rendez-vous/nouveau?cliente=${customer.id}`}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 font-semibold text-white transition hover:bg-accent-strong"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 font-semibold text-white transition"
         >
           <DashIcon d={DASH_ICONS.plus} className="h-5 w-5" />
           {t("book")}
