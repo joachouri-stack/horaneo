@@ -159,6 +159,8 @@ export type PlanFeatures = {
   documentProtection?: boolean;
   /** Factures et avoirs numérotés, automatiques ou non (Documents). */
   documentInvoicing?: boolean;
+  /** Formulaires et décharges à remplir et signer avant le rendez-vous (Documents). */
+  documentForms?: boolean;
   [feature: string]: boolean | undefined;
 };
 

@@ -3,7 +3,6 @@ import { declareBusiness } from "@/db/access";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
 import {
-  DOCUMENT_DEFAULT_CATEGORIES,
   DOCUMENT_PAGE_SIZE,
   INVOICE_MAX_LINES,
   INVOICE_SHARE_DAYS,
@@ -16,7 +15,6 @@ import {
   businesses,
   businessSettings,
   customers,
-  documentCategories,
   invoiceCounters,
   invoices,
   shopOrderItems,
@@ -34,6 +32,7 @@ import { AppError } from "@/modules/errors";
 import { queueMessage } from "@/modules/messages/queue";
 import { assertFeature, getTenantPlan } from "@/modules/quotas";
 import { logDocumentEvent, storeGeneratedDocument } from "./documents";
+import { defaultCategoryId } from "./categories";
 import { createShare } from "./sharing";
 
 /**
@@ -230,18 +229,6 @@ async function nextNumber(
   return { sequence: row.last, number: `${prefix}${year}-${String(row.last).padStart(4, "0")}` };
 }
 
-/** Catégorie « Factures » créée avec la rubrique, si elle existe encore. */
-async function invoiceCategory(tx: Transaction, tenantId: string, locale: string) {
-  const t = await getTranslator(resolveLocale(locale));
-  const name = t(`manager.documents.defaultCategories.${DOCUMENT_DEFAULT_CATEGORIES[0]}`);
-  const [row] = await tx
-    .select({ id: documentCategories.id })
-    .from(documentCategories)
-    .where(and(eq(documentCategories.tenantId, tenantId), eq(documentCategories.name, name)))
-    .limit(1);
-  return row?.id ?? null;
-}
-
 type InvoiceRow = typeof invoices.$inferSelect;
 
 /** PDF de la facture ou de l'avoir, d'après son contenu figé. */
@@ -393,7 +380,7 @@ async function createInvoice(
       number,
       name: input.customerName,
     }),
-    categoryId: await invoiceCategory(tx, tenantId, settings.locale),
+    categoryId: await defaultCategoryId(tx, tenantId, settings.locale, "invoices"),
     customerId: input.customerId,
     userId: input.userId,
     lockReason: "issued_invoice",

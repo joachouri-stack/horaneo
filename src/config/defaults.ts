@@ -499,6 +499,8 @@ const GRID_PRO = {
   documentProtection: true,
   // Factures et avoirs numérotés (Documents).
   documentInvoicing: true,
+  // Formulaires et décharges envoyés avant le rendez-vous (Documents).
+  documentForms: true,
 } satisfies PlanFeatures;
 
 const GRID_BUSINESS = {

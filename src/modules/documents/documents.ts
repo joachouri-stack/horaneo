@@ -95,7 +95,8 @@ export type DocumentAction =
   | "shared"
   | "share_revoked"
   | "generated"
-  | "sent";
+  | "sent"
+  | "form_completed";
 
 const UUID = z.uuid();
 

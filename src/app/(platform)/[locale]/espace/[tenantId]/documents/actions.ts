@@ -1,7 +1,9 @@
 "use server";
 
 import { z } from "zod";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
+import { resolveLocale } from "@/i18n/translator";
 import type { ActionResult } from "@/lib/actions/result";
 import { form } from "@/lib/admin/mutation";
 import { managerMutation, managerQuery } from "@/lib/manager/access";
@@ -36,6 +38,8 @@ import {
   updateInvoicingSettings,
 } from "@/modules/documents/invoices";
 import { sendQueuedSoon } from "@/lib/jobs/tick";
+import { formLinkToken } from "@/lib/documents/form-link";
+import { cancelForm, deleteTemplate, requestForm, saveTemplate } from "@/modules/documents/forms";
 
 /** Actions de la rubrique Documents : droits « documents » revérifiés à chaque fois. */
 
@@ -390,4 +394,71 @@ export async function sendInvoiceAction(_previous: Previous, data: FormData) {
   );
   if (result.ok) sendQueuedSoon();
   return result;
+}
+
+/** Modèle de formulaire ou de décharge (créé ou modifié). */
+export async function saveFormTemplateAction(tenantId: string, payload: unknown) {
+  const tenant = uuid.parse(tenantId);
+  return managerMutation(tenant, "documents", "form_template.saved", (tx) =>
+    saveTemplate(tx, tenant, (payload ?? {}) as Parameters<typeof saveTemplate>[2]),
+  );
+}
+
+/** Suppression d'un modèle, puis retour à la liste (sa page n'existe plus). */
+export async function deleteFormTemplateAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const result = await managerMutation(tenantId, "documents", "form_template.deleted", (tx) =>
+    deleteTemplate(tx, tenantId, uuid.parse(form.text(data, "templateId"))),
+  );
+  if (!result.ok) return result;
+  redirect({ href: `/espace/${tenantId}/documents/formulaires`, locale: resolveLocale(await getLocale()) });
+  return result;
+}
+
+/** Formulaire envoyé à la cliente d'un rendez-vous (par e-mail). */
+export async function requestFormAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const result = await managerMutation(tenantId, "documents", "form.requested", async (tx, { userId }) => {
+    await requestForm(tx, tenantId, {
+      templateId: uuid.parse(form.text(data, "templateId")),
+      customerId: uuid.parse(form.text(data, "customerId")),
+      appointmentId: optionalId(data, "appointmentId"),
+      send: true,
+      userId,
+    });
+  });
+  if (result.ok) sendQueuedSoon();
+  return result;
+}
+
+/** « Remplir sur place » : formulaire créé sans envoi, adresse à ouvrir sur la tablette du salon. */
+export async function fillFormOnSiteAction(
+  tenantId: string,
+  input: { templateId: string; customerId: string; appointmentId: string | null },
+) {
+  const tenant = uuid.parse(tenantId);
+  return managerMutation(tenant, "documents", "form.on_site", async (tx, { userId }) => {
+    const response = await requestForm(tx, tenant, {
+      templateId: uuid.parse(input.templateId),
+      customerId: uuid.parse(input.customerId),
+      appointmentId: input.appointmentId ? uuid.parse(input.appointmentId) : null,
+      send: false,
+      userId,
+    });
+    return {
+      path: `/formulaire/${formLinkToken({
+        tenantId: tenant,
+        businessId: response.businessId,
+        responseId: response.id,
+        version: response.linkVersion,
+      })}`,
+    };
+  });
+}
+
+export async function cancelFormAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "form.cancelled", (tx) =>
+    cancelForm(tx, tenantId, uuid.parse(form.text(data, "responseId"))),
+  );
 }

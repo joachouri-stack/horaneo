@@ -106,6 +106,7 @@ export const FEATURE_KEYS = [
   "documentStamps",
   "documentProtection",
   "documentInvoicing",
+  "documentForms",
 ] as const;
 
 export const planInput = z.object({

@@ -352,6 +352,17 @@ export async function createTenantWithData(db: TestDb, label: string) {
     versionId: document.id,
     expiresAt: soon,
   });
+  const [formTemplate] = await db
+    .insert(s.formTemplates)
+    .values({ businessId, tenantId, title: "Fiche", fields: [] })
+    .returning();
+  await db.insert(s.formResponses).values({
+    businessId,
+    tenantId,
+    templateId: formTemplate.id,
+    customerId: customer.id,
+    snapshot: { title: "Fiche", intro: "", fields: [], requireSignature: true, kind: "form" },
+  });
   await db.insert(s.invoiceCounters).values({ businessId, tenantId, kind: "invoice", year: 2026, last: 1 });
   await db.insert(s.invoices).values({
     businessId,

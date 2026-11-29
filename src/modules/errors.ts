@@ -118,4 +118,11 @@ export type AppErrorCode =
   | "invoice_total_invalid"
   | "invoice_exists"
   | "invoice_already_credited"
-  | "invoice_no_email";
+  | "invoice_no_email"
+  | "form_empty"
+  | "form_no_email"
+  | "form_already_completed"
+  | "form_closed"
+  | "form_incomplete"
+  | "form_consent_missing"
+  | "form_signature_missing";
