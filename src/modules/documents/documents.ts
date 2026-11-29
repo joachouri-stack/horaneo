@@ -74,6 +74,7 @@ export type DocumentAction =
   | "downloaded"
   | "renamed"
   | "categorized"
+  | "auto_sorted"
   | "linked"
   | "unlinked"
   | "trashed"

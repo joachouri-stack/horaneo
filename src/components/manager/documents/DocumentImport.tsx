@@ -20,8 +20,11 @@ export function DocumentImport({
   folderName,
   customerId,
   customerName,
+  aiSort = false,
 }: {
   tenantId: string;
+  /** Drive rangé par l'IA (pack) : sans dossier ouvert, chaque document est classé tout seul. */
+  aiSort?: boolean;
   /** Dossier ouvert dans la liste : les documents y sont rangés (vide : à classer plus tard). */
   categoryId: string;
   folderName?: string;
@@ -57,8 +60,14 @@ export function DocumentImport({
       if (customerId) data.set("customerId", customerId);
       try {
         const result = await importDocumentAction(null, data);
+        const sortedInto =
+          result.ok && result.data && "sortedInto" in result.data ? result.data.sortedInto : null;
         list[index] = result.ok
-          ? { ...list[index], state: "done" }
+          ? {
+              ...list[index],
+              state: "done",
+              message: sortedInto ? t("sortedInto", { folder: sortedInto }) : undefined,
+            }
           : { ...list[index], state: "error", message: tErrors(result.error) };
       } catch {
         list[index] = { ...list[index], state: "error", message: t("networkError") };
@@ -106,7 +115,9 @@ export function DocumentImport({
     ? t("intoCustomer", { name: customerName })
     : folderName
       ? t("into", { folder: folderName })
-      : t("intoNone");
+      : aiSort
+        ? t("intoAi")
+        : t("intoNone");
 
   return (
     <>

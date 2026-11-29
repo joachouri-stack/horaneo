@@ -104,6 +104,7 @@ export const FEATURE_KEYS = [
   "formation",
   "documents",
   "documentStamps",
+  "documentAiSort",
   "documentProtection",
   "documentInvoicing",
   "documentQuotes",
