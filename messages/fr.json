@@ -3832,7 +3832,8 @@
         "customerData": "Copies et suppressions demandées par vos clients.",
         "help": "Questions fréquentes et contact du support.",
         "export": "Clients, rendez-vous et paiements en tableaux.",
-        "documents": "Factures, contrats, décharges : importés, classés et rangés par cliente."
+        "documents": "Contrats, décharges, formulaires et signatures, rangés par client.",
+        "billing": "Créez vos devis et factures en quelques clics."
       },
       "badge": {
         "orders": "{count, plural, =0 {Aucune en cours} one {# en cours} other {# en cours}}",
@@ -3845,7 +3846,8 @@
         "customerData": "{count, plural, =0 {Aucune à traiter} one {# à traiter} other {# à traiter}}"
       },
       "export": "Exporter mes données",
-      "documents": "Documents"
+      "documents": "Documents",
+      "billing": "Devis & factures"
     },
     "stats": {
       "title": "Statistiques",
@@ -5654,6 +5656,11 @@
         "forms": "Formulaires",
         "signatures": "Mes signatures",
         "stamps": "Tampons"
+      },
+      "billingTabs": {
+        "label": "Devis et factures",
+        "invoices": "Factures",
+        "quotes": "Devis"
       },
       "scanShort": "Scanner",
       "sortCurrent": "Trier : {sort}"
