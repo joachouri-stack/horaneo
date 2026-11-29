@@ -2,6 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
+import { useShowInPreview } from "./preview-context";
 
 const CARD = "rounded-[1.4rem] border border-hairline bg-white transition";
 const HEAD = "flex w-full min-h-16 items-center gap-3 px-4 py-3 text-left";
@@ -35,15 +36,19 @@ export function SiteBlock({
   summary,
   icon,
   defaultOpen = false,
+  previewPath,
   children,
 }: {
   title: string;
   summary?: ReactNode;
   icon: ReactNode;
   defaultOpen?: boolean;
+  /** Page du site à montrer dans l'aperçu quand le bloc s'ouvre (ex. « /galerie »). */
+  previewPath?: string;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const showInPreview = useShowInPreview();
   const panelId = useId();
   return (
     <section
@@ -54,7 +59,10 @@ export function SiteBlock({
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            if (!open && previewPath) showInPreview(previewPath);
+            setOpen(!open);
+          }}
           className={`${HEAD} rounded-[1.4rem] hover:bg-mist-50`}
         >
           <Icon>{icon}</Icon>

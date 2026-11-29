@@ -36,6 +36,7 @@ import { getPages, type PageContent } from "@/modules/content/pages";
 import { listTestimonials } from "@/modules/content/testimonials";
 import { listActiveAssets, listRetiredAssets } from "@/modules/media/assets";
 import { listOpeningHours } from "@/modules/schedule/opening-hours";
+import { SITE_PATHS } from "@/modules/site/paths";
 import { buildTheme, type ThemeKey } from "@/modules/site/theme";
 
 type Action = (previous: ActionResult<unknown> | null, data: FormData) => Promise<ActionResult<unknown>>;
@@ -339,6 +340,7 @@ export async function SiteEditor({
       <SiteEditorShell previewSrc={previewSrc} version={version} labels={labels}>
         <SiteBlock
           title={t("brand.title")}
+          previewPath={SITE_PATHS.home}
           icon={<PaletteLine className={ICON} />}
           summary={t("brand.summary")}
         >
@@ -369,6 +371,7 @@ export async function SiteEditor({
 
         <SiteBlock
           title={t("home.title")}
+          previewPath={SITE_PATHS.home}
           icon={<LayoutLine className={ICON} />}
           summary={excerpt(text("home", "tagline")) || t("home.summary")}
           defaultOpen
@@ -408,6 +411,7 @@ export async function SiteEditor({
 
         <SiteBlock
           title={t("about.title")}
+          previewPath={SITE_PATHS.about}
           icon={<StoreLine className={ICON} />}
           summary={
             [text("about", "title"), excerpt(text("about", "body"), 50)].filter(Boolean).join(" · ") ||
@@ -422,6 +426,7 @@ export async function SiteEditor({
 
         <SiteBlock
           title={t("gallery.title")}
+          previewPath={SITE_PATHS.gallery}
           icon={<CameraLine className={ICON} />}
           summary={
             gallery.length > 0 ? (
@@ -464,6 +469,7 @@ export async function SiteEditor({
 
         <SiteBlock
           title={t("practical.title")}
+          previewPath={SITE_PATHS.practical}
           icon={<FileLine className={ICON} />}
           summary={excerpt(text("practical", "access")) || t("practical.summary")}
         >
