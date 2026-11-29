@@ -2822,7 +2822,7 @@
     "document_damaged": "Le fichier semble abîmé et ne peut pas être lu.",
     "document_storage_full": "L'espace de stockage des documents de votre pack est plein. Videz la corbeille ou passez à un pack supérieur.",
     "document_quota_reached": "Le nombre maximal de documents de votre pack est atteint. Videz la corbeille ou passez à un pack supérieur.",
-    "document_category_exists": "Une catégorie porte déjà ce nom.",
+    "document_category_exists": "Un dossier porte déjà ce nom.",
     "document_locked": "Ce document est verrouillé : son contenu ne peut plus être modifié.",
     "document_protected": "Ce PDF est protégé par un mot de passe : enlevez d'abord la protection depuis la fiche du document (section « PDF protégé »).",
     "document_assets_full": "Le nombre maximal est atteint : supprimez-en un avant d'en ajouter un autre.",
@@ -3218,7 +3218,7 @@
       "invoice": "Faire la facture",
       "invoiceOpen": "Voir la facture {number}",
       "forms": "Formulaires",
-      "formCompleted": "Rempli – voir le document",
+      "formCompleted": "Rempli · voir le document signé",
       "formPending": "En attente de la cliente",
       "formCancelled": "Annulé"
     },
@@ -4702,14 +4702,14 @@
         "text": "Importez vos factures, contrats et décharges, classez-les et retrouvez-les en un instant, même depuis la fiche d'une cliente.",
         "cta": "Voir les packs"
       },
-      "categoriesLink": "Catégories",
+      "categoriesLink": "Gérer les dossiers",
       "trashLink": "Corbeille",
-      "categoriesNav": "Catégories",
-      "allCategories": "Tous",
-      "noCategory": "Sans catégorie",
-      "search": "Rechercher un document ou une cliente",
+      "categoriesNav": "Dossiers",
+      "allCategories": "Tous les documents",
+      "noCategory": "Sans dossier",
+      "search": "Nom du document ou cliente",
       "searchButton": "Rechercher",
-      "sortLabel": "Trier :",
+      "sortLabel": "Trier",
       "sort": {
         "recent": "Plus récents",
         "oldest": "Plus anciens",
@@ -4724,7 +4724,7 @@
       "empty": "Aucun document pour l'instant.",
       "emptyHint": "Importez votre premier document ci-dessus : un PDF ou une simple photo.",
       "emptySearch": "Aucun document ne correspond.",
-      "emptySearchHint": "Essayez un autre mot ou une autre catégorie.",
+      "emptySearchHint": "Essayez un autre mot ou un autre dossier.",
       "filteredCustomer": "Documents de {name} seulement.",
       "showAll": "Voir tous les documents",
       "pagination": "Pages de la liste",
@@ -4745,12 +4745,12 @@
         "title": "Importer des documents",
         "hint": "PDF ou photos (converties en PDF). Vous pouvez en choisir plusieurs à la fois.",
         "hintCustomer": "Les documents importés ici seront rattachés à la fiche de {name}.",
-        "category": "Catégorie",
-        "noCategory": "Sans catégorie",
+        "category": "Dossier",
+        "noCategory": "À classer plus tard",
         "choose": "Choisir des fichiers ou les déposer ici",
         "sending": "Envoi en cours…",
-        "formats": "PDF, JPG, PNG, WEBP, HEIC · 10 Mo maximum par fichier",
-        "progress": "{done} sur {total} importé(s)",
+        "formats": "PDF ou photos · 10 Mo maximum par fichier",
+        "progress": "{done, plural, one {# importé} other {# importés}} sur {total}",
         "networkError": "Connexion interrompue : réessayez.",
         "state": {
           "waiting": "En attente",
@@ -4766,28 +4766,30 @@
         "none": "Aucune cliente trouvée."
       },
       "edit": {
-        "title": "Classement",
+        "title": "Nom et dossier",
         "name": "Nom du document",
-        "category": "Catégorie",
+        "category": "Dossier",
         "save": "Enregistrer",
         "openCustomer": "Ouvrir la fiche de {name}",
-        "modify": "Modifier"
+        "modify": "Modifier le document",
+        "saved": "Modifications enregistrées."
       },
       "versions": {
         "title": "Versions",
         "item": "Version {number}",
-        "fingerprint": "Empreinte SHA-256 : {value}",
+        "fingerprint": "Empreinte du fichier (preuve qu'il n'a pas changé) : {value}",
         "restore": "Revenir à cette version",
         "restoreConfirm": "Revenir à la version {number} ? Elle sera recopiée comme nouvelle version ; rien n'est effacé.",
-        "current": "Affichée"
+        "current": "Actuelle",
+        "technical": "Détails techniques"
       },
       "events": {
-        "title": "Journal",
+        "title": "Historique",
         "imported": "Importé",
         "viewed": "Consulté",
         "downloaded": "Téléchargé",
         "renamed": "Renommé",
-        "categorized": "Catégorie changée",
+        "categorized": "Changé de dossier",
         "linked": "Rattaché à une fiche cliente",
         "unlinked": "Détaché de la fiche cliente",
         "trashed": "Mis à la corbeille",
@@ -4811,7 +4813,8 @@
         "share_revoked": "Lien de partage désactivé",
         "generated": "Créé automatiquement",
         "sent": "Envoyé par e-mail",
-        "form_completed": "Formulaire rempli et signé par la cliente"
+        "form_completed": "Formulaire rempli et signé par la cliente",
+        "more": "Voir {count, plural, one {l'action précédente} other {les # actions précédentes}}"
       },
       "trash": {
         "title": "Corbeille",
@@ -4828,16 +4831,22 @@
         "next": "Documents suivants"
       },
       "categories": {
-        "title": "Catégories des documents",
-        "subtitle": "Supprimer une catégorie ne supprime pas ses documents : ils passent dans « Sans catégorie ».",
-        "add": "Nouvelle catégorie",
+        "title": "Dossiers",
+        "subtitle": "Rangez vos documents comme dans des dossiers. Supprimer un dossier ne supprime pas ses documents : ils passent dans « Sans dossier ».",
+        "add": "Nouveau dossier",
         "addButton": "Ajouter",
         "name": "Nom",
         "rename": "Renommer",
-        "delete": "Supprimer la catégorie",
-        "deleteConfirm": "Supprimer la catégorie « {name} » ? {count, plural, =0 {Elle ne contient aucun document.} one {Son document passera dans « Sans catégorie ».} other {Ses # documents passeront dans « Sans catégorie ».}}",
+        "delete": "Supprimer",
+        "deleteConfirm": "Supprimer le dossier « {name} » ? {count, plural, =0 {Il ne contient aucun document.} one {Son document passera dans « Sans dossier ».} other {Ses # documents passeront dans « Sans dossier ».}}",
         "documents": "{count, plural, =0 {Aucun document} one {# document} other {# documents}}",
-        "empty": "Aucune catégorie : ajoutez-en une ci-dessus."
+        "empty": "Aucun dossier : créez-en un ci-dessus.",
+        "back": "← Documents",
+        "newFolder": "+ Nouveau dossier",
+        "newFolderLabel": "Nom du nouveau dossier",
+        "create": "Créer",
+        "cancel": "Annuler",
+        "saved": "Enregistré."
       },
       "customerSection": {
         "title": "Documents",
@@ -4889,8 +4898,8 @@
         "ocrSkipped": "Lecture du texte passée : le document sera retrouvé par son nom.",
         "defaultTitle": "Scan du {date}",
         "title": "Nom du document",
-        "category": "Catégorie",
-        "noCategory": "Sans catégorie",
+        "category": "Dossier",
+        "noCategory": "À classer plus tard",
         "suggested": "{name} (proposée)",
         "save": "Enregistrer le PDF ({count, plural, one {# page} other {# pages}})",
         "saving": "Enregistrement…",
@@ -4899,7 +4908,7 @@
       },
       "viewer": {
         "loading": "Chargement du document…",
-        "error": "Ce document ne peut pas être affiché ici. Utilisez « Télécharger ».",
+        "error": "Ce document ne peut pas être affiché ici. Utilisez « Télécharger ».",
         "protected": "Ce PDF est protégé par un mot de passe : téléchargez-le pour l'ouvrir.",
         "pageLabel": "Page {number}",
         "pageOf": "Page {page} sur {total}",
@@ -4911,7 +4920,7 @@
         "thumbnails": "Pages du document"
       },
       "editor": {
-        "title": "Modifier « {title} »",
+        "title": "Modifier « {title} »",
         "subtitle": "Vos changements sont enregistrés comme une nouvelle version : l'original reste consultable.",
         "back": "Revenir au document",
         "locked": "Ce document est verrouillé et ne peut plus être modifié.",
@@ -4934,7 +4943,7 @@
           "stamp": "Choisissez un tampon, puis touchez l'endroit où le poser.",
           "image": "Choisissez une image (logo, photo…), puis touchez l'endroit où la poser."
         },
-        "replaceItem": "Modifier « {text} »",
+        "replaceItem": "Modifier « {text} »",
         "textLabel": "Texte",
         "coverLabel": "Zone masquée",
         "move": "Déplacer le texte",
@@ -4950,21 +4959,29 @@
         "removeCover": "Retirer la zone masquée",
         "changes": "{count, plural, =0 {Aucune modification} one {# modification} other {# modifications}}",
         "undoAll": "Tout annuler",
-        "save": "Enregistrer la nouvelle version",
+        "save": "Enregistrer",
         "saving": "Enregistrement…",
         "networkError": "Connexion interrompue : réessayez.",
         "noSignature": "Aucune signature enregistrée.",
         "createSignature": "Créer ma signature",
         "imageLabel": "Image à poser",
         "removeImage": "Retirer l'image",
-        "resize": "Agrandir ou réduire l'image"
+        "resize": "Agrandir ou réduire l'image",
+        "italic": "Italique",
+        "fontLabel": "Police",
+        "font": {
+          "sans": "Police droite (comme Arial)",
+          "serif": "Police à empattements (comme Times)",
+          "mono": "Police machine à écrire (comme Courier)"
+        },
+        "saveHint": "Une nouvelle version est créée : l'original reste consultable."
       },
       "organize": {
         "link": "Organiser les pages",
-        "title": "Pages de « {title} »",
+        "title": "Pages de « {title} »",
         "subtitle": "Les changements sont enregistrés comme une nouvelle version : l'original reste consultable.",
         "hint": "Glissez une page pour la déplacer (sur téléphone : appuyez un instant, puis glissez), ou utilisez les flèches.",
-        "lockedHint": "Ce document est verrouillé : vous pouvez seulement copier des pages dans un nouveau document.",
+        "lockedHint": "Ce document est verrouillé : vous pouvez seulement extraire des pages dans un nouveau document.",
         "loading": "Chargement des pages…",
         "loadError": "Les pages de ce document ne peuvent pas être affichées.",
         "pageLabel": "Page {number}",
@@ -4979,7 +4996,7 @@
         "selectNone": "Tout désélectionner",
         "rotateSelection": "Tourner la sélection",
         "removeSelection": "Retirer la sélection ({count})",
-        "extractSelection": "Copier dans un nouveau document ({count})",
+        "extractSelection": "Extraire dans un nouveau document ({count})",
         "extractTitle": "Nom du nouveau document",
         "extractPlaceholder": "Ex. : {title} — extrait",
         "extractButton": "Créer le document ({count, plural, one {# page} other {# pages}})",
@@ -4999,9 +5016,9 @@
       "stampsLink": "Tampons",
       "assets": {
         "signaturesTitle": "Mes signatures",
-        "signaturesSubtitle": "Enregistrez votre signature une fois, puis posez-la sur vos documents avec « Modifier ». Vous seule pouvez utiliser vos signatures.",
+        "signaturesSubtitle": "Enregistrez votre signature une fois, puis posez-la sur vos documents avec « Modifier ». Vous seule pouvez utiliser vos signatures.",
         "stampsTitle": "Tampons de l'entreprise",
-        "stampsSubtitle": "Le tampon de l'entreprise, à poser sur vos documents avec « Modifier ».",
+        "stampsSubtitle": "Le tampon de l'entreprise, à poser sur vos documents avec « Modifier ».",
         "stampsUpsell": "Le tampon électronique est inclus dans le pack Business.",
         "stampsUpsellCta": "Voir les packs",
         "stampsOwnerOnly": "Seule la gérante peut ajouter ou supprimer des tampons.",
@@ -5056,13 +5073,13 @@
         "networkError": "Connexion interrompue : réessayez.",
         "delete": "Supprimer",
         "deleteConfirm": {
-          "signature": "Supprimer la signature « {name} » ? Les documents déjà signés ne changent pas.",
-          "stamp": "Supprimer le tampon « {name} » ? Les documents déjà tamponnés ne changent pas."
+          "signature": "Supprimer la signature « {name} » ? Les documents déjà signés ne changent pas.",
+          "stamp": "Supprimer le tampon « {name} » ? Les documents déjà tamponnés ne changent pas."
         }
       },
       "signature": {
         "request": "Faire signer",
-        "title": "Faire signer « {title} »",
+        "title": "Faire signer « {title} »",
         "subtitle": "Chaque personne reçoit un lien sécurisé par e-mail : elle lit le document et signe, sans créer de compte.",
         "locked": "Ce document est verrouillé : il ne peut plus être envoyé pour signature.",
         "alreadyPending": "Une demande de signature est déjà en cours pour ce document.",
@@ -5113,7 +5130,7 @@
       },
       "exportLink": "Exporter et partager",
       "zip": {
-        "button": "Télécharger cette page en ZIP ({count, plural, one {# document} other {# documents}})",
+        "button": "Tout télécharger ({count, plural, one {# document} other {# documents}})",
         "working": "Préparation du ZIP… {done} sur {total}",
         "done": "ZIP téléchargé.",
         "error": "Le ZIP n'a pas pu être préparé. Vérifiez la connexion et réessayez."
@@ -5128,7 +5145,7 @@
       },
       "export": {
         "back": "← Retour au document",
-        "title": "Exporter et partager « {title} »",
+        "title": "Exporter et partager « {title} »",
         "subtitle": "Téléchargez une copie dans le format voulu, ou créez un lien à envoyer.",
         "encrypted": "Ce PDF est protégé par un mot de passe : enlevez d'abord la protection depuis la fiche du document pour l'exporter en images ou en PDF/A.",
         "working": "Préparation…",
@@ -5147,14 +5164,14 @@
           "protected": "Ce PDF est protégé : enlevez d'abord la protection depuis la fiche du document."
         },
         "pdfa": {
-          "title": "PDF/A (archivage)",
-          "intro": "Format conçu pour être conservé et relu dans de nombreuses années : les polices et les couleurs sont incluses dans le fichier. Utile pour vos archives comptables et administratives.",
-          "button": "Télécharger en PDF/A",
-          "done": "PDF/A téléchargé."
+          "title": "PDF pour les archives",
+          "intro": "Une copie faite pour être relue dans de nombreuses années (format « PDF/A ») : utile pour vos archives comptables et administratives.",
+          "button": "Télécharger pour les archives",
+          "done": "Copie pour les archives téléchargée."
         },
         "protect": {
           "title": "PDF protégé par un mot de passe",
-          "intro": "Une copie qui ne s'ouvre qu'avec le mot de passe choisi (chiffrement AES 256 bits). Le document rangé dans vos documents ne change pas.",
+          "intro": "Une copie qui ne s'ouvre qu'avec le mot de passe choisi. Le document rangé dans vos documents ne change pas.",
           "upgrade": "La protection par mot de passe est comprise dans les packs Pro et Business.",
           "password": "Mot de passe",
           "confirm": "Retapez le mot de passe",
@@ -5208,11 +5225,11 @@
         "notReadyOwner": "Demandez à la gérante de compléter les réglages de facturation.",
         "new": "Nouvelle facture",
         "settingsLink": "Réglages",
-        "export": "Exporter pour le comptable (CSV)",
+        "export": "Fichier pour mon comptable",
         "search": "Numéro ou nom de la cliente",
         "searchButton": "Rechercher",
         "empty": "Aucune facture pour l'instant.",
-        "emptyHint": "Créez-en une avec « Nouvelle facture », ou depuis un rendez-vous (« Faire la facture »).",
+        "emptyHint": "Créez-en une avec « Nouvelle facture », ou depuis un rendez-vous (« Faire la facture »).",
         "emptySearch": "Aucune facture ne correspond.",
         "invoiceNumber": "Facture {number}",
         "creditNumber": "Avoir {number}",
@@ -5273,7 +5290,7 @@
           "addLine": "+ Ajouter une ligne",
           "totalTtc": "Total TTC",
           "total": "Total",
-          "franchise": "La mention « TVA non applicable, art. 293 B du CGI » est ajoutée.",
+          "franchise": "La mention « TVA non applicable, art. 293 B du CGI » est ajoutée.",
           "send": "Envoyer la facture à {email} par e-mail",
           "sendNoEmail": "Ajoutez un e-mail pour pouvoir l'envoyer",
           "amountError": "Vérifiez les montants et les quantités (ex. : 45,50).",
@@ -5290,7 +5307,7 @@
           "save": "Enregistrer",
           "choose": "À choisir",
           "vatRegime": "TVA",
-          "vatRegimeHint": "En micro-entreprise sous le seuil de TVA, choisissez « non applicable ». En cas de doute, demandez à votre comptable.",
+          "vatRegimeHint": "En micro-entreprise sous le seuil de TVA, choisissez « non applicable ». En cas de doute, demandez à votre comptable.",
           "franchise": "TVA non applicable (franchise en base)",
           "standard": "Je facture la TVA",
           "vatRate": "Taux de TVA habituel",
@@ -5301,7 +5318,7 @@
           "footer": "Mentions en bas de facture (facultatif)",
           "footerHint": "Ex. : conditions de paiement, coordonnées bancaires.",
           "autoTitle": "Factures automatiques",
-          "autoAttended": "Créer la facture quand un rendez-vous est marqué « venue »",
+          "autoAttended": "Créer la facture quand un rendez-vous est marqué « venue »",
           "autoAttendedHint": "Prestations et remise reprises du rendez-vous. Seulement pour les rendez-vous qui suivent l'activation.",
           "autoShop": "Créer la facture quand une commande de la boutique est payée",
           "autoSend": "Envoyer ces factures automatiques à la cliente par e-mail",
@@ -5355,7 +5372,7 @@
           "waiver": "Décharge"
         },
         "services": "{count, plural, =0 {envoi à la main seulement} one {# prestation} other {# prestations}}",
-        "counts": "{completed} rempli(s), {pending} en attente",
+        "counts": "{completed, plural, =0 {aucun rempli} one {# rempli} other {# remplis}} · {pending, plural, =0 {aucun en attente} one {# en attente} other {# en attente}}",
         "inactive": "Désactivé",
         "responsesTitle": "Envoyés",
         "noResponses": "Pas encore envoyé.",
@@ -5373,8 +5390,8 @@
             "form": "Fiche de renseignements"
           },
           "kindHints": {
-            "waiver": "Rangée dans la catégorie « Décharges ».",
-            "form": "Rangée dans la catégorie « Fiches clientes »."
+            "waiver": "Le document signé est rangé avec vos décharges.",
+            "form": "Le document rempli est rangé avec vos fiches clientes."
           },
           "title": "Titre",
           "titlePlaceholder": "Ex. : Décharge épilation laser",
@@ -5420,7 +5437,10 @@
           "noEmail": "Pas d'adresse e-mail : faites-le remplir sur place, sur la tablette ou le téléphone du salon.",
           "networkError": "L'action n'a pas abouti. Vérifiez la connexion et réessayez."
         }
-      }
+      },
+      "openTab": "Ouvrir dans un onglet",
+      "toolsNav": "Outils des documents",
+      "signingBanner": "Une signature est en cours : le document ne peut pas être modifié avant la fin (ou l'annulation) de la demande."
     }
   },
   "notifications": {

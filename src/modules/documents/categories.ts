@@ -127,3 +127,12 @@ export async function defaultCategoryId(
     .limit(1);
   return row?.id ?? null;
 }
+
+/** Documents rangés dans aucun dossier (hors corbeille). */
+export async function uncategorizedCount(tx: Transaction, tenantId: string) {
+  const [row] = await tx
+    .select({ value: count() })
+    .from(documents)
+    .where(and(eq(documents.tenantId, tenantId), isNull(documents.categoryId), isNull(documents.deletedAt)));
+  return row?.value ?? 0;
+}

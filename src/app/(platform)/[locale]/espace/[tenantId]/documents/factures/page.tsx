@@ -115,7 +115,10 @@ export default async function InvoicesPage({
           placeholder={t("search")}
           className={`${ui.input} min-w-0 flex-1`}
         />
-        <button type="submit" className={`${ui.secondaryButton} w-auto shrink-0`}>
+        <button
+          type="submit"
+          className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl border border-hairline bg-white px-5 font-medium text-night transition hover:border-accent-line hover:text-accent"
+        >
           {t("searchButton")}
         </button>
       </form>

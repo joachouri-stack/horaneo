@@ -1,15 +1,18 @@
 import path from "node:path";
 import { readFile } from "node:fs/promises";
 import fontkit, { type Font } from "@pdf-lib/fontkit";
-import { degrees, PDFDocument, rgb, type PDFFont } from "pdf-lib";
+import { degrees, PDFDocument, rgb, StandardFonts, type PDFFont } from "pdf-lib";
 import { z } from "zod";
 
 /**
  * « Modifier » un PDF : la page d'origine n'est jamais réécrite. Une
  * modification pose un cache blanc sur l'ancien texte et écrit le nouveau
- * par-dessus, avec une police complète (DejaVu Sans : accents, €, espaces
- * insécables, cyrillique…), réduite aux lettres utilisées. Coordonnées en points PDF, origine en bas à
- * gauche de la page (ligne de base pour le texte).
+ * par-dessus, dans la famille de police du texte d'origine : sans
+ * empattements (Helvetica, comme Arial), avec empattements (Times) ou à
+ * chasse fixe (Courier), en gras ou en italique. Ce sont les polices
+ * standard des PDF ; un caractère qu'elles n'ont pas (cyrillique…) fait
+ * passer la ligne en DejaVu de la même famille. Coordonnées en points PDF,
+ * origine en bas à gauche de la page (ligne de base pour le texte).
  */
 
 const number = z.number().finite();
@@ -28,7 +31,10 @@ export const documentEditInput = z.discriminatedUnion("kind", [
     y: number,
     text: z.string().max(2000),
     fontSize: number.min(4).max(144),
+    /** Famille du texte d'origine : sans empattements, avec empattements, chasse fixe. */
+    font: z.enum(["sans", "serif", "mono"]).default("sans"),
     bold: z.boolean().default(false),
+    italic: z.boolean().default(false),
     color: z
       .string()
       .regex(/^#[0-9a-f]{6}$/i)
@@ -59,19 +65,64 @@ export class DocumentEditError extends Error {
   }
 }
 
+const FONT_DIR = "node_modules/dejavu-fonts-ttf/ttf";
 const FONT_FILES = {
-  regular: "node_modules/dejavu-fonts-ttf/ttf/DejaVuSans.ttf",
-  bold: "node_modules/dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf",
+  regular: "DejaVuSans.ttf",
+  bold: "DejaVuSans-Bold.ttf",
+  "sans-italic": "DejaVuSans-Oblique.ttf",
+  "sans-bold-italic": "DejaVuSans-BoldOblique.ttf",
+  serif: "DejaVuSerif.ttf",
+  "serif-bold": "DejaVuSerif-Bold.ttf",
+  "serif-italic": "DejaVuSerif-Italic.ttf",
+  "serif-bold-italic": "DejaVuSerif-BoldItalic.ttf",
+  mono: "DejaVuSansMono.ttf",
+  "mono-bold": "DejaVuSansMono-Bold.ttf",
+  "mono-italic": "DejaVuSansMono-Oblique.ttf",
+  "mono-bold-italic": "DejaVuSansMono-BoldOblique.ttf",
 } as const;
+type FontFile = keyof typeof FONT_FILES;
 const fontCache = new Map<string, Buffer>();
 
-export async function fontBytes(weight: keyof typeof FONT_FILES) {
+export async function fontBytes(weight: FontFile) {
   let bytes = fontCache.get(weight);
   if (!bytes) {
-    bytes = await readFile(path.join(process.cwd(), FONT_FILES[weight]));
+    bytes = await readFile(path.join(process.cwd(), FONT_DIR, FONT_FILES[weight]));
     fontCache.set(weight, bytes);
   }
   return bytes;
+}
+
+export type FontStyle = { font: "sans" | "serif" | "mono"; bold: boolean; italic: boolean };
+
+/** Police standard des PDF (rendue partout sans être incluse) pour une famille et un style. */
+const STANDARD: Record<FontStyle["font"], [StandardFonts, StandardFonts, StandardFonts, StandardFonts]> = {
+  // Ordre : normal, gras, italique, gras italique.
+  sans: [
+    StandardFonts.Helvetica,
+    StandardFonts.HelveticaBold,
+    StandardFonts.HelveticaOblique,
+    StandardFonts.HelveticaBoldOblique,
+  ],
+  serif: [
+    StandardFonts.TimesRoman,
+    StandardFonts.TimesRomanBold,
+    StandardFonts.TimesRomanItalic,
+    StandardFonts.TimesRomanBoldItalic,
+  ],
+  mono: [
+    StandardFonts.Courier,
+    StandardFonts.CourierBold,
+    StandardFonts.CourierOblique,
+    StandardFonts.CourierBoldOblique,
+  ],
+};
+
+/** Fichier DejaVu de la même famille et du même style (repli pour les caractères rares). */
+function dejaVuFile(style: FontStyle): FontFile {
+  const suffix = `${style.bold ? "-bold" : ""}${style.italic ? "-italic" : ""}`;
+  if (style.font === "sans")
+    return suffix === "" ? "regular" : suffix === "-bold" ? "bold" : (`sans${suffix}` as FontFile);
+  return `${style.font}${suffix}` as FontFile;
 }
 
 /** Caractères absents de la police remplacés (jamais de carré vide dans le PDF). */
@@ -111,16 +162,29 @@ export async function applyDocumentEdits(
   }
   pdf.registerFontkit(fontkit);
   const pages = pdf.getPages();
-  const embedded = new Map<string, { pdfFont: PDFFont; font: Font }>();
-  const fontFor = async (bold: boolean) => {
-    const key = bold ? "bold" : "regular";
-    let found = embedded.get(key);
-    if (!found) {
-      const bytes = await fontBytes(key);
-      found = { pdfFont: await pdf.embedFont(bytes, { subset: true }), font: fontkit.create(bytes) };
-      embedded.set(key, found);
+  const embedded = new Map<string, PDFFont>();
+  const fallbacks = new Map<string, { pdfFont: PDFFont; font: Font }>();
+  /** Police standard du style demandé, si elle sait écrire toute la ligne ; sinon DejaVu. */
+  const fontFor = async (style: FontStyle, text: string) => {
+    const name = STANDARD[style.font][(style.bold ? 1 : 0) + (style.italic ? 2 : 0)];
+    let standard = embedded.get(name);
+    if (!standard) {
+      standard = await pdf.embedFont(name);
+      embedded.set(name, standard);
     }
-    return found;
+    try {
+      standard.encodeText(text.replace(/\n/g, ""));
+      return { pdfFont: standard, clean: text.replace(/\r\n?/g, "\n") };
+    } catch {
+      const file = dejaVuFile(style);
+      let found = fallbacks.get(file);
+      if (!found) {
+        const bytes = await fontBytes(file);
+        found = { pdfFont: await pdf.embedFont(bytes, { subset: true }), font: fontkit.create(bytes) };
+        fallbacks.set(file, found);
+      }
+      return { pdfFont: found.pdfFont, clean: printable(text, found.font) };
+    }
   };
   const white = rgb(1, 1, 1);
   for (const edit of edits) {
@@ -149,8 +213,10 @@ export async function applyDocumentEdits(
       continue;
     }
     if (edit.cover) page.drawRectangle({ ...edit.cover, color: white });
-    const { pdfFont, font } = await fontFor(edit.bold);
-    const lines = printable(edit.text, font).split("\n");
+    // Espaces fines et tabulations : remplacées avant le choix de la police.
+    const text = edit.text.replace(/[\u202f\u2007]/g, "\u00a0").replace(/\t/g, "    ");
+    const { pdfFont, clean } = await fontFor({ font: edit.font, bold: edit.bold, italic: edit.italic }, text);
+    const lines = clean.split("\n");
     const lineHeight = edit.fontSize * 1.2;
     // Page tournée (/Rotate) : le texte suit la rotation pour rester droit à l'écran.
     const angle = ((rotation % 360) + 360) % 360;

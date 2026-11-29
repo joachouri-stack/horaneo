@@ -217,7 +217,7 @@ export default async function AppointmentPage({
                 ? `${page.base}/documents/factures/${invoice.id}`
                 : `${page.base}/documents/factures/nouvelle?rdv=${item.id}`
             }
-            className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4"
+            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-hairline bg-white px-4 font-medium text-night transition hover:border-accent-line hover:text-accent"
           >
             {invoice ? t("appointment.invoiceOpen", { number: invoice.number }) : t("appointment.invoice")}
           </Link>

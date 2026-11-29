@@ -3,11 +3,12 @@ import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, TextField } from "@/components/admin/fields";
 import { panel } from "@/components/manager/DashboardWidgets";
+import { Link } from "@/i18n/navigation";
 import { managerPage } from "@/lib/manager/page";
 import { listCategories } from "@/modules/documents/categories";
 import { createCategoryAction, deleteCategoryAction, renameCategoryAction } from "../actions";
 
-/** Catégories des documents : ajouter, renommer, supprimer (les documents restent). */
+/** Dossiers des documents : créer, renommer, supprimer (les documents restent). Une ligne par dossier. */
 export default async function DocumentCategoriesPage({
   params,
 }: PageProps<"/[locale]/espace/[tenantId]/documents/categories">) {
@@ -17,8 +18,14 @@ export default async function DocumentCategoriesPage({
   const categories = await page.db((tx) => listCategories(tx, page.tenantId));
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-2xl space-y-6">
       <div>
+        <Link
+          href={`${page.base}/documents`}
+          className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
+        >
+          {t("back")}
+        </Link>
         <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
           {t("title")}
         </h1>
@@ -32,7 +39,7 @@ export default async function DocumentCategoriesPage({
           action={createCategoryAction}
           submitLabel={t("addButton")}
           resetOnSuccess
-          className="space-y-4"
+          className="space-y-3"
         >
           <Hidden values={{ tenantId: page.tenantId }} />
           <TextField name="name" label={t("name")} required />
@@ -41,21 +48,21 @@ export default async function DocumentCategoriesPage({
       {categories.length === 0 ? (
         <p className={`${panel} text-ink-soft`}>{t("empty")}</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-hairline rounded-[1.4rem] border border-hairline bg-white">
           {categories.map((category) => (
-            <li key={category.id} className={`${panel} space-y-3`}>
-              <p className="text-sm text-ink-soft">{t("documents", { count: category.documents })}</p>
+            <li key={category.id} className="space-y-2 px-4 py-4">
               <ActionForm
                 action={renameCategoryAction}
                 submitLabel={t("rename")}
                 variant="secondary"
-                className="space-y-3"
+                successMessage={t("saved")}
+                className="space-y-2"
               >
                 <Hidden values={{ tenantId: page.tenantId, categoryId: category.id }} />
                 <TextField
                   id={`name-${category.id}`}
                   name="name"
-                  label={t("name")}
+                  label={t("documents", { count: category.documents })}
                   defaultValue={category.name}
                   required
                 />
