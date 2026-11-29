@@ -21,7 +21,13 @@ function parentOf(
     return { path: "/plus/equipe", label: "team" };
   if (segments.length < 2) return null;
   if (first === "clientes") return { path: "/clientes", label: "customers" };
-  if (first === "documents") return { path: "/documents", label: "documents" };
+  if (first === "documents") {
+    // Factures, formulaires, dossiers, et les pages d'un document (modifier, exporter, signer) ont
+    // leur propre lien de retour, plus précis : pas de second lien empilé.
+    const own = ["factures", "formulaires", "categories"].includes(segments[1]);
+    const deep = segments.length > 2 && segments[2] !== "pages";
+    return own || deep ? null : { path: "/documents", label: "documents" };
+  }
   if (first === "site") return { path: "/site", label: "site" };
   if (first === "plus") return { path: "/plus", label: "more" };
   return null;

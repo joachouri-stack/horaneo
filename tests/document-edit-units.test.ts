@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDict, PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { applyDocumentEdits, DocumentEditError } from "@/lib/documents/edit";
 import { extractPdfText } from "@/lib/documents/text";
@@ -33,6 +33,39 @@ describe("documents : « Modifier » un PDF", () => {
     expect(text).toContain("Ligne 1");
     expect(text).toContain("Ligne 2");
     expect(text).toContain("Total TTC 980,00 EUR");
+  });
+
+  it("garde la famille du texte d'origine : Helvetica, Times, Courier, gras et italique ; DejaVu pour les caractères rares", async () => {
+    const edited = await applyDocumentEdits(await invoice(), [
+      { kind: "text", page: 1, x: 60, y: 650, text: "Facture n° 12 – réglée", fontSize: 12 },
+      {
+        kind: "text",
+        page: 1,
+        x: 60,
+        y: 620,
+        text: "Contrat signé",
+        fontSize: 12,
+        font: "serif",
+        bold: true,
+      },
+      { kind: "text", page: 1, x: 60, y: 590, text: "Réf. 0042", fontSize: 12, font: "mono", italic: true },
+      { kind: "text", page: 1, x: 60, y: 560, text: "массаж", fontSize: 12, font: "serif" },
+    ]);
+    const loaded = await PDFDocument.load(edited);
+    const fonts = loaded.context
+      .enumerateIndirectObjects()
+      .map(([, object]) => object)
+      .filter(
+        (object): object is PDFDict =>
+          object instanceof PDFDict && object.get(PDFName.of("Type")) === PDFName.of("Font"),
+      )
+      .map((dict) => String(dict.get(PDFName.of("BaseFont"))));
+    expect(fonts).toEqual(expect.arrayContaining(["/Helvetica", "/Times-Bold", "/Courier-Oblique"]));
+    expect(fonts.join(" ")).toMatch(/DejaVuSerif/);
+    const text = (await extractPdfText(edited)).replace(/\s+/g, " ");
+    expect(text).toContain("Facture n° 12 – réglée");
+    expect(text).toContain("Contrat signé");
+    expect(text).toContain("массаж");
   });
 
   it("remplace un texte : cache blanc posé, nouveau texte écrit, nombre de pages inchangé", async () => {

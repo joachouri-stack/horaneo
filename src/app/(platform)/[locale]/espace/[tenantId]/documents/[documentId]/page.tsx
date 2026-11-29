@@ -31,6 +31,24 @@ import {
   updateDocumentAction,
 } from "../actions";
 
+/** Pictogramme au trait des boutons d'action. */
+function Icon({ path }: { path: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-[18px] shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
 /** Fiche d'un document : aperçu, téléchargement, classement, versions et journal. */
 export default async function DocumentPage({
   params,
@@ -86,6 +104,9 @@ export default async function DocumentPage({
     : null;
   const button =
     "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-[0.95rem] font-medium transition";
+  const secondary = `${button} border border-hairline bg-white text-night hover:border-accent-line`;
+  // Contenu modifiable : ni corbeille, ni verrouillé (facture, signé), ni protégé, ni signature en cours.
+  const editable = !trashed && !document.lockedAt && !document.encrypted && !signing && Boolean(versionId);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
@@ -105,62 +126,59 @@ export default async function DocumentPage({
               .join(" · ")}
           </p>
         </div>
+        {signing && !trashed && (
+          <p role="status" className={ui.warning}>
+            {t("signingBanner")}
+          </p>
+        )}
         {trashed && purgeOn && (
           <p role="status" className={ui.warning}>
             {t("trash.banner", { date: page.fmt.short(purgeOn) })}
           </p>
         )}
-        <div className="flex flex-wrap gap-2">
-          {viewUrl && (
-            <a
-              href={viewUrl}
-              target="_blank"
-              rel="noopener"
-              className={`${button} bg-accent text-white hover:bg-accent-strong`}
-            >
-              {t("open")}
-            </a>
-          )}
-          {downloadUrl && (
-            <a
-              href={downloadUrl}
-              className={`${button} border border-hairline bg-white text-night hover:border-accent-line`}
-            >
-              {t("download")}
-            </a>
-          )}
-          {!trashed && versionId && (
-            <Link
-              href={`${page.base}/documents/${document.id}/exporter`}
-              className={`${button} border border-hairline bg-white text-night hover:border-accent-line`}
-            >
-              {t("exportLink")}
-            </Link>
-          )}
-          {!trashed && versionId && (
-            <Link
-              href={`${page.base}/documents/${document.id}/pages`}
-              className={`${button} border border-hairline bg-white text-night hover:border-accent-line`}
-            >
-              {t("organize.link")}
-            </Link>
-          )}
-          {!trashed && !document.lockedAt && !document.encrypted && !signing && versionId && (
-            <Link
-              href={`${page.base}/documents/${document.id}/signature`}
-              className={`${button} border border-hairline bg-white text-night hover:border-accent-line`}
-            >
-              {t("signature.request")}
-            </Link>
-          )}
-          {!trashed && !document.lockedAt && !document.encrypted && !signing && versionId && (
+        {/* « Modifier » d'abord, bien visible ; les autres actions en dessous, plus discrètes. */}
+        <div className="space-y-3">
+          {editable && (
             <Link
               href={`${page.base}/documents/${document.id}/modifier`}
-              className={`${button} border border-hairline bg-white text-night hover:border-accent-line`}
+              className={`${button} min-h-14 w-full bg-accent px-7 text-[1.0625rem] text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)] hover:bg-accent-strong sm:w-auto`}
             >
+              <Icon path="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" />
               {t("edit.modify")}
             </Link>
           )}
+          <div className="flex flex-wrap gap-2">
+            {editable && (
+              <Link href={`${page.base}/documents/${document.id}/signature`} className={secondary}>
+                <Icon path="M3 17c3-1 4-9 7-9s1 9 4 9 3-4 4-4 1 2 3 2M3 21h18" />
+                {t("signature.request")}
+              </Link>
+            )}
+            {!trashed && versionId && (
+              <Link href={`${page.base}/documents/${document.id}/pages`} className={secondary}>
+                <Icon path="M8 3h11v14H8zM5 7v14h11" />
+                {t("organize.link")}
+              </Link>
+            )}
+            {!trashed && versionId && (
+              <Link href={`${page.base}/documents/${document.id}/exporter`} className={secondary}>
+                <Icon path="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
+                {t("exportLink")}
+              </Link>
+            )}
+            {downloadUrl && (
+              <a href={downloadUrl} className={secondary}>
+                <Icon path="M12 3v12M7 10l5 5 5-5M5 20h14" />
+                {t("download")}
+              </a>
+            )}
+            {viewUrl && (
+              <a href={viewUrl} target="_blank" rel="noopener" className={secondary}>
+                <Icon path="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />
+                {t("openTab")}
+              </a>
+            )}
+          </div>
         </div>
         {document.lockedAt && (
           <p role="status" className={ui.warning}>
@@ -200,7 +218,12 @@ export default async function DocumentPage({
             <h2 id="classement" className="mb-4 font-display text-[1.1rem] font-semibold text-night">
               {t("edit.title")}
             </h2>
-            <ActionForm action={updateDocumentAction} submitLabel={t("edit.save")} className="space-y-4">
+            <ActionForm
+              action={updateDocumentAction}
+              submitLabel={t("edit.save")}
+              successMessage={t("edit.saved")}
+              className="space-y-4"
+            >
               <Hidden values={{ tenantId: page.tenantId, documentId: document.id }} />
               <TextField name="title" label={t("edit.name")} defaultValue={document.title} required />
               <SelectField
@@ -333,9 +356,12 @@ export default async function DocumentPage({
             ))}
           </ul>
           {found.versions[0] && (
-            <p className="mt-3 break-all text-[0.8125rem] text-ink-soft">
-              {t("versions.fingerprint", { value: found.versions[0].sha256 })}
-            </p>
+            <details className="mt-3 text-[0.8125rem] text-ink-soft">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium">
+                {t("versions.technical")}
+              </summary>
+              <p className="break-all">{t("versions.fingerprint", { value: found.versions[0].sha256 })}</p>
+            </details>
           )}
         </section>
 
@@ -343,8 +369,8 @@ export default async function DocumentPage({
           <h2 id="journal" className="mb-3 font-display text-[1.1rem] font-semibold text-night">
             {t("events.title")}
           </h2>
-          <ol className="space-y-2 text-sm">
-            {found.events.map((event) => (
+          {(() => {
+            const row = (event: (typeof found.events)[number]) => (
               <li key={event.id} className="flex flex-wrap justify-between gap-x-3">
                 <span className="text-night">
                   {t(`events.${event.action as DocumentAction}`)}
@@ -356,8 +382,23 @@ export default async function DocumentPage({
                   {page.fmt.short(event.createdAt)} {page.fmt.time(event.createdAt)}
                 </span>
               </li>
-            ))}
-          </ol>
+            );
+            const recent = found.events.slice(0, 5);
+            const older = found.events.slice(5);
+            return (
+              <>
+                <ol className="space-y-2 text-sm">{recent.map(row)}</ol>
+                {older.length > 0 && (
+                  <details className="mt-2 text-sm">
+                    <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-accent">
+                      {t("events.more", { count: older.length })}
+                    </summary>
+                    <ol className="space-y-2">{older.map(row)}</ol>
+                  </details>
+                )}
+              </>
+            );
+          })()}
         </section>
 
         <section className="space-y-3">

@@ -77,7 +77,10 @@ export default async function InvoicePage({
         {related && (
           <p className={credit ? ui.success : ui.warning}>
             {t(credit ? "creditOf" : "creditedBy", { number: related.number })}{" "}
-            <Link href={`${page.base}/documents/factures/${related.id}`} className="font-medium underline">
+            <Link
+              href={`${page.base}/documents/factures/${related.id}`}
+              className="inline-flex min-h-11 items-center font-medium underline"
+            >
               {t("open")}
             </Link>
           </p>

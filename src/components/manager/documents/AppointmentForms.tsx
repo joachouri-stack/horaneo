@@ -97,6 +97,7 @@ export function AppointmentForms({
           ))}
         </select>
       </label>
+      {!hasEmail && <p className="text-sm text-ink-soft">{t("noEmail")}</p>}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -115,7 +116,6 @@ export function AppointmentForms({
           {t("onSite")}
         </button>
       </div>
-      {!hasEmail && <p className="text-sm text-ink-soft">{t("noEmail")}</p>}
       {message && (
         <p
           role={message.tone === "error" ? "alert" : "status"}

@@ -15,7 +15,47 @@ import { openPdf } from "./pdfjs";
  * ajouter un texte, masquer une zone ; enregistrés comme une nouvelle version.
  */
 
-type TextItem = { str: string; x: number; y: number; width: number; size: number };
+type FontFamily = "sans" | "serif" | "mono";
+type TextItem = {
+  str: string;
+  x: number;
+  y: number;
+  width: number;
+  size: number;
+  font: FontFamily;
+  bold: boolean;
+  italic: boolean;
+};
+
+/** Polices d'écran proches des polices standard du PDF enregistré (Helvetica, Times, Courier). */
+const FONT_CSS: Record<FontFamily, string> = {
+  sans: 'Helvetica, Arial, "Liberation Sans", "Nimbus Sans", sans-serif',
+  serif: '"Times New Roman", Times, "Liberation Serif", "Nimbus Roman", serif',
+  mono: '"Courier New", Courier, "Liberation Mono", monospace',
+};
+
+/** Famille et style d'une police du PDF, d'après son nom (« ABCDEF+Arial-BoldMT ») et ce que PDF.js en sait. */
+function fontStyleOf(
+  name: string,
+  family: string,
+  flags: { bold?: boolean; italic?: boolean },
+): Pick<TextItem, "font" | "bold" | "italic"> {
+  const clean = name.replace(/^[A-Z]{6}\+/, "");
+  const font: FontFamily =
+    /courier|mono|consol|menlo|typewriter/i.test(clean) || family === "monospace"
+      ? "mono"
+      : /times|serif|roman|georgia|garamond|cambria|book|baskerville|didot|palatino|minion/i.test(clean) &&
+          !/sans/i.test(clean)
+        ? "serif"
+        : family === "serif" && !/sans|arial|helvet|calibri|verdana/i.test(clean)
+          ? "serif"
+          : "sans";
+  return {
+    font,
+    bold: Boolean(flags.bold) || /bold|black|heavy|semibold|demi|,b\b/i.test(clean),
+    italic: Boolean(flags.italic) || /italic|oblique|,i\b/i.test(clean),
+  };
+}
 type PageInfo = { proxy: PDFPageProxy; width: number; height: number; items: TextItem[] | null };
 type Rect = { x: number; y: number; width: number; height: number };
 type Edit =
@@ -27,7 +67,9 @@ type Edit =
       y: number;
       text: string;
       fontSize: number;
+      font: FontFamily;
       bold: boolean;
+      italic: boolean;
       color: string;
       cover: Rect | null;
     }
@@ -228,19 +270,31 @@ export function PdfWorkspace({
       const filled = await Promise.all(
         pages.map(async (page) => {
           if (page.items) return page;
+          // Charge les polices de la page (nom réel, gras, italique) avant de lire les textes.
+          await page.proxy.getOperatorList().catch(() => null);
           const content = await page.proxy.getTextContent();
           const items: TextItem[] = [];
           for (const item of content.items) {
             if (!("str" in item) || !item.str.trim()) continue;
-            const [a, b, c, d, e, f] = item.transform as number[];
-            void a;
-            void b;
+            const [, , c, d, e, f] = item.transform as number[];
+            // Police d'origine : nom réel (chargé avec la page) et famille devinée par PDF.js.
+            const loaded = page.proxy.commonObjs.has(item.fontName)
+              ? (page.proxy.commonObjs.get(item.fontName) as {
+                  name?: string;
+                  bold?: boolean;
+                  italic?: boolean;
+                })
+              : null;
             items.push({
               str: item.str,
               x: e,
               y: f,
               width: item.width,
               size: Math.hypot(c, d) || item.height,
+              ...fontStyleOf(loaded?.name ?? item.fontName, content.styles[item.fontName]?.fontFamily ?? "", {
+                bold: loaded?.bold,
+                italic: loaded?.italic,
+              }),
             });
           }
           return { ...page, items };
@@ -298,7 +352,10 @@ export function PdfWorkspace({
         y: item.y,
         text: item.str,
         fontSize: Math.round(item.size * 10) / 10,
-        bold: false,
+        // Même police que le texte remplacé (famille, gras, italique).
+        font: item.font,
+        bold: item.bold,
+        italic: item.italic,
         color: COLORS[0],
         cover: {
           x: item.x - 1,
@@ -327,7 +384,9 @@ export function PdfWorkspace({
           y: y - 10,
           text: "",
           fontSize: 12,
+          font: "sans",
           bold: false,
+          italic: false,
           color: COLORS[0],
           cover: null,
         },
@@ -528,6 +587,22 @@ export function PdfWorkspace({
               >
                 A+
               </button>
+              <span role="group" aria-label={tEdit("fontLabel")} className="flex gap-1">
+                {(["sans", "serif", "mono"] as const).map((family) => (
+                  <button
+                    key={family}
+                    type="button"
+                    aria-pressed={selectedEdit.font === family}
+                    title={tEdit(`font.${family}`)}
+                    aria-label={tEdit(`font.${family}`)}
+                    onClick={() => update(selectedEdit.id, { font: family })}
+                    className={`${chip} ${selectedEdit.font === family ? chipOn : chipOff}`}
+                    style={{ fontFamily: FONT_CSS[family] }}
+                  >
+                    Aa
+                  </button>
+                ))}
+              </span>
               <button
                 type="button"
                 aria-pressed={selectedEdit.bold}
@@ -535,6 +610,14 @@ export function PdfWorkspace({
                 className={`${chip} ${selectedEdit.bold ? chipOn : chipOff} font-bold`}
               >
                 {tEdit("bold")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={selectedEdit.italic}
+                onClick={() => update(selectedEdit.id, { italic: !selectedEdit.italic })}
+                className={`${chip} ${selectedEdit.italic ? chipOn : chipOff} italic`}
+              >
+                {tEdit("italic")}
               </button>
               {COLORS.map((color, index) => (
                 <button
@@ -841,7 +924,7 @@ export function PdfWorkspace({
                                   }}
                                   onPointerMove={(event) => onPagePointerMove(event, number)}
                                   onPointerUp={onPagePointerUp}
-                                  className="absolute -left-11 top-0 flex size-10 cursor-move touch-none items-center justify-center rounded-full bg-accent text-white shadow"
+                                  className="absolute -top-11 left-0 flex size-10 sm:-left-11 sm:top-0 cursor-move touch-none items-center justify-center rounded-full bg-accent text-white shadow"
                                 >
                                   ✥
                                 </button>
@@ -860,8 +943,9 @@ export function PdfWorkspace({
                                 style={{
                                   fontSize: size,
                                   fontWeight: edit.bold ? 700 : 400,
+                                  fontStyle: edit.italic ? "italic" : "normal",
                                   color: edit.color,
-                                  fontFamily: '"DejaVu Sans", Verdana, sans-serif',
+                                  fontFamily: FONT_CSS[edit.font],
                                   width: Math.max(
                                     size * 4,
                                     (Math.max(...edit.text.split("\n").map((line) => line.length)) + 2) *
@@ -896,7 +980,10 @@ export function PdfWorkspace({
 
       {editable && (
         <div className="sticky bottom-20 z-30 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-hairline bg-white/95 p-2 shadow-lg backdrop-blur sm:p-3 lg:bottom-4">
-          <p className="text-sm text-ink-soft">{tEdit("changes", { count: edits.length })}</p>
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-night">{tEdit("changes", { count: edits.length })}</p>
+            <p className="text-[0.8125rem] text-ink-soft">{tEdit("saveHint")}</p>
+          </div>
           {error && (
             <p role="alert" className="text-sm font-medium text-danger-ink">
               {error}

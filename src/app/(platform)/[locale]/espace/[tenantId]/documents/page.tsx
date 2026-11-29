@@ -10,11 +10,47 @@ import { customers } from "@/db/schema";
 import { Link } from "@/i18n/navigation";
 import { formatBytes } from "@/lib/documents/format";
 import { managerPage } from "@/lib/manager/page";
-import { ensureDefaultCategories, listCategories } from "@/modules/documents/categories";
+import { ensureDefaultCategories, listCategories, uncategorizedCount } from "@/modules/documents/categories";
+import { NewFolder } from "@/components/manager/documents/NewFolder";
 import { documentUsage, listDocuments } from "@/modules/documents/documents";
 import { canAccess } from "@/modules/team/access";
 
 const UUID = /^[0-9a-f-]{36}$/i;
+
+/** Pictogramme au trait d'un outil. */
+function ToolIcon({ path }: { path: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-[18px] shrink-0 text-accent"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
+/** Pictogramme de dossier. */
+function FolderIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-[18px] shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinejoin="round"
+    >
+      <path d="M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z" />
+    </svg>
+  );
+}
 const SORTS = ["recent", "oldest", "title"] as const;
 type Sort = (typeof SORTS)[number];
 
@@ -58,7 +94,7 @@ export default async function DocumentsPage({
   const customerId = UUID.test(text("cliente")) ? text("cliente") : undefined;
 
   const defaultNames = DOCUMENT_DEFAULT_CATEGORIES.map((key) => t(`defaultCategories.${key}`));
-  const { categories, result, usage, customer } = await page.db(async (tx) => {
+  const { categories, uncategorized, result, usage, customer } = await page.db(async (tx) => {
     await ensureDefaultCategories(tx, page.tenantId, defaultNames);
     const [found] = customerId
       ? await tx
@@ -68,6 +104,7 @@ export default async function DocumentsPage({
       : [];
     return {
       categories: await listCategories(tx, page.tenantId),
+      uncategorized: await uncategorizedCount(tx, page.tenantId),
       result: await listDocuments(tx, page.tenantId, {
         q,
         category: category as "" | "none",
@@ -101,6 +138,10 @@ export default async function DocumentsPage({
     "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.95rem] font-medium transition";
   const chipOn = "border-accent bg-accent text-white";
   const chipOff = "border-hairline bg-white text-night hover:border-accent-line";
+  const tool =
+    "inline-flex min-h-11 items-center gap-2 rounded-xl border border-hairline bg-white px-4 text-[0.95rem] font-medium text-night transition hover:border-accent-line";
+  const folder =
+    "inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 text-[0.95rem] font-medium transition";
 
   return (
     <div className="flex flex-col gap-6">
@@ -142,46 +183,36 @@ export default async function DocumentsPage({
             </svg>
             {t("scanLink")}
           </Link>
-          <Link
-            href={`${page.base}/documents/factures`}
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"
-          >
-            {t("invoicesLink")}
-          </Link>
-          <Link
-            href={`${page.base}/documents/formulaires`}
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"
-          >
-            {t("formsLink")}
-          </Link>
-          <Link
-            href={`${page.base}/documents/signatures`}
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"
-          >
-            {t("signaturesLink")}
-          </Link>
-          {page.tenant.features.documentStamps && (
-            <Link
-              href={`${page.base}/documents/tampons`}
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"
-            >
-              {t("stampsLink")}
-            </Link>
-          )}
-          <Link
-            href={`${page.base}/documents/categories`}
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"
-          >
-            {t("categoriesLink")}
-          </Link>
-          <Link
-            href={`${page.base}/documents/corbeille`}
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"
-          >
-            {t("trashLink")}
-          </Link>
         </div>
       </div>
+
+      {/* Outils de la rubrique : boutons avec pictogramme ; la corbeille en simple lien. */}
+      <nav aria-label={t("toolsNav")} className="flex flex-wrap items-center gap-2">
+        <Link href={`${page.base}/documents/factures`} className={tool}>
+          <ToolIcon path="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21zM9.5 8h5M9.5 12h5M9.5 16h3" />
+          {t("invoicesLink")}
+        </Link>
+        <Link href={`${page.base}/documents/formulaires`} className={tool}>
+          <ToolIcon path="M8 4h8v3H8zM6 5.5H4.5V21h15V5.5H18M8 12l2 2 4-4M8 17h8" />
+          {t("formsLink")}
+        </Link>
+        <Link href={`${page.base}/documents/signatures`} className={tool}>
+          <ToolIcon path="M3 17c3-1 4-9 7-9s1 9 4 9 3-4 4-4 1 2 3 2M3 21h18" />
+          {t("signaturesLink")}
+        </Link>
+        {page.tenant.features.documentStamps && (
+          <Link href={`${page.base}/documents/tampons`} className={tool}>
+            <ToolIcon path="M9 3h6v5l3 4H6l3-4zM4 15h16v3H4zM6 21h12" />
+            {t("stampsLink")}
+          </Link>
+        )}
+        <Link
+          href={`${page.base}/documents/corbeille`}
+          className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-ink-soft underline"
+        >
+          {t("trashLink")}
+        </Link>
+      </nav>
 
       <div id="import">
         <DocumentImport
@@ -249,33 +280,53 @@ export default async function DocumentsPage({
         </div>
       </div>
 
-      <nav aria-label={t("categoriesNav")} className="-mx-4 overflow-x-auto px-4">
-        <ul className="flex gap-2 pb-1">
+      {/* Dossiers : toujours visibles (pas de défilement caché), avec leur nombre de documents. */}
+      <nav aria-label={t("categoriesNav")}>
+        <ul className="flex flex-wrap gap-2">
           <li>
             <Link
               href={listHref({ categorie: undefined })}
-              className={`${chip} ${!category ? chipOn : chipOff}`}
+              className={`${folder} ${!category ? chipOn : chipOff}`}
             >
               {t("allCategories")}
             </Link>
           </li>
           {categories.map((item) => (
-            <li key={item.id} className="shrink-0">
+            <li key={item.id}>
               <Link
                 href={listHref({ categorie: item.id })}
-                className={`${chip} ${category === item.id ? chipOn : chipOff}`}
+                aria-current={category === item.id ? "true" : undefined}
+                className={`${folder} ${category === item.id ? chipOn : chipOff} ${item.documents === 0 && category !== item.id ? "text-ink-soft" : ""}`}
               >
+                <FolderIcon />
                 {item.name}
                 <span className="tabular-nums opacity-70">{item.documents}</span>
               </Link>
             </li>
           ))}
-          <li className="shrink-0">
+          {(uncategorized > 0 || category === "none") && (
+            <li>
+              <Link
+                href={listHref({ categorie: "none" })}
+                className={`${folder} ${category === "none" ? chipOn : chipOff}`}
+              >
+                {t("noCategory")}
+                <span className="tabular-nums opacity-70">{uncategorized}</span>
+              </Link>
+            </li>
+          )}
+          <li>
+            <NewFolder
+              tenantId={page.tenantId}
+              className={`${folder} border-dashed border-accent-line bg-white text-accent hover:border-accent`}
+            />
+          </li>
+          <li>
             <Link
-              href={listHref({ categorie: "none" })}
-              className={`${chip} ${category === "none" ? chipOn : chipOff}`}
+              href={`${page.base}/documents/categories`}
+              className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-ink-soft underline"
             >
-              {t("noCategory")}
+              {t("categoriesLink")}
             </Link>
           </li>
         </ul>
@@ -328,10 +379,11 @@ export default async function DocumentsPage({
                     <DocumentIcon />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium text-night">{item.title}</span>
-                      <span className="mt-0.5 block truncate text-sm text-ink-soft">
-                        {item.categoryName ?? t("noCategory")}
-                        {who ? ` · ${who}` : ""}
-                      </span>
+                      {(item.categoryName || who) && (
+                        <span className="mt-0.5 block truncate text-sm text-ink-soft">
+                          {[item.categoryName, who].filter(Boolean).join(" · ")}
+                        </span>
+                      )}
                       <span className="mt-0.5 block truncate text-[0.8125rem] text-ink-soft">{meta}</span>
                     </span>
                   </Link>
