@@ -263,7 +263,15 @@ export async function freeSlotsAction(tenantId: string, serviceIds: string[], st
   const day = z.string().regex(DATE_PATTERN).parse(date);
   return managerQuery(uuid.parse(tenantId), "agenda", async (tx, { space }) => {
     assertStaffInScope(space, member);
-    const context = await loadBookingContext(tx, tenantId);
+    const loaded = await loadBookingContext(tx, tenantId);
+    // Ajout à la main : le membre choisi par la gérante peut faire ces prestations, même si elles
+    // ne sont pas dans sa fiche (seule la réservation en ligne s'en tient aux fiches).
+    const context = {
+      ...loaded,
+      staff: loaded.staff.map((item) =>
+        item.id === member ? { ...item, serviceIds: [...new Set([...item.serviceIds, ...ids])] } : item,
+      ),
+    };
     const slots =
       (
         await getSlotsForRange(

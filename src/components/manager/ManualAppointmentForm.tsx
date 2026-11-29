@@ -74,8 +74,19 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
   // Prénom proposé quand la cliente cherchée n'existe pas encore.
   const [newFirstName, setNewFirstName] = useState("");
   const [customer, setCustomer] = useState<{ id: string; name: string } | null>(defaults.customer);
+  // Nom tapé dans la recherche (pas un numéro) : prénom, puis le reste comme nom.
+  const typedWords = /\d/.test(query) ? [] : query.trim().split(/\s+/).filter(Boolean);
+  const typedName = { first: typedWords[0] ?? "", last: typedWords.slice(1).join(" ") };
   const [serviceQuery, setServiceQuery] = useState("");
-  const effectiveStaff = eligible.some((member) => member.id === staffId) ? staffId : (eligible[0]?.id ?? "");
+  // Membre choisi (bouton « + » de sa colonne, ou pastille) : gardé tel quel. Sans choix, le premier
+  // membre qui fait les prestations choisies, sinon le premier de l'équipe.
+  const effectiveStaff = staff.some((member) => member.id === staffId)
+    ? staffId
+    : (eligible[0]?.id ?? staff[0]?.id ?? "");
+  // Prestations choisies que ce membre n'a pas dans sa fiche (ajout possible quand même).
+  const missingForStaff = serviceIds.filter(
+    (id) => !staff.find((member) => member.id === effectiveStaff)?.serviceIds.includes(id),
+  );
 
   useEffect(() => {
     if (serviceIds.length === 0 || !effectiveStaff || !date) return;
@@ -169,6 +180,13 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
         {mode === "existing" ? (
           <div className="space-y-2">
             {customer && <input type="hidden" name="customerId" value={customer.id} />}
+            {/* Nom tapé sans choisir dans la liste : un nouveau client est créé avec ce nom. */}
+            {!customer && typedName.first && (
+              <>
+                <input type="hidden" name="firstName" value={typedName.first} />
+                <input type="hidden" name="lastName" value={typedName.last} />
+              </>
+            )}
             <label htmlFor="m-search" className="sr-only">
               {t("search")}
             </label>
@@ -208,7 +226,11 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
             )}
             {!customer && query.trim().length >= 2 && searched === query && (
               <p className="text-sm text-ink/70">
-                {found.length > 0 ? t("tapToChoose") : t("noCustomerFound", { name: query.trim() })}
+                {found.length > 0
+                  ? t("tapToChooseOrNew", { name: query.trim() })
+                  : typedName.first
+                    ? t("willCreate", { name: query.trim() })
+                    : t("noCustomerFound", { name: query.trim() })}
               </p>
             )}
             {!customer && query.trim().length >= 2 && searched === query && found.length === 0 ? (
@@ -358,11 +380,11 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
           {t("when")}
         </legend>
         {/* Avec qui : une pastille par membre (seulement s'il y a le choix). */}
-        {eligible.length > 1 ? (
+        {staff.length > 1 ? (
           <div>
             <p className={ui.label}>{t("staff")}</p>
             <div className="flex flex-wrap gap-2">
-              {eligible.map((member) => (
+              {staff.map((member) => (
                 <button
                   key={member.id}
                   type="button"
@@ -374,15 +396,21 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
                 </button>
               ))}
             </div>
-            <input type="hidden" name="staffId" value={effectiveStaff} />
           </div>
         ) : (
-          <>
-            <input type="hidden" name="staffId" value={effectiveStaff} />
-            {eligible[0] && staff.length > 1 && (
-              <p className="text-sm text-ink/70">{t("withStaff", { name: eligible[0].name })}</p>
-            )}
-          </>
+          staff[0] && <p className="text-sm text-ink/70">{t("withStaff", { name: staff[0].name })}</p>
+        )}
+        <input type="hidden" name="staffId" value={effectiveStaff} />
+        {missingForStaff.length > 0 && (
+          <p className="rounded-xl bg-mist-50 px-3 py-2 text-sm text-ink/80">
+            {t("notInStaffServices", {
+              name: staffName,
+              services: services
+                .filter((service) => missingForStaff.includes(service.id))
+                .map((service) => service.name)
+                .join(", "),
+            })}
+          </p>
         )}
         {/* Quel jour : une bande des 14 prochains jours qui défile, ou une autre date au calendrier. */}
         <DayStrip
@@ -444,33 +472,23 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
             </div>
           )
         )}
-        {/* Heure hors créneaux libres (rendez-vous exceptionnel) : seulement une fois la prestation choisie. */}
-        {serviceIds.length > 0 && free !== null && (
-          <details
-            className="group"
-            open={free.length === 0 || (manualTime && Boolean(time) && !free.includes(time))}
-          >
-            <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-night underline">
-              {t("otherTime")}
-            </summary>
-            <div className="mt-2 max-w-48">
-              <label htmlFor="m-time" className={ui.label}>
-                {t("time")}
-              </label>
-              <input
-                id="m-time"
-                type="time"
-                step={300}
-                value={manualTime ? time : ""}
-                onChange={(event) => {
-                  setTime(event.target.value);
-                  setManualTime(true);
-                }}
-                className={ui.input}
-              />
-            </div>
-          </details>
-        )}
+        {/* Heure à la main, toujours possible : hors créneaux libres, ou avant d'avoir la liste. */}
+        <div className="max-w-56">
+          <label htmlFor="m-time" className={ui.label}>
+            {free !== null && free.length > 0 ? t("otherTime") : t("time")}
+          </label>
+          <input
+            id="m-time"
+            type="time"
+            step={300}
+            value={manualTime ? time : ""}
+            onChange={(event) => {
+              setTime(event.target.value);
+              setManualTime(Boolean(event.target.value));
+            }}
+            className={ui.input}
+          />
+        </div>
       </fieldset>
 
       <details>
