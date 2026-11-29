@@ -1016,6 +1016,8 @@ export default async function AgendaPage({
                       const place = lanes.get(item.id) ?? { lane: 0, lanes: 1 };
                       const from = top(minutesOf(item.startsAt));
                       const size = Math.max(top(minutesOf(item.endsAt)) - from, 30);
+                      // Case assez haute : la prestation passe en entier sur une deuxième ligne.
+                      const tall = size >= 52;
                       return (
                         <Link
                           key={item.id}
@@ -1071,21 +1073,30 @@ export default async function AgendaPage({
                             >
                               {place.lanes > 1 ? item.customerName.split(/\s+/)[0] : item.customerName}
                             </span>
-                            {item.services.length > 0 && (
+                            {item.services.length > 0 && !tall && (
                               <>
-                                <span className="hidden min-w-0 truncate text-[0.8125rem] text-ink-soft @[10rem]:inline">
+                                <span className="hidden min-w-0 truncate text-[0.8125rem] text-ink-soft @[13rem]:inline">
                                   {item.services.join(" + ")}
                                 </span>
                                 <span
                                   aria-hidden="true"
                                   title={item.services.join(" + ")}
-                                  className="hidden shrink-0 rounded bg-white/70 px-1 text-[0.6875rem] font-semibold tracking-wide text-ink-soft @[4.5rem]:inline @[10rem]:hidden"
+                                  className="hidden shrink-0 rounded bg-white/70 px-1 text-[0.6875rem] font-semibold tracking-wide text-ink-soft @[4.5rem]:inline @[13rem]:hidden"
                                 >
                                   {item.services.map(serviceInitials).join("+")}
                                 </span>
                               </>
                             )}
                           </span>
+                          {item.services.length > 0 && tall && (
+                            <span className="block truncate text-[0.8125rem] text-ink-soft">
+                              {/* Colonne très étroite : initiales, sinon le nom entier. */}
+                              <span className="@[6.5rem]:hidden" title={item.services.join(" + ")}>
+                                {item.services.map(serviceInitials).join("+")}
+                              </span>
+                              <span className="hidden @[6.5rem]:inline">{item.services.join(" + ")}</span>
+                            </span>
+                          )}
                         </Link>
                       );
                     })}
