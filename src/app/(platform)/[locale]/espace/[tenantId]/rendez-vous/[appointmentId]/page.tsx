@@ -83,18 +83,18 @@ export default async function AppointmentPage({
           <span className={`rounded-full px-3 py-1 ${STATUS_BADGE[item.status] ?? "bg-navy/10 text-night"}`}>
             {t(`status.${item.status}`)}
           </span>
-          <span className="uppercase">{t(`source.${item.source}`)}</span>
+          <span className="font-normal">{t(`source.${item.source}`)}</span>
         </p>
-        <h1 className="mt-1 font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
-          {capitalize(
-            t("appointment.when", {
-              date: page.fmt.day(item.startsAt),
-              time: page.fmt.time(item.startsAt),
-              end: page.fmt.time(item.endsAt),
-            }),
-          )}
+        <h1 className="mt-2 font-display text-[1.75rem] font-semibold leading-tight tracking-[-0.025em] text-night">
+          {capitalize(page.fmt.day(item.startsAt))}
         </h1>
-        <p className="text-ink/80">{t("appointment.with", { name: item.staffName })}</p>
+        <p className="mt-1 text-lg text-ink/80">
+          <span className="font-semibold text-night">
+            {t("appointment.hours", { start: page.fmt.time(item.startsAt), end: page.fmt.time(item.endsAt) })}
+          </span>
+          {" · "}
+          {t("appointment.with", { name: item.staffName })}
+        </p>
         {/* Réservation à plusieurs collaboratrices : les autres rendez-vous de la même cliente. */}
         {item.linked.length > 0 && (
           <div className="mt-3 rounded-xl bg-mist-50 px-4 py-3 text-[0.9375rem]">
@@ -149,13 +149,49 @@ export default async function AppointmentPage({
         )}
       </div>
 
+      {/* Venue / absente : seulement une fois le rendez-vous commencé (un point de fidélité en dépend). */}
+      {["confirmed", "attended", "no_show"].includes(item.status) && item.startsAt <= new Date() && (
+        <div className="flex gap-3">
+          {item.status !== "attended" && (
+            <ActionForm
+              action={setAttendanceAction}
+              submitLabel={`✓ ${t("appointment.attended")}`}
+              className="flex-1 [&>button]:w-full"
+            >
+              <Hidden values={{ ...hidden, status: "attended" }} />
+            </ActionForm>
+          )}
+          {item.status !== "no_show" && (
+            <ActionForm
+              action={setAttendanceAction}
+              submitLabel={t("appointment.noShow")}
+              confirm={t("appointment.noShowConfirm")}
+              variant="secondary"
+              className="flex-1 [&>button]:w-full"
+            >
+              <Hidden values={{ ...hidden, status: "no_show" }} />
+            </ActionForm>
+          )}
+          {(item.status === "attended" || item.status === "no_show") && (
+            <ActionForm
+              action={setAttendanceAction}
+              submitLabel={t("appointment.undo")}
+              variant="link"
+              className="flex-1"
+            >
+              <Hidden values={{ ...hidden, status: "confirmed" }} />
+            </ActionForm>
+          )}
+        </div>
+      )}
+
       <section className={ui.card}>
         <h2 className="text-sm font-semibold uppercase text-ink/70">{t("appointment.customer")}</h2>
         <p className="mt-1 text-xl font-semibold text-night">
           {canAccess(page.space, "customers") ? (
             <Link
               href={`${page.base}/clientes/${item.customerId}`}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center underline decoration-navy/25 underline-offset-4"
             >
               {item.customerName}
             </Link>
@@ -163,115 +199,124 @@ export default async function AppointmentPage({
             item.customerName
           )}
         </p>
-        <div className="mt-4 flex gap-2">
-          {item.customerPhone && (
-            <>
+        {item.customerPhone && <p className="text-ink/70">{formatPhone(item.customerPhone)}</p>}
+        {(item.customerPhone || item.customerEmail) && (
+          <div className="mt-4 flex gap-2">
+            {item.customerPhone && (
+              <>
+                <a
+                  href={`tel:${item.customerPhone}`}
+                  className={`${big} bg-brand text-white`}
+                  aria-label={`${t("appointment.call")} ${formatPhone(item.customerPhone)}`}
+                >
+                  {t("appointment.call")}
+                </a>
+                <a
+                  href={`sms:${item.customerPhone}`}
+                  className={`${big} border border-hairline bg-white text-night`}
+                >
+                  {t("appointment.sms")}
+                </a>
+              </>
+            )}
+            {item.customerEmail && (
               <a
-                href={`tel:${item.customerPhone}`}
-                className={`${big} bg-navy text-white`}
-                aria-label={`${t("appointment.call")} ${formatPhone(item.customerPhone)}`}
+                href={`mailto:${item.customerEmail}`}
+                className={`${big} border border-hairline bg-white text-night`}
               >
-                {t("appointment.call")}
+                {t("appointment.email")}
               </a>
-              <a href={`sms:${item.customerPhone}`} className={`${big} border-2 border-navy/20 text-night`}>
-                {t("appointment.sms")}
-              </a>
-            </>
+            )}
+          </div>
+        )}
+
+        <div className="mt-5 border-t border-hairline pt-4">
+          <h2 className="text-sm font-semibold uppercase text-ink/70">{t("appointment.services")}</h2>
+          <ul className="mt-1">
+            {item.services.map((name, index) => (
+              <li key={index} className="font-semibold">
+                {name}
+              </li>
+            ))}
+          </ul>
+          {item.discountCents > 0 && (
+            <p className="mt-2 text-ink/70">
+              {t("appointment.discount", { amount: page.fmt.money(item.discountCents, item.currency) })}
+            </p>
           )}
-          {item.customerEmail && (
-            <a href={`mailto:${item.customerEmail}`} className={`${big} border-2 border-navy/20 text-night`}>
-              {t("appointment.email")}
-            </a>
+          <p className="mt-2 flex items-baseline justify-between gap-3">
+            <span className="text-ink/70">{t("appointment.total")}</span>
+            <strong className="text-xl text-night">{page.fmt.money(item.totalCents, item.currency)}</strong>
+          </p>
+          {/* Montant réellement réglé (geste commercial, prestation ajoutée…) : compte dans « Dépensé ». */}
+          {item.status !== "expired" && (
+            <details className="mt-2">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-accent underline underline-offset-4">
+                {t("appointment.editTotal")}
+              </summary>
+              <ActionForm
+                action={updateTotalAction}
+                submitLabel={tCommon("save")}
+                successMessage={t("appointment.totalSaved")}
+                className="mt-2 space-y-3"
+              >
+                <Hidden values={hidden} />
+                <TextField
+                  name="total"
+                  label={`${t("appointment.totalField")} (${page.fmt.currency})`}
+                  hint={t("appointment.totalHint")}
+                  defaultValue={(item.totalCents / 100).toFixed(2).replace(".", ",")}
+                  inputMode="decimal"
+                  required
+                />
+              </ActionForm>
+            </details>
+          )}
+          {deposit && (
+            <p className="mt-1">
+              {deposit.status === "succeeded"
+                ? t("appointment.depositPaid", {
+                    amount: page.fmt.money(deposit.amountCents, deposit.currency),
+                  })
+                : t("appointment.depositWaiting", {
+                    amount: page.fmt.money(deposit.amountCents, deposit.currency),
+                  })}
+              {deposit.refundedCents > 0 &&
+                ` · ${t(
+                  deposit.refundPending ? "appointment.depositRefundPending" : "appointment.depositRefunded",
+                  {
+                    amount: page.fmt.money(deposit.refundedCents, deposit.currency),
+                  },
+                )}`}
+            </p>
+          )}
+          {invoicing && item.isLead && ["confirmed", "attended"].includes(item.status) && (
+            <Link
+              href={
+                invoice
+                  ? `${page.base}/documents/factures/${invoice.id}`
+                  : `${page.base}/documents/factures/nouvelle?rdv=${item.id}`
+              }
+              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-hairline bg-white px-4 font-medium text-night transition hover:border-accent-line hover:text-accent"
+            >
+              {invoice ? t("appointment.invoiceOpen", { number: invoice.number }) : t("appointment.invoice")}
+            </Link>
+          )}
+          {quotes && item.isLead && item.status === "confirmed" && (
+            <Link
+              href={`${page.base}/documents/devis/nouveau?rdv=${item.id}`}
+              className="mt-3 ml-2 inline-flex min-h-11 items-center gap-2 rounded-xl border border-hairline bg-white px-4 font-medium text-night transition hover:border-accent-line hover:text-accent"
+            >
+              {t("appointment.quote")}
+            </Link>
+          )}
+          {item.customerNote && (
+            <p className="mt-3 rounded bg-mist-50 p-3">
+              <span className="block text-sm font-semibold text-ink/70">{t("appointment.customerNote")}</span>
+              {item.customerNote}
+            </p>
           )}
         </div>
-        {item.customerPhone && <p className="mt-2 text-sm text-ink/70">{formatPhone(item.customerPhone)}</p>}
-      </section>
-
-      <section className={ui.card}>
-        <h2 className="text-sm font-semibold uppercase text-ink/70">{t("appointment.services")}</h2>
-        <ul className="mt-1">
-          {item.services.map((name, index) => (
-            <li key={index} className="font-semibold">
-              {name}
-            </li>
-          ))}
-        </ul>
-        {item.discountCents > 0 && (
-          <p className="mt-2 text-ink/70">
-            {t("appointment.discount", { amount: page.fmt.money(item.discountCents, item.currency) })}
-          </p>
-        )}
-        <p className="mt-2">
-          {t("appointment.total")} : <strong>{page.fmt.money(item.totalCents, item.currency)}</strong>
-        </p>
-        {/* Montant réellement réglé (geste commercial, prestation ajoutée…) : compte dans « Dépensé ». */}
-        {item.status !== "expired" && (
-          <details className="mt-2">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-accent underline underline-offset-4">
-              {t("appointment.editTotal")}
-            </summary>
-            <ActionForm
-              action={updateTotalAction}
-              submitLabel={tCommon("save")}
-              successMessage={t("appointment.totalSaved")}
-              className="mt-2 space-y-3"
-            >
-              <Hidden values={hidden} />
-              <TextField
-                name="total"
-                label={`${t("appointment.totalField")} (${page.fmt.currency})`}
-                hint={t("appointment.totalHint")}
-                defaultValue={(item.totalCents / 100).toFixed(2).replace(".", ",")}
-                inputMode="decimal"
-                required
-              />
-            </ActionForm>
-          </details>
-        )}
-        {deposit && (
-          <p className="mt-1">
-            {deposit.status === "succeeded"
-              ? t("appointment.depositPaid", {
-                  amount: page.fmt.money(deposit.amountCents, deposit.currency),
-                })
-              : t("appointment.depositWaiting", {
-                  amount: page.fmt.money(deposit.amountCents, deposit.currency),
-                })}
-            {deposit.refundedCents > 0 &&
-              ` · ${t(
-                deposit.refundPending ? "appointment.depositRefundPending" : "appointment.depositRefunded",
-                {
-                  amount: page.fmt.money(deposit.refundedCents, deposit.currency),
-                },
-              )}`}
-          </p>
-        )}
-        {invoicing && item.isLead && ["confirmed", "attended"].includes(item.status) && (
-          <Link
-            href={
-              invoice
-                ? `${page.base}/documents/factures/${invoice.id}`
-                : `${page.base}/documents/factures/nouvelle?rdv=${item.id}`
-            }
-            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-hairline bg-white px-4 font-medium text-night transition hover:border-accent-line hover:text-accent"
-          >
-            {invoice ? t("appointment.invoiceOpen", { number: invoice.number }) : t("appointment.invoice")}
-          </Link>
-        )}
-        {quotes && item.isLead && item.status === "confirmed" && (
-          <Link
-            href={`${page.base}/documents/devis/nouveau?rdv=${item.id}`}
-            className="mt-3 ml-2 inline-flex min-h-11 items-center gap-2 rounded-xl border border-hairline bg-white px-4 font-medium text-night transition hover:border-accent-line hover:text-accent"
-          >
-            {t("appointment.quote")}
-          </Link>
-        )}
-        {item.customerNote && (
-          <p className="mt-3 rounded bg-mist-50 p-3">
-            <span className="block text-sm font-semibold text-ink/70">{t("appointment.customerNote")}</span>
-            {item.customerNote}
-          </p>
-        )}
       </section>
 
       {forms && (forms.responses.length > 0 || forms.templates.length > 0) && item.status !== "expired" && (
@@ -319,203 +364,177 @@ export default async function AppointmentPage({
         </section>
       )}
 
-      {/* Venue / absente : seulement une fois le rendez-vous commencé (un point de fidélité en dépend). */}
-      {["confirmed", "attended", "no_show"].includes(item.status) && item.startsAt <= new Date() && (
-        <div className="flex gap-3">
-          {item.status !== "attended" && (
-            <ActionForm
-              action={setAttendanceAction}
-              submitLabel={`✓ ${t("appointment.attended")}`}
-              className="flex-1 [&>button]:w-full"
-            >
-              <Hidden values={{ ...hidden, status: "attended" }} />
-            </ActionForm>
-          )}
-          {item.status !== "no_show" && (
-            <ActionForm
-              action={setAttendanceAction}
-              submitLabel={t("appointment.noShow")}
-              confirm={t("appointment.noShowConfirm")}
-              variant="secondary"
-              className="flex-1 [&>button]:w-full"
-            >
-              <Hidden values={{ ...hidden, status: "no_show" }} />
-            </ActionForm>
-          )}
-          {(item.status === "attended" || item.status === "no_show") && (
-            <ActionForm
-              action={setAttendanceAction}
-              submitLabel={t("appointment.undo")}
-              variant="link"
-              className="flex-1"
-            >
-              <Hidden values={{ ...hidden, status: "confirmed" }} />
-            </ActionForm>
-          )}
-        </div>
-      )}
-
-      {/* Note interne : repliée tant qu'elle est vide. */}
-      <details className={`${ui.card} group`} open={Boolean(item.internalNote)}>
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-night [&::-webkit-details-marker]:hidden">
-          {t("appointment.internalNote")}
-          <span aria-hidden="true" className="text-ink-soft transition group-open:rotate-180">
-            ▾
-          </span>
-        </summary>
-        <ActionForm
-          action={updateNoteAction}
-          submitLabel={tCommon("save")}
-          variant="secondary"
-          className="mt-3 space-y-4"
+      {/* Les autres actions, rangées dans une seule liste : une seule s'ouvre à la fois. */}
+      <div className={`${ui.card} divide-y divide-hairline !p-0`}>
+        <ActionRow
+          title={t("appointment.internalNoteShort")}
+          hint={item.internalNote || t("appointment.internalNoteEmpty")}
         >
-          <Hidden values={hidden} />
-          <TextArea
-            name="internalNote"
-            label={t("appointment.internalNote")}
-            defaultValue={item.internalNote}
-            rows={2}
-          />
-        </ActionForm>
-      </details>
-
-      {messages.length > 0 && (
-        <details className={`${ui.card} group`}>
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-night [&::-webkit-details-marker]:hidden">
-            {t("appointment.messagesCount", { count: messages.length })}
-            <span aria-hidden="true" className="text-ink-soft transition group-open:rotate-180">
-              ▾
-            </span>
-          </summary>
-          <ul className="mt-2 divide-y divide-navy/10">
-            {messages.map((message) => (
-              <li key={message.id} className="flex flex-wrap justify-between gap-x-3 py-2">
-                <span>
-                  {t(
-                    `appointment.messageTemplate.${message.template.replace(".", "_")}` as "appointment.messages",
-                  )}
-                </span>
-                <span className="text-ink/70">
-                  {t(`appointment.messageStatus.${message.status}`)}
-                  {message.sentAt && ` · ${page.fmt.short(message.sentAt)} ${page.fmt.time(message.sentAt)}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-
-      {item.status === "confirmed" && (
-        <details className={ui.card}>
-          {/* Toute la carte se touche pour l'ouvrir. */}
-          <summary className="-m-5 flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 p-5 text-lg font-semibold sm:-m-6 sm:p-6 [&::-webkit-details-marker]:hidden text-night">
-            {t("appointment.move")}
-            <span aria-hidden="true" className="text-ink-soft">
-              ▾
-            </span>
-          </summary>
           <ActionForm
-            action={moveAppointmentAction}
-            submitLabel={t("appointment.move")}
-            className="mt-8 space-y-4"
+            action={updateNoteAction}
+            submitLabel={tCommon("save")}
+            variant="secondary"
+            className="space-y-4"
           >
             <Hidden values={hidden} />
-            <div className="grid grid-cols-2 gap-3">
-              <TextField
-                name="date"
-                type="date"
-                label={t("appointment.date")}
-                defaultValue={local.date}
-                required
-              />
-              <TextField
-                name="time"
-                type="time"
-                label={t("appointment.time")}
-                defaultValue={local.time}
-                required
-              />
-            </div>
-            <SelectField
-              name="staffId"
-              label={t("appointment.staff")}
-              defaultValue={item.staffId}
-              // La personne du rendez-vous reste proposée même désactivée : sans elle, le
-              // rendez-vous passerait sans le dire à la première personne de la liste.
-              options={[
-                ...(staffChoices.some((member) => member.id === item.staffId)
-                  ? []
-                  : [{ value: item.staffId, label: item.staffName }]),
-                ...staffChoices.map((member) => ({ value: member.id, label: member.name })),
-              ]}
+            <TextArea
+              name="internalNote"
+              label={t("appointment.internalNote")}
+              defaultValue={item.internalNote}
+              rows={2}
             />
           </ActionForm>
-        </details>
-      )}
+        </ActionRow>
 
-      {active && (
-        <details className={ui.card}>
-          <summary className="-m-5 flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 p-5 text-lg font-semibold sm:-m-6 sm:p-6 [&::-webkit-details-marker]:hidden text-danger">
-            {t("appointment.cancel")}
-            <span aria-hidden="true" className="text-ink-soft">
-              ▾
-            </span>
-          </summary>
-          {/* Rendez-vous répété : annuler aussi tous les suivants, d'un coup. */}
-          {followingInSeries > 0 && (
+        {messages.length > 0 && (
+          <ActionRow title={t("appointment.messagesCount", { count: messages.length })}>
+            <ul className="divide-y divide-navy/10">
+              {messages.map((message) => (
+                <li key={message.id} className="flex flex-wrap justify-between gap-x-3 py-2">
+                  <span>
+                    {t(
+                      `appointment.messageTemplate.${message.template.replace(".", "_")}` as "appointment.messages",
+                    )}
+                  </span>
+                  <span className="text-ink/70">
+                    {t(`appointment.messageStatus.${message.status}`)}
+                    {message.sentAt &&
+                      ` · ${page.fmt.short(message.sentAt)} ${page.fmt.time(message.sentAt)}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </ActionRow>
+        )}
+
+        {item.status === "confirmed" && (
+          <ActionRow title={t("appointment.move")}>
             <ActionForm
-              action={cancelSeriesAction}
-              submitLabel={t("appointment.cancelSeries", { count: followingInSeries + 1 })}
-              variant="dangerOutline"
-              confirm={t("appointment.cancelSeriesConfirm", { count: followingInSeries + 1 })}
-              className="mt-8 space-y-4"
+              action={moveAppointmentAction}
+              submitLabel={t("appointment.move")}
+              className="space-y-4"
             >
               <Hidden values={hidden} />
-              <p className="text-sm text-ink/70">{t("appointment.cancelSeriesHint")}</p>
-            </ActionForm>
-          )}
-          <ActionForm
-            action={cancelAppointmentAction}
-            submitLabel={t(followingInSeries > 0 ? "appointment.cancelOnlyThis" : "appointment.cancel")}
-            variant="dangerOutline"
-            confirm={t("appointment.cancelConfirm")}
-            className="mt-8 space-y-4"
-          >
-            <Hidden values={hidden} />
-            <TextField name="reason" label={t("appointment.cancelReason")} />
-            {deposit?.refundable && (
-              <div>
-                <CheckboxField
-                  name="refund"
-                  label={t("appointment.refund", {
-                    amount: page.fmt.money(deposit.amountCents - deposit.refundedCents, deposit.currency),
-                  })}
+              <div className="grid grid-cols-2 gap-3">
+                <TextField
+                  name="date"
+                  type="date"
+                  label={t("appointment.date")}
+                  defaultValue={local.date}
+                  required
                 />
-                <p className="text-sm text-ink/70">{t("appointment.refundHint")}</p>
+                <TextField
+                  name="time"
+                  type="time"
+                  label={t("appointment.time")}
+                  defaultValue={local.time}
+                  required
+                />
               </div>
-            )}
-          </ActionForm>
-        </details>
-      )}
+              <SelectField
+                name="staffId"
+                label={t("appointment.staff")}
+                defaultValue={item.staffId}
+                // La personne du rendez-vous reste proposée même désactivée : sans elle, le
+                // rendez-vous passerait sans le dire à la première personne de la liste.
+                options={[
+                  ...(staffChoices.some((member) => member.id === item.staffId)
+                    ? []
+                    : [{ value: item.staffId, label: item.staffName }]),
+                  ...staffChoices.map((member) => ({ value: member.id, label: member.name })),
+                ]}
+              />
+            </ActionForm>
+          </ActionRow>
+        )}
 
-      {/* Rendez-vous terminé ou passé : suppression définitive (saisie par erreur, essai). Un bouton
-          discret ; la confirmation explique que c'est irréversible. */}
-      {isDeletable(item) && (
-        <div className="flex flex-col items-center gap-2 pt-2 text-center">
-          <ActionForm
-            action={deleteAppointmentAction}
-            submitLabel={t("appointment.delete")}
-            submitIcon={<TrashIcon />}
-            variant="dangerOutline"
-            confirm={t("appointment.deleteConfirm")}
-            className="flex w-full flex-col items-center gap-3"
-          >
-            <Hidden values={hidden} />
-          </ActionForm>
-          <p className="max-w-[24rem] text-sm text-ink/70">{t("appointment.deleteHint")}</p>
-        </div>
-      )}
+        {active && (
+          <ActionRow title={t("appointment.cancel")} danger>
+            <div className="space-y-6">
+              {/* Rendez-vous répété : annuler aussi tous les suivants, d'un coup. */}
+              {followingInSeries > 0 && (
+                <ActionForm
+                  action={cancelSeriesAction}
+                  submitLabel={t("appointment.cancelSeries", { count: followingInSeries + 1 })}
+                  variant="dangerOutline"
+                  confirm={t("appointment.cancelSeriesConfirm", { count: followingInSeries + 1 })}
+                  className="space-y-4"
+                >
+                  <Hidden values={hidden} />
+                  <p className="text-sm text-ink/70">{t("appointment.cancelSeriesHint")}</p>
+                </ActionForm>
+              )}
+              <ActionForm
+                action={cancelAppointmentAction}
+                submitLabel={t(followingInSeries > 0 ? "appointment.cancelOnlyThis" : "appointment.cancel")}
+                variant="dangerOutline"
+                confirm={t("appointment.cancelConfirm")}
+                className="space-y-4"
+              >
+                <Hidden values={hidden} />
+                <TextField name="reason" label={t("appointment.cancelReason")} />
+                {deposit?.refundable && (
+                  <div>
+                    <CheckboxField
+                      name="refund"
+                      label={t("appointment.refund", {
+                        amount: page.fmt.money(deposit.amountCents - deposit.refundedCents, deposit.currency),
+                      })}
+                    />
+                    <p className="text-sm text-ink/70">{t("appointment.refundHint")}</p>
+                  </div>
+                )}
+              </ActionForm>
+            </div>
+          </ActionRow>
+        )}
+
+        {/* Rendez-vous terminé ou passé : suppression définitive (saisie par erreur, essai). */}
+        {isDeletable(item) && (
+          <ActionRow title={t("appointment.delete")} danger>
+            <p className="mb-3 text-sm text-ink/70">{t("appointment.deleteHint")}</p>
+            <ActionForm
+              action={deleteAppointmentAction}
+              submitLabel={t("appointment.delete")}
+              submitIcon={<TrashIcon />}
+              variant="dangerOutline"
+              confirm={t("appointment.deleteConfirm")}
+              className="space-y-3"
+            >
+              <Hidden values={hidden} />
+            </ActionForm>
+          </ActionRow>
+        )}
+      </div>
     </div>
+  );
+}
+
+/** Une ligne de la liste d'actions : se déplie au toucher ; une seule ouverte à la fois. */
+function ActionRow({
+  title,
+  hint,
+  danger,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  danger?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <details name="appointment-actions" className="group">
+      <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className={`block font-semibold ${danger ? "text-danger" : "text-night"}`}>{title}</span>
+          {hint && <span className="block truncate text-sm text-ink/70 group-open:hidden">{hint}</span>}
+        </span>
+        <span aria-hidden="true" className="shrink-0 text-ink-soft transition group-open:rotate-180">
+          ▾
+        </span>
+      </summary>
+      <div className="px-5 pb-5 sm:px-6 sm:pb-6">{children}</div>
+    </details>
   );
 }
 
