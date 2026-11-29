@@ -49,8 +49,6 @@ type RowDef = {
   whenZero?: keyof PlanLimits;
   /** Ligne détaillée, affichée dans le comparatif mais pas sur les cartes. */
   detail?: boolean;
-  /** Mise en avant : en tête de la carte de chaque pack qui l'inclut (visible sans déplier). */
-  highlight?: boolean;
   /** Listée dans « Non inclus » même si elle est annoncée (« Bientôt »), en plus des 3 lignes. */
   notIncludedEvenIfSoon?: boolean;
   /** Quota stocké dans une autre unité : divisé par ce nombre à l'affichage (Mo → Go). */
@@ -134,7 +132,7 @@ const ROWS: RowDef[] = [
   { key: "winback", category: "marketing", feature: "promoCodes" },
   { key: "googleReviews", category: "marketing", feature: "googleReviews" },
   { key: "loyalty", category: "marketing", feature: "loyalty" },
-  { key: "giftCards", category: "marketing", feature: "giftCards", highlight: true },
+  { key: "giftCards", category: "marketing", feature: "giftCards" },
   { key: "marketingAutomation", category: "marketing", feature: "marketingAutomation" },
   // Paiements
   { key: "onlinePayment", category: "payments", feature: "onlinePayment" },
@@ -159,7 +157,7 @@ const ROWS: RowDef[] = [
   { key: "hosting", category: "hosting", feature: "mobileReady" },
   { key: "subdomain", category: "hosting", always: true, detail: true },
   { key: "customDomain", category: "hosting", feature: "customDomain" },
-  { key: "freeDomain", category: "hosting", feature: "freeDomain", highlight: true },
+  { key: "freeDomain", category: "hosting", feature: "freeDomain" },
   { key: "maintenance", category: "hosting", feature: "maintenance" },
   // Assistance
   { key: "helpCenter", category: "support", feature: "helpCenter", detail: true },
@@ -219,29 +217,38 @@ const MAX_MISSING = 3;
  * paiement, rappels, clients, équipe…), puis le reste dans l'ordre du catalogue.
  */
 const CARD_ORDER = [
+  // Ce qui fait choisir un pack, du plus important au moins important.
   "fullSite",
-  "siteCreation",
+  "members",
+  "multilingual",
   "bookings",
   "onlinePayment",
-  "emailReminders",
-  "sms",
-  "smsOption",
-  "customers",
-  "customerImport",
-  "members",
-  "favicon",
+  "siteCreation",
+  "documentInvoicing",
+  "documentQuotes",
+  "loyalty",
+  "profitability",
+  "occupancy",
+  "reports",
   "giftCards",
   "freeDomain",
+  "emailReminders",
+  "smsOption",
+  "sms",
+  "customers",
+  "customerImport",
+  "priorityHumanSupport",
   "googleBusiness",
   "searchConsole",
   "setupAssistance",
-  "loyalty",
+  "favicon",
   "winback",
-  "occupancy",
-  "profitability",
-  "reports",
-  "priorityHumanSupport",
 ];
+/**
+ * Fonctions annoncées (« Bientôt ») montrées quand même sur les cartes, avec l'étiquette
+ * « Bientôt » : celles qui font choisir le pack. Les autres restent dans le comparatif.
+ */
+export const CARD_SOON_KEYS = ["multilingual"];
 const cardRank = (key: string) => {
   const index = CARD_ORDER.indexOf(key);
   return index === -1 ? CARD_ORDER.length : index;
@@ -273,11 +280,8 @@ export function gridCard(plan: GridPlan, plans: GridPlan[], soon: ReadonlySet<st
     // Seulement ce que le pack ajoute au précédent : pas de répétition d'une carte à l'autre.
     return cell.included && (!previous || !sameCell(cell, cellOf(def, previous)));
   })
-    // Lignes mises en avant d'abord, puis l'ordre des cartes, puis celui du catalogue (tri stable).
-    .sort(
-      (a, b) =>
-        Number(Boolean(b.highlight)) - Number(Boolean(a.highlight)) || cardRank(a.key) - cardRank(b.key),
-    )
+    // L'ordre des cartes (le plus important d'abord), puis celui du catalogue (tri stable).
+    .sort((a, b) => cardRank(a.key) - cardRank(b.key))
     .map((def) => line(def, plan));
   // Ce que le pack suivant ajoute : 3 lignes disponibles au plus. Les fonctions annoncées
   // (« Bientôt ») n'y figurent que si elles sont marquées notIncludedEvenIfSoon.
@@ -295,10 +299,10 @@ export function gridCard(plan: GridPlan, plans: GridPlan[], soon: ReadonlySet<st
   ];
   return {
     previous: previous?.code ?? null,
-    /** Disponible aujourd'hui. */
-    included: added.filter((item) => !item.soon),
+    /** Disponible aujourd'hui, et les quelques fonctions annoncées qui font choisir le pack (« Bientôt »). */
+    included: added.filter((item) => !item.soon || CARD_SOON_KEYS.includes(item.key)),
     /** Annoncé (« Bientôt »), présenté à part. */
-    upcoming: added.filter((item) => item.soon),
+    upcoming: added.filter((item) => item.soon && !CARD_SOON_KEYS.includes(item.key)),
     missing,
   };
 }

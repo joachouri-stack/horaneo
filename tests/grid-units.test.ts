@@ -39,6 +39,14 @@ describe("grille à deux packs", () => {
     expect(keys).not.toContain("smsOption");
     expect(gridCard(ON_SALE[0], ON_SALE, SOON).included.map((line) => line.key)).toContain("smsOption");
   });
+
+  it("cartes : le plus important d'abord (site complet et collaborateurs ; collaborateurs et multilingue)", () => {
+    const pro = gridCard(ON_SALE[0], ON_SALE, SOON).included.map((line) => line.key);
+    expect(pro.slice(0, 2)).toEqual(["fullSite", "members"]);
+    const business = gridCard(ON_SALE[1], ON_SALE, SOON).included;
+    expect(business.slice(0, 2).map((line) => line.key)).toEqual(["members", "multilingual"]);
+    expect(business[1].soon).toBe(true);
+  });
 });
 
 describe("grille des packs : une seule source pour les cartes et le comparatif", () => {
@@ -117,10 +125,11 @@ describe("grille des packs : une seule source pour les cartes et le comparatif",
   it("carte : ce que le pack ajoute au précédent, les fonctions annoncées à part", () => {
     const card = gridCard(business, GRID, SOON);
     expect(card.previous).toBe("pro");
-    expect(card.included.every((line) => !line.soon)).toBe(true);
-    // Chatbot : inclus dans le Business, sans « Bientôt » ; site multilingue : annoncé « Bientôt ».
+    // Seule fonction annoncée montrée sur la carte : le site multilingue, avec « Bientôt ».
+    expect(card.included.filter((line) => line.soon).map((line) => line.key)).toEqual(["multilingual"]);
+    // Chatbot : inclus dans le Business, sans « Bientôt ».
     expect(card.included.map((line) => line.key)).toContain("aiChatbot");
-    expect(card.included.map((line) => line.key)).not.toContain("multilingual");
+    expect(card.upcoming.map((line) => line.key)).not.toContain("multilingual");
     expect(card.upcoming.map((line) => line.key)).not.toContain("aiChatbot");
     // Business : mêmes 100 SMS que le Pro, donc pas répétés sur sa carte.
     expect(card.included.map((line) => line.key)).not.toContain("sms");
@@ -134,21 +143,18 @@ describe("grille des packs : une seule source pour les cartes et le comparatif",
     // Accompagnement à la prise en main : inclus dès le Starter, donc pas répété sur le Pro.
     expect(gridCard(starter, GRID, SOON).included.map((line) => line.key)).toContain("setupAssistance");
     expect(gridCard(pro, GRID, SOON).included.map((line) => line.key)).not.toContain("setupAssistance");
-    // Cartes cadeaux et nom de domaine : en tête de la carte Pro, sans être répétés sur le Business.
-    expect(
-      gridCard(pro, GRID, SOON)
-        .included.slice(0, 2)
-        .map((line) => line.key)
-        .sort(),
-    ).toEqual(["freeDomain", "giftCards"]);
+    // Cartes cadeaux et nom de domaine : sur la carte Pro, sans être répétés sur le Business.
+    expect(gridCard(pro, GRID, SOON).included.map((line) => line.key)).toEqual(
+      expect.arrayContaining(["freeDomain", "giftCards"]),
+    );
     expect(card.included.map((line) => line.key)).not.toContain("giftCards");
     expect(gridCard(starter, GRID, SOON).included.map((line) => line.key)).not.toContain("freeDomain");
-    // Starter : ce qui fait choisir d'abord (site créé pour le client, réservations, paiement, rappels).
+    // Starter : ce qui fait choisir d'abord (site complet, équipe, réservations, paiement, site créé pour le client).
     expect(
       gridCard(starter, GRID, SOON)
         .included.slice(0, 5)
         .map((line) => line.key),
-    ).toEqual(["fullSite", "siteCreation", "bookings", "onlinePayment", "emailReminders"]);
+    ).toEqual(["fullSite", "members", "bookings", "onlinePayment", "siteCreation"]);
     // Le suivi client ne figure qu'au comparatif (il se confondait avec le fichier clients).
     expect(proCard.included.map((line) => line.key)).not.toContain("customerFollowUp");
   });

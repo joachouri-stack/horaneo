@@ -582,7 +582,7 @@
         },
         "fullSite": {
           "label": "Site multipage personnalisable",
-          "card": "Site multipage personnalisable"
+          "card": "Site web complet"
         },
         "setupAssistance": {
           "label": "Accompagnement personnalisé à la prise en main",
@@ -624,8 +624,8 @@
         },
         "multilingual": {
           "label": "Traduction du site dans d'autres langues",
-          "card": "Site en {count, plural, one {# langue} other {# langues}} de plus",
-          "cardUnlimited": "Site multipage en plusieurs langues"
+          "card": "Site multilingue ({count, plural, one {# langue} other {# langues}} en plus)",
+          "cardUnlimited": "Site multilingue"
         },
         "bookings": {
           "label": "Réservations en ligne par mois",
