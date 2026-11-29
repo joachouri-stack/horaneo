@@ -93,7 +93,9 @@ export type DocumentAction =
   | "unlocked"
   | "exported"
   | "shared"
-  | "share_revoked";
+  | "share_revoked"
+  | "generated"
+  | "sent";
 
 const UUID = z.uuid();
 
@@ -259,15 +261,19 @@ async function storeNewDocument(
     userId: string | null;
     /** Ligne du journal (par défaut : importé ou scanné). */
     event?: { action: DocumentAction; details: Record<string, string | number | null> };
+    /** Pièce obligatoire (facture émise) : rangée même si les limites du pack sont atteintes. */
+    skipLimits?: boolean;
   },
 ) {
   // Deux imports simultanés ne dépassent pas les limites du pack (compte puis ajout).
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`documents:${tenantId}`}))`);
-  const usage = await documentUsage(tx, tenantId);
-  if (usage.maxDocuments !== null && usage.documents + 1 > usage.maxDocuments)
-    throw new AppError("document_quota_reached", "file");
-  if (usage.maxBytes !== null && usage.bytes + prepared.body.length > usage.maxBytes)
-    throw new AppError("document_storage_full", "file");
+  if (!input.skipLimits) {
+    const usage = await documentUsage(tx, tenantId);
+    if (usage.maxDocuments !== null && usage.documents + 1 > usage.maxDocuments)
+      throw new AppError("document_quota_reached", "file");
+    if (usage.maxBytes !== null && usage.bytes + prepared.body.length > usage.maxBytes)
+      throw new AppError("document_storage_full", "file");
+  }
 
   const documentId = randomUUID();
   const versionId = randomUUID();
@@ -317,6 +323,46 @@ async function storeNewDocument(
     throw error;
   }
   return { id: documentId, title, converted: prepared.converted };
+}
+
+/**
+ * Document produit par Sirine (facture, avoir…) : rangé dans Documents,
+ * verrouillé, sans compter dans les limites du pack.
+ */
+export async function storeGeneratedDocument(
+  tx: Transaction,
+  store: FileStorage,
+  tenantId: string,
+  input: {
+    body: Uint8Array;
+    pageCount: number;
+    title: string;
+    categoryId: string | null;
+    customerId: string | null;
+    userId: string | null;
+    lockReason: string;
+    details: Record<string, string | number | null>;
+  },
+) {
+  const created = await storeNewDocument(
+    tx,
+    store,
+    tenantId,
+    { body: input.body, mimeType: "application/pdf", pageCount: input.pageCount, converted: false },
+    {
+      title: input.title,
+      categoryId: input.categoryId,
+      customerId: input.customerId,
+      source: "generated",
+      fileName: "",
+      ocrText: null,
+      userId: input.userId,
+      event: { action: "generated", details: input.details },
+      skipLimits: true,
+    },
+  );
+  await lockDocument(tx, tenantId, { documentId: created.id, reason: input.lockReason });
+  return created;
 }
 
 export const listInput = z.object({
@@ -486,6 +532,8 @@ export async function trashDocument(
 ) {
   const current = await activeDocument(tx, tenantId, input.documentId);
   if (current.deletedAt) return;
+  // Facture ou avoir émis : pièce comptable, gardée.
+  if (current.lockedReason === "issued_invoice") throw new AppError("document_locked");
   await tx.update(documents).set({ deletedAt: new Date() }).where(eq(documents.id, current.id));
   // Demande de signature en cours : annulée (le document n'est plus proposé).
   await tx

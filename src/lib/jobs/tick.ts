@@ -13,6 +13,7 @@ import { purgeReplacedAssets } from "@/modules/media/purge";
 import { cleanDemoBookings } from "@/modules/site/demo";
 import { purgeExpiredTrash } from "@/modules/documents/documents";
 import { processSignatureRequests } from "@/modules/documents/signatures";
+import { processAutoInvoices } from "@/modules/documents/invoices";
 import { dispatchMessages } from "@/modules/messages/dispatch";
 import {
   expireAllHolds,
@@ -65,6 +66,8 @@ export async function runTick(now = new Date()) {
     const documentsPurged = await platform((tx) => purgeExpiredTrash(tx, documentStorage(), now));
     // Signatures demandées : demandes expirées fermées, relances automatiques.
     const signatures = await platform((tx) => processSignatureRequests(tx, now));
+    // Factures automatiques : rendez-vous venus et commandes payées (si l'entreprise l'a activé).
+    const invoices = await platform((tx) => processAutoInvoices(tx, documentStorage(), now));
     // Avis Google : chaque fiche relue une fois par jour au plus.
     const reviews = await platform((tx) => refreshGoogleReviews(tx, googlePlacesProvider(), now));
     // Nouveaux prix des packs : préavis puis application, abonné par abonné.
@@ -89,6 +92,7 @@ export async function runTick(now = new Date()) {
       demo,
       documentsPurged,
       signatures,
+      invoices,
       reviews,
       prices,
       messages: sent,

@@ -9,8 +9,10 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { id, timestamps, utc } from "./_helpers";
@@ -363,5 +365,102 @@ export const documentShares = pgTable(
       foreignColumns: [documents.businessId, documents.id],
     }).onDelete("cascade"),
     index("document_shares_document_idx").on(t.tenantId, t.documentId),
+  ],
+);
+
+export const invoiceKindEnum = pgEnum("invoice_kind", ["invoice", "credit_note"]);
+
+/**
+ * Facture ou avoir d'une entreprise : numéro continu par année, contenu figé
+ * (lignes, montants, identité de l'entreprise et de la cliente au moment de
+ * l'émission). Jamais modifiée ni supprimée : une erreur se corrige par un avoir.
+ */
+export const invoices = pgTable(
+  "invoices",
+  {
+    id: id(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    businessId: uuid()
+      .notNull()
+      .default(sql`app_current_business()`),
+    kind: invoiceKindEnum().notNull(),
+    /** Numéro affiché (« F2026-0001 »). */
+    number: text().notNull(),
+    year: integer().notNull(),
+    sequence: integer().notNull(),
+    issuedAt: utc().notNull().defaultNow(),
+    customerId: uuid(),
+    customerName: text().notNull(),
+    customerEmail: text(),
+    customerAddress: text(),
+    /** Lignes : désignation, quantité, prix unitaire TTC (centimes), taux de TVA (centièmes de %). */
+    lines: jsonb().$type<InvoiceLine[]>().notNull(),
+    totalCents: integer().notNull(),
+    vatCents: integer().notNull(),
+    vatRegime: text().notNull(),
+    /** Identité de l'entreprise au moment de l'émission (nom, SIRET, adresse, TVA). */
+    seller: jsonb().$type<InvoiceSeller>().notNull(),
+    footer: text(),
+    appointmentId: uuid(),
+    shopOrderId: uuid(),
+    /** Avoir : la facture qu'il annule. */
+    creditOfId: uuid(),
+    reason: text(),
+    /** PDF rangé dans Documents (verrouillé). */
+    documentId: uuid(),
+    sentAt: utc(),
+    createdByUserId: uuid().references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    businessForeignKey("invoices_business_fk", t, "restrict"),
+    unique("invoices_business_id_key").on(t.businessId, t.id),
+    unique("invoices_number_key").on(t.businessId, t.kind, t.year, t.sequence),
+    foreignKey({
+      name: "invoices_credit_of_fk",
+      columns: [t.businessId, t.creditOfId],
+      foreignColumns: [t.businessId, t.id],
+    }).onDelete("restrict"),
+    uniqueIndex("invoices_one_credit_key")
+      .on(t.creditOfId)
+      .where(sql`${t.creditOfId} is not null`),
+    index("invoices_business_idx").on(t.tenantId, t.businessId, t.issuedAt),
+    index("invoices_customer_idx").on(t.tenantId, t.customerId),
+    index("invoices_appointment_idx").on(t.appointmentId),
+    index("invoices_shop_order_idx").on(t.shopOrderId),
+    check("invoices_sequence", sql`${t.sequence} >= 1`),
+    check("invoices_credit", sql`(${t.kind} = 'credit_note') = (${t.creditOfId} is not null)`),
+  ],
+);
+
+export type InvoiceLine = { label: string; quantity: number; unitCents: number; vatRate: number };
+export type InvoiceSeller = {
+  name: string;
+  legalName: string | null;
+  siret: string | null;
+  vatNumber: string | null;
+  address: string | null;
+  email: string | null;
+  phone: string | null;
+};
+
+/** Dernier numéro utilisé, par entreprise, type et année (numérotation continue, sans trou). */
+export const invoiceCounters = pgTable(
+  "invoice_counters",
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    businessId: uuid()
+      .notNull()
+      .default(sql`app_current_business()`),
+    kind: invoiceKindEnum().notNull(),
+    year: integer().notNull(),
+    last: integer().notNull().default(0),
+  },
+  (t) => [
+    businessForeignKey("invoice_counters_business_fk", t, "cascade"),
+    primaryKey({ columns: [t.businessId, t.kind, t.year] }),
   ],
 );

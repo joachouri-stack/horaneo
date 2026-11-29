@@ -143,6 +143,12 @@ export default async function DocumentsPage({
             {t("scanLink")}
           </Link>
           <Link
+            href={`${page.base}/documents/factures`}
+            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"
+          >
+            {t("invoicesLink")}
+          </Link>
+          <Link
             href={`${page.base}/documents/signatures`}
             className="inline-flex min-h-12 items-center justify-center rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"
           >

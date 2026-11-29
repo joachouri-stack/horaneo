@@ -5,7 +5,13 @@ import { useEffect, useState } from "react";
 import { ui } from "@/components/ui/styles";
 import { searchCustomersAction } from "@/app/(platform)/[locale]/espace/[tenantId]/actions";
 
-type Found = { id: string; firstName: string; lastName: string | null; phone: string | null };
+type Found = {
+  id: string;
+  firstName: string;
+  lastName: string | null;
+  phone: string | null;
+  email?: string | null;
+};
 
 /**
  * Choix d'une fiche cliente par recherche (nom, téléphone, e-mail) : le champ
@@ -15,10 +21,13 @@ export function CustomerPicker({
   tenantId,
   name,
   initial,
+  onChange,
 }: {
   tenantId: string;
   name: string;
   initial: { id: string; label: string } | null;
+  /** Fiche choisie (ou retirée) : pour reprendre son nom et son e-mail ailleurs. */
+  onChange?: (customer: { id: string; name: string; email: string | null } | null) => void;
 }) {
   const t = useTranslations("manager.documents.customer");
   const [selected, setSelected] = useState(initial);
@@ -43,7 +52,10 @@ export function CustomerPicker({
           <span className="min-w-0 truncate text-night">{selected.label}</span>
           <button
             type="button"
-            onClick={() => setSelected(null)}
+            onClick={() => {
+              setSelected(null);
+              onChange?.(null);
+            }}
             className="min-h-11 shrink-0 text-sm font-medium text-accent underline"
           >
             {t("remove")}
@@ -76,6 +88,7 @@ export function CustomerPicker({
                         type="button"
                         onClick={() => {
                           setSelected({ id: row.id, label });
+                          onChange?.({ id: row.id, name: label, email: row.email ?? null });
                           setQuery("");
                           setFound([]);
                         }}

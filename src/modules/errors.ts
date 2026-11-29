@@ -112,4 +112,10 @@ export type AppErrorCode =
   | "document_wrong_password"
   | "document_password_invalid"
   | "document_not_protected"
-  | "document_shares_full";
+  | "document_shares_full"
+  | "invoice_settings_missing"
+  | "invoice_prefix_same"
+  | "invoice_total_invalid"
+  | "invoice_exists"
+  | "invoice_already_credited"
+  | "invoice_no_email";

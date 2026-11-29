@@ -97,3 +97,12 @@ export const DOCUMENT_MAX_ACTIVE_SHARES = 10;
 
 /** Export en images : résolution (points par pouce). */
 export const DOCUMENT_IMAGE_EXPORT_DPI = 150;
+
+/** Factures : lignes au plus par facture. */
+export const INVOICE_MAX_LINES = 30;
+
+/** Taux de TVA proposés, en centièmes de pour cent (20 %, 10 %, 5,5 %, 2,1 %). */
+export const INVOICE_VAT_RATES = [2000, 1000, 550, 210] as const;
+
+/** Lien envoyé à la cliente pour télécharger sa facture : valable … jours. */
+export const INVOICE_SHARE_DAYS = 30;

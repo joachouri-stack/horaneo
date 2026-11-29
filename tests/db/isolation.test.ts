@@ -29,6 +29,8 @@ const EXPECTED_TENANT_GRANTS: Record<string, string[]> = {
   document_events: ["INSERT", "SELECT"],
   document_assets: ["DELETE", "INSERT", "SELECT"],
   document_shares: ["INSERT", "SELECT", "UPDATE"],
+  invoices: ["INSERT", "SELECT"],
+  invoice_counters: ["INSERT", "SELECT", "UPDATE"],
   signature_requests: ["INSERT", "SELECT", "UPDATE"],
   signature_signers: ["INSERT", "SELECT", "UPDATE"],
   subscriptions: ["SELECT"],

@@ -48,6 +48,8 @@ export const MESSAGE_TEMPLATES = [
   "manager.site_review",
   "manager.signature_completed",
   "manager.signature_declined",
+  // Facture ou avoir envoyé à la cliente
+  "customer.invoice",
   // À une personne invitée à signer un document
   "signer.request",
   "signer.completed",

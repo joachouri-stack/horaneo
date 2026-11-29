@@ -1,0 +1,2 @@
+ALTER TABLE "business_settings" ADD COLUMN "invoice_auto_attended_since" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "business_settings" ADD COLUMN "invoice_auto_shop_since" timestamp with time zone;

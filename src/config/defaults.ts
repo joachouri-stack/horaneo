@@ -497,6 +497,8 @@ const GRID_PRO = {
   formation: true,
   // PDF protégé par un mot de passe, liens de partage avec mot de passe (Documents).
   documentProtection: true,
+  // Factures et avoirs numérotés (Documents).
+  documentInvoicing: true,
 } satisfies PlanFeatures;
 
 const GRID_BUSINESS = {

@@ -294,6 +294,25 @@ export const businessSettings = pgTable(
     shopDeliveryFeeCents: integer().notNull().default(0),
     /** Livraison offerte à partir de ce montant de commande (vide : jamais offerte). */
     shopFreeDeliveryFromCents: integer(),
+    // Factures (pack qui les inclut) : régime de TVA, numérotation et factures automatiques.
+    /** « franchise » : TVA non applicable (art. 293 B du CGI) ; « standard » : TVA facturée. Vide : à choisir. */
+    invoiceVatRegime: text(),
+    /** Taux de TVA proposé, en centièmes de pour cent (2000 = 20 %). */
+    invoiceVatRate: integer().notNull().default(2000),
+    invoicePrefix: text().notNull().default("F"),
+    creditNotePrefix: text().notNull().default("A"),
+    /** Mentions ajoutées en bas de chaque facture (conditions, coordonnées bancaires…). */
+    invoiceFooter: text(),
+    /** Facture créée dès qu'un rendez-vous est marqué « venue ». */
+    invoiceAutoAttended: boolean().notNull().default(false),
+    /** Date d'activation : seuls les rendez-vous terminés depuis sont facturés automatiquement. */
+    invoiceAutoAttendedSince: utc(),
+    /** Facture créée dès qu'une commande de la boutique est payée. */
+    invoiceAutoShop: boolean().notNull().default(false),
+    /** Date d'activation : seules les commandes payées depuis sont facturées automatiquement. */
+    invoiceAutoShopSince: utc(),
+    /** Facture automatique envoyée par e-mail à la cliente. */
+    invoiceAutoSend: boolean().notNull().default(false),
     ...timestamps(),
   },
   (t) => [
