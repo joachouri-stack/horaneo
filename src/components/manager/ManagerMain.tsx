@@ -22,9 +22,11 @@ function parentOf(
   if (segments.length < 2) return null;
   if (first === "clientes") return { path: "/clientes", label: "customers" };
   if (first === "documents") {
-    // Factures, formulaires, signatures, tampons (onglets), dossiers, et les pages d'un document (modifier, exporter, signer) ont
+    // Factures, devis, formulaires, signatures, tampons (onglets), dossiers, et les pages d'un document (modifier, exporter, signer) ont
     // leur propre lien de retour, plus précis : pas de second lien empilé.
-    const own = ["factures", "formulaires", "categories", "signatures", "tampons"].includes(segments[1]);
+    const own = ["factures", "devis", "formulaires", "categories", "signatures", "tampons"].includes(
+      segments[1],
+    );
     const deep = segments.length > 2 && segments[2] !== "pages";
     return own || deep ? null : { path: "/documents", label: "documents" };
   }

@@ -7,6 +7,8 @@ import {
   INVOICE_MAX_LINES,
   INVOICE_SHARE_DAYS,
   INVOICE_VAT_RATES,
+  QUOTE_VALIDITY_MAX_DAYS,
+  QUOTE_VALIDITY_MIN_DAYS,
 } from "@/config/documents";
 import type { Transaction } from "@/db/client";
 import {
@@ -77,6 +79,8 @@ export async function invoicingSettings(tx: Transaction, tenantId: string, busin
       autoAttended: businessSettings.invoiceAutoAttended,
       autoShop: businessSettings.invoiceAutoShop,
       autoSend: businessSettings.invoiceAutoSend,
+      quotePrefix: businessSettings.quotePrefix,
+      quoteValidityDays: businessSettings.quoteValidityDays,
     })
     .from(businesses)
     .innerJoin(tenants, eq(tenants.id, businesses.tenantId))
@@ -133,6 +137,18 @@ export const invoicingSettingsInput = z.object({
   autoAttended: z.boolean().default(false),
   autoShop: z.boolean().default(false),
   autoSend: z.boolean().default(false),
+  /** Devis (pack qui les inclut) : absents du formulaire sinon, et alors inchangés. */
+  quotePrefix: z
+    .string()
+    .trim()
+    .regex(/^[A-Z0-9-]{1,8}$/i)
+    .optional(),
+  quoteValidityDays: z.coerce
+    .number()
+    .int()
+    .min(QUOTE_VALIDITY_MIN_DAYS)
+    .max(QUOTE_VALIDITY_MAX_DAYS)
+    .optional(),
 });
 
 export async function updateInvoicingSettings(
@@ -144,6 +160,12 @@ export async function updateInvoicingSettings(
   await assertFeature(tx, tenantId, "documentInvoicing");
   if (input.invoicePrefix.toUpperCase() === input.creditNotePrefix.toUpperCase())
     throw new AppError("invoice_prefix_same", "creditNotePrefix");
+  const quotePrefix = input.quotePrefix?.toUpperCase();
+  if (
+    quotePrefix &&
+    [input.invoicePrefix, input.creditNotePrefix].some((p) => p.toUpperCase() === quotePrefix)
+  )
+    throw new AppError("invoice_prefix_same", "quotePrefix");
   const [current] = await tx
     .select({ attended: businessSettings.invoiceAutoAttended, shop: businessSettings.invoiceAutoShop })
     .from(businessSettings)
@@ -169,6 +191,8 @@ export async function updateInvoicingSettings(
       invoiceAutoAttended: input.autoAttended,
       invoiceAutoShop: input.autoShop,
       invoiceAutoSend: input.autoSend,
+      ...(quotePrefix ? { quotePrefix } : {}),
+      ...(input.quoteValidityDays ? { quoteValidityDays: input.quoteValidityDays } : {}),
     })
     .where(
       and(
@@ -182,7 +206,7 @@ export async function updateInvoicingSettings(
 
 // ─── Émission ─────────────────────────────────────────────────────────────────
 
-const lineInput = z.object({
+export const lineInput = z.object({
   label: z.string().trim().min(1).max(200),
   quantity: z.coerce.number().positive().max(10_000),
   /** Prix unitaire TTC en centimes (négatif : remise). */
@@ -202,10 +226,11 @@ export const invoiceInput = z.object({
   send: z.boolean().default(false),
 });
 
-type Settings = Awaited<ReturnType<typeof invoicingSettings>>;
+export type InvoicingSettings = Awaited<ReturnType<typeof invoicingSettings>>;
+type Settings = InvoicingSettings;
 
 /** Année en cours dans le fuseau du site (la numérotation repart à 1 chaque année). */
-function yearIn(timezone: string, date: Date) {
+export function yearIn(timezone: string, date: Date) {
   return Number(new Intl.DateTimeFormat("en", { timeZone: timezone, year: "numeric" }).format(date));
 }
 
@@ -231,30 +256,55 @@ async function nextNumber(
 
 type InvoiceRow = typeof invoices.$inferSelect;
 
-/** PDF de la facture ou de l'avoir, d'après son contenu figé. */
-export async function renderInvoicePdf(
-  invoice: InvoiceRow,
-  options: { locale: string; currency: string; timezone: string; creditOfNumber?: string | null },
+/** Contenu figé commun aux factures, avoirs et devis, pour leur PDF. */
+export type BusinessPdfContent = Pick<
+  InvoiceRow,
+  | "number"
+  | "issuedAt"
+  | "customerName"
+  | "customerAddress"
+  | "customerEmail"
+  | "lines"
+  | "vatRegime"
+  | "seller"
+  | "footer"
+>;
+
+/**
+ * PDF d'une pièce de l'entreprise (facture, avoir, devis) : en-tête, cliente,
+ * lignes, totaux et mentions. Le titre, les lignes d'en-tête propres à la pièce
+ * et les mentions ajoutées sont fournis par l'appelant (déjà traduits).
+ */
+export async function renderBusinessPdf(
+  content: BusinessPdfContent,
+  options: {
+    locale: string;
+    currency: string;
+    timezone: string;
+    title: string;
+    customerHeading: string;
+    /** Lignes ajoutées sous le numéro et la date. */
+    meta: string[];
+    /** Mentions ajoutées après celle de la franchise de TVA. */
+    notes: string[];
+  },
 ) {
   const locale = resolveLocale(options.locale);
   const t = await getTranslator(locale);
   const money = (cents: number) => formatMoney(cents, options.currency, locale, { cents: true });
   const date = (value: Date) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: options.timezone }).format(value);
-  const credit = invoice.kind === "credit_note";
-  const standard = invoice.vatRegime === "standard";
-  const totals = invoiceTotals(invoice.lines);
+  const standard = content.vatRegime === "standard";
+  const totals = invoiceTotals(content.lines);
   const percent = (rate: number) =>
     `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(rate / 100)} %`;
-  const seller = invoice.seller;
+  const seller = content.seller;
   return buildInvoicePdf({
-    title: t(credit ? "invoices.pdf.creditTitle" : "invoices.pdf.title"),
+    title: options.title,
     meta: [
-      t("invoices.pdf.number", { number: invoice.number }),
-      t("invoices.pdf.date", { date: date(invoice.issuedAt) }),
-      ...(credit && options.creditOfNumber
-        ? [t("invoices.pdf.creditOf", { number: options.creditOfNumber })]
-        : []),
+      t("invoices.pdf.number", { number: content.number }),
+      t("invoices.pdf.date", { date: date(content.issuedAt) }),
+      ...options.meta,
     ],
     seller: {
       name: seller.name,
@@ -267,11 +317,11 @@ export async function renderInvoicePdf(
       ],
     },
     customer: {
-      heading: t("invoices.pdf.customer"),
+      heading: options.customerHeading,
       lines: [
-        invoice.customerName,
-        ...(invoice.customerAddress ? [invoice.customerAddress] : []),
-        ...(invoice.customerEmail ? [invoice.customerEmail] : []),
+        content.customerName,
+        ...(content.customerAddress ? [content.customerAddress] : []),
+        ...(content.customerEmail ? [content.customerEmail] : []),
       ],
     },
     columns: {
@@ -281,7 +331,7 @@ export async function renderInvoicePdf(
       vat: standard ? t("invoices.pdf.columns.vat") : null,
       total: t(standard ? "invoices.pdf.columns.totalTtc" : "invoices.pdf.columns.total"),
     },
-    lines: invoice.lines.map((line) => ({
+    lines: content.lines.map((line) => ({
       label: line.label,
       quantity: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(line.quantity),
       unit: money(line.unitCents),
@@ -298,12 +348,9 @@ export async function renderInvoicePdf(
           [t("invoices.pdf.totalTtc"), money(totals.total)],
         ]
       : [[t("invoices.pdf.total"), money(totals.total)]],
-    notes: [
-      ...(standard ? [] : [t("invoices.pdf.franchise")]),
-      ...(credit && invoice.reason ? [t("invoices.pdf.reason", { reason: invoice.reason })] : []),
-    ],
+    notes: [...(standard ? [] : [t("invoices.pdf.franchise")]), ...options.notes],
     footer: [
-      ...(invoice.footer ? [invoice.footer] : []),
+      ...(content.footer ? [content.footer] : []),
       [
         seller.legalName ?? seller.name,
         seller.siret ? t("invoices.pdf.siret", { value: seller.siret }) : null,
@@ -311,6 +358,25 @@ export async function renderInvoicePdf(
         .filter(Boolean)
         .join(" · "),
     ],
+  });
+}
+
+/** PDF de la facture ou de l'avoir, d'après son contenu figé. */
+export async function renderInvoicePdf(
+  invoice: InvoiceRow,
+  options: { locale: string; currency: string; timezone: string; creditOfNumber?: string | null },
+) {
+  const t = await getTranslator(resolveLocale(options.locale));
+  const credit = invoice.kind === "credit_note";
+  return renderBusinessPdf(invoice, {
+    ...options,
+    title: t(credit ? "invoices.pdf.creditTitle" : "invoices.pdf.title"),
+    customerHeading: t("invoices.pdf.customer"),
+    meta:
+      credit && options.creditOfNumber
+        ? [t("invoices.pdf.creditOf", { number: options.creditOfNumber })]
+        : [],
+    notes: credit && invoice.reason ? [t("invoices.pdf.reason", { reason: invoice.reason })] : [],
   });
 }
 
@@ -398,7 +464,7 @@ async function readySettings(tx: Transaction, tenantId: string, businessId?: str
 }
 
 /** Lignes contrôlées : TVA à 0 en franchise, taux proposés sinon ; total positif. */
-function checkedLines(settings: Settings, lines: z.infer<typeof lineInput>[]): InvoiceLine[] {
+export function checkedLines(settings: Settings, lines: z.infer<typeof lineInput>[]): InvoiceLine[] {
   const rates = INVOICE_VAT_RATES as readonly number[];
   const result = lines.map((line) => ({
     label: line.label,

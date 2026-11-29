@@ -27,6 +27,7 @@ import {
   signatureSigners,
   documentShares,
   invoices,
+  quotes,
   formResponses,
   tenants,
   users,
@@ -336,6 +337,7 @@ export async function renderMessage(
   if (template === "signer.request" || template === "signer.completed")
     return renderSigner(tx, row, template, tenant, options);
   if (template === "customer.invoice") return renderInvoice(tx, row, tenant, options);
+  if (template === "customer.quote") return renderQuote(tx, row, tenant, options);
   if (template === "customer.form_request") return renderFormRequest(tx, row, tenant, options);
   if (template.startsWith("manager.")) return renderManager(tx, row, template, tenant, options);
   return renderCustomer(tx, row, template, tenant, options);
@@ -1940,4 +1942,62 @@ async function renderAccount(
     footer: [product],
   });
   return { kind: "email", to: [found.email], subject, html, text, fromName: product, replyTo: null };
+}
+
+async function renderQuote(
+  tx: Transaction,
+  row: MessageRow,
+  tenant: TenantInfo,
+  options: RenderOptions,
+): Promise<Rendered> {
+  const data = row.data as { quoteId?: string; shareId?: string };
+  if (!data.quoteId || !data.shareId) return { kind: "skip", reason: "no_quote" };
+  const [found] = await tx
+    .select({ quote: quotes, business: businesses.name, share: documentShares })
+    .from(quotes)
+    .innerJoin(businesses, eq(businesses.id, quotes.businessId))
+    .innerJoin(documentShares, eq(documentShares.id, data.shareId))
+    .where(eq(quotes.id, data.quoteId));
+  if (!found || !found.quote.customerEmail) return { kind: "skip", reason: "no_quote" };
+  if (found.share.revokedAt) return { kind: "skip", reason: "share_revoked" };
+  const { quote } = found;
+  const locale = resolveLocale(row.locale);
+  const t = await getTranslator(locale);
+  const fmt = formatters(locale, tenant.timezone);
+  const business = found.business || tenant.name;
+  const token = shareLinkToken({
+    tenantId: tenant.id,
+    businessId: quote.businessId,
+    shareId: found.share.id,
+  });
+  const url = `${options.appUrl}/${locale}/partage/${token}`;
+  const amount = formatMoney(quote.totalCents, tenant.currency, locale, { cents: true });
+  const [year, month, day] = quote.validUntil.split("-").map(Number);
+  const validUntil = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
+    new Date(Date.UTC(year, month - 1, day, 12)),
+  );
+  const { html, text } = renderEmail({
+    locale,
+    brandName: business,
+    logoUrl: logoUrlOf(tenant, options),
+    color: tenant.color,
+    title: t("notifications.quote.title"),
+    paragraphs: [
+      t("notifications.common.hello", { name: quote.customerName }),
+      t("notifications.quote.intro", { business, number: quote.number, amount, date: validUntil }),
+      t("notifications.quote.agreement"),
+      t("notifications.quote.until", { date: fmt.date(found.share.expiresAt) }),
+    ],
+    action: { label: t("notifications.quote.open"), url },
+    footer: tenantFooter(tenant),
+  });
+  return {
+    kind: "email",
+    to: [quote.customerEmail!],
+    subject: t("notifications.quote.subject", { business, number: quote.number }),
+    html,
+    text,
+    fromName: business,
+    replyTo: tenant.email,
+  };
 }

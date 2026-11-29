@@ -2850,6 +2850,8 @@
     "invoice_exists": "Ce rendez-vous ou cette commande a déjà une facture. Pour la refaire, annulez-la d'abord par un avoir.",
     "invoice_already_credited": "Cette facture est déjà annulée par un avoir.",
     "invoice_no_email": "Aucune adresse e-mail n'est indiquée sur cette facture.",
+    "quote_invoiced": "Ce devis est déjà transformé en facture : il ne peut plus changer.",
+    "quote_declined": "Ce devis est refusé : remettez-le en attente avant d'en faire une facture.",
     "form_empty": "Ajoutez au moins une question, ou demandez une signature.",
     "form_no_email": "Cette cliente n'a pas d'adresse e-mail : remplissez le formulaire avec elle, sur place.",
     "form_already_completed": "Ce formulaire est déjà rempli.",
@@ -3232,6 +3234,7 @@
       "linkedTotal": "Le total et l'acompte sont sur le premier rendez-vous de la réservation. Annuler l'un annule toute la réservation.",
       "invoice": "Faire la facture",
       "invoiceOpen": "Voir la facture {number}",
+      "quote": "Faire un devis",
       "forms": "Formulaires",
       "formCompleted": "Rempli · voir le document signé",
       "formPending": "En attente de la cliente",
@@ -5308,6 +5311,8 @@
           "vat": "TVA",
           "lineTotal": "Montant : {amount}",
           "addLine": "+ Ajouter une ligne",
+          "addService": "Ajouter une prestation du catalogue",
+          "addServiceChoose": "Choisir une prestation…",
           "totalTtc": "Total TTC",
           "total": "Total",
           "franchise": "La mention « TVA non applicable, art. 293 B du CGI » est ajoutée.",
@@ -5334,6 +5339,9 @@
           "vatRateHint": "Proposé sur chaque ligne (si vous facturez la TVA) ; modifiable ligne par ligne.",
           "invoicePrefix": "Début des numéros de facture",
           "creditNotePrefix": "Début des numéros d'avoir",
+          "quotePrefix": "Début des numéros de devis",
+          "quoteValidityDays": "Durée de validité des devis (jours)",
+          "quoteValidityHint": "Proposée pour chaque nouveau devis, modifiable devis par devis.",
           "prefixExample": "Exemple : {example}. La numérotation repart à 1 chaque année.",
           "footer": "Mentions en bas de facture (facultatif)",
           "footerHint": "Ex. : conditions de paiement, coordonnées bancaires.",
@@ -5370,6 +5378,78 @@
             "Motif"
           ],
           "fileName": "factures-{year}"
+        }
+      },
+      "quotes": {
+        "backList": "← Devis",
+        "title": "Devis",
+        "subtitle": "Des devis préremplis à partir de vos prestations, envoyés en un clic et transformés en facture une fois acceptés.",
+        "upsell": {
+          "title": "Devis",
+          "text": "Préparez vos devis à partir de vos prestations, envoyez-les par e-mail et transformez-les en facture une fois acceptés. Compris dans le pack {plans}.",
+          "cta": "Voir les packs"
+        },
+        "notReady": "Avant le premier devis, complétez les réglages de facturation (régime de TVA, SIRET, adresse).",
+        "notReadyLink": "Ouvrir les réglages",
+        "notReadyOwner": "Demandez à la gérante de compléter les réglages de facturation.",
+        "new": "Nouveau devis",
+        "search": "Numéro ou nom de la cliente",
+        "searchButton": "Rechercher",
+        "empty": "Aucun devis pour l'instant.",
+        "emptyHint": "Créez-en un avec « Nouveau devis », ou depuis un rendez-vous (« Faire un devis »).",
+        "emptySearch": "Aucun devis ne correspond.",
+        "quoteNumber": "Devis {number}",
+        "status": {
+          "pending": "En attente",
+          "expired": "Expiré",
+          "accepted": "Accepté",
+          "declined": "Refusé",
+          "invoiced": "Facturé"
+        },
+        "validUntil": "Valable jusqu'au {date}",
+        "pagination": "Pages",
+        "previous": "← Précédents",
+        "next": "Suivants →",
+        "newTitle": "Nouveau devis",
+        "validity": "Durée de validité (jours)",
+        "validityHint": "Le devis indique la date jusqu'à laquelle il est valable.",
+        "openPdf": "Ouvrir le PDF",
+        "downloadPdf": "Télécharger",
+        "inDocuments": "Dans les documents",
+        "content": "Contenu",
+        "sendTitle": "Envoyer à la cliente",
+        "sendIntro": "Elle reçoit à {email} un e-mail avec un lien pour télécharger le devis.",
+        "sentOn": "Envoyé le {date} à {email}.",
+        "send": "Envoyer par e-mail",
+        "sendAgain": "Renvoyer",
+        "sendDone": "E-mail en cours d'envoi.",
+        "noEmail": "Aucune adresse e-mail sur ce devis : téléchargez le PDF pour le remettre à la cliente.",
+        "answerTitle": "Réponse de la cliente",
+        "answerIntro": "Notez ici sa réponse quand elle vous la donne (e-mail, devis signé, de vive voix).",
+        "expiredHint": "La date de validité est dépassée : vous pouvez tout de même noter sa réponse, ou refaire un devis.",
+        "accept": "Devis accepté",
+        "decline": "Devis refusé",
+        "reopen": "Remettre en attente",
+        "answerDone": "Réponse enregistrée.",
+        "decidedOn": "{status} le {date}.",
+        "invoiceTitle": "Faire la facture",
+        "invoiceIntro": "Une facture est créée avec les mêmes lignes et la même cliente, puis rangée dans vos documents.",
+        "invoiceSend": "Envoyer aussi la facture à la cliente par e-mail",
+        "invoiceSubmit": "Transformer en facture",
+        "invoiceConfirm": "Créer la facture à partir du devis {number} ? Elle sera numérotée et ne pourra plus être modifiée.",
+        "invoiceDone": "Facture créée.",
+        "invoiceNeedsPlan": "La transformation en facture demande les factures numérotées, comprises dans le pack {plans}.",
+        "invoicedBy": "Ce devis a été transformé en facture {number}.",
+        "openInvoice": "Voir la facture",
+        "redoHint": "Pour corriger un devis, refaites-en un nouveau (le contenu d'un devis émis ne change plus).",
+        "form": {
+          "name": "Nom sur le devis",
+          "send": "Envoyer le devis à {email} par e-mail",
+          "confirm": "Émettre ce devis ? Il reçoit un numéro et son contenu ne pourra plus être modifié.",
+          "issue": "Émettre le devis",
+          "issuing": "Émission…",
+          "finalHint": "Une fois émis, le devis est numéroté et rangé dans vos documents.",
+          "networkError": "Le devis n'a pas pu être émis. Vérifiez la connexion et réessayez."
         }
       },
       "forms": {
@@ -5468,6 +5548,7 @@
         "label": "Rubriques des documents",
         "documents": "Mes documents",
         "invoices": "Factures",
+        "quotes": "Devis",
         "forms": "Formulaires",
         "signatures": "Mes signatures",
         "stamps": "Tampons"
@@ -5876,6 +5957,14 @@
       "creditIntro": "{business} vous envoie l'avoir n° {number}, d'un montant de {amount}, qui annule une facture précédente.",
       "until": "Le lien ci-dessous permet de la télécharger jusqu'au {date}. Pensez à l'enregistrer.",
       "open": "Télécharger le document"
+    },
+    "quote": {
+      "subject": "Votre devis {number} – {business}",
+      "title": "Votre devis",
+      "intro": "{business} vous envoie le devis n° {number}, d'un montant de {amount}, valable jusqu'au {date}.",
+      "agreement": "Pour l'accepter, répondez simplement à cet e-mail ou renvoyez le devis signé avec la mention « Bon pour accord ».",
+      "until": "Le lien ci-dessous permet de le télécharger jusqu'au {date}. Pensez à l'enregistrer.",
+      "open": "Télécharger le devis"
     },
     "form": {
       "subject": "{title} à remplir – {business}",
@@ -6483,6 +6572,15 @@
       "reason": "Motif : {reason}"
     },
     "adjustmentLine": "Ajustement du prix"
+  },
+  "quotes": {
+    "documentTitle": "Devis {number} – {name}",
+    "pdf": {
+      "title": "DEVIS",
+      "customer": "POUR",
+      "validUntil": "Valable jusqu'au {date}",
+      "agreement": "Bon pour accord : date et signature de la cliente, précédées de la mention « Bon pour accord »."
+    }
   },
   "forms": {
     "documentTitle": "{title} – {name}",

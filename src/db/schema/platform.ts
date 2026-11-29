@@ -159,7 +159,7 @@ export type PlanFeatures = {
   documentProtection?: boolean;
   /** Factures et avoirs numérotés, automatiques ou non (Documents). */
   documentInvoicing?: boolean;
-  /** Devis préremplis à partir des prestations, puis transformés en facture (Documents, annoncé). */
+  /** Devis préremplis à partir des prestations, puis transformés en facture (Documents). */
   documentQuotes?: boolean;
   /** Formulaires et décharges à remplir et signer avant le rendez-vous (Documents). */
   documentForms?: boolean;

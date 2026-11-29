@@ -44,6 +44,7 @@ export default async function AppointmentPage({
   if (!/^[0-9a-f-]{36}$/i.test(appointmentId)) notFound();
   const [t, tCommon] = await Promise.all([getTranslations("manager"), getTranslations("common")]);
   const invoicing = Boolean(page.tenant.features.documentInvoicing) && canAccess(page.space, "documents");
+  const quotes = Boolean(page.tenant.features.documentQuotes) && canAccess(page.space, "documents");
   const formsEnabled = Boolean(page.tenant.features.documentForms) && canAccess(page.space, "documents");
   const { item, staff, deposit, messages, invoice, forms } = await page.db(async (tx) => ({
     invoice: invoicing ? await invoiceFor(tx, page.tenantId, { appointmentId }) : null,
@@ -220,6 +221,14 @@ export default async function AppointmentPage({
             className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-hairline bg-white px-4 font-medium text-night transition hover:border-accent-line hover:text-accent"
           >
             {invoice ? t("appointment.invoiceOpen", { number: invoice.number }) : t("appointment.invoice")}
+          </Link>
+        )}
+        {quotes && item.isLead && item.status === "confirmed" && (
+          <Link
+            href={`${page.base}/documents/devis/nouveau?rdv=${item.id}`}
+            className="mt-3 ml-2 inline-flex min-h-11 items-center gap-2 rounded-xl border border-hairline bg-white px-4 font-medium text-night transition hover:border-accent-line hover:text-accent"
+          >
+            {t("appointment.quote")}
           </Link>
         )}
         {item.customerNote && (

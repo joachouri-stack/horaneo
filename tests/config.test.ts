@@ -100,10 +100,10 @@ describe("valeurs de départ des packs", () => {
     expect(grid["pro-v2"].features.documentInvoicing).toBeFalsy();
   });
 
-  it("Business : 5 collaborateurs, aucun SMS inclus, factures numérotées et devis préremplis (annoncés)", () => {
+  it("Business : 5 collaborateurs, aucun SMS inclus, factures numérotées et devis préremplis", () => {
     expect(grid["business-v2"].limits).toMatchObject({ members: 5, smsPerMonth: 0 });
     expect(grid["business-v2"].features).toMatchObject({ documentInvoicing: true, documentQuotes: true });
-    expect(DEFAULT_PLATFORM_SETTINGS.features_soon).toContain("documentQuotes");
+    expect(DEFAULT_PLATFORM_SETTINGS.features_soon).not.toContain("documentQuotes");
   });
 
   it("chaque pack comprend tout le pack précédent", () => {

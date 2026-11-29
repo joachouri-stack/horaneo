@@ -34,8 +34,6 @@ export const DEFAULT_PLATFORM_SETTINGS = {
    * elles portent l'étiquette au lieu d'être promises. Retirer une clé quand la fonction est prête.
    */
   features_soon: [
-    // Devis préremplis (Business) : pas encore développés.
-    "documentQuotes",
     // Grille Starter, Pro, Business : module Formation et outils pas encore développés (la
     // boutique en ligne est livrée).
     "formation",

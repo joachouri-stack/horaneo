@@ -37,6 +37,7 @@ import {
   sendInvoice,
   updateInvoicingSettings,
 } from "@/modules/documents/invoices";
+import { invoiceQuote, issueQuote, sendQuote, setQuoteStatus } from "@/modules/documents/quotes";
 import { sendQueuedSoon } from "@/lib/jobs/tick";
 import { formLinkToken } from "@/lib/documents/form-link";
 import { cancelForm, deleteTemplate, requestForm, saveTemplate } from "@/modules/documents/forms";
@@ -361,6 +362,10 @@ export async function saveInvoicingSettingsAction(_previous: Previous, data: For
       autoAttended: form.bool(data, "autoAttended"),
       autoShop: form.bool(data, "autoShop"),
       autoSend: form.bool(data, "autoSend"),
+      quotePrefix: data.has("quotePrefix") ? form.text(data, "quotePrefix") : undefined,
+      quoteValidityDays: data.has("quoteValidityDays")
+        ? Number(form.text(data, "quoteValidityDays"))
+        : undefined,
     }),
   );
 }
@@ -393,6 +398,58 @@ export async function sendInvoiceAction(_previous: Previous, data: FormData) {
     sendInvoice(tx, tenantId, { invoiceId: uuid.parse(form.text(data, "invoiceId")), userId }),
   );
   if (result.ok) sendQueuedSoon();
+  return result;
+}
+
+/** Émission d'un devis (formulaire de la gérante). */
+export async function issueQuoteAction(tenantId: string, payload: unknown) {
+  const tenant = uuid.parse(tenantId);
+  const body = (payload ?? {}) as Parameters<typeof issueQuote>[3];
+  const result = await managerMutation(tenant, "documents", "quote.issued", async (tx, { userId }) => {
+    const quote = await issueQuote(tx, documentStorage(), tenant, { ...body, userId });
+    return { id: quote.id, number: quote.number };
+  });
+  if (result.ok) sendQueuedSoon();
+  return result;
+}
+
+export async function sendQuoteAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const result = await managerMutation(tenantId, "documents", "quote.sent", (tx, { userId }) =>
+    sendQuote(tx, tenantId, { quoteId: uuid.parse(form.text(data, "quoteId")), userId }),
+  );
+  if (result.ok) sendQueuedSoon();
+  return result;
+}
+
+const quoteStatus = z.enum(["pending", "accepted", "declined"]);
+
+/** Réponse de la cliente notée par la gérante (bouton choisi : champ « status »). */
+export async function setQuoteStatusAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "documents", "quote.answered", async (tx) => {
+    await setQuoteStatus(tx, tenantId, {
+      quoteId: uuid.parse(form.text(data, "quoteId")),
+      status: quoteStatus.parse(form.text(data, "status")),
+    });
+  });
+}
+
+/** Facture établie à partir d'un devis, puis ouverture de cette facture. */
+export async function invoiceQuoteAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const result = await managerMutation(tenantId, "documents", "quote.invoiced", async (tx, { userId }) => {
+    const invoice = await invoiceQuote(tx, documentStorage(), tenantId, {
+      quoteId: uuid.parse(form.text(data, "quoteId")),
+      send: form.bool(data, "send"),
+      userId,
+    });
+    return invoice.id;
+  });
+  if (!result.ok) return result;
+  sendQueuedSoon();
+  const locale = resolveLocale(await getLocale());
+  redirect({ href: `/espace/${tenantId}/documents/factures/${result.data}`, locale });
   return result;
 }
 

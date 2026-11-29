@@ -26,18 +26,17 @@ describe("grille à deux packs", () => {
     ]);
     expect(row("documentInvoicing")).toEqual([{ included: false }, { included: true }]);
     expect(rows.find((item) => item.key === "documentQuotes")).toMatchObject({
-      soon: true,
+      soon: false,
       cells: [{ included: false }, { included: true }],
     });
   });
 
-  it("carte du Business : collaborateurs et factures en plus ; devis annoncés à part", () => {
+  it("carte du Business : collaborateurs, factures et devis en plus", () => {
     const card = gridCard(ON_SALE[1], ON_SALE, SOON);
     expect(card.previous).toBe("pro-v2");
     const keys = card.included.map((line) => line.key);
-    expect(keys).toEqual(expect.arrayContaining(["members", "documentInvoicing"]));
+    expect(keys).toEqual(expect.arrayContaining(["members", "documentInvoicing", "documentQuotes"]));
     expect(keys).not.toContain("smsOption");
-    expect(card.upcoming.map((line) => line.key)).toContain("documentQuotes");
     expect(gridCard(ON_SALE[0], ON_SALE, SOON).included.map((line) => line.key)).toContain("smsOption");
   });
 });

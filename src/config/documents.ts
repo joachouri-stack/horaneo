@@ -101,6 +101,10 @@ export const DOCUMENT_IMAGE_EXPORT_DPI = 150;
 /** Factures : lignes au plus par facture. */
 export const INVOICE_MAX_LINES = 30;
 
+/** Durée de validité d'un devis : bornes proposées à la gérante, en jours. */
+export const QUOTE_VALIDITY_MIN_DAYS = 1;
+export const QUOTE_VALIDITY_MAX_DAYS = 365;
+
 /** Taux de TVA proposés, en centièmes de pour cent (20 %, 10 %, 5,5 %, 2,1 %). */
 export const INVOICE_VAT_RATES = [2000, 1000, 550, 210] as const;
 
