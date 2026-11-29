@@ -54,11 +54,14 @@ function playTick(context: AudioContext) {
 export function PlanSpotlight({
   className,
   count,
+  arrowsUntil = "lg",
   labels,
   children,
 }: {
   className: string;
   count: number;
+  /** Écran à partir duquel toutes les cartes tiennent côte à côte : plus de flèches ni de points. */
+  arrowsUntil?: "sm" | "lg";
   labels: Labels;
   children: ReactNode;
 }) {
@@ -152,7 +155,9 @@ export function PlanSpotlight({
   return (
     <div>
       {count > 1 && (
-        <div className="flex items-center justify-center gap-4 lg:hidden">
+        <div
+          className={`flex items-center justify-center gap-4 ${arrowsUntil === "sm" ? "sm:hidden" : "lg:hidden"}`}
+        >
           <button
             type="button"
             className={arrow}
