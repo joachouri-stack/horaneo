@@ -311,7 +311,7 @@ describe.skipIf(!hasTestDatabase)("SMS et engagement", () => {
       });
       await platform((tx) => syncSmsPackPayment(tx, s.id, checkoutId, billing.gateway));
       const [pack] = await owner.select().from(smsPacks).where(eq(smsPacks.tenantId, s.id));
-      expect(pack).toMatchObject({ status: "paid", quantity: 100, remaining: 100, priceCents: 800 });
+      expect(pack).toMatchObject({ status: "paid", quantity: 100, remaining: 100, priceCents: 900 });
 
       // Quota pas encore épuisé : le pack n'est pas touché.
       await setUsed(s.id, "2026-10", limit - 1);

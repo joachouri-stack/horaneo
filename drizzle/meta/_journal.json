@@ -694,6 +694,13 @@
       "when": 1795958784798,
       "tag": "0098_quotes",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1795958844798,
+      "tag": "0099_sms_pack_price",
+      "breakpoints": true
     }
   ]
 }
