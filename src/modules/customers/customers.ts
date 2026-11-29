@@ -1,5 +1,18 @@
 import { assertQuota } from "@/modules/quotas";
-import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  ne,
+  or,
+  sql,
+  type AnyColumn,
+  type SQL,
+} from "drizzle-orm";
 import { z } from "zod";
 import { CUSTOMER_SEGMENTS } from "@/config/customers";
 import type { Transaction } from "@/db/client";
@@ -22,6 +35,10 @@ import { pickLocalized, type Locale } from "@/i18n/locales";
 import { AppError } from "@/modules/errors";
 import { normalizePhone } from "@/modules/phone";
 import { isValidBirthday } from "./birthday";
+
+/** Lettres accentuées et leur équivalent sans accent (recherche « oceane » → « Océane »). */
+const ACCENTS = "àâäáãåçéèêëíìîïñóòôöõúùûüýÿœæ";
+const PLAIN = "aaaaaaceeeeiiiinooooouuuuyyoa";
 
 /** Fiches clientes de l'établissement : recherche, historique, notes. */
 
@@ -150,16 +167,21 @@ export async function customerDirectory(
   const digits = q.replace(/\D/g, "").replace(/^0+/, "");
   const segment = input.segment ?? "all";
 
+  // Sans tenir compte des accents ni des majuscules : « oceane » trouve « Océane ».
+  const fold = (value: SQL | AnyColumn) => sql`translate(lower(${value}), ${ACCENTS}, ${PLAIN})`;
+  const folded = fold(sql`${pattern}`);
+
   const where = and(
     eq(customers.tenantId, tenantId),
     isNull(customers.anonymizedAt),
     segment === "all" ? undefined : segments[segment],
     q
       ? or(
-          ilike(customers.firstName, pattern),
-          ilike(customers.lastName, pattern),
+          sql`${fold(customers.firstName)} like ${folded}`,
+          sql`${fold(sql`coalesce(${customers.lastName}, '')`)} like ${folded}`,
           ilike(customers.email, pattern),
-          sql`${customers.firstName} || ' ' || coalesce(${customers.lastName}, '') ilike ${pattern}`,
+          sql`${fold(sql`${customers.firstName} || ' ' || coalesce(${customers.lastName}, '')`)} like ${folded}`,
+          sql`${fold(sql`coalesce(${customers.lastName}, '') || ' ' || ${customers.firstName}`)} like ${folded}`,
           digits.length >= 3 ? ilike(customers.phone, `%${digits.slice(-9)}%`) : undefined,
         )
       : undefined,

@@ -605,6 +605,9 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       expect(inactive.customers.map((row) => row.firstName)).toEqual(["Camille"]);
       const search = await asManager(s.id, (tx) => customerDirectory(tx, s.id, { now: later, query: "zo" }));
       expect(search.customers.map((row) => row.firstName)).toEqual(["Zoé"]);
+      // Sans accent ni majuscule : « ZOE » trouve « Zoé ».
+      const folded = await asManager(s.id, (tx) => customerDirectory(tx, s.id, { now: later, query: "ZOE" }));
+      expect(folded.customers.map((row) => row.firstName)).toEqual(["Zoé"]);
     });
 
     it("notes et coordonnées ; refuse un e-mail déjà utilisé", async () => {
