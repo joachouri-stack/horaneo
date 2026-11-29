@@ -76,7 +76,7 @@
       ],
       "subtitle": "Nous créons votre site professionnel, clé en main. Vos clients réservent seuls, et vous gérez tout depuis votre téléphone.",
       "ctaTrial": "Essayer gratuitement",
-      "trialNote": "{days, plural, one {# jour gratuit} other {# jours gratuits}} · carte bancaire demandée, rien n'est prélevé pendant l'essai · annulable avant la fin, sans frais.",
+      "trialNote": "{days, plural, =30 {1 mois d'essai gratuit} =60 {2 mois d'essai gratuit} one {# jour gratuit} other {# jours gratuits}} · carte bancaire demandée, rien n'est prélevé pendant l'essai · annulable avant la fin, sans frais.",
       "offer": "Dès {price} {display} par mois",
       "offerTtc": "soit {price} TTC",
       "goLive": "{days, plural, =0 {} one {Site en ligne en # jour ouvré} other {Site en ligne en # jours ouvrés}}",
@@ -116,7 +116,7 @@
           "text": "Un site où vos clients réservent seuls, et un espace simple pour gérer tout le reste.",
           "floating": {
             "title": "Rappels automatiques",
-            "text": "E-mail, et SMS selon le pack"
+            "text": "E-mail inclus, SMS en option"
           },
           "cover": {
             "online": {
@@ -137,7 +137,7 @@
             },
             "reminders": {
               "title": "Rappels automatiques",
-              "text": "E-mail, et SMS selon le pack"
+              "text": "E-mail inclus, SMS en option"
             },
             "newClients": {
               "title": "Nouveaux clients",
@@ -149,7 +149,7 @@
             },
             "site": {
               "title": "Un site professionnel",
-              "text": "créé pour vous, prêt en quelques jours"
+              "text": "créé pour vous par notre équipe"
             }
           },
           "strip": [
@@ -554,7 +554,8 @@
         "previous": "Pack précédent",
         "next": "Pack suivant",
         "goTo": "Voir le pack"
-      }
+      },
+      "withNextPlan": "Avec le pack {plan} : {items}."
     },
     "grid": {
       "categories": {
@@ -636,10 +637,6 @@
         "agenda": {
           "label": "Agenda et disponibilités",
           "card": "Agenda et disponibilités"
-        },
-        "bookingLink": {
-          "label": "Lien de réservation à partager",
-          "card": "Lien de réservation"
         },
         "staffPlanning": {
           "label": "Gestion des plannings des collaborateurs",
@@ -881,7 +878,8 @@
           "label": "Exporter et partager : PDF, images, lien de partage",
           "card": "Exporter et partager vos documents"
         }
-      }
+      },
+      "optional": "En option"
     },
     "steps": {
       "badge": "Comment ça marche",
@@ -894,7 +892,7 @@
         },
         "create": {
           "title": "Nous créons votre site",
-          "text": "Envoyez-nous vos photos, vos prestations et vos horaires : votre site est prêt en quelques jours."
+          "text": "Envoyez-nous vos photos, vos prestations et vos horaires : votre site est en ligne {days, plural, =0 {en quelques jours} one {en # jour ouvré} other {en # jours ouvrés}}."
         },
         "book": {
           "title": "Votre site est en ligne",
@@ -1155,8 +1153,8 @@
     },
     "sampleData": "Exemple : données fictives",
     "activities": {
-      "title": "Vous vendez des produits, des formations ou des services ?",
-      "text": "Un site complet, inclus dans tous les packs, avec la maintenance et les mises à jour."
+      "title": "Vous vendez aussi des produits ou des formations ?",
+      "text": "Votre site les présente aussi, sans supplément. Hébergement, maintenance et mises à jour sont inclus."
     }
   },
   "site": {

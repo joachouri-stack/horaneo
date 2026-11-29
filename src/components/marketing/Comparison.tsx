@@ -94,6 +94,8 @@ export async function Comparison({
           <DashLine className="mx-auto size-4 text-[#b9bfcc]" />
           <span className="sr-only">{tGrid("notIncluded")}</span>
         </>
+      ) : "optional" in cell && cell.optional ? (
+        <span className="text-[0.875rem] font-medium text-ink-soft">{tGrid("optional")}</span>
       ) : cell.count === undefined ? (
         <>
           <CheckLine className="mx-auto size-[18px] text-accent" />

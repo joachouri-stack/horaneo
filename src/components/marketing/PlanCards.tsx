@@ -14,16 +14,7 @@ import {
 } from "@/modules/billing/yearly";
 import { ttcHintCents } from "@/modules/billing/vat";
 import { PlanSpotlight } from "./PlanSpotlight";
-import {
-  ArrowLine,
-  CheckLine,
-  CrownLine,
-  DashLine,
-  DiamondLine,
-  GiftLine,
-  LeafLine,
-  TabletLine,
-} from "./line-icons";
+import { ArrowLine, CheckLine, CrownLine, DiamondLine, GiftLine, LeafLine, TabletLine } from "./line-icons";
 
 type CardPlan = {
   id: string;
@@ -386,31 +377,28 @@ export async function PlanCards({
               </details>
             )}
 
-            {/* Fonctions annoncées (« Bientôt ») : pas sur les cartes, seulement dans le comparatif. */}
-            {card.missing.length > 0 && (
-              <div className={`relative mt-5 ${phone("max-sm:mt-3")}`}>
-                <p
-                  className={`mb-1.5 text-[0.875rem] font-medium uppercase tracking-[0.06em] ${muted} ${phone("max-sm:text-[0.6875rem]")}`}
-                >
-                  {t("notIncluded")}
-                </p>
-                <ul
-                  className={`flex flex-col gap-1.5 text-[0.9375rem] ${muted} ${phone("max-sm:text-[0.75rem]")}`}
-                >
-                  {card.missing.map((item, i) => (
-                    <li
-                      key={`m${i}`}
-                      data-only={item.solution ?? undefined}
-                      className="flex items-start gap-2.5"
-                    >
-                      <DashLine
-                        className={`mt-[3px] size-4 flex-none opacity-70 ${phone("max-sm:size-3")}`}
-                      />
-                      <span>{tGrid(`rows.${item.key}.label` as "rows.photos.label")}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            {/* Ce que le pack n'a pas : une seule ligne qui renvoie au pack suivant (plutôt qu'une liste en négatif). */}
+            {card.missing.length > 0 && plans[index + 1] && (
+              <p
+                className={`relative mt-5 text-[0.9375rem] leading-snug ${muted} ${phone("max-sm:mt-3 max-sm:text-[0.75rem]")}`}
+              >
+                {t("withNextPlan", {
+                  plan: pickLocalized(plans[index + 1].name, locale),
+                  items: new Intl.ListFormat(locale, { type: "conjunction" }).format(
+                    card.missing.map((item, i) => {
+                      // Intitulé court de la carte (sans quantité), sinon celui du comparatif.
+                      const base = `rows.${item.key}`;
+                      const short = [`${base}.cardUnlimited`, `${base}.card`].find(
+                        (key) =>
+                          tGrid.has(key as "rows.photos.label") &&
+                          !String(tGrid.raw(key as "rows.photos.label")).includes("{"),
+                      );
+                      const text = tGrid((short ?? `${base}.label`) as "rows.photos.label");
+                      return i === 0 ? text : text.charAt(0).toLowerCase() + text.slice(1);
+                    }),
+                  ),
+                })}
+              </p>
             )}
 
             {/* Offre réservée au paiement à l'année : en mensuel, une ligne le dit au lieu de la promettre. */}
