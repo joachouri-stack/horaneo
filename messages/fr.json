@@ -3289,7 +3289,15 @@
       "recapOutside": "{date} à {time} avec {name} · {duration} (hors créneaux libres)",
       "notInStaffServices": "« {services} » n'est pas dans les prestations de {name} : le rendez-vous sera quand même enregistré avec {name}.",
       "tapToChooseOrNew": "Touchez le client dans la liste, ou enregistrez directement : « {name} » sera créé comme nouveau client.",
-      "willCreate": "Nouveau client : « {name} » sera ajouté à votre fichier à l'enregistrement."
+      "willCreate": "Nouveau client : « {name} » sera ajouté à votre fichier à l'enregistrement.",
+      "splitOn": "Répartir entre plusieurs membres",
+      "splitOff": "Tout avec le même membre",
+      "splitTitle": "Qui fait chaque prestation ? (dans cet ordre, à la suite)",
+      "then": "Puis",
+      "recapMulti": "{date} à {time} · {parts} · {duration}",
+      "recapPart": "{service} avec {name}",
+      "recapThen": ", puis ",
+      "recapOutsideSuffix": "(hors créneaux libres)"
     },
     "agenda": {
       "title": "Agenda",

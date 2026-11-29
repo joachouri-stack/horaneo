@@ -207,10 +207,16 @@ export default async function AgendaPage({
     typeof query.ajoute === "string"
       ? loadedAppointments.find((item) => item.id === query.ajoute)
       : undefined;
+  // Rendez-vous à plusieurs membres : chacun de ses membres est affiché.
+  const addedStaff = added
+    ? loadedAppointments
+        .filter((item) => item.id === added.id || (added.groupId !== null && item.groupId === added.groupId))
+        .map((item) => item.staffId)
+    : [];
   // Membres choisis (parmi l'équipe active) ; aucun ou tous : toute l'équipe.
   const chosen = ownStaff
     ? []
-    : [...requested, ...(added && requested.length > 0 ? [added.staffId] : [])].filter((id) =>
+    : [...requested, ...(requested.length > 0 ? addedStaff : [])].filter((id) =>
         staff.some((member) => member.id === id),
       );
   const selected = chosen.length > 0 && chosen.length < staff.length ? new Set(chosen) : null;

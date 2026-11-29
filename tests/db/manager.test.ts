@@ -1,12 +1,14 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withPlatform, withTenant } from "@/db/access";
 import type { Transaction } from "@/db/client";
 import {
+  appointmentItems,
   appointments,
   assets,
   authSessions,
   customers,
+  messageLog,
   payments,
   products,
   shopOrderItems,
@@ -415,6 +417,47 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
           ),
         ),
       ).toBe("slot_unavailable");
+    });
+
+    it("plusieurs membres : un rendez-vous chacun, à la suite, reliés, une seule confirmation", async () => {
+      const s = await setup();
+      const created = await asManager(s.id, (tx) =>
+        createManualAppointment(tx, s.id, {
+          serviceIds: [s.massage.id, s.surPlace.id],
+          staffId: s.lea.id,
+          staffPlan: [s.lea.id, s.ines!.id],
+          start: at("10:00"),
+          newCustomer: { firstName: "Johane", email: "johane@example.com" },
+        }),
+      );
+      expect(created.appointmentIds).toHaveLength(2);
+      const rows = await owner
+        .select()
+        .from(appointments)
+        .where(inArray(appointments.id, created.appointmentIds));
+      const lead = rows.find((row) => row.id === created.appointmentId)!;
+      const second = rows.find((row) => row.id !== created.appointmentId)!;
+      expect(lead).toMatchObject({ staffId: s.lea.id, groupId: lead.id, totalCents: 9000 });
+      expect(second).toMatchObject({ staffId: s.ines!.id, groupId: lead.id, totalCents: 0 });
+      // Massage (1 h) avec Léa, puis « Sur place » (30 min) avec Inès.
+      expect(lead.endsAt.toISOString()).toBe(at("11:00").toISOString());
+      expect(second.startsAt.toISOString()).toBe(at("11:00").toISOString());
+      expect(second.endsAt.toISOString()).toBe(at("11:30").toISOString());
+      const items = await owner
+        .select()
+        .from(appointmentItems)
+        .where(inArray(appointmentItems.appointmentId, created.appointmentIds));
+      expect(items.map((item) => item.position).sort()).toEqual([1, 2]);
+      const confirmations = await owner
+        .select()
+        .from(messageLog)
+        .where(
+          and(
+            inArray(messageLog.appointmentId, created.appointmentIds),
+            eq(messageLog.templateKey, "customer.confirmation"),
+          ),
+        );
+      expect(confirmations).toHaveLength(1);
     });
 
     it("avec le membre choisi, même si la prestation n'est pas dans sa fiche", async () => {
