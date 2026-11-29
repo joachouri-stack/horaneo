@@ -16,13 +16,19 @@ import { yearlyPriceCents } from "@/modules/billing/yearly";
 import { gridCard, type CardLine } from "@/modules/billing/grid";
 import { listPublicPlans, planNamesWith } from "@/modules/billing/plans";
 import { canBuySmsPacks, listSmsPacks, smsPackOffer, syncSmsPackPayment } from "@/modules/billing/sms-packs";
+import { smsOptionState } from "@/modules/billing/sms-option";
 import { smsUsage } from "@/modules/messages/sms-usage";
 import { freePlan, getSubscription, isLive } from "@/modules/billing/subscriptions";
 import type { AppErrorCode } from "@/modules/errors";
 import { countUsage } from "@/modules/quotas";
 import { getPlatformSetting } from "@/modules/settings";
 import { currentPeriod } from "@/modules/tenants/queries";
-import { buySmsPackAction, changeSubscriptionAction, openBillingPortalAction } from "../../actions";
+import {
+  buySmsPackAction,
+  changeSubscriptionAction,
+  openBillingPortalAction,
+  setSmsOptionAction,
+} from "../../actions";
 
 const RESULTS = ["upgraded", "downgraded", "downgrade_scheduled", "cancel_scheduled", "kept"] as const;
 
@@ -77,13 +83,14 @@ export default async function SubscriptionPage({
         freeMonths: Number(await getPlatformSetting(tx, "yearly_free_months")),
       },
       sms: await smsUsage(tx, page.tenantId),
+      smsOption: await smsOptionState(tx, page.tenantId),
       smsPacks: await listSmsPacks(tx, page.tenantId),
       smsOffer: await smsPackOffer(tx),
       canBuySms: await canBuySmsPacks(tx, page.tenantId),
       warningPercent: Number(await getPlatformSetting(tx, "sms_warning_percent")),
     };
   });
-  const { usage, subscription, display, sms } = data;
+  const { usage, subscription, display, sms, smsOption } = data;
   const limits = page.tenant.limits;
   const current = data.currentPlan;
   // Lignes des packs : les mêmes que sur les cartes du site commercial (grille unique).
@@ -325,8 +332,67 @@ export default async function SubscriptionPage({
               {t("smsCancelled")}
             </p>
           )}
-          {sms.limit === 0 ? (
-            <p className="mt-2 text-ink/80">{t("smsNone")}</p>
+          {query.sms === "option" && (
+            <p role="status" className={`${ui.success} mt-3`}>
+              {t("smsOptionAdded")}
+            </p>
+          )}
+          {query.sms === "option-coupee" && (
+            <p role="status" className={`${ui.success} mt-3`}>
+              {t("smsOptionRemoved")}
+            </p>
+          )}
+          {/* Option « Rappels par SMS » : la gérante l'ajoute à son abonnement ou l'arrête elle-même. */}
+          {smsOption && (smsOption.active || (smsOption.forSale && sms.limit === 0)) && (
+            <div className="mt-3 rounded-xl border border-hairline p-4">
+              <h3 className="font-semibold text-night">
+                {pickLocalized(smsOption.option.name, page.locale)}
+              </h3>
+              {smsOption.active ? (
+                <>
+                  <p className="mt-1 text-ink/80">
+                    {t("smsOptionActive", {
+                      count: smsOption.smsPerMonth,
+                      price: priceLabel(smsOption.option.priceCents ?? 0),
+                    })}
+                  </p>
+                  {configured && (
+                    <form action={setSmsOptionAction} className="mt-3">
+                      <input type="hidden" name="tenantId" value={page.tenantId} />
+                      <input type="hidden" name="active" value="0" />
+                      <SubmitButton className={`${ui.secondaryButton} sm:w-auto`}>
+                        {t("smsOptionOff")}
+                      </SubmitButton>
+                      <p className="mt-2 text-sm text-ink/70">{t("smsOptionOffHint")}</p>
+                    </form>
+                  )}
+                </>
+              ) : smsOption.orderable && configured ? (
+                <>
+                  <p className="mt-1 text-ink/80">
+                    {t("smsOptionPitch", {
+                      count: smsOption.smsPerMonth,
+                      price: priceLabel(smsOption.option.priceCents ?? 0),
+                    })}
+                  </p>
+                  <form action={setSmsOptionAction} className="mt-3">
+                    <input type="hidden" name="tenantId" value={page.tenantId} />
+                    <input type="hidden" name="active" value="1" />
+                    <SubmitButton className={`${ui.primaryButton} sm:w-auto`}>
+                      {t("smsOptionOn")}
+                    </SubmitButton>
+                    <p className="mt-2 text-sm text-ink/70">{t("smsOptionOnHint")}</p>
+                  </form>
+                </>
+              ) : (
+                <p className="mt-1 text-ink/80">
+                  {smsOption.yearly ? t("smsOptionYearly") : t("smsOptionUnavailable")}
+                </p>
+              )}
+            </div>
+          )}
+          {sms.limit === 0 && sms.packsRemaining === 0 ? (
+            <p className="mt-3 text-ink/80">{t("smsNone")}</p>
           ) : (
             <>
               {sms.limit !== null && sms.used >= sms.limit && (
@@ -361,42 +427,44 @@ export default async function SubscriptionPage({
                   </div>
                 ))}
               </dl>
-              <p className="mt-3 text-sm text-ink/70">{t("smsRules")}</p>
-              {data.canBuySms && configured && data.smsOffer.priceCents > 0 && (
-                <form action={buySmsPackAction} className="mt-4">
-                  <input type="hidden" name="tenantId" value={page.tenantId} />
-                  <SubmitButton className={`${ui.primaryButton} sm:w-auto`}>
-                    {t("smsBuy", {
-                      count: data.smsOffer.size,
-                      amount: page.fmt.money(data.smsOffer.priceCents),
-                    })}
-                  </SubmitButton>
-                  <p className="mt-2 text-sm text-ink/70">{t("smsBuyHint")}</p>
-                </form>
-              )}
-              {data.smsPacks.length > 0 && (
-                <>
-                  <h3 className="mt-6 font-semibold">{t("smsPacks")}</h3>
-                  <ul className="mt-2 divide-y divide-navy/10 text-sm">
-                    {data.smsPacks.map((pack) => (
-                      <li key={pack.id} className="flex flex-wrap justify-between gap-2 py-2">
-                        <span>
-                          {t("smsPackLine", {
-                            date: pack.paidAt ? page.fmt.short(pack.paidAt) : "",
-                            count: pack.quantity,
-                            amount: page.fmt.money(pack.priceCents),
-                          })}
-                        </span>
-                        <span className="text-ink/70">
-                          {pack.status === "expired"
-                            ? t("smsPackExpired")
-                            : t("smsPackRemaining", { count: pack.remaining })}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
+            </>
+          )}
+          <p className="mt-3 text-sm text-ink/70">{t("smsRules")}</p>
+          {data.canBuySms && configured && data.smsOffer.priceCents > 0 && (
+            <form action={buySmsPackAction} className="mt-4">
+              <input type="hidden" name="tenantId" value={page.tenantId} />
+              <SubmitButton
+                className={`${smsOption?.orderable && !smsOption.active ? ui.secondaryButton : ui.primaryButton} sm:w-auto`}
+              >
+                {t("smsBuy", {
+                  count: data.smsOffer.size,
+                  amount: page.fmt.money(data.smsOffer.priceCents),
+                })}
+              </SubmitButton>
+              <p className="mt-2 text-sm text-ink/70">{t("smsBuyHint")}</p>
+            </form>
+          )}
+          {data.smsPacks.length > 0 && (
+            <>
+              <h3 className="mt-6 font-semibold">{t("smsPacks")}</h3>
+              <ul className="mt-2 divide-y divide-navy/10 text-sm">
+                {data.smsPacks.map((pack) => (
+                  <li key={pack.id} className="flex flex-wrap justify-between gap-2 py-2">
+                    <span>
+                      {t("smsPackLine", {
+                        date: pack.paidAt ? page.fmt.short(pack.paidAt) : "",
+                        count: pack.quantity,
+                        amount: page.fmt.money(pack.priceCents),
+                      })}
+                    </span>
+                    <span className="text-ink/70">
+                      {pack.status === "expired"
+                        ? t("smsPackExpired")
+                        : t("smsPackRemaining", { count: pack.remaining })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </>
           )}
         </section>

@@ -6,6 +6,7 @@ import { orders, planOptions, plans, tenantOptions, users } from "@/db/schema";
 import { handleBillingEvent } from "@/modules/billing/events";
 import { listTenantOptions } from "@/modules/billing/options";
 import { applySubscription, requestPlanChange } from "@/modules/billing/subscriptions";
+import { setSmsOption, smsOptionState } from "@/modules/billing/sms-option";
 import { setTenantOption } from "@/modules/billing/tenant-options";
 import { AppError } from "@/modules/errors";
 import { createOrder, linkOrderToTenant } from "@/modules/orders/orders";
@@ -18,7 +19,12 @@ import { hasTestDatabase, openAppDb, openTestDb, pgErrorCode, type TestDb } from
 
 /** Options à la carte : commande, facturation Stripe (simulée), droits du site, activation par l'admin. */
 const START = new Date("2026-10-05T08:00:00Z");
-const PRICES: Record<string, number> = { booking: 1500, "online-payment": 900, "google-reviews": 500 };
+const PRICES: Record<string, number> = {
+  booking: 1500,
+  "online-payment": 900,
+  "google-reviews": 500,
+  "sms-reminders": 400,
+};
 
 describe.skipIf(!hasTestDatabase)("options à la carte", () => {
   let owner: TestDb;
@@ -219,5 +225,39 @@ describe.skipIf(!hasTestDatabase)("options à la carte", () => {
         ),
       ),
     ).toBe("42501");
+  });
+
+  it("gérante : option Rappels par SMS ajoutée à l'abonnement puis arrêtée, jamais offerte sans abonnement", async () => {
+    // Aucun SMS dans le pack : la réservation en ligne qu'elle demande est déjà comprise.
+    const { tenant, subscription } = await orderedSite("pro-v2", []);
+    const smsLimit = async () =>
+      (await withTenant(tenant.id, (tx) => getTenantPlan(tx, tenant.id), app)).limits.smsPerMonth;
+    expect(await smsLimit()).toBe(0);
+    const before = await platform((tx) => smsOptionState(tx, tenant.id));
+    expect(before).toMatchObject({ active: false, forSale: true, orderable: true, smsPerMonth: 100 });
+
+    await platform((tx) => setSmsOption(tx, tenant.id, { active: true }, billing.gateway));
+    expect(await codesOf(tenant.id)).toEqual(["sms-reminders"]);
+    expect(billing.subscriptions.get(subscription.id)!.optionItems).toHaveLength(1);
+    expect(await smsLimit()).toBe(100);
+
+    await platform((tx) => setSmsOption(tx, tenant.id, { active: false }, billing.gateway));
+    expect(await codesOf(tenant.id)).toEqual([]);
+    expect(billing.subscriptions.get(subscription.id)!.optionItems).toHaveLength(0);
+    expect(await smsLimit()).toBe(0);
+
+    // Site sans abonnement payant (offert, essai à la main) : pas de SMS offerts par erreur.
+    n += 1;
+    const { tenant: offered } = await platform((tx) =>
+      createTenant(tx, {
+        name: "Atelier sans abonnement",
+        slug: `sans-sms-${n}-${Date.now().toString(36)}`,
+        planCode: "pro-v2",
+        managerEmail: `sans-sms-${n}@example.com`,
+      }),
+    );
+    expect(
+      await errorCode(platform((tx) => setSmsOption(tx, offered.id, { active: true }, billing.gateway))),
+    ).toBe("option_unavailable");
   });
 });

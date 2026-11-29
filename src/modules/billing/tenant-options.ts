@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { Transaction } from "@/db/client";
 import { planOptions, tenantOptions } from "@/db/schema";
 import { AppError } from "@/modules/errors";
+import { getTenantPlan } from "@/modules/quotas";
 import type { BillingGateway } from "./gateway";
 import { dependenciesOf, dependentsOf } from "./option-total";
 import { ensureOptionPrice, listPlanOptions, listTenantOptions, pricedOption } from "./options";
@@ -25,6 +26,7 @@ export async function setTenantOption(
   if (!option) throw new AppError("not_found");
   const catalog = (await listPlanOptions(tx, { all: true })).map((item) => ({
     ...pricedOption(item),
+    features: item.features,
     // Côté admin, une option sans tarif peut être offerte (activation à la main).
     priceCents: item.priceCents ?? 0,
     orderable: true,
@@ -33,7 +35,17 @@ export async function setTenantOption(
   const active = current.map((row) => row.option.code);
   if (input.active === active.includes(option.code)) return { changed: false };
   if (input.active) {
-    const missing = dependenciesOf(option.code, catalog).filter((code) => !active.includes(code));
+    // Une dépendance déjà comprise dans le pack (ex. réservation en ligne) n'a pas à être activée.
+    const { features } = await getTenantPlan(tx, tenantId);
+    const inPlan = (code: string) => {
+      const granted = Object.entries(catalog.find((item) => item.code === code)?.features ?? {}).filter(
+        ([, value]) => value,
+      );
+      return granted.length > 0 && granted.every(([key]) => features[key]);
+    };
+    const missing = dependenciesOf(option.code, catalog).filter(
+      (code) => !active.includes(code) && !inPlan(code),
+    );
     if (missing.length > 0) throw new AppError("option_requires", missing[0]);
   } else {
     const dependents = dependentsOf(option.code, active, catalog);

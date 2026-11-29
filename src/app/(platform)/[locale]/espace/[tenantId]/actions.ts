@@ -38,6 +38,7 @@ import { removeDevice, saveDevice, queuePushTest, type DeviceInput } from "@/mod
 import { paymentGateway } from "@/lib/payments/stripe";
 import { billingGateway } from "@/lib/payments/stripe-billing";
 import { startSmsPackPurchase } from "@/modules/billing/sms-packs";
+import { setSmsOption } from "@/modules/billing/sms-option";
 import { openBillingPortal, requestPlanChange } from "@/modules/billing/subscriptions";
 import { assertPrimaryBusiness } from "@/modules/businesses/businesses";
 import { storage } from "@/lib/storage";
@@ -1019,6 +1020,30 @@ export async function buySmsPackAction(data: FormData) {
   } catch (error) {
     if (!(error instanceof AppError)) throw error;
     target = `${page}?erreur=${error.code}#sms`;
+  }
+  redirectTo(target);
+}
+
+/** Option « Rappels par SMS » : ajoutée à l'abonnement (ou retirée) par la gérante de l'entreprise principale. */
+export async function setSmsOptionAction(data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const page = subscriptionPage(resolveLocale(await getLocale()), tenantId);
+  const active = data.get("active") === "1";
+  let target: string;
+  try {
+    await managerPlatformAction(
+      tenantId,
+      active ? "sms.option_on" : "sms.option_off",
+      async (tx, { businessId }) => {
+        await assertPrimaryBusiness(tx, tenantId, businessId);
+        return setSmsOption(tx, tenantId, { active }, billingGateway());
+      },
+    );
+    target = `${page}?sms=${active ? "option" : "option-coupee"}#sms`;
+  } catch (error) {
+    if (!(error instanceof AppError)) throw error;
+    // Message d'erreur en haut de la page.
+    target = `${page}?erreur=${error.code}`;
   }
   redirectTo(target);
 }

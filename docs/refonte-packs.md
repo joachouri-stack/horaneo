@@ -73,3 +73,20 @@ Remettre un pack gratuit en vente (Admin → Packs) rétablit l'ancien fonctionn
 4. Adresse de démonstration (`/admin/reglages`) : le bouton apparaît dès qu'elle est saisie.
 5. Anciens abonnés : leurs prix étaient TTC ; l'affichage passe en HT. À vérifier pour leurs factures (leurs prix Stripe ne changent pas).
 6. Conditions générales de vente : engagement, offre tablette, quotas, propriété des données.
+
+## 9. Grille à deux packs et SMS en option (novembre 2026)
+
+Le Starter et le Pro sont réunis ; il ne reste que deux packs en vente (migration `0097_two_plans`) :
+
+| Pack (code) | Prix (HT) | Différences |
+|---|---|---|
+| Pro (`pro-v2`) | 19,90 €/mois | Toutes les fonctions de l'ancien Pro, 2 collaborateurs, aucun SMS inclus, sans factures numérotées |
+| Business (`business-v2`) | 32,90 €/mois | Toutes les fonctions de l'ancien Business, 5 collaborateurs, aucun SMS inclus, factures numérotées préremplies, devis préremplis (« Bientôt ») |
+
+- Les nouveaux packs ont repris les réglages de l'ancien Pro et de l'ancien Business au moment de la migration ; tout se modifie ensuite dans `/admin/packs`.
+- Starter, ancien Pro et ancien Business restent en base, hors vente : leurs abonnés les gardent, à leur prix et avec leurs SMS inclus.
+- SMS : aucun pack n'en inclut. La gérante active ou arrête l'option « Rappels par SMS » elle-même (Plus → Abonnement) ; elle devient une ligne de son abonnement mensuel, facturée au prorata. Les recharges ponctuelles restent possibles. Une carte sur l'accueil l'invite à l'activer (masquable 30 jours).
+- L'option n'est proposée qu'une fois mise en vente avec un tarif dans `/admin/options` (le nombre de SMS par mois se règle sur l'option), et seulement avec un abonnement mensuel payant en cours : jamais de SMS offerts par erreur.
+- Une dépendance d'option déjà comprise dans le pack (ex. réservation en ligne) n'a plus à être activée séparément.
+
+À faire : fixer le tarif de l'option SMS ; développer les devis (aujourd'hui annoncés) ; rattacher au besoin l'offre tablette (`/admin/offres`) au nouveau Business.

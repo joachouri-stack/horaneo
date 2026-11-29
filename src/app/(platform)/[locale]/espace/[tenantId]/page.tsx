@@ -4,9 +4,11 @@ import { DASH_ICONS, DashIcon, panel, StatCard, Trend } from "@/components/manag
 import { DayTimeline } from "@/components/manager/DayTimeline";
 import { InstallAppCard } from "@/components/manager/InstallAppCard";
 import { PushReminder } from "@/components/manager/PushReminder";
+import { SmsOptionReminder } from "@/components/manager/SmsOptionReminder";
 import { Link } from "@/i18n/navigation";
 import { managerPage } from "@/lib/manager/page";
 import { todaySummary, upcomingAppointments } from "@/modules/agenda/queries";
+import { smsOptionState } from "@/modules/billing/sms-option";
 import { smsUsage } from "@/modules/messages/sms-usage";
 import { getPlatformSetting } from "@/modules/settings";
 import { dashboardStats, trendPercent } from "@/modules/stats/dashboard";
@@ -28,15 +30,20 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
   const staffId = agendaStaffFilter(page.space);
   const showStats = canAccess(page.space, "stats");
   const isOwner = canAccess(page.space, "owner");
-  const [summary, sms, warningPercent, stats] = await page.db(
+  const [summary, sms, warningPercent, stats, smsOption] = await page.db(
     async (tx) =>
       [
         await todaySummary(tx, page.tenantId, tz, page.locale, now, staffId),
         await smsUsage(tx, page.tenantId),
         await getPlatformSetting(tx, "sms_warning_percent"),
         await dashboardStats(tx, page.tenantId, tz, now),
+        // Option « Rappels par SMS » : réglée par la gérante de l'entreprise principale.
+        isOwner && page.business.isPrimary ? await smsOptionState(tx, page.tenantId) : null,
       ] as const,
   );
+  // Aucun SMS (ni inclus, ni option, ni recharge) : invitation à activer l'option.
+  const offerSmsOption =
+    smsOption?.orderable && !smsOption.active && sms?.limit === 0 && sms.packsRemaining === 0;
   // Site créé pour la gérante, pas encore en ligne : où en est la mise en route.
   const setup = isOwner
     ? await page.db((tx) =>
@@ -260,6 +267,17 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
               iosHowTo: t("install.iosHowTo"),
             }}
           />
+          {offerSmsOption && (
+            <SmsOptionReminder
+              href={`${page.base}/plus/abonnement#sms`}
+              labels={{
+                title: t("smsOption.title"),
+                text: t("smsOption.text", { count: smsOption?.smsPerMonth ?? 0 }),
+                action: t("smsOption.action"),
+                later: t("smsOption.later"),
+              }}
+            />
+          )}
           {isOwner && (
             <PushReminder
               href={`${page.base}/notifications`}

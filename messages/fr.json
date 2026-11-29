@@ -755,6 +755,10 @@
           "label": "SMS de rappel par mois",
           "card": "{count} SMS par mois"
         },
+        "smsOption": {
+          "label": "Rappels par SMS en option, à activer quand vous le souhaitez depuis votre espace",
+          "card": "Rappels par SMS en option"
+        },
         "whatsapp": {
           "label": "Assistant WhatsApp automatisé (conversations par mois)",
           "card": "Assistant WhatsApp ({count} conv./mois)"
@@ -847,6 +851,10 @@
         "documentInvoicing": {
           "label": "Factures et avoirs numérotés, automatiques après le rendez-vous si vous le souhaitez",
           "card": "Factures numérotées, automatiques si vous le voulez"
+        },
+        "documentQuotes": {
+          "label": "Devis préremplis à partir de vos prestations, transformés en facture en un clic",
+          "card": "Devis préremplis"
         },
         "documentForms": {
           "label": "Formulaires et décharges à signer avant le rendez-vous",
@@ -2382,6 +2390,7 @@
         "documentStamps": "Tampon électronique (Documents)",
         "documentProtection": "PDF protégé par mot de passe, partage avec mot de passe (Documents)",
         "documentInvoicing": "Factures et avoirs numérotés (Documents)",
+        "documentQuotes": "Devis préremplis (Documents)",
         "documentForms": "Formulaires et décharges à signer avant le rendez-vous (Documents)"
       },
       "description": "Accroche",
@@ -3120,6 +3129,12 @@
         "title": "Recevez une alerte sur votre téléphone",
         "text": "Une alerte à chaque réservation, annulation ou report, même quand l'espace est fermé.",
         "action": "Activer les notifications",
+        "later": "Plus tard"
+      },
+      "smsOption": {
+        "title": "Rappels par SMS",
+        "text": "Moins de rendez-vous oubliés : un SMS part la veille de chaque rendez-vous. {count} SMS par mois, en option.",
+        "action": "Découvrir l'option",
         "later": "Plus tard"
       },
       "smsAlmost": "Vous avez utilisé {used} des {limit} SMS de votre pack ce mois-ci.",
@@ -4022,7 +4037,17 @@
       "smsTitle": "SMS de rappel",
       "smsBought": "Merci, vos SMS sont ajoutés. Ils serviront une fois ceux du mois épuisés.",
       "smsCancelled": "Paiement annulé : aucun SMS n'a été ajouté et rien n'a été facturé.",
-      "smsNone": "Votre pack ne comprend pas de SMS. Les clients qui ont donné leur e-mail reçoivent leurs rappels par e-mail.",
+      "smsNone": "Vos rappels partent par e-mail aux clients qui ont donné le leur. Pour les envoyer aussi par SMS, activez l'option ou ajoutez des SMS.",
+      "smsOptionPitch": "Moins de rendez-vous oubliés : un SMS part automatiquement la veille de chaque rendez-vous. {count} SMS par mois pour {price}, ajoutés à votre abonnement.",
+      "smsOptionOn": "Activer les rappels par SMS",
+      "smsOptionOnHint": "Facturé au prorata du mois en cours sur votre carte enregistrée. Vous pouvez arrêter quand vous voulez.",
+      "smsOptionActive": "Option active : {count} SMS par mois, {price}.",
+      "smsOptionOff": "Arrêter l'option",
+      "smsOptionOffHint": "L'option est retirée de votre abonnement (au prorata). Vos rappels repassent par e-mail ; les SMS supplémentaires déjà achetés restent utilisables.",
+      "smsOptionAdded": "Les rappels par SMS sont activés. L'option est ajoutée à votre abonnement.",
+      "smsOptionRemoved": "L'option est arrêtée : elle ne sera plus facturée.",
+      "smsOptionYearly": "Avec le paiement à l'année, l'option mensuelle n'est pas disponible : ajoutez des SMS à l'unité ci-dessous.",
+      "smsOptionUnavailable": "Cette option s'ajoute à un abonnement payant en cours. Elle sera proposée ici dès que votre abonnement aura démarré.",
       "smsQuotaReached": "Les SMS du mois sont épuisés. Les clients qui ont donné leur e-mail reçoivent toujours leur rappel par e-mail ; les autres n'en reçoivent plus. Pour continuer les rappels par SMS, ajoutez des SMS ci-dessous.",
       "smsQuotaReachedPacks": "Les SMS du mois sont épuisés : vos SMS supplémentaires prennent le relais.",
       "smsQuotaAlmost": "Vous avez utilisé {used} des {limit} SMS de votre pack ce mois-ci.",
@@ -4042,7 +4067,7 @@
       "withoutCommitment": "Sans engagement : frais de création de {fee}, payés maintenant",
       "options": "Vos options",
       "optionsNone": "Aucune option active pour le moment.",
-      "optionsHint": "Réservation, paiement en ligne, rappels par SMS… Pour ajouter ou retirer une option, écrivez-nous depuis Plus → « Demander une modification du site » : nous l'activons et elle s'ajoute à votre abonnement.",
+      "optionsHint": "Les rappels par SMS s'activent et s'arrêtent directement ci-dessus. Pour une autre option, écrivez-nous depuis Plus → « Demander une modification du site » : nous l'activons et elle s'ajoute à votre abonnement.",
       "billing": "Paiement",
       "billingMonthly": "Chaque mois : {amount} {display} par mois",
       "billingYearly": "À l'année : {amount} {display} par an{months, plural, =0 {} one { (# mois offert)} other { (# mois offerts)}}",
