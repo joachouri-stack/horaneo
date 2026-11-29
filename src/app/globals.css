@@ -816,3 +816,19 @@ details[open] > .hn-summary::after {
 .page-loading {
   animation: page-loading-in 0.2s ease-out 0.2s both;
 }
+
+/*
+ * Téléphones et tablettes : champs à 16 px au moins (en dessous, l'iPhone zoome tout seul
+ * quand on touche le champ), et la page ne glisse jamais sur le côté.
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+html,
+body {
+  overflow-x: clip;
+}

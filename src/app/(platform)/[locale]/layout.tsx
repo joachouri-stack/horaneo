@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { InstallCapture } from "@/components/install/InstallCapture";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
@@ -17,6 +17,12 @@ import "../../globals.css";
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
+
+/**
+ * Téléphone : pas de zoom automatique de l'iPhone quand on touche un champ (la page restait
+ * ensuite décalée, avec un bord blanc). Le zoom avec deux doigts reste possible.
+ */
+export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1 };
 
 export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
   const locale = resolveLocale((await params).locale);
