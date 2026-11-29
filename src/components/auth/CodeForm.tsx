@@ -19,26 +19,23 @@ type Props = {
 
 /** Saisie d'un code de double vérification ; affiche les codes de secours à l'activation. */
 export function CodeForm({ action, label, submitLabel, allowBackupCode = false, children }: Props) {
-  const t = useTranslations("admin");
+  const t = useTranslations("admin.security");
+  const tErrors = useTranslations("admin.errors");
   const [state, formAction, pending] = useActionState(action, {});
 
   if (state.backupCodes) {
     return (
       <div className="mt-6 space-y-4">
-        <h2 className="text-xl font-bold">{t("security.backupTitle")}</h2>
-        <p>{t("security.backupIntro")}</p>
+        <h2 className="text-xl font-bold">{t("backupTitle")}</h2>
+        <p>{t("backupIntro")}</p>
         <ul className="grid grid-cols-2 gap-2 rounded-[var(--radius-card)] bg-ivory p-4 font-mono text-lg">
           {state.backupCodes.map((code) => (
             <li key={code}>{code}</li>
           ))}
         </ul>
-        <CopyButton
-          value={state.backupCodes.join("\n")}
-          label={t("security.copyCodes")}
-          copiedLabel={t("security.copied")}
-        />
+        <CopyButton value={state.backupCodes.join("\n")} label={t("copyCodes")} copiedLabel={t("copied")} />
         <Link href="/admin" className={ui.primaryButton}>
-          {t("security.continue")}
+          {t("continue")}
         </Link>
       </div>
     );
@@ -50,7 +47,7 @@ export function CodeForm({ action, label, submitLabel, allowBackupCode = false, 
       <form action={formAction} className="mt-6 space-y-4">
         {state.error && (
           <p role="alert" className={ui.error}>
-            {t(`errors.${state.error}`)}
+            {tErrors(state.error)}
           </p>
         )}
         <div>

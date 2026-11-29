@@ -38,7 +38,8 @@
     "continue": "Continuer",
     "confirmDelete": "Confirmer la suppression ?",
     "quoted": "« {text} »",
-    "moreOptions": "Plus d'options"
+    "moreOptions": "Plus d'options",
+    "loading": "Chargement…"
   },
   "languages": {
     "fr": "Français",

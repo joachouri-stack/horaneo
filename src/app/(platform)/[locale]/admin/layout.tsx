@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { NextIntlClientProvider } from "next-intl";
+import { spaceClientMessages } from "@/i18n/client-messages";
 import { getMessages, getTranslations } from "next-intl/server";
 import { resolveLocale } from "@/i18n/translator";
 import { AppHeader } from "@/components/layout/AppHeader";
@@ -22,8 +23,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/[locale]/a
     async (tx) => (await countWaitingOrders(tx)) + (await countNewRequests(tx)),
   ).catch(() => 0);
   return (
-    // Tous les textes (le site commercial n'envoie que les siens).
-    <NextIntlClientProvider messages={await getMessages()}>
+    // Textes des composants du navigateur seulement (pas tout le fichier) : pages et réponses légères.
+    <NextIntlClientProvider messages={spaceClientMessages(await getMessages())}>
       <AppHeader />
       <AdminNav badges={{ todo: waiting }} />
       {children}

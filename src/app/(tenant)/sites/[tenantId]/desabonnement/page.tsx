@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { getTranslations } from "next-intl/server";
 import { PageTitle } from "@/components/site/blocks";
 import { getSite } from "@/lib/site/load";
@@ -34,12 +35,9 @@ export default async function UnsubscribePage({
           <form action={unsubscribeAction} className="space-y-5">
             <input type="hidden" name="t" value={token} />
             <p>{t("intro", { name: site.tenant.name })}</p>
-            <button
-              type="submit"
-              className="inline-flex min-h-12 items-center justify-center rounded-xl bg-site-button px-5 font-semibold text-site-on-button"
-            >
+            <SubmitButton className="inline-flex min-h-12 items-center justify-center rounded-xl bg-site-button px-5 font-semibold text-site-on-button">
               {t("confirm")}
-            </button>
+            </SubmitButton>
           </form>
         )}
       </div>
