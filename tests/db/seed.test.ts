@@ -47,10 +47,13 @@ describe.skipIf(!hasTestDatabase)("valeurs de départ en base", () => {
     expect(offer.planId).toBe(rows.find((plan) => plan.code === "business")!.id);
   });
 
-  it("insère les options sans inventer de tarif", async () => {
+  it("insère les options sans inventer de tarif, sauf l'option SMS (7,90 € par mois)", async () => {
     const rows = await db.select().from(planOptions);
     expect(rows.map((option) => option.code)).toContain("booking");
-    expect(rows.every((option) => option.priceCents === null)).toBe(true);
+    expect(rows.find((option) => option.code === "sms-reminders")?.priceCents).toBe(790);
+    expect(
+      rows.filter((option) => option.code !== "sms-reminders").every((option) => option.priceCents === null),
+    ).toBe(true);
   });
 
   it("peut être relancé sans doublon ni écrasement des réglages modifiés", async () => {
