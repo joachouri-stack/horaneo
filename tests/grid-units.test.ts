@@ -19,7 +19,10 @@ describe("grille à deux packs", () => {
     const rows = gridComparison(ON_SALE, SOON).flatMap((group) => group.rows);
     const row = (key: string) => rows.find((item) => item.key === key)?.cells;
     expect(row("sms")).toBeUndefined();
-    expect(row("smsOption")).toEqual([{ included: true }, { included: true }]);
+    expect(row("smsOption")).toEqual([
+      { included: true, optional: true },
+      { included: true, optional: true },
+    ]);
     expect(row("members")).toEqual([
       { included: true, count: 2 },
       { included: true, count: 5 },

@@ -53,6 +53,8 @@ type RowDef = {
   notIncludedEvenIfSoon?: boolean;
   /** Quota stocké dans une autre unité : divisé par ce nombre à l'affichage (Mo → Go). */
   scale?: number;
+  /** Proposée en option payante (ex. SMS) : « En option » dans le comparatif plutôt qu'une coche. */
+  optional?: boolean;
 };
 
 const ROWS: RowDef[] = [
@@ -88,7 +90,6 @@ const ROWS: RowDef[] = [
   },
   { key: "agenda", category: "booking", solution: "booking", feature: "onlineBooking" },
   { key: "socialBooking", category: "booking", solution: "booking", feature: "socialBooking" },
-  { key: "bookingLink", category: "booking", solution: "booking", feature: "onlineBooking", detail: true },
   { key: "staffPlanning", category: "booking", solution: "booking", feature: "staffPlanning" },
   { key: "customerSpace", category: "booking", solution: "booking", feature: "customerSpace", detail: true },
   // Commerce et Formation : modules en préparation
@@ -145,7 +146,13 @@ const ROWS: RowDef[] = [
   { key: "emailReminders", category: "messaging", feature: "onlineBooking" },
   { key: "sms", category: "messaging", limit: "smsPerMonth", always: true },
   // Aucun SMS inclus : rappels par SMS à activer en option depuis l'espace gérante.
-  { key: "smsOption", category: "messaging", feature: "onlineBooking", whenZero: "smsPerMonth" },
+  {
+    key: "smsOption",
+    category: "messaging",
+    feature: "onlineBooking",
+    whenZero: "smsPerMonth",
+    optional: true,
+  },
   { key: "whatsapp", category: "messaging", feature: "whatsappAssistant", limit: "whatsappConversations" },
   // Statistiques
   { key: "basicStats", category: "stats", always: true },
@@ -168,13 +175,14 @@ const ROWS: RowDef[] = [
 ];
 
 /** Valeur d'une case : non inclus, inclus, ou un quota (null = illimité). */
-export type GridCell = { included: false } | { included: true; count?: number | null };
+export type GridCell = { included: false } | { included: true; count?: number | null; optional?: boolean };
 
 function cellOf(def: RowDef, plan: GridPlan): GridCell {
   if (def.unless && plan.features[def.unless]) return { included: false };
   if (def.whenZero && plan.limits[def.whenZero] !== 0) return { included: false };
   if (def.feature && !plan.features[def.feature]) return { included: false };
   if (!def.feature && !def.always) return { included: false };
+  if (def.optional) return { included: true, optional: true };
   if (!def.limit) return { included: true };
   const value = plan.limits[def.limit];
   // Quota à 0 : non inclus (ex. SMS du Basic).
