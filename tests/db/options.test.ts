@@ -1,4 +1,5 @@
-import { eq, inArray } from "drizzle-orm";
+import { DEFAULT_PLAN_OPTIONS } from "@/config/defaults";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withPlatform, withTenant } from "@/db/access";
 import type { Transaction } from "@/db/client";
@@ -46,7 +47,7 @@ describe.skipIf(!hasTestDatabase)("options à la carte", () => {
     app = openAppDb();
     closeSales = await openSales(owner);
     closeGrid = await withThreePackGrid(owner);
-    // Tarifs fixés pour ces tests (aucun tarif n'est inventé dans les valeurs de départ).
+    // Tarifs fixés pour ces tests (seule l'option SMS a un tarif dans les valeurs de départ).
     for (const [code, priceCents] of Object.entries(PRICES))
       await owner
         .update(planOptions)
@@ -55,10 +56,16 @@ describe.skipIf(!hasTestDatabase)("options à la carte", () => {
   });
 
   afterAll(async () => {
-    await owner
-      ?.update(planOptions)
-      .set({ priceCents: null, stripePriceId: null, stripeProductId: null })
-      .where(inArray(planOptions.code, Object.keys(PRICES)));
+    // Tarifs de départ rétablis.
+    for (const code of Object.keys(PRICES))
+      await owner
+        ?.update(planOptions)
+        .set({
+          priceCents: DEFAULT_PLAN_OPTIONS.find((option) => option.code === code)?.priceCents ?? null,
+          stripePriceId: null,
+          stripeProductId: null,
+        })
+        .where(eq(planOptions.code, code));
     await closeGrid?.();
     await closeSales?.();
     await app?.$client.end();

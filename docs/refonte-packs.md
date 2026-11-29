@@ -86,10 +86,11 @@ Le Starter et le Pro sont réunis ; il ne reste que deux packs en vente (migrati
 - Les nouveaux packs ont repris les réglages de l'ancien Pro et de l'ancien Business au moment de la migration ; tout se modifie ensuite dans `/admin/packs`.
 - Starter, ancien Pro et ancien Business restent en base, hors vente : leurs abonnés les gardent, à leur prix et avec leurs SMS inclus.
 - SMS : aucun pack n'en inclut. La gérante active ou arrête l'option « Rappels par SMS » elle-même (Plus → Abonnement) ; elle devient une ligne de son abonnement mensuel, facturée au prorata. Les recharges ponctuelles restent possibles. Une carte sur l'accueil l'invite à l'activer (masquable 30 jours).
-- L'option n'est proposée qu'une fois mise en vente avec un tarif dans `/admin/options` (le nombre de SMS par mois se règle sur l'option), et seulement avec un abonnement mensuel payant en cours : jamais de SMS offerts par erreur.
+- Tarifs par défaut : option 7,90 € HT par mois pour 100 SMS, recharge de 100 SMS à 9 € (migrations `0099` et `0100`, seulement si l'admin n'avait rien fixé). Tout se modifie dans `/admin/options` (option, nombre de SMS par mois) et `/admin/reglages` (recharge).
+- L'option n'est proposée qu'avec un abonnement mensuel payant en cours : jamais de SMS offerts par erreur.
 - Une dépendance d'option déjà comprise dans le pack (ex. réservation en ligne) n'a plus à être activée séparément.
 
-À faire : fixer le tarif de l'option SMS ; rattacher au besoin l'offre tablette (`/admin/offres`) au nouveau Business.
+À faire : rattacher au besoin l'offre tablette (`/admin/offres`) au nouveau Business.
 
 ## 10. Devis (Business)
 

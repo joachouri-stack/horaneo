@@ -761,7 +761,8 @@ export const DEFAULT_PLAN_OPTIONS: PlanOptionSeed[] = [
     name: { fr: "Rappels automatiques par SMS" },
     description: { fr: "Réduisez les rendez-vous oubliés : un SMS part automatiquement la veille." },
     icon: "bell",
-    priceCents: null,
+    // 7,90 € HT par mois pour 100 SMS : moins cher que la recharge (9 €), rentable même si tout est utilisé.
+    priceCents: 790,
     isAvailable: true,
     features: {},
     limits: { smsPerMonth: 100 },
