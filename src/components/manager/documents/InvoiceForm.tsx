@@ -2,9 +2,17 @@
 
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import { issueInvoiceAction } from "@/app/(platform)/[locale]/espace/[tenantId]/documents/actions";
+import {
+  issueInvoiceAction,
+  issueQuoteAction,
+} from "@/app/(platform)/[locale]/espace/[tenantId]/documents/actions";
 import { ui } from "@/components/ui/styles";
-import { INVOICE_MAX_LINES, INVOICE_VAT_RATES } from "@/config/documents";
+import {
+  INVOICE_MAX_LINES,
+  INVOICE_VAT_RATES,
+  QUOTE_VALIDITY_MAX_DAYS,
+  QUOTE_VALIDITY_MIN_DAYS,
+} from "@/config/documents";
 import { useRouter } from "@/i18n/navigation";
 import { CustomerPicker } from "./CustomerPicker";
 
@@ -27,9 +35,13 @@ function toCents(value: string) {
   return Math.round(Number(clean) * 100);
 }
 
+/** Prestation du catalogue proposée en un clic (prix TTC en centimes). */
+export type CatalogItem = { id: string; label: string; unitCents: number };
+
 /**
- * Nouvelle facture : la cliente (fiche ou nom libre), les lignes (prix TTC),
- * le total calculé en direct. Une fois émise, elle ne se modifie plus.
+ * Nouvelle facture ou nouveau devis : la cliente (fiche ou nom libre), les lignes
+ * (prix TTC, prestations du catalogue en un clic), le total calculé en direct.
+ * Une fois émis, le contenu ne se modifie plus.
  */
 export function InvoiceForm({
   tenantId,
@@ -39,6 +51,9 @@ export function InvoiceForm({
   currency,
   locale,
   customerLabel,
+  mode = "invoice",
+  catalog = [],
+  validityDays: initialValidity = 30,
 }: {
   tenantId: string;
   draft: InvoiceDraft;
@@ -48,8 +63,20 @@ export function InvoiceForm({
   locale: string;
   /** Nom de la fiche cliente reprise (rendez-vous). */
   customerLabel: string | null;
+  mode?: "invoice" | "quote";
+  catalog?: CatalogItem[];
+  /** Devis : durée de validité proposée, en jours. */
+  validityDays?: number;
 }) {
-  const t = useTranslations("manager.documents.invoices.form");
+  const tInvoice = useTranslations("manager.documents.invoices.form");
+  const tQuote = useTranslations("manager.documents.quotes.form");
+  const tQuotes = useTranslations("manager.documents.quotes");
+  const quote = mode === "quote";
+  // Textes propres au devis (titre du bouton, confirmation…), le reste est commun.
+  const t = (key: Parameters<typeof tInvoice>[0], values?: Record<string, string | number>) =>
+    quote && tQuote.has(key as Parameters<typeof tQuote>[0])
+      ? tQuote(key as Parameters<typeof tQuote>[0], values)
+      : tInvoice(key, values);
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const counter = useRef(draft.lines.length + 1);
@@ -78,9 +105,19 @@ export function InvoiceForm({
       : [{ key: "l1", label: "", quantity: "1", price: "", vatRate: standard ? defaultVatRate : 0 }],
   );
   const [send, setSend] = useState(false);
+  const [validity, setValidity] = useState(String(initialValidity));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const addLine = (line: Omit<Line, "key">) => {
+    counter.current += 1;
+    setLines((list) => {
+      // Une seule ligne encore vide : remplacée par la prestation choisie.
+      const blank = list.length === 1 && !list[0].label && !list[0].price;
+      const next = { key: `l${counter.current}`, ...line };
+      return blank ? [next] : [...list, next];
+    });
+  };
   const update = (key: string, change: Partial<Line>) =>
     setLines((list) => list.map((line) => (line.key === key ? { ...line, ...change } : line)));
   const amounts = lines.map((line) => {
@@ -114,13 +151,15 @@ export function InvoiceForm({
     if (!window.confirm(t("confirm"))) return;
     setBusy(true);
     try {
-      const result = await issueInvoiceAction(tenantId, payload);
+      const result = quote
+        ? await issueQuoteAction(tenantId, { ...payload, validityDays: Number(validity) })
+        : await issueInvoiceAction(tenantId, payload);
       if (!result.ok) {
         setError(tErrors(result.error));
         setBusy(false);
         return;
       }
-      router.push(`/espace/${tenantId}/documents/factures/${result.data?.id ?? ""}`);
+      router.push(`/espace/${tenantId}/documents/${quote ? "devis" : "factures"}/${result.data?.id ?? ""}`);
     } catch {
       setError(t("networkError"));
       setBusy(false);
@@ -260,22 +299,50 @@ export function InvoiceForm({
             </li>
           ))}
         </ol>
+        {lines.length < INVOICE_MAX_LINES && catalog.length > 0 && (
+          <label className="block">
+            <span className={ui.label}>{t("addService")}</span>
+            <select
+              value=""
+              onChange={(event) => {
+                const item = catalog.find((entry) => entry.id === event.target.value);
+                if (item)
+                  addLine({
+                    label: item.label,
+                    quantity: "1",
+                    price: decimal(item.unitCents),
+                    vatRate: standard ? defaultVatRate : 0,
+                  });
+              }}
+              className={ui.input}
+            >
+              <option value="">{t("addServiceChoose")}</option>
+              {catalog.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label} · {money(item.unitCents)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {lines.length < INVOICE_MAX_LINES && (
           <button
             type="button"
-            onClick={() => {
-              counter.current += 1;
-              setLines((list) => [
-                ...list,
-                {
-                  key: `l${counter.current}`,
-                  label: "",
-                  quantity: "1",
-                  price: "",
-                  vatRate: standard ? defaultVatRate : 0,
-                },
-              ]);
-            }}
+            onClick={() =>
+              setLines((list) => {
+                counter.current += 1;
+                return [
+                  ...list,
+                  {
+                    key: `l${counter.current}`,
+                    label: "",
+                    quantity: "1",
+                    price: "",
+                    vatRate: standard ? defaultVatRate : 0,
+                  },
+                ];
+              })
+            }
             className={`${ui.secondaryButton} sm:w-auto`}
           >
             {t("addLine")}
@@ -289,6 +356,22 @@ export function InvoiceForm({
       </section>
 
       <section className={`${ui.card} space-y-4`}>
+        {quote && (
+          <label className="block">
+            <span className={ui.label}>{tQuotes("validity")}</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={QUOTE_VALIDITY_MIN_DAYS}
+              max={QUOTE_VALIDITY_MAX_DAYS}
+              value={validity}
+              onChange={(event) => setValidity(event.target.value)}
+              required
+              className={`${ui.input} sm:max-w-40`}
+            />
+            <span className="mt-1 block text-sm text-ink-soft">{tQuotes("validityHint")}</span>
+          </label>
+        )}
         <label className="flex min-h-11 items-start gap-3 text-night">
           <input
             type="checkbox"

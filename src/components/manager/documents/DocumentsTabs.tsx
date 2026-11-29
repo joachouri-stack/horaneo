@@ -1,11 +1,12 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 
-export type DocumentsTab = "documents" | "invoices" | "forms" | "signatures" | "stamps";
+export type DocumentsTab = "documents" | "invoices" | "quotes" | "forms" | "signatures" | "stamps";
 
 const TABS: { key: DocumentsTab; path: string }[] = [
   { key: "documents", path: "" },
   { key: "invoices", path: "/factures" },
+  { key: "quotes", path: "/devis" },
   { key: "forms", path: "/formulaires" },
   { key: "signatures", path: "/signatures" },
   { key: "stamps", path: "/tampons" },
@@ -13,7 +14,7 @@ const TABS: { key: DocumentsTab; path: string }[] = [
 
 /**
  * Onglets de la rubrique Documents, les mêmes sur chaque page : on sait
- * toujours où l'on est et où trouver factures, formulaires et signatures.
+ * toujours où l'on est et où trouver factures, devis, formulaires et signatures.
  */
 export async function DocumentsTabs({
   base,

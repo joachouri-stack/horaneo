@@ -50,6 +50,8 @@ export const MESSAGE_TEMPLATES = [
   "manager.signature_declined",
   // Facture ou avoir envoyé à la cliente
   "customer.invoice",
+  // Devis envoyé à la cliente
+  "customer.quote",
   // Formulaire ou décharge à remplir avant le rendez-vous
   "customer.form_request",
   // À une personne invitée à signer un document

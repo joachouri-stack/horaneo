@@ -465,6 +465,90 @@ export const invoiceCounters = pgTable(
   ],
 );
 
+/** Devis : en attente de réponse, accepté, refusé, ou transformé en facture. */
+export const QUOTE_STATUSES = ["pending", "accepted", "declined", "invoiced"] as const;
+export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
+
+/**
+ * Devis d'une entreprise : numéro continu par année, contenu figé à l'émission
+ * (lignes, montants, identités), PDF rangé dans Documents. Seuls la réponse de la
+ * cliente, l'envoi et la facture qui en découle se complètent ensuite ; un devis à
+ * corriger se refait (le précédent est marqué refusé).
+ */
+export const quotes = pgTable(
+  "quotes",
+  {
+    id: id(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    businessId: uuid()
+      .notNull()
+      .default(sql`app_current_business()`),
+    /** Numéro affiché (« D2026-0001 »). */
+    number: text().notNull(),
+    year: integer().notNull(),
+    sequence: integer().notNull(),
+    issuedAt: utc().notNull().defaultNow(),
+    /** Dernier jour de validité (AAAA-MM-JJ, fuseau du site). */
+    validUntil: text().notNull(),
+    status: text().$type<QuoteStatus>().notNull().default("pending"),
+    customerId: uuid(),
+    customerName: text().notNull(),
+    customerEmail: text(),
+    customerAddress: text(),
+    lines: jsonb().$type<InvoiceLine[]>().notNull(),
+    totalCents: integer().notNull(),
+    vatCents: integer().notNull(),
+    vatRegime: text().notNull(),
+    seller: jsonb().$type<InvoiceSeller>().notNull(),
+    footer: text(),
+    appointmentId: uuid(),
+    documentId: uuid(),
+    sentAt: utc(),
+    /** Date de la réponse (acceptation ou refus) notée par la gérante. */
+    decidedAt: utc(),
+    /** Facture établie à partir du devis. */
+    invoiceId: uuid(),
+    createdByUserId: uuid().references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    businessForeignKey("quotes_business_fk", t, "restrict"),
+    unique("quotes_business_id_key").on(t.businessId, t.id),
+    unique("quotes_number_key").on(t.businessId, t.year, t.sequence),
+    foreignKey({
+      name: "quotes_invoice_fk",
+      columns: [t.businessId, t.invoiceId],
+      foreignColumns: [invoices.businessId, invoices.id],
+    }).onDelete("restrict"),
+    index("quotes_business_idx").on(t.tenantId, t.businessId, t.issuedAt),
+    index("quotes_customer_idx").on(t.tenantId, t.customerId),
+    check("quotes_sequence", sql`${t.sequence} >= 1`),
+    check("quotes_status", sql`${t.status} in ('pending', 'accepted', 'declined', 'invoiced')`),
+    check("quotes_valid_until", sql`${t.validUntil} ~ '^\\d{4}-\\d{2}-\\d{2}$'`),
+    check("quotes_invoiced", sql`(${t.status} = 'invoiced') = (${t.invoiceId} is not null)`),
+  ],
+);
+
+/** Dernier numéro de devis utilisé, par entreprise et année (numérotation continue). */
+export const quoteCounters = pgTable(
+  "quote_counters",
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    businessId: uuid()
+      .notNull()
+      .default(sql`app_current_business()`),
+    year: integer().notNull(),
+    last: integer().notNull().default(0),
+  },
+  (t) => [
+    businessForeignKey("quote_counters_business_fk", t, "cascade"),
+    primaryKey({ columns: [t.businessId, t.year] }),
+  ],
+);
+
 /** Champ d'un formulaire : texte court ou long, case à cocher, date, choix dans une liste. */
 export type FormField = {
   id: string;

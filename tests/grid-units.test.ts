@@ -5,9 +5,41 @@ import { crossedLevel } from "@/modules/billing/usage";
 import messages from "../messages/fr.json";
 
 const SOON = new Set<string>(DEFAULT_PLATFORM_SETTINGS.features_soon);
-// La grille montre les packs en vente (le Basic gratuit est hors vente).
-const GRID = DEFAULT_GRID_PLANS.filter((plan) => plan.isPublic);
+// Mécanismes de la grille vérifiés sur l'ancienne grille à trois packs (Starter, Pro, Business).
+const GRID = ["starter", "pro", "business"].map((code) =>
+  DEFAULT_GRID_PLANS.find((plan) => plan.code === code)!,
+);
 const [starter, pro, business] = GRID;
+// Grille en vente : deux packs.
+const ON_SALE = DEFAULT_GRID_PLANS.filter((plan) => plan.isPublic);
+
+describe("grille à deux packs", () => {
+  it("vend le Pro puis le Business ; aucun SMS inclus, rappels par SMS en option dans les deux", () => {
+    expect(ON_SALE.map((plan) => plan.code)).toEqual(["pro-v2", "business-v2"]);
+    const rows = gridComparison(ON_SALE, SOON).flatMap((group) => group.rows);
+    const row = (key: string) => rows.find((item) => item.key === key)?.cells;
+    expect(row("sms")).toBeUndefined();
+    expect(row("smsOption")).toEqual([{ included: true }, { included: true }]);
+    expect(row("members")).toEqual([
+      { included: true, count: 2 },
+      { included: true, count: 5 },
+    ]);
+    expect(row("documentInvoicing")).toEqual([{ included: false }, { included: true }]);
+    expect(rows.find((item) => item.key === "documentQuotes")).toMatchObject({
+      soon: false,
+      cells: [{ included: false }, { included: true }],
+    });
+  });
+
+  it("carte du Business : collaborateurs, factures et devis en plus", () => {
+    const card = gridCard(ON_SALE[1], ON_SALE, SOON);
+    expect(card.previous).toBe("pro-v2");
+    const keys = card.included.map((line) => line.key);
+    expect(keys).toEqual(expect.arrayContaining(["members", "documentInvoicing", "documentQuotes"]));
+    expect(keys).not.toContain("smsOption");
+    expect(gridCard(ON_SALE[0], ON_SALE, SOON).included.map((line) => line.key)).toContain("smsOption");
+  });
+});
 
 describe("grille des packs : une seule source pour les cartes et le comparatif", () => {
   it("donne les quotas réglés, « illimité » ou « non inclus »", () => {

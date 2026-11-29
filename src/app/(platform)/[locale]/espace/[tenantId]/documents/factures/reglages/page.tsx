@@ -91,6 +91,28 @@ export default async function InvoicingSettingsPage({
                 })}
               />
             </div>
+            {page.tenant.features.documentQuotes && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField
+                  name="quotePrefix"
+                  label={t("quotePrefix")}
+                  defaultValue={settings.quotePrefix}
+                  required
+                  hint={t("prefixExample", {
+                    example: `${settings.quotePrefix}${new Date().getFullYear()}-0001`,
+                  })}
+                />
+                <TextField
+                  name="quoteValidityDays"
+                  type="number"
+                  inputMode="numeric"
+                  label={t("quoteValidityDays")}
+                  defaultValue={String(settings.quoteValidityDays)}
+                  required
+                  hint={t("quoteValidityHint")}
+                />
+              </div>
+            )}
             <TextArea
               name="footer"
               label={t("footer")}

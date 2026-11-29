@@ -11,7 +11,7 @@ import { assertQuota } from "@/modules/quotas";
 import { createTenant } from "@/modules/tenants/create";
 import { createFakeBilling } from "../setup/fake-billing";
 import { openSales } from "../setup/fixtures";
-import { hasTestDatabase, openAppDb, openTestDb, type TestDb } from "../setup/db";
+import { hasTestDatabase, openAppDb, openTestDb, type TestDb, withThreePackGrid } from "../setup/db";
 
 /** Offre tablette (places réelles), quotas mensuels des outils, limite de contacts du Basic. */
 describe.skipIf(!hasTestDatabase)("offre de lancement et quotas", () => {
@@ -19,6 +19,7 @@ describe.skipIf(!hasTestDatabase)("offre de lancement et quotas", () => {
   let app: TestDb;
   let n = 0;
   let closeSales: (() => Promise<unknown>) | undefined;
+  let closeGrid: (() => Promise<unknown>) | undefined;
   let offerId: string;
   let quotaBefore: number;
   const billing = createFakeBilling();
@@ -27,6 +28,7 @@ describe.skipIf(!hasTestDatabase)("offre de lancement et quotas", () => {
     owner = await openTestDb();
     app = openAppDb();
     closeSales = await openSales(owner);
+    closeGrid = await withThreePackGrid(owner);
     const [offer] = await owner.select().from(launchOffers);
     offerId = offer.id;
     quotaBefore = offer.quota;
@@ -37,6 +39,7 @@ describe.skipIf(!hasTestDatabase)("offre de lancement et quotas", () => {
       ?.update(launchOffers)
       .set({ quota: quotaBefore, isActive: true })
       .where(eq(launchOffers.id, offerId));
+    await closeGrid?.();
     await closeSales?.();
     await app?.$client.end();
     await owner?.$client.end();

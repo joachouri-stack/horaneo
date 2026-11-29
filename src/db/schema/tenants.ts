@@ -313,6 +313,10 @@ export const businessSettings = pgTable(
     invoiceAutoShopSince: utc(),
     /** Facture automatique envoyée par e-mail à la cliente. */
     invoiceAutoSend: boolean().notNull().default(false),
+    // Devis (pack qui les inclut) : numérotation et durée de validité proposée.
+    quotePrefix: text().notNull().default("D"),
+    /** Durée de validité proposée pour un nouveau devis, en jours. */
+    quoteValidityDays: integer().notNull().default(30),
     ...timestamps(),
   },
   (t) => [

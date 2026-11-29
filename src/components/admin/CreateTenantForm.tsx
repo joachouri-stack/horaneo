@@ -65,7 +65,7 @@ export function CreateTenantForm({ plans, mainDomain, prefill }: Props) {
         name="planCode"
         label={t("plan")}
         options={plans}
-        defaultValue={prefill?.planCode ?? "starter"}
+        defaultValue={prefill?.planCode ?? "pro-v2"}
       />
       <TextField
         name="managerEmail"

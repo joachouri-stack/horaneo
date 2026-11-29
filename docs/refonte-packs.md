@@ -73,3 +73,31 @@ Remettre un pack gratuit en vente (Admin → Packs) rétablit l'ancien fonctionn
 4. Adresse de démonstration (`/admin/reglages`) : le bouton apparaît dès qu'elle est saisie.
 5. Anciens abonnés : leurs prix étaient TTC ; l'affichage passe en HT. À vérifier pour leurs factures (leurs prix Stripe ne changent pas).
 6. Conditions générales de vente : engagement, offre tablette, quotas, propriété des données.
+
+## 9. Grille à deux packs et SMS en option (novembre 2026)
+
+Le Starter et le Pro sont réunis ; il ne reste que deux packs en vente (migration `0097_two_plans`) :
+
+| Pack (code) | Prix (HT) | Différences |
+|---|---|---|
+| Pro (`pro-v2`) | 19,90 €/mois | Toutes les fonctions de l'ancien Pro, 2 collaborateurs, aucun SMS inclus, sans factures numérotées |
+| Business (`business-v2`) | 32,90 €/mois | Toutes les fonctions de l'ancien Business, 5 collaborateurs, aucun SMS inclus, factures numérotées préremplies, devis préremplis |
+
+- Les nouveaux packs ont repris les réglages de l'ancien Pro et de l'ancien Business au moment de la migration ; tout se modifie ensuite dans `/admin/packs`.
+- Starter, ancien Pro et ancien Business restent en base, hors vente : leurs abonnés les gardent, à leur prix et avec leurs SMS inclus.
+- SMS : aucun pack n'en inclut. La gérante active ou arrête l'option « Rappels par SMS » elle-même (Plus → Abonnement) ; elle devient une ligne de son abonnement mensuel, facturée au prorata. Les recharges ponctuelles restent possibles. Une carte sur l'accueil l'invite à l'activer (masquable 30 jours).
+- L'option n'est proposée qu'une fois mise en vente avec un tarif dans `/admin/options` (le nombre de SMS par mois se règle sur l'option), et seulement avec un abonnement mensuel payant en cours : jamais de SMS offerts par erreur.
+- Une dépendance d'option déjà comprise dans le pack (ex. réservation en ligne) n'a plus à être activée séparément.
+
+À faire : fixer le tarif de l'option SMS ; rattacher au besoin l'offre tablette (`/admin/offres`) au nouveau Business.
+
+## 10. Devis (Business)
+
+Documents → Devis (migration `0098_quotes`, module `src/modules/documents/quotes.ts`) :
+
+- Nouveau devis vide, ou prérempli à partir d'un rendez-vous (« Faire un devis » sur la fiche du rendez-vous) ; les prestations du catalogue s'ajoutent en un clic (aussi dans le formulaire des factures).
+- Numérotation propre par année (`D2026-0001`, préfixe et durée de validité proposée dans les réglages de facturation), date de validité sur le PDF, mention « Bon pour accord » à signer.
+- PDF rangé dans Documents (dossier Devis), envoi par e-mail avec lien de téléchargement.
+- La gérante note la réponse (accepté, refusé, remis en attente) ; « Transformer en facture » crée la facture avec les mêmes lignes et la même cliente. Un devis expiré est signalé, sans blocage.
+- Contenu figé après émission (garde-fou en base) : pour corriger, on refait un devis. Contrairement aux factures, un devis peut aller à la corbeille.
+- Mêmes réglages que les factures (régime de TVA, SIRET, adresse) : ils doivent être complets avant le premier devis.

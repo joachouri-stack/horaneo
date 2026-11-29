@@ -89,3 +89,16 @@ export async function withLegacyBasic(owner: TestDb) {
       WHERE code = 'basic'`);
   };
 }
+
+/**
+ * Remet en vente l'ancienne grille Starter, Pro et Business (à côté des deux packs
+ * actuels), le temps d'un fichier de tests qui vérifie ses mécanismes. Renvoie la
+ * fonction qui la remet hors vente.
+ */
+export async function withThreePackGrid(owner: TestDb) {
+  const codes = sql.raw(`('starter', 'pro', 'business')`);
+  await owner.execute(sql`UPDATE plans SET is_public = true WHERE code IN ${codes}`);
+  return async () => {
+    await owner.execute(sql`UPDATE plans SET is_public = false WHERE code IN ${codes}`);
+  };
+}

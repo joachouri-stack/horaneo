@@ -562,7 +562,8 @@ export const DEFAULT_GRID_PLANS: PlanSeed[] = [
     noCommitmentFeeCents: null,
     highlights: [],
     sortOrder: 1,
-    isPublic: true,
+    // Hors vente depuis la grille à deux packs : ses abonnés le gardent.
+    isPublic: false,
     limits: {
       ...BASIC_LIMITS,
       onlineBookingsPerMonth: null,
@@ -583,7 +584,8 @@ export const DEFAULT_GRID_PLANS: PlanSeed[] = [
     noCommitmentFeeCents: null,
     highlights: [],
     sortOrder: 2,
-    isPublic: true,
+    // Hors vente depuis la grille à deux packs : ses abonnés le gardent.
+    isPublic: false,
     limits: {
       onlineBookingsPerMonth: null,
       customers: null,
@@ -609,7 +611,8 @@ export const DEFAULT_GRID_PLANS: PlanSeed[] = [
     noCommitmentFeeCents: null,
     highlights: [],
     sortOrder: 3,
-    isPublic: true,
+    // Hors vente depuis la grille à deux packs : ses abonnés le gardent.
+    isPublic: false,
     limits: {
       onlineBookingsPerMonth: null,
       customers: null,
@@ -629,6 +632,61 @@ export const DEFAULT_GRID_PLANS: PlanSeed[] = [
       signatureRequestsPerMonth: 200,
     },
     features: GRID_BUSINESS,
+  },
+  {
+    // Grille à deux packs : le Starter et le Pro réunis. Aucun SMS inclus (option à activer
+    // depuis l'espace gérante), factures numérotées réservées au Business.
+    code: "pro-v2",
+    name: { fr: "Pro", en: "Pro", es: "Pro", ru: "Pro" },
+    description: { fr: "Tout pour gérer votre activité" },
+    priceCents: 1990,
+    noCommitmentFeeCents: null,
+    highlights: [],
+    sortOrder: 1,
+    isPublic: true,
+    limits: {
+      onlineBookingsPerMonth: null,
+      customers: null,
+      members: 2,
+      photos: null,
+      services: null,
+      smsPerMonth: 0,
+      ...NO_AI,
+      aiChatConversations: 100,
+      chatbotQuestions: 0,
+      documents: 1000,
+      documentStorageMb: 5120,
+      signatureRequestsPerMonth: 50,
+    },
+    features: { ...GRID_PRO, documentInvoicing: false },
+  },
+  {
+    code: "business-v2",
+    name: { fr: "Business", en: "Business", es: "Business", ru: "Business" },
+    description: { fr: "Toutes les fonctions, pour une équipe" },
+    priceCents: 3290,
+    noCommitmentFeeCents: null,
+    highlights: [],
+    sortOrder: 2,
+    isPublic: true,
+    limits: {
+      onlineBookingsPerMonth: null,
+      customers: null,
+      members: 5,
+      photos: null,
+      services: null,
+      smsPerMonth: 0,
+      aiChatConversations: 500,
+      whatsappConversations: 200,
+      aiTexts: 100,
+      aiImages: 20,
+      chatbotQuestions: 20,
+      extraLanguages: 3,
+      documents: null,
+      documentStorageMb: 20480,
+      signatureRequestsPerMonth: 200,
+    },
+    features: { ...GRID_BUSINESS, documentInvoicing: true, documentQuotes: true },
   },
 ];
 

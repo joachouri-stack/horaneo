@@ -50,12 +50,14 @@ describe("valeurs de départ des packs", () => {
 
   const grid = Object.fromEntries(DEFAULT_GRID_PLANS.map((plan) => [plan.code, plan]));
 
-  it("grille Starter, Pro, Business : prix de lancement hors taxes ; le Basic gratuit hors vente", () => {
+  it("grille à deux packs, Pro et Business, hors taxes ; Basic, Starter et anciens Pro et Business hors vente", () => {
     expect(DEFAULT_GRID_PLANS.map((plan) => [plan.code, plan.priceCents, plan.isPublic])).toEqual([
       ["basic", 0, false],
-      ["starter", 1999, true],
-      ["pro", 3290, true],
-      ["business", 4600, true],
+      ["starter", 1999, false],
+      ["pro", 3290, false],
+      ["business", 4600, false],
+      ["pro-v2", 1990, true],
+      ["business-v2", 3290, true],
     ]);
     expect(DEFAULT_PLATFORM_SETTINGS.prices_display).toBe("HT");
   });
@@ -92,10 +94,24 @@ describe("valeurs de départ des packs", () => {
     });
   });
 
+  it("Pro (Starter et Pro réunis) : 2 collaborateurs, aucun SMS inclus, sans factures numérotées", () => {
+    expect(grid["pro-v2"].limits).toMatchObject({ members: 2, smsPerMonth: 0, aiChatConversations: 100 });
+    expect(grid["pro-v2"].features).toMatchObject({ onlinePayment: true, documents: true });
+    expect(grid["pro-v2"].features.documentInvoicing).toBeFalsy();
+  });
+
+  it("Business : 5 collaborateurs, aucun SMS inclus, factures numérotées et devis préremplis", () => {
+    expect(grid["business-v2"].limits).toMatchObject({ members: 5, smsPerMonth: 0 });
+    expect(grid["business-v2"].features).toMatchObject({ documentInvoicing: true, documentQuotes: true });
+    expect(DEFAULT_PLATFORM_SETTINGS.features_soon).not.toContain("documentQuotes");
+  });
+
   it("chaque pack comprend tout le pack précédent", () => {
     for (const [lower, upper] of [
       [grid.basic, grid.pro],
       [grid.pro, grid.business],
+      [grid.starter, grid["pro-v2"]],
+      [grid["pro-v2"], grid["business-v2"]],
     ]) {
       for (const [key, value] of Object.entries(lower.features))
         if (value && key !== "brandingFooter")

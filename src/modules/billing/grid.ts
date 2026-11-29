@@ -45,6 +45,8 @@ type RowDef = {
   always?: boolean;
   /** Inclus seulement si la fonction est absente. */
   unless?: keyof PlanFeatures;
+  /** Inclus seulement si ce quota est à 0 (ex. SMS proposés en option quand aucun n'est inclus). */
+  whenZero?: keyof PlanLimits;
   /** Ligne détaillée, affichée dans le comparatif mais pas sur les cartes. */
   detail?: boolean;
   /** Mise en avant : en tête de la carte de chaque pack qui l'inclut (visible sans déplier). */
@@ -122,6 +124,7 @@ const ROWS: RowDef[] = [
     limit: "signatureRequestsPerMonth",
   },
   { key: "documentInvoicing", category: "documents", feature: "documentInvoicing" },
+  { key: "documentQuotes", category: "documents", feature: "documentQuotes" },
   { key: "documentForms", category: "documents", feature: "documentForms" },
   { key: "documentProtection", category: "documents", feature: "documentProtection", detail: true },
   { key: "documentStamps", category: "documents", feature: "documentStamps" },
@@ -143,6 +146,8 @@ const ROWS: RowDef[] = [
   // WhatsApp et SMS
   { key: "emailReminders", category: "messaging", feature: "onlineBooking" },
   { key: "sms", category: "messaging", limit: "smsPerMonth", always: true },
+  // Aucun SMS inclus : rappels par SMS à activer en option depuis l'espace gérante.
+  { key: "smsOption", category: "messaging", feature: "onlineBooking", whenZero: "smsPerMonth" },
   { key: "whatsapp", category: "messaging", feature: "whatsappAssistant", limit: "whatsappConversations" },
   // Statistiques
   { key: "basicStats", category: "stats", always: true },
@@ -169,6 +174,7 @@ export type GridCell = { included: false } | { included: true; count?: number | 
 
 function cellOf(def: RowDef, plan: GridPlan): GridCell {
   if (def.unless && plan.features[def.unless]) return { included: false };
+  if (def.whenZero && plan.limits[def.whenZero] !== 0) return { included: false };
   if (def.feature && !plan.features[def.feature]) return { included: false };
   if (!def.feature && !def.always) return { included: false };
   if (!def.limit) return { included: true };
@@ -219,6 +225,7 @@ const CARD_ORDER = [
   "onlinePayment",
   "emailReminders",
   "sms",
+  "smsOption",
   "customers",
   "customerImport",
   "members",

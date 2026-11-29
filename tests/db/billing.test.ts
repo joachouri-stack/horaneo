@@ -374,8 +374,8 @@ describe.skipIf(!hasTestDatabase)("abonnements", () => {
       ).kind,
     ).toBe("redirect");
     // Nouvel abonnement payé : le site revient en ligne.
-    await subscribe(tenantId, "starter");
-    expect(await tenantPlan(tenantId)).toBe("starter");
+    await subscribe(tenantId, "pro-v2");
+    expect(await tenantPlan(tenantId)).toBe("pro-v2");
     expect(await tenantStatus(tenantId)).toBe("active");
   });
 

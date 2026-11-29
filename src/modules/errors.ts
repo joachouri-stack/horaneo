@@ -119,6 +119,8 @@ export type AppErrorCode =
   | "invoice_exists"
   | "invoice_already_credited"
   | "invoice_no_email"
+  | "quote_invoiced"
+  | "quote_declined"
   | "form_empty"
   | "form_no_email"
   | "form_already_completed"
