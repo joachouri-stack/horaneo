@@ -223,7 +223,8 @@ export const manualAppointmentInput = z.object({
 
 /**
  * Rendez-vous ajouté à la main par la gérante (téléphone, passage) :
- * toutes les prestations sont possibles, il ne compte pas dans le quota Basic.
+ * toutes les prestations sont possibles, avec le membre qu'elle choisit (même si la prestation
+ * n'est pas dans sa fiche : c'est elle qui décide), il ne compte pas dans le quota Basic.
  */
 export async function createManualAppointment(
   tx: Transaction,
@@ -243,7 +244,6 @@ export async function createManualAppointment(
   if (chosen.length !== new Set(input.serviceIds).size)
     throw new AppError("service_unavailable", "serviceIds");
   const ordered = input.serviceIds.map((id) => chosen.find((service) => service.id === id)!);
-  await assertStaffDoesServices(tx, tenantId, input.staffId, input.serviceIds);
   const { breakMinutes } = await getBookingSettings(tx, tenantId);
   const totals = withBreak(computeTotals(ordered), breakMinutes);
 

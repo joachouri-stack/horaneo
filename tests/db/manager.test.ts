@@ -417,6 +417,20 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       ).toBe("slot_unavailable");
     });
 
+    it("avec le membre choisi, même si la prestation n'est pas dans sa fiche", async () => {
+      const s = await setup();
+      const created = await asManager(s.id, (tx) =>
+        createManualAppointment(tx, s.id, {
+          serviceIds: [s.massage.id],
+          staffId: s.ines!.id,
+          start: at("11:00"),
+          newCustomer: { firstName: "Johane" },
+        }),
+      );
+      const [row] = await owner.select().from(appointments).where(eq(appointments.id, created.appointmentId));
+      expect(row.staffId).toBe(s.ines!.id);
+    });
+
     it("nouvelle cliente avec seulement un prénom (sans téléphone ni e-mail)", async () => {
       const s = await setup();
       const created = await asManager(s.id, (tx) =>
