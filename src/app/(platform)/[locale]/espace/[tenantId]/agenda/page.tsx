@@ -68,6 +68,8 @@ const TIME_OFF_ICONS: Record<string, string> = {
   block: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM5.6 5.6l12.8 12.8",
   closure: "M4 21V8l8-5 8 5v13M9 21v-6h6v6",
 };
+/** Pause (tasse). */
+const BREAK_ICON = "M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9ZM17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3";
 
 /** Pas des créneaux cliquables de la frise (minutes). */
 const SLOT_MINUTES = 30;
@@ -921,12 +923,26 @@ export default async function AgendaPage({
                       return (
                         <div
                           key={`${index}-${gap.from}-${gap.to}`}
-                          className="absolute inset-x-0 bg-[#f4f5f9]"
+                          className="absolute inset-x-0 overflow-hidden bg-gradient-to-b from-accent-soft/80 to-accent-soft/50"
                           style={{ top: top(gap.from), height: top(gap.to) - top(gap.from) }}
                         >
                           {isBreak && (
-                            <span className="m-1 inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-0.5 text-[0.8125rem] font-medium text-ink-soft shadow-[0_1px_2px_rgba(15,24,48,.06)]">
-                              {t("break")} · {clock(gap.from)}–{clock(gap.to)}
+                            <span className="m-1.5 inline-flex max-w-[calc(100%-0.75rem)] items-center gap-1.5 rounded-full border border-accent-line bg-white px-2.5 py-0.5 text-[0.8125rem] font-semibold whitespace-nowrap text-accent-strong shadow-[0_1px_3px_rgba(15,24,48,.08)]">
+                              <svg
+                                aria-hidden="true"
+                                viewBox="0 0 24 24"
+                                className="size-3.5 shrink-0"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth={2}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <path d={BREAK_ICON} />
+                              </svg>
+                              <span className="truncate">
+                                {t("break")} · {clock(gap.from)}–{clock(gap.to)}
+                              </span>
                             </span>
                           )}
                         </div>
@@ -936,7 +952,7 @@ export default async function AgendaPage({
                       <Link
                         key={off.id}
                         href={`${page.base}/indisponibilites/${off.id}`}
-                        className="absolute inset-x-1 z-[5] flex items-start gap-2 overflow-hidden rounded-xl border border-[#e1e4ee] bg-[#eef0f6] px-2.5 py-2 leading-tight shadow-[0_1px_2px_rgba(15,24,48,.05)] transition hover:border-accent-line"
+                        className="absolute inset-x-1 z-[5] flex items-start gap-2 overflow-hidden rounded-xl border border-accent-line bg-gradient-to-br from-accent-soft via-accent-soft/70 to-white py-2 pr-2.5 pl-3.5 leading-tight shadow-[0_2px_8px_-2px_rgba(15,24,48,.12)] transition before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-gradient-to-b before:from-violet before:to-azure hover:shadow-[0_4px_14px_-4px_rgba(15,24,48,.2)]"
                         style={{
                           top: top(off.from) + 1,
                           height: Math.max(top(off.to) - top(off.from) - 2, 20),
@@ -944,7 +960,7 @@ export default async function AgendaPage({
                       >
                         <span
                           aria-hidden="true"
-                          className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-white text-ink-soft shadow-[0_1px_2px_rgba(15,24,48,.06)]"
+                          className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-violet to-azure text-white shadow-[0_2px_6px_-1px_rgba(91,52,201,.45)]"
                         >
                           <svg
                             viewBox="0 0 24 24"
@@ -964,7 +980,7 @@ export default async function AgendaPage({
                           </span>
                           {/* Heures de l'absence, sauf si elle couvre toute la journée affichée. */}
                           {(off.from > firstHour * 60 || off.to < lastHour * 60) && (
-                            <span className="block truncate text-[0.75rem] tabular-nums text-ink-soft">
+                            <span className="block truncate text-[0.75rem] font-medium tabular-nums text-accent-strong">
                               {clock(off.from)}–{clock(off.to)}
                             </span>
                           )}
