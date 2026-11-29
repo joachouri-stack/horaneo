@@ -20,26 +20,14 @@ import { CustomerListControls } from "@/components/manager/CustomerListControls"
 const PAGE_SIZE = 200;
 const MAX_SHOWN = 1000;
 
-/** Couleurs des pastilles d'initiales : fixes pour une même cliente. */
-const AVATAR_COLORS = [
-  "bg-[#e8ebfa] text-[#3a4bb8]",
-  "bg-[#fbe8ee] text-[#9c3458]",
-  "bg-[#e3f4ee] text-[#1f7a5f]",
-  "bg-[#fdf1e0] text-[#8a5212]",
-  "bg-[#efe9fb] text-[#6a4bc4]",
-  "bg-[#e2f2f6] text-[#1f6f86]",
-];
-
-function avatarColor(id: string) {
-  let hash = 0;
-  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
-}
-
+/**
+ * Étiquettes sobres : une seule couleur d'accent, réservée aux clients fidèles ; un client bloqué
+ * reste en rouge (à voir tout de suite). Les autres en gris discret.
+ */
 const BADGES = {
-  loyal: "bg-[#e8ebfa] text-[#3a4bb8]",
-  new: "bg-[#e3f4ee] text-[#1f7a5f]",
-  inactive: "bg-[#fdf3e2] text-[#8a5212]",
+  loyal: "bg-accent-soft text-accent-strong",
+  new: "bg-mist-50 text-ink-soft ring-1 ring-inset ring-hairline",
+  inactive: "bg-mist-50 text-ink-soft ring-1 ring-inset ring-hairline",
   blocked: "bg-danger-soft text-danger-ink",
 } as const;
 
@@ -177,7 +165,7 @@ export default async function CustomersPage({
           {/* En-têtes du tableau, sur ordinateur seulement. */}
           <div
             aria-hidden="true"
-            className="hidden grid-cols-[minmax(0,2.2fr)_0.8fr_0.9fr_1fr_1fr] gap-4 border-b border-hairline px-6 py-3 text-sm font-medium uppercase tracking-[0.06em] text-ink-soft lg:grid"
+            className="hidden grid-cols-[minmax(0,2.2fr)_0.8fr_0.9fr_1fr_1fr] gap-4 border-b border-hairline px-6 py-3 text-[0.8125rem] font-medium text-ink-soft lg:grid"
           >
             <span>{t("colCustomer")}</span>
             <span>{t("colVisits")}</span>
@@ -202,12 +190,12 @@ export default async function CustomersPage({
                 <li key={customer.id}>
                   <Link
                     href={`${page.base}/clientes/${customer.id}`}
-                    className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-4 transition hover:bg-mist-50 sm:px-6 lg:grid-cols-[minmax(0,2.2fr)_0.8fr_0.9fr_1fr_1fr] lg:gap-4"
+                    className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-4 py-3.5 transition-colors hover:bg-mist-50 sm:px-6 lg:grid-cols-[minmax(0,2.2fr)_0.8fr_0.9fr_1fr_1fr] lg:gap-4"
                   >
                     <span className="flex min-w-0 items-center gap-3 max-lg:contents">
                       <span
                         aria-hidden="true"
-                        className={`flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${avatarColor(customer.id)}`}
+                        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy/[0.06] text-[0.8125rem] font-semibold text-navy"
                       >
                         {initials(name)}
                       </span>
@@ -215,9 +203,7 @@ export default async function CustomersPage({
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="truncate font-medium text-night">{name}</span>
                           {badge && (
-                            <span
-                              className={`rounded-full px-2 py-px text-[0.8125rem] font-medium ${BADGES[badge]}`}
-                            >
+                            <span className={`rounded-full px-2 py-px text-xs font-medium ${BADGES[badge]}`}>
                               {t(`badge.${badge}`)}
                             </span>
                           )}
@@ -257,9 +243,7 @@ export default async function CustomersPage({
                     </span>
                     <span className="hidden text-[0.9375rem] lg:block">
                       {customer.nextVisit ? (
-                        <span className="rounded-full bg-accent-soft px-2.5 py-1 font-medium text-accent-strong">
-                          {page.fmt.short(customer.nextVisit)}
-                        </span>
+                        <span className="font-medium text-night">{page.fmt.short(customer.nextVisit)}</span>
                       ) : (
                         <span className="text-ink-soft">{t("noNextVisit")}</span>
                       )}
