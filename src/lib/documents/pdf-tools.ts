@@ -96,21 +96,20 @@ export async function protectPdf(
   if (!validPdfPassword(options.password)) throw new PdfToolError("invalid_password");
   return inTempDir(async (dir) => {
     await writeFile(path.join(dir, "in.pdf"), bytes);
-    // Mots de passe nommés (qpdf 11 et suivants) : un mot de passe qui commence par « - » reste un mot de passe.
-    const args = [
-      "--encrypt",
-      `--user-password=${options.password}`,
-      // Mot de passe « propriétaire » aléatoire, jamais gardé : les restrictions ne se lèvent pas.
-      `--owner-password=${randomBytes(24).toString("base64url")}`,
-      "--bits=256",
-      ...(options.restrict ? ["--print=none", "--modify=none", "--extract=n", "--annotate=n"] : []),
-      "--",
-      "in.pdf",
-      "out.pdf",
-    ];
-    // Un argument par ligne, sans ligne vide finale (lue comme un argument vide par certaines versions).
-    await writeFile(path.join(dir, "args"), args.join("\n"), { mode: 0o600 });
-    const result = await run("qpdf", ["@args"], dir);
+    // Instructions au format JSON de qpdf (versions 11 et 12) : les mots de passe restent hors de
+    // la ligne de commande et sont lus tels quels, même s'ils commencent par « - ».
+    const job = {
+      inputFile: "in.pdf",
+      outputFile: "out.pdf",
+      encrypt: {
+        userPassword: options.password,
+        // Mot de passe « propriétaire » aléatoire, jamais gardé : les restrictions ne se lèvent pas.
+        ownerPassword: randomBytes(24).toString("base64url"),
+        "256bit": options.restrict ? { print: "none", modify: "none", extract: "n", annotate: "n" } : {},
+      },
+    };
+    await writeFile(path.join(dir, "job.json"), JSON.stringify(job), { mode: 0o600 });
+    const result = await run("qpdf", ["--job-json-file=job.json"], dir);
     // 3 : avertissements, le fichier est produit quand même.
     if (result.code === 2 && /password/i.test(result.stderr)) throw new PdfToolError("protected");
     if (result.code !== 0 && result.code !== 3) throw new PdfToolError("damaged", result.stderr);
@@ -127,12 +126,14 @@ export async function unlockPdf(bytes: Uint8Array, password: string): Promise<Ui
     throw new PdfToolError("password");
   return inTempDir(async (dir) => {
     await writeFile(path.join(dir, "in.pdf"), bytes);
-    await writeFile(path.join(dir, "password"), password, { mode: 0o600 });
-    const result = await run(
-      "qpdf",
-      [...(password ? ["--password-file=password"] : []), "--decrypt", "in.pdf", "out.pdf"],
-      dir,
-    );
+    const job = {
+      inputFile: "in.pdf",
+      outputFile: "out.pdf",
+      decrypt: "",
+      ...(password ? { password } : {}),
+    };
+    await writeFile(path.join(dir, "job.json"), JSON.stringify(job), { mode: 0o600 });
+    const result = await run("qpdf", ["--job-json-file=job.json"], dir);
     if (result.code === 2 && /password/i.test(result.stderr)) throw new PdfToolError("password");
     if (result.code !== 0 && result.code !== 3) throw new PdfToolError("damaged", result.stderr);
     return new Uint8Array(await readFile(path.join(dir, "out.pdf")));

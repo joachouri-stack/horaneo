@@ -146,6 +146,10 @@ describe.skipIf(!hasTestDatabase || !hasPdfTools)("documents : mot de passe, PDF
     expect(await isPdfEncrypted(protectedFile.body)).toBe(true);
     expect(await errorCode(unlockPdf(protectedFile.body, "mauvais"))).toBe("pdf_tool_password");
     expect(await isPdfEncrypted(await unlockPdf(protectedFile.body, "motdepasse"))).toBe(false);
+    // Mot de passe qui commence par un tiret, avec un accent : lu tel quel.
+    const dashed = await protectPdf(source, { password: "-mot de passé", restrict: false });
+    expect(await errorCode(unlockPdf(dashed, "mot de passé"))).toBe("pdf_tool_password");
+    expect(await isPdfEncrypted(await unlockPdf(dashed, "-mot de passé"))).toBe(false);
     expect(
       await errorCode(
         as(s.tenantId, (tx) =>
