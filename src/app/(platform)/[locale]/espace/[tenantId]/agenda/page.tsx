@@ -504,10 +504,11 @@ export default async function AgendaPage({
     extra?: ReactNode,
   ) => (
     <div className="relative px-4 pb-3 pt-4 text-night sm:px-6 sm:pt-5">
-      <div className="relative flex items-center justify-between gap-3">
+      {/* Très petit écran (moins de 360 px) : les boutons passent sous le titre au lieu de dépasser. */}
+      <div className="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-[360px]:flex-nowrap">
         <h2
           aria-live="polite"
-          className="font-display text-[1.35rem] font-semibold leading-tight tracking-[-0.025em] text-night sm:text-[1.6rem]"
+          className="min-w-0 font-display text-[1.35rem] font-semibold leading-tight tracking-[-0.025em] text-night sm:text-[1.6rem]"
         >
           {heading}
         </h2>
@@ -741,9 +742,11 @@ export default async function AgendaPage({
       .map((off) => ({
         id: off.id,
         kind: off.kind,
-        from: off.startsAt <= dayStart ? firstHour * 60 : minutesOf(off.startsAt),
-        to: off.endsAt >= dayEnd ? lastHour * 60 : minutesOf(off.endsAt),
-      }));
+        // Limitée aux heures affichées : une absence jusqu'à minuit ne dépasse pas de la grille.
+        from: Math.max(firstHour * 60, off.startsAt <= dayStart ? firstHour * 60 : minutesOf(off.startsAt)),
+        to: Math.min(lastHour * 60, off.endsAt >= dayEnd ? lastHour * 60 : minutesOf(off.endsAt)),
+      }))
+      .filter((off) => off.to > off.from);
   };
 
   /** Petites icônes d'état : acompte payé, client venu, paiement en attente, réservé en ligne. */
@@ -775,7 +778,15 @@ export default async function AgendaPage({
 
   const grid = (columns: GridColumn[], options: { nowColumn: string | null; wide: boolean }) => (
     <div className="overflow-hidden rounded-[1.4rem] border border-hairline bg-white">
-      <div className="overflow-x-auto">
+      {/*
+        Seules les grilles larges (plusieurs membres, semaine) défilent, et seulement de côté :
+        jamais un second défilement vertical dans la page.
+      */}
+      <div
+        className={
+          options.wide ? "overflow-x-auto overflow-y-hidden overscroll-x-contain" : "overflow-hidden"
+        }
+      >
         <div className={`flex ${options.wide ? "min-w-fit" : "w-full"}`}>
           {/* Heures. */}
           <div
