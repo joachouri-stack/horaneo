@@ -5159,8 +5159,8 @@
       },
       "export": {
         "back": "← Retour au document",
-        "title": "Exporter et partager « {title} »",
-        "subtitle": "Téléchargez une copie dans le format voulu, ou créez un lien à envoyer.",
+        "title": "Envoyer « {title} »",
+        "subtitle": "Envoyez le PDF tel quel, ou un lien à coller dans un message.",
         "encrypted": "Ce PDF est protégé par un mot de passe : enlevez d'abord la protection depuis la fiche du document pour l'exporter en images ou en PDF/A.",
         "working": "Préparation…",
         "networkError": "La copie n'a pas pu être préparée. Vérifiez la connexion et réessayez.",
@@ -5197,12 +5197,12 @@
           "done": "PDF protégé téléchargé."
         },
         "share": {
-          "title": "Lien de partage",
-          "intro": "Une adresse à envoyer (e-mail, SMS, WhatsApp) : la personne ouvre ou télécharge le document sans compte. Le lien donne la version actuelle et cesse de fonctionner à la date choisie, ou dès que vous le désactivez.",
+          "title": "Envoyer un lien",
+          "intro": "Un lien à coller dans un message : la personne ouvre le document sans compte. Il s'arrête à la date choisie, ou quand vous le désactivez.",
           "duration": "Valable",
           "days": "{count, plural, one {# jour} other {# jours}}",
-          "password": "Mot de passe (facultatif)",
-          "passwordHint": "Au moins {min} caractères. Le PDF téléchargé s'ouvrira aussi avec ce mot de passe. Il n'est pas gardé en clair : notez-le.",
+          "password": "Mot de passe",
+          "passwordHint": "Au moins {min} caractères. Notez-le : il n'est gardé nulle part en clair.",
           "passwordUpgrade": "Le mot de passe sur un lien est compris dans les packs Pro et Business.",
           "create": "Créer le lien",
           "created": "Lien créé : copiez-le ci-dessous.",
@@ -5220,7 +5220,22 @@
           "revoked": "Lien désactivé.",
           "closedTitle": "Anciens liens",
           "isRevoked": "désactivé",
-          "isExpired": "expiré"
+          "isExpired": "expiré",
+          "addPassword": "+ Ajouter un mot de passe (facultatif)",
+          "removePassword": "Sans mot de passe",
+          "restrict": "Interdire aussi l'impression et la copie du texte"
+        },
+        "send": {
+          "title": "Envoyer le PDF",
+          "share": "Envoyer le PDF",
+          "preparing": "Préparation…",
+          "download": "Télécharger le PDF",
+          "hintShare": "Le fichier part tel quel, avec son nom : WhatsApp, e-mail, SMS…",
+          "hintDownload": "Téléchargez le PDF, puis joignez-le à votre e-mail ou à votre message."
+        },
+        "more": {
+          "title": "Autres formats",
+          "hint": "Images, PDF pour les archives, PDF protégé par un mot de passe."
         }
       },
       "invoices": {
@@ -5533,7 +5548,7 @@
         "sign": "Faire signer",
         "share": "Partager",
         "more": "Plus",
-        "export": "Exporter (mot de passe, lien, PDF/A…)"
+        "export": "Envoyer un lien ou un autre format"
       },
       "tabs": {
         "label": "Rubriques des documents",

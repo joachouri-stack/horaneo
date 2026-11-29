@@ -1,12 +1,14 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { CheckboxField, Hidden, SelectField, TextField } from "@/components/admin/fields";
+import { Hidden, SelectField } from "@/components/admin/fields";
 import { panel } from "@/components/manager/DashboardWidgets";
 import { CopyLink } from "@/components/manager/CopyLink";
 import { DocumentExport } from "@/components/manager/documents/DocumentExport";
+import { SendPdf } from "@/components/manager/documents/SendPdf";
+import { SharePasswordFields } from "@/components/manager/documents/SharePasswordFields";
 import { ui } from "@/components/ui/styles";
-import { DOCUMENT_PASSWORD_MIN, DOCUMENT_SHARE_DAYS } from "@/config/documents";
+import { DOCUMENT_SHARE_DAYS } from "@/config/documents";
 import { publicAppUrl } from "@/config/env";
 import { Link } from "@/i18n/navigation";
 import { documentFileUrl } from "@/lib/documents/link";
@@ -16,7 +18,11 @@ import { getDocument } from "@/modules/documents/documents";
 import { sharesOf } from "@/modules/documents/sharing";
 import { createShareAction, revokeShareAction } from "../../actions";
 
-/** « Exporter et partager » : copies (images, PDF/A, PDF protégé) et liens de partage. */
+/**
+ * « Envoyer » un document : le PDF tel quel (partage du téléphone ou
+ * téléchargement), un lien de partage (mot de passe facultatif), et les autres
+ * formats repliés (images, PDF/A, PDF protégé).
+ */
 export default async function ExportDocumentPage({
   params,
 }: PageProps<"/[locale]/espace/[tenantId]/documents/[documentId]/exporter">) {
@@ -67,15 +73,42 @@ export default async function ExportDocumentPage({
       {document.encrypted && <p className={ui.warning}>{t("encrypted")}</p>}
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        <DocumentExport
-          title={document.title}
-          viewUrl={link("inline")}
-          fileUrl={link("attachment")}
-          canProtect={canProtect}
-          encrypted={document.encrypted}
-        />
+        <div className="space-y-4">
+          {/* 1. Le plus courant : envoyer le PDF tel quel. */}
+          <section aria-labelledby="send-pdf" className={`${panel} space-y-3`}>
+            <h2 id="send-pdf" className="font-display text-[1.1rem] font-semibold text-night">
+              {t("send.title")}
+            </h2>
+            <SendPdf fileUrl={link("attachment")} title={document.title} />
+          </section>
+
+          {/* 3. Les autres formats, repliés. */}
+          <details className={`${panel} group`}>
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+              <span>
+                <span className="block font-display text-[1.1rem] font-semibold text-night">
+                  {t("more.title")}
+                </span>
+                <span className="block text-sm text-ink-soft">{t("more.hint")}</span>
+              </span>
+              <span aria-hidden="true" className="text-ink-soft transition group-open:rotate-180">
+                ▾
+              </span>
+            </summary>
+            <div className="mt-4">
+              <DocumentExport
+                title={document.title}
+                viewUrl={link("inline")}
+                fileUrl={link("attachment")}
+                canProtect={canProtect}
+                encrypted={document.encrypted}
+              />
+            </div>
+          </details>
+        </div>
 
         <div className="space-y-4">
+          {/* 2. Un lien à coller dans un message ; mot de passe seulement si on le demande. */}
           <section aria-labelledby="share-new" className={panel}>
             <h2 id="share-new" className="mb-1 font-display text-[1.1rem] font-semibold text-night">
               {t("share.title")}
@@ -99,16 +132,7 @@ export default async function ExportDocumentPage({
                 }))}
               />
               {canProtect && !document.encrypted ? (
-                <>
-                  <TextField
-                    name="password"
-                    type="password"
-                    label={t("share.password")}
-                    autoComplete="new-password"
-                    hint={t("share.passwordHint", { min: DOCUMENT_PASSWORD_MIN })}
-                  />
-                  <CheckboxField name="restrict" label={t("protect.restrict")} />
-                </>
+                <SharePasswordFields />
               ) : (
                 !canProtect && <p className="text-sm text-ink-soft">{t("share.passwordUpgrade")}</p>
               )}
