@@ -56,7 +56,8 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
   // Une seule prestation au catalogue : déjà choisie.
   const [serviceIds, setServiceIds] = useState<string[]>(services.length === 1 ? [services[0].id] : []);
   const eligible = staff.filter((member) => serviceIds.every((id) => member.serviceIds.includes(id)));
-  const [staffId, setStaffId] = useState<string>(defaults.staffId ?? staff[0]?.id ?? "");
+  // Membres qui s'occupent du client : un seul le plus souvent, plusieurs si chacun fait une prestation.
+  const [team, setTeam] = useState<string[]>(defaults.staffId ? [defaults.staffId] : []);
   const [date, setDate] = useState(defaults.date);
   // Les 14 jours à partir d'aujourd'hui (fuseau de l'établissement), en une bande qui défile ;
   // une date plus loin : « Autre date ».
@@ -80,17 +81,27 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
   const [serviceQuery, setServiceQuery] = useState("");
   // Membre choisi (bouton « + » de sa colonne, ou pastille) : gardé tel quel. Sans choix, le premier
   // membre qui fait les prestations choisies, sinon le premier de l'équipe.
-  const effectiveStaff = staff.some((member) => member.id === staffId)
-    ? staffId
-    : (eligible[0]?.id ?? staff[0]?.id ?? "");
-  // Prestations réparties entre plusieurs membres (une prestation chacun, à la suite).
-  const [split, setSplit] = useState(false);
+  const validTeam = team.filter((id) => staff.some((member) => member.id === id));
+  const effectiveStaff = validTeam[0] ?? eligible[0]?.id ?? staff[0]?.id ?? "";
+  const chosenTeam = validTeam.length > 0 ? validTeam : effectiveStaff ? [effectiveStaff] : [];
+  // Pastille touchée : ajoutée à l'équipe du rendez-vous, ou retirée (il en reste toujours une).
+  const toggleMember = (id: string) =>
+    setTeam(
+      chosenTeam.includes(id)
+        ? chosenTeam.length > 1
+          ? chosenTeam.filter((value) => value !== id)
+          : chosenTeam
+        : [...chosenTeam, id],
+    );
+  // Plusieurs membres : chaque prestation est faite par l'un d'eux, à la suite. Par défaut, la 1re
+  // prestation au 1er membre touché, la 2e au 2e, etc. ; modifiable prestation par prestation.
   const [assigned, setAssigned] = useState<Record<string, string>>({});
-  const canSplit = serviceIds.length > 1 && staff.length > 1;
-  const staffOf = (serviceId: string) =>
-    canSplit && split && staff.some((member) => member.id === assigned[serviceId])
-      ? assigned[serviceId]
-      : effectiveStaff;
+  const severalMembers = chosenTeam.length > 1;
+  const staffOf = (serviceId: string) => {
+    if (!severalMembers) return chosenTeam[0] ?? "";
+    if (chosenTeam.includes(assigned[serviceId])) return assigned[serviceId];
+    return chosenTeam[Math.min(Math.max(serviceIds.indexOf(serviceId), 0), chosenTeam.length - 1)];
+  };
   const staffPlan = serviceIds.map(staffOf);
   const multi = new Set(staffPlan).size > 1;
   const planKey = multi ? staffPlan.join(",") : "";
@@ -396,8 +407,8 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
           <span className={number}>3</span>
           {t("when")}
         </legend>
-        {/* Avec qui : une pastille par membre (seulement s'il y a le choix). */}
-        {staff.length > 1 && !(canSplit && split) ? (
+        {/* Avec qui : une pastille par membre ; on peut en toucher plusieurs. */}
+        {staff.length > 1 ? (
           <div>
             <p className={ui.label}>{t("staff")}</p>
             <div className="flex flex-wrap gap-2">
@@ -405,57 +416,52 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
                 <button
                   key={member.id}
                   type="button"
-                  onClick={() => setStaffId(member.id)}
-                  aria-pressed={effectiveStaff === member.id}
+                  onClick={() => toggleMember(member.id)}
+                  aria-pressed={chosenTeam.includes(member.id)}
                   className={pill}
                 >
                   {member.name}
                 </button>
               ))}
             </div>
+            <p className="mt-1.5 text-sm text-ink/70">{t("pickSeveral")}</p>
           </div>
         ) : (
           staff.length === 1 && (
             <p className="text-sm text-ink/70">{t("withStaff", { name: staff[0].name })}</p>
           )
         )}
-        {/* Plusieurs prestations : chacune peut être faite par un membre différent, à la suite. */}
-        {canSplit && split && (
-          <div className="space-y-3">
-            <p className={ui.label}>{t("splitTitle")}</p>
-            {inOrder.map((service, index) => (
-              <div key={service.id} className="rounded-xl border border-hairline p-3">
-                <p className="mb-2 text-sm font-semibold text-night">
-                  {index > 0 && <span className="font-normal text-ink/70">{t("then")} </span>}
-                  {service.name}{" "}
-                  <span className="font-normal text-ink/70">· {duration(service.durationMinutes)}</span>
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {staff.map((member) => (
-                    <button
-                      key={member.id}
-                      type="button"
-                      onClick={() => setAssigned({ ...assigned, [service.id]: member.id })}
-                      aria-pressed={staffOf(service.id) === member.id}
-                      className={pill}
-                    >
-                      {member.name}
-                    </button>
-                  ))}
+        {/* Plusieurs membres : qui fait chaque prestation, à la suite. */}
+        {severalMembers &&
+          (serviceIds.length < 2 ? (
+            <p className="rounded-xl bg-mist-50 px-3 py-2 text-sm text-ink/80">{t("needMoreServices")}</p>
+          ) : (
+            <div className="space-y-3">
+              <p className={ui.label}>{t("splitTitle")}</p>
+              {inOrder.map((service, index) => (
+                <div key={service.id} className="rounded-xl border border-hairline p-3">
+                  <p className="mb-2 text-sm font-semibold text-night">
+                    {index > 0 && <span className="font-normal text-ink/70">{t("then")} </span>}
+                    {service.name}{" "}
+                    <span className="font-normal text-ink/70">· {duration(service.durationMinutes)}</span>
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {chosenTeam.map((memberId) => (
+                      <button
+                        key={memberId}
+                        type="button"
+                        onClick={() => setAssigned({ ...assigned, [service.id]: memberId })}
+                        aria-pressed={staffOf(service.id) === memberId}
+                        className={pill}
+                      >
+                        {nameOf(memberId)}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-        {canSplit && (
-          <button
-            type="button"
-            onClick={() => setSplit(!split)}
-            className="inline-flex min-h-11 items-center font-semibold text-night underline"
-          >
-            {split ? t("splitOff") : t("splitOn")}
-          </button>
-        )}
+              ))}
+            </div>
+          ))}
         <input type="hidden" name="staffId" value={staffPlan[0] ?? effectiveStaff} />
         {multi &&
           staffPlan.map((id, index) => <input key={index} type="hidden" name="staffPlan" value={id} />)}
