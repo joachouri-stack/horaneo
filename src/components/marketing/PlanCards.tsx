@@ -88,6 +88,7 @@ export async function PlanCards({
   const t = await getTranslations("home.plans");
   const tGrid = await getTranslations("home.grid");
   const soonSet = new Set(soon);
+  const pair = plans.length <= 2;
   // Prix des packs comparés côte à côte : toujours avec centimes (« 552,00 € », « 92,00 € »).
   const money = (cents: number) => formatMoney(cents, PLATFORM_CURRENCY, locale, { cents: true });
   // Prix des cartes : partie entière en grand, centimes et devise en petit.
@@ -98,8 +99,10 @@ export async function PlanCards({
       <span
         className={`font-display font-semibold leading-none tracking-[-0.035em] tabular-nums ${gold ? "hn-gold" : className}`}
       >
-        <span className="text-mk-price">{lead}</span>
-        <span className={`text-[1.5rem] tracking-[-0.02em] ${tailClass}`}>{tail}</span>
+        <span className={`text-mk-price ${pair ? "max-sm:text-[2rem]" : ""}`}>{lead}</span>
+        <span className={`text-[1.5rem] tracking-[-0.02em] ${pair ? "max-sm:text-[1rem]" : ""} ${tailClass}`}>
+          {tail}
+        </span>
       </span>
     );
   };
@@ -115,15 +118,15 @@ export async function PlanCards({
   // Packs côte à côte : en rangée à faire glisser sur téléphone (la carte suivante dépasse,
   // flèches et points au-dessus). Deux packs : côte à côte et centrés dès la tablette. Trois
   // packs ou plus : rangée à faire glisser aussi sur tablette, grille de trois sur ordinateur.
-  const pair = plans.length <= 2;
+  // Deux packs : côte à côte sur tous les écrans ; sur téléphone, cartes compactes (classes « phone »).
+  const phone = (classes: string) => (pair ? classes : "");
   return (
     <PlanSpotlight
-      count={plans.length}
-      arrowsUntil={pair ? "sm" : "lg"}
+      count={pair ? 1 : plans.length}
       labels={{ previous: t("carousel.previous"), next: t("carousel.next"), goTo: t("carousel.goTo") }}
       className={
         pair
-          ? "-mx-4 flex snap-x snap-mandatory scroll-px-4 items-stretch gap-4 overflow-x-auto overscroll-x-contain px-4 pb-10 pt-5 [scrollbar-width:none] sm:mx-auto sm:grid sm:max-w-[56rem] sm:snap-none sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:gap-8"
+          ? "-mx-1 grid grid-cols-2 items-stretch gap-2.5 pt-5 sm:mx-auto sm:max-w-[56rem] sm:gap-6 lg:gap-8"
           : "-mx-4 flex snap-x snap-mandatory scroll-px-4 items-stretch gap-4 overflow-x-auto overscroll-x-contain px-4 pb-10 pt-5 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:snap-none lg:grid-cols-3 lg:gap-6 lg:overflow-visible lg:px-0 lg:pb-0 lg:pt-0"
       }
     >
@@ -155,7 +158,7 @@ export async function PlanCards({
         });
         const check = (
           <span
-            className={`mt-[1px] flex size-[18px] flex-none items-center justify-center rounded-full text-white ${
+            className={`mt-[1px] flex size-[18px] flex-none items-center justify-center rounded-full text-white ${phone("max-sm:size-[15px]")} ${
               featured ? "hn-brand-gradient" : ICON_BOX
             }`}
           >
@@ -168,7 +171,11 @@ export async function PlanCards({
         const tint = featured ? "text-champagne" : top ? "text-copper" : "text-accent-strong";
 
         const line = (item: CardLine, key: string) => (
-          <li key={key} data-only={item.solution ?? undefined} className="flex items-start gap-2.5">
+          <li
+            key={key}
+            data-only={item.solution ?? undefined}
+            className={`flex items-start gap-2.5 ${phone("max-sm:gap-1.5")}`}
+          >
             {check}
             <span>
               {text(item)}
@@ -190,7 +197,7 @@ export async function PlanCards({
             key={plan.id}
             data-plan={plan.code}
             data-reveal
-            className={`hn-spot relative flex w-[86%] flex-none snap-center flex-col rounded-[1.4rem] p-6 transition ${pair ? "sm:w-auto" : "sm:w-[46%] lg:w-auto"} duration-300 motion-reduce:transition-none lg:p-7 ${
+            className={`hn-spot relative flex flex-col rounded-[1.4rem] p-6 transition ${pair ? "min-w-0 max-sm:rounded-2xl max-sm:px-3 max-sm:pb-4 max-sm:pt-6" : "w-[86%] flex-none snap-center sm:w-[46%] lg:w-auto"} duration-300 motion-reduce:transition-none lg:p-7 ${
               featured
                 ? "bg-[radial-gradient(120%_60%_at_50%_-8%,#1d2366_0%,#0b1033_55%,#070b24_100%)] text-[#d5dbe8] shadow-[0_40px_80px_-36px_rgba(18,26,44,.85),0_0_0_1px_rgba(160,140,255,.08)] [--spot:rgba(160,140,255,.11)] lg:-my-3 lg:py-10"
                 : entry
@@ -204,7 +211,9 @@ export async function PlanCards({
               <>
                 {/* Filet complet et halo de l'accent de la solution. */}
                 <span aria-hidden="true" className="hn-edge hn-edge-full" />
-                <p className="absolute right-5 top-0 -translate-y-1/2 rounded-full bg-[linear-gradient(110deg,var(--color-violet),var(--color-azure-dark))] px-3 py-1 text-[0.875rem] font-medium tracking-[0.02em] text-white shadow-[0_6px_16px_-8px_rgba(91,70,240,.8)]">
+                <p
+                  className={`absolute right-5 top-0 -translate-y-1/2 whitespace-nowrap rounded-full bg-[linear-gradient(110deg,var(--color-violet),var(--color-azure-dark))] px-3 py-1 text-[0.875rem] font-medium tracking-[0.02em] text-white shadow-[0_6px_16px_-8px_rgba(91,70,240,.8)] ${phone("max-sm:left-1/2 max-sm:right-auto max-sm:-translate-x-1/2 max-sm:px-2.5 max-sm:text-[0.6875rem]")}`}
+                >
                   {t("entryTag")}
                 </p>
               </>
@@ -234,17 +243,19 @@ export async function PlanCards({
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-0 top-0 h-40 rounded-t-[1.4rem] bg-gradient-to-b from-champagne/10 to-transparent"
                 />
-                <p className="hn-brand-gradient absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-4 py-1.5 text-[0.9375rem] font-semibold tracking-[0.01em] text-white shadow-[0_10px_24px_-10px_rgba(165,47,216,.8)]">
-                  <span aria-hidden="true" className="mr-1.5">
+                <p
+                  className={`hn-brand-gradient absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-4 py-1.5 text-[0.9375rem] font-semibold tracking-[0.01em] text-white shadow-[0_10px_24px_-10px_rgba(165,47,216,.8)] ${phone("max-sm:px-2.5 max-sm:py-1 max-sm:text-[0.6875rem]")}`}
+                >
+                  <span aria-hidden="true" className={`mr-1.5 ${phone("max-sm:mr-1")}`}>
                     ★
                   </span>
                   {t("recommended")}
                 </p>
               </>
             )}
-            <div className="relative flex items-center gap-3">
+            <div className={`relative flex items-center gap-3 ${phone("max-sm:block")}`}>
               <span
-                className={`flex size-12 flex-none items-center justify-center rounded-[0.9rem] ${ICON_BOX} ${
+                className={`flex size-12 flex-none items-center justify-center rounded-[0.9rem] ${ICON_BOX} ${phone("max-sm:hidden")} ${
                   featured
                     ? "shadow-[0_10px_24px_-10px_rgba(123,63,228,.9)] ring-1 ring-white/20"
                     : "shadow-[0_10px_22px_-10px_rgba(91,70,240,.7)]"
@@ -253,44 +264,51 @@ export async function PlanCards({
                 <Icon className="size-6" />
               </span>
               <div>
-                <h3 className={`font-display text-mk-card font-semibold tracking-[-0.015em] ${strong}`}>
+                <h3
+                  className={`font-display text-mk-card font-semibold tracking-[-0.015em] ${strong} ${phone("max-sm:text-[1.0625rem]")}`}
+                >
                   {name}
                 </h3>
                 {plan.description && (
-                  <p className={`text-[0.9375rem] leading-snug ${muted}`}>
+                  <p className={`text-[0.9375rem] leading-snug ${muted} ${phone("max-sm:text-[0.75rem]")}`}>
                     {pickLocalized(plan.description, locale)}
                   </p>
                 )}
               </div>
             </div>
 
-            <div className={`relative mt-6 ${withYearly ? "lg:min-h-[4.6rem]" : ""}`}>
-              <p data-billing-only={withYearly ? "month" : undefined} className="flex items-baseline gap-2">
+            <div className={`relative mt-6 ${withYearly ? "lg:min-h-[4.6rem]" : ""} ${phone("max-sm:mt-3")}`}>
+              <p
+                data-billing-only={withYearly ? "month" : undefined}
+                className={`flex items-baseline gap-2 ${phone("max-sm:flex-wrap max-sm:gap-x-1 max-sm:gap-y-0")}`}
+              >
                 {bigPrice(plan.priceCents, featured, strong, "")}
-                <span className={`text-[1.0625rem] ${muted}`}>
+                <span className={`text-[1.0625rem] ${muted} ${phone("max-sm:text-[0.75rem]")}`}>
                   {paid ? t("perMonth", { display }) : t("freeSuffix")}
                 </span>
               </p>
               {monthlyTtcCents !== null && (
                 <p
                   data-billing-only={withYearly ? "month" : undefined}
-                  className={`mt-1.5 text-[0.9375rem] ${muted}`}
+                  className={`mt-1.5 text-[0.9375rem] ${muted} ${phone("max-sm:text-[0.75rem]")}`}
                 >
                   {t("ttcMonthly", { amount: money(monthlyTtcCents) })}
                 </p>
               )}
               {withYearly && (
                 <div data-billing-only="year">
-                  <p className="flex items-baseline gap-2">
+                  <p className={`flex items-baseline gap-2 ${phone("max-sm:flex-wrap max-sm:gap-x-1")}`}>
                     {bigPrice(yearlyCents, featured, strong, "")}
-                    <span className={`text-[1.0625rem] ${muted}`}>{t("perYear", { display })}</span>
+                    <span className={`text-[1.0625rem] ${muted} ${phone("max-sm:text-[0.75rem]")}`}>
+                      {t("perYear", { display })}
+                    </span>
                   </p>
                   {yearlyTtcCents !== null && (
-                    <p className={`mt-1.5 text-[0.9375rem] ${muted}`}>
+                    <p className={`mt-1.5 text-[0.9375rem] ${muted} ${phone("max-sm:text-[0.75rem]")}`}>
                       {t("ttcYearly", { amount: money(yearlyTtcCents) })}
                     </p>
                   )}
-                  <p className={`mt-1.5 text-[0.9375rem] ${muted}`}>
+                  <p className={`mt-1.5 text-[0.9375rem] ${muted} ${phone("max-sm:text-[0.75rem]")}`}>
                     {t("yearlyDetail", {
                       monthly: money(monthlyEquivalentCents(yearlyCents)),
                       display,
@@ -319,25 +337,31 @@ export async function PlanCards({
             {/* Essai gratuit (réglage) : pastille sous le prix, comme la maquette. */}
             {paid && trialDays > 0 && (
               <div
-                className={`relative mt-4 flex items-center gap-3 rounded-2xl px-4 py-2.5 ${
+                className={`relative mt-4 flex items-center gap-3 rounded-2xl px-4 py-2.5 ${phone("max-sm:mt-3 max-sm:gap-1.5 max-sm:rounded-xl max-sm:px-2 max-sm:py-1.5")} ${
                   featured ? "bg-white/10 ring-1 ring-white/15" : "bg-[#f1edff] ring-1 ring-[#e2dafd]"
                 }`}
               >
-                <GiftLine className={`size-6 flex-none ${featured ? "text-white" : "text-violet"}`} />
+                <GiftLine
+                  className={`size-6 flex-none ${featured ? "text-white" : "text-violet"} ${phone("max-sm:size-4")}`}
+                />
                 <span className="leading-tight">
-                  <span className={`block text-[1rem] font-semibold ${strong}`}>
+                  <span
+                    className={`block text-[1rem] font-semibold ${strong} ${phone("max-sm:text-[0.75rem]")}`}
+                  >
                     {t("trial", { days: trialDays })}
                   </span>
-                  <span className={`block text-[0.8125rem] ${muted}`}>{t("trialNote")}</span>
+                  <span className={`block text-[0.8125rem] ${muted} ${phone("max-sm:hidden")}`}>
+                    {t("trialNote")}
+                  </span>
                 </span>
               </div>
             )}
 
             <ul
-              className={`relative mt-6 flex flex-col gap-2.5 border-t pt-5 text-[1.0625rem] leading-snug ${featured ? "border-white/10" : top ? "border-champagne/30" : "border-hairline"}`}
+              className={`relative mt-6 flex flex-col gap-2.5 border-t pt-5 text-[1.0625rem] leading-snug ${phone("max-sm:mt-4 max-sm:gap-2 max-sm:pt-3.5 max-sm:text-[0.8125rem]")} ${featured ? "border-white/10" : top ? "border-champagne/30" : "border-hairline"}`}
             >
               {card.previous && (
-                <li className={`flex items-start gap-2.5 font-medium ${strong}`}>
+                <li className={`flex items-start gap-2.5 font-medium ${strong} ${phone("max-sm:gap-1.5")}`}>
                   {check}
                   {t("everythingIn", { plan: nameOf(card.previous) })}
                 </li>
@@ -346,9 +370,11 @@ export async function PlanCards({
             </ul>
             {/* Listes longues : le reste se déplie, pour garder des cartes lisibles d'un coup d'œil. */}
             {card.included.length > VISIBLE_LINES && (
-              <details className="group/more relative mt-2.5 text-[1.0625rem] leading-snug">
+              <details
+                className={`group/more relative mt-2.5 text-[1.0625rem] leading-snug ${phone("max-sm:text-[0.8125rem]")}`}
+              >
                 <summary
-                  className={`inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-[0.9375rem] font-medium underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden ${tint}`}
+                  className={`inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-[0.9375rem] font-medium ${phone("max-sm:text-[0.75rem]")} underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden ${tint}`}
                 >
                   <span className="group-open/more:hidden">{t("showAll")}</span>
                   <span className="hidden group-open/more:inline">{t("showLess")}</span>
@@ -362,18 +388,24 @@ export async function PlanCards({
 
             {/* Fonctions annoncées (« Bientôt ») : pas sur les cartes, seulement dans le comparatif. */}
             {card.missing.length > 0 && (
-              <div className="relative mt-5">
-                <p className={`mb-1.5 text-[0.875rem] font-medium uppercase tracking-[0.06em] ${muted}`}>
+              <div className={`relative mt-5 ${phone("max-sm:mt-3")}`}>
+                <p
+                  className={`mb-1.5 text-[0.875rem] font-medium uppercase tracking-[0.06em] ${muted} ${phone("max-sm:text-[0.6875rem]")}`}
+                >
                   {t("notIncluded")}
                 </p>
-                <ul className={`flex flex-col gap-1.5 text-[0.9375rem] ${muted}`}>
+                <ul
+                  className={`flex flex-col gap-1.5 text-[0.9375rem] ${muted} ${phone("max-sm:text-[0.75rem]")}`}
+                >
                   {card.missing.map((item, i) => (
                     <li
                       key={`m${i}`}
                       data-only={item.solution ?? undefined}
                       className="flex items-start gap-2.5"
                     >
-                      <DashLine className="mt-[3px] size-4 flex-none opacity-70" />
+                      <DashLine
+                        className={`mt-[3px] size-4 flex-none opacity-70 ${phone("max-sm:size-3")}`}
+                      />
                       <span>{tGrid(`rows.${item.key}.label` as "rows.photos.label")}</span>
                     </li>
                   ))}
@@ -414,12 +446,12 @@ export async function PlanCards({
               </div>
             )}
 
-            <div className="relative mt-auto pt-6">
+            <div className={`relative mt-auto pt-6 ${phone("max-sm:pt-4")}`}>
               <Link
                 data-billing-only={withYearly ? "month" : undefined}
                 href={hrefFor("month")}
                 aria-label={t("choose", { plan: name })}
-                className={`group flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-[1.0625rem] font-medium transition duration-200 motion-reduce:transition-none ${
+                className={`group flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-[1.0625rem] font-medium transition duration-200 motion-reduce:transition-none ${phone("max-sm:min-h-11 max-sm:gap-1 max-sm:px-2 max-sm:text-[0.875rem]")} ${
                   featured
                     ? FEATURED_BUTTON
                     : top && paid
@@ -439,7 +471,7 @@ export async function PlanCards({
                   data-billing-only="year"
                   href={hrefFor("year")}
                   aria-label={t("choose", { plan: name })}
-                  className={`group flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-[1.0625rem] font-medium transition duration-200 motion-reduce:transition-none ${
+                  className={`group flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-[1.0625rem] font-medium transition duration-200 motion-reduce:transition-none ${phone("max-sm:min-h-11 max-sm:gap-1 max-sm:px-2 max-sm:text-[0.875rem]")} ${
                     featured
                       ? FEATURED_BUTTON
                       : top && paid
@@ -457,7 +489,7 @@ export async function PlanCards({
               )}
               <p
                 data-billing-only={withYearly ? "month" : undefined}
-                className={`mt-3 text-center text-[0.875rem] leading-snug ${muted}`}
+                className={`mt-3 text-center text-[0.875rem] leading-snug ${muted} ${phone("max-sm:mt-2 max-sm:text-[0.6875rem]")}`}
               >
                 {paid
                   ? t("contractPaid", {
@@ -470,7 +502,7 @@ export async function PlanCards({
               {withYearly && (
                 <p
                   data-billing-only="year"
-                  className={`mt-3 text-center text-[0.875rem] leading-snug ${muted}`}
+                  className={`mt-3 text-center text-[0.875rem] leading-snug ${muted} ${phone("max-sm:mt-2 max-sm:text-[0.6875rem]")}`}
                 >
                   {t("contractYearly", { display })}
                 </p>
