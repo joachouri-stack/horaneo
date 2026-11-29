@@ -4064,10 +4064,6 @@
       "smsQuotaReached": "Les SMS du mois sont épuisés. Les clients qui ont donné leur e-mail reçoivent toujours leur rappel par e-mail ; les autres n'en reçoivent plus. Pour continuer les rappels par SMS, ajoutez des SMS ci-dessous.",
       "smsQuotaReachedPacks": "Les SMS du mois sont épuisés : vos SMS supplémentaires prennent le relais.",
       "smsQuotaAlmost": "Vous avez utilisé {used} des {limit} SMS de votre pack ce mois-ci.",
-      "smsUsed": "Utilisés ce mois-ci",
-      "smsRemaining": "Restants ce mois-ci",
-      "smsReset": "Remise à zéro le",
-      "smsExtra": "SMS supplémentaires disponibles",
       "smsRules": "Un rappel par SMS part la veille de chaque rendez-vous. Le compteur repart à zéro chaque mois, sans report des SMS non utilisés. Les SMS supplémentaires ne servent qu'une fois ceux du mois épuisés, et restent disponibles tant que votre abonnement est actif.",
       "smsBuy": "Ajouter {count} SMS pour {amount}",
       "smsBuyHint": "Vous payez par carte sur la page sécurisée de Stripe. Rien n'est facturé sans votre accord.",
@@ -4090,7 +4086,12 @@
       "exportLink": "Exporter mes données",
       "exportLocked": "L'export de vos données (clients, rendez-vous, paiements) est inclus dans les packs {plans}. Si vous résiliez, il s'ouvre pour vous jusqu'à la fin de votre abonnement.",
       "exportBeforeLeaving": "Avant de partir, téléchargez vos données : clients, rendez-vous, prestations et paiements. L'export reste ouvert jusqu'à la fin de votre abonnement, quel que soit votre pack.",
-      "upcoming": "+ {count, plural, one {# fonction bientôt disponible} other {# fonctions bientôt disponibles}}"
+      "upcoming": "+ {count, plural, one {# fonction bientôt disponible} other {# fonctions bientôt disponibles}}",
+      "smsUsedOf": "{used} SMS utilisés sur {limit} ce mois-ci",
+      "smsUsedUnlimited": "{used} SMS utilisés ce mois-ci",
+      "smsResetOn": "Le compteur repart à zéro le {date}",
+      "smsExtraLeft": "{count, plural, one {# SMS acheté en réserve} other {# SMS achetés en réserve}}",
+      "smsHowItWorks": "Comment ça marche ?"
     },
     "settings": {
       "title": "Réglages",
