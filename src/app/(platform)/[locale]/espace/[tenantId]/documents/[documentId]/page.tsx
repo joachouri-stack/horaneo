@@ -104,7 +104,10 @@ export default async function DocumentPage({
     : null;
   const button =
     "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-[0.95rem] font-medium transition";
-  const secondary = `${button} border border-hairline bg-white text-night hover:border-accent-line`;
+  const tile =
+    "flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border border-hairline bg-white px-1 py-2 text-center text-[0.8125rem] font-medium leading-tight text-night transition hover:border-accent-line hover:text-accent sm:flex-row sm:gap-2 sm:text-[0.95rem]";
+  const menuItem =
+    "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] font-medium text-night hover:bg-mist-50";
   // Contenu modifiable : ni corbeille, ni verrouillé (facture, signé), ni protégé, ni signature en cours.
   const editable = !trashed && !document.lockedAt && !document.encrypted && !signing && Boolean(versionId);
 
@@ -136,49 +139,60 @@ export default async function DocumentPage({
             {t("trash.banner", { date: page.fmt.short(purgeOn) })}
           </p>
         )}
-        {/* « Modifier » d'abord, bien visible ; les autres actions en dessous, plus discrètes. */}
-        <div className="space-y-3">
+        {/* « Modifier » d'abord, bien visible ; trois actions courantes en dessous, le reste dans « Plus ». */}
+        <div className="space-y-2">
           {editable && (
             <Link
               href={`${page.base}/documents/${document.id}/modifier`}
-              className={`${button} min-h-14 w-full bg-accent px-7 text-[1.0625rem] text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)] hover:bg-accent-strong sm:w-auto`}
+              className={`${button} min-h-14 w-full bg-accent px-7 text-[1.0625rem] text-white shadow-[0_10px_24px_-12px_rgba(79,70,229,0.7)] hover:bg-accent-strong`}
             >
               <Icon path="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" />
               {t("edit.modify")}
             </Link>
           )}
-          <div className="flex flex-wrap gap-2">
-            {editable && (
-              <Link href={`${page.base}/documents/${document.id}/signature`} className={secondary}>
-                <Icon path="M3 17c3-1 4-9 7-9s1 9 4 9 3-4 4-4 1 2 3 2M3 21h18" />
-                {t("signature.request")}
-              </Link>
-            )}
-            {!trashed && versionId && (
-              <Link href={`${page.base}/documents/${document.id}/pages`} className={secondary}>
-                <Icon path="M8 3h11v14H8zM5 7v14h11" />
-                {t("organize.link")}
-              </Link>
-            )}
-            {!trashed && versionId && (
-              <Link href={`${page.base}/documents/${document.id}/exporter`} className={secondary}>
+          {!trashed && versionId && (
+            <div
+              className="grid gap-2"
+              style={{
+                gridTemplateColumns: `repeat(${2 + Number(editable) + Number(Boolean(downloadUrl))}, minmax(0, 1fr))`,
+              }}
+            >
+              {editable ? (
+                <Link href={`${page.base}/documents/${document.id}/signature`} className={tile}>
+                  <Icon path="M3 17c3-1 4-9 7-9s1 9 4 9 3-4 4-4 1 2 3 2M3 21h18" />
+                  {t("actions.sign")}
+                </Link>
+              ) : null}
+              <Link href={`${page.base}/documents/${document.id}/exporter`} className={tile}>
                 <Icon path="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
-                {t("exportLink")}
+                {t("actions.share")}
               </Link>
-            )}
-            {downloadUrl && (
-              <a href={downloadUrl} className={secondary}>
-                <Icon path="M12 3v12M7 10l5 5 5-5M5 20h14" />
-                {t("download")}
-              </a>
-            )}
-            {viewUrl && (
-              <a href={viewUrl} target="_blank" rel="noopener" className={secondary}>
-                <Icon path="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />
-                {t("openTab")}
-              </a>
-            )}
-          </div>
+              {downloadUrl && (
+                <a href={downloadUrl} className={tile}>
+                  <Icon path="M12 3v12M7 10l5 5 5-5M5 20h14" />
+                  {t("download")}
+                </a>
+              )}
+              <details className="group relative">
+                <summary className={`${tile} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+                  <Icon path="M5 12h.01M12 12h.01M19 12h.01" />
+                  {t("actions.more")}
+                </summary>
+                <div className="absolute right-0 z-20 mt-2 w-60 rounded-2xl border border-hairline bg-white p-1 shadow-lg">
+                  <Link href={`${page.base}/documents/${document.id}/pages`} className={menuItem}>
+                    <Icon path="M8 3h11v14H8zM5 7v14h11" />
+                    {t("organize.link")}
+                  </Link>
+                  {viewUrl && (
+                    <a href={viewUrl} target="_blank" rel="noopener" className={menuItem}>
+                      <Icon path="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />
+                      {t("openTab")}
+                    </a>
+                  )}
+                </div>
+              </details>
+            </div>
+          )}
         </div>
         {document.lockedAt && (
           <p role="status" className={ui.warning}>
@@ -365,41 +379,49 @@ export default async function DocumentPage({
           )}
         </section>
 
-        <section aria-labelledby="journal" className={panel}>
-          <h2 id="journal" className="mb-3 font-display text-[1.1rem] font-semibold text-night">
-            {t("events.title")}
-          </h2>
-          {(() => {
-            const row = (event: (typeof found.events)[number]) => (
-              <li key={event.id} className="flex flex-wrap justify-between gap-x-3">
-                <span className="text-night">
-                  {t(`events.${event.action as DocumentAction}`)}
-                  {event.actorUserId && actors.get(event.actorUserId) && (
-                    <span className="text-ink-soft"> · {actors.get(event.actorUserId)}</span>
+        {/* Historique replié : on l'ouvre quand on en a besoin. */}
+        <details aria-labelledby="journal" className={`${panel} group`}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+            <h2 id="journal" className="font-display text-[1.1rem] font-semibold text-night">
+              {t("events.title")}
+            </h2>
+            <span aria-hidden="true" className="text-ink-soft transition group-open:rotate-180">
+              ▾
+            </span>
+          </summary>
+          <div className="mt-3">
+            {(() => {
+              const row = (event: (typeof found.events)[number]) => (
+                <li key={event.id} className="flex flex-wrap justify-between gap-x-3">
+                  <span className="text-night">
+                    {t(`events.${event.action as DocumentAction}`)}
+                    {event.actorUserId && actors.get(event.actorUserId) && (
+                      <span className="text-ink-soft"> · {actors.get(event.actorUserId)}</span>
+                    )}
+                  </span>
+                  <span className="text-ink-soft">
+                    {page.fmt.short(event.createdAt)} {page.fmt.time(event.createdAt)}
+                  </span>
+                </li>
+              );
+              const recent = found.events.slice(0, 5);
+              const older = found.events.slice(5);
+              return (
+                <>
+                  <ol className="space-y-2 text-sm">{recent.map(row)}</ol>
+                  {older.length > 0 && (
+                    <details className="mt-2 text-sm">
+                      <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-accent">
+                        {t("events.more", { count: older.length })}
+                      </summary>
+                      <ol className="space-y-2">{older.map(row)}</ol>
+                    </details>
                   )}
-                </span>
-                <span className="text-ink-soft">
-                  {page.fmt.short(event.createdAt)} {page.fmt.time(event.createdAt)}
-                </span>
-              </li>
-            );
-            const recent = found.events.slice(0, 5);
-            const older = found.events.slice(5);
-            return (
-              <>
-                <ol className="space-y-2 text-sm">{recent.map(row)}</ol>
-                {older.length > 0 && (
-                  <details className="mt-2 text-sm">
-                    <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-accent">
-                      {t("events.more", { count: older.length })}
-                    </summary>
-                    <ol className="space-y-2">{older.map(row)}</ol>
-                  </details>
-                )}
-              </>
-            );
-          })()}
-        </section>
+                </>
+              );
+            })()}
+          </div>
+        </details>
 
         <section className="space-y-3">
           {trashed ? (

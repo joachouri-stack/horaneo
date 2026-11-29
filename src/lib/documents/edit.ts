@@ -1,21 +1,48 @@
 import path from "node:path";
 import { readFile } from "node:fs/promises";
 import fontkit, { type Font } from "@pdf-lib/fontkit";
-import { degrees, PDFDocument, rgb, StandardFonts, type PDFFont } from "pdf-lib";
+import {
+  beginText,
+  degrees,
+  endText,
+  PDFDocument,
+  PDFHexString,
+  PDFName,
+  PDFNumber,
+  PDFOperator,
+  PDFOperatorNames,
+  type PDFPage,
+  type PDFRef,
+  popGraphicsState,
+  pushGraphicsState,
+  rgb,
+  setFillingRgbColor,
+  setFontAndSize,
+  setTextMatrix,
+  StandardFonts,
+  type PDFFont,
+} from "pdf-lib";
 import { z } from "zod";
+import { familyOf } from "./font-names";
+import { DocumentFonts, type FontRun } from "./pdf-fonts";
+import { systemFont } from "./system-fonts";
 
 /**
  * « Modifier » un PDF : la page d'origine n'est jamais réécrite. Une
- * modification pose un cache blanc sur l'ancien texte et écrit le nouveau
- * par-dessus, dans la famille de police du texte d'origine : sans
- * empattements (Helvetica, comme Arial), avec empattements (Times) ou à
- * chasse fixe (Courier), en gras ou en italique. Ce sont les polices
- * standard des PDF ; un caractère qu'elles n'ont pas (cyrillique…) fait
- * passer la ligne en DejaVu de la même famille. Coordonnées en points PDF,
- * origine en bas à gauche de la page (ligne de base pour le texte).
+ * modification pose un cache (de la couleur du fond) sur l'ancien texte et
+ * écrit le nouveau par-dessus, avec la police du texte d'origine :
+ * 1. la police incluse dans le PDF elle-même, si elle a toutes les lettres
+ *    du nouveau texte (rendu identique au reste du document) ;
+ * 2. sinon la même police installée sur le serveur (ou une police de mêmes
+ *    dimensions : Carlito pour Calibri, Liberation pour Arial…) ;
+ * 3. sinon une police standard des PDF de la même famille (Helvetica, Times,
+ *    Courier), et DejaVu pour les lettres rares (cyrillique…).
+ * Coordonnées en points PDF, origine en bas à gauche de la page (ligne de
+ * base pour le texte).
  */
 
 const number = z.number().finite();
+const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 const rect = z.object({
   x: number,
   y: number,
@@ -33,16 +60,21 @@ export const documentEditInput = z.discriminatedUnion("kind", [
     fontSize: number.min(4).max(144),
     /** Famille du texte d'origine : sans empattements, avec empattements, chasse fixe. */
     font: z.enum(["sans", "serif", "mono"]).default("sans"),
+    /** Nom de la police du texte remplacé dans le PDF (« ABCDEF+Calibri-Bold »), null pour un texte ajouté. */
+    fontRef: z.string().max(200).nullable().default(null),
     bold: z.boolean().default(false),
     italic: z.boolean().default(false),
-    color: z
-      .string()
-      .regex(/^#[0-9a-f]{6}$/i)
-      .default("#111111"),
-    /** Ancien texte à cacher (cache blanc). */
+    color: hex.default("#111111"),
+    /** Ancien texte à cacher, avec la couleur du fond. */
     cover: rect.nullable().default(null),
+    coverColor: hex.default("#ffffff"),
   }),
-  z.object({ kind: z.literal("cover"), page: z.number().int().min(1).max(5000), ...rect.shape }),
+  z.object({
+    kind: z.literal("cover"),
+    page: z.number().int().min(1).max(5000),
+    ...rect.shape,
+    color: hex.default("#ffffff"),
+  }),
   z.object({
     kind: z.literal("image"),
     page: z.number().int().min(1).max(5000),
@@ -186,13 +218,53 @@ export async function applyDocumentEdits(
       return { pdfFont: found.pdfFont, clean: printable(text, found.font) };
     }
   };
-  const white = rgb(1, 1, 1);
+  const documentFonts = new DocumentFonts(pdf);
+  const systemFonts = new Map<string, { pdfFont: PDFFont; font: Font } | null>();
+  /** Police complète installée sur le serveur, si elle sait écrire tout le texte. */
+  const fullFont = async (name: string, style: FontStyle, text: string) => {
+    const key = `${familyOf(name)}|${style.bold}|${style.italic}`;
+    if (!systemFonts.has(key)) {
+      const bytes = await systemFont(familyOf(name), style);
+      systemFonts.set(
+        key,
+        bytes
+          ? {
+              pdfFont: await pdf.embedFont(bytes, { features: { liga: false, clig: false, dlig: false } }),
+              font: fontkit.create(bytes),
+            }
+          : null,
+      );
+    }
+    const found = systemFonts.get(key);
+    if (!found) return null;
+    const missing = Array.from(text).some(
+      (char) => char !== "\n" && !found.font.hasGlyphForCodePoint(char.codePointAt(0)!),
+    );
+    return missing ? null : found.pdfFont;
+  };
+  /** Nom de clé d'une police du document dans les ressources de la page. */
+  const fontKeys = new Map<string, PDFName>();
+  const fontKey = (page: PDFPage, index: number, ref: PDFRef) => {
+    const key = `${index}:${ref.toString()}`;
+    let name = fontKeys.get(key);
+    if (!name) {
+      name = page.node.newFontDictionary("SirFont", ref);
+      fontKeys.set(key, name);
+    }
+    return name;
+  };
   for (const edit of edits) {
     const page = pages[edit.page - 1];
     if (!page) throw new DocumentEditError("page");
     const rotation = page.getRotation().angle % 360;
     if (edit.kind === "cover") {
-      page.drawRectangle({ x: edit.x, y: edit.y, width: edit.width, height: edit.height, color: white });
+      page.drawRectangle({
+        x: edit.x,
+        y: edit.y,
+        width: edit.width,
+        height: edit.height,
+        color: hexColor(edit.color),
+      });
       continue;
     }
     if (edit.kind === "image") {
@@ -212,29 +284,76 @@ export async function applyDocumentEdits(
       page.drawImage(image, { ...box, rotate: degrees(turn) });
       continue;
     }
-    if (edit.cover) page.drawRectangle({ ...edit.cover, color: white });
+    if (edit.cover) page.drawRectangle({ ...edit.cover, color: hexColor(edit.coverColor) });
     // Espaces fines et tabulations : remplacées avant le choix de la police.
     const text = edit.text.replace(/[\u202f\u2007]/g, "\u00a0").replace(/\t/g, "    ");
-    const { pdfFont, clean } = await fontFor({ font: edit.font, bold: edit.bold, italic: edit.italic }, text);
-    const lines = clean.split("\n");
+    const style: FontStyle = { font: edit.font, bold: edit.bold, italic: edit.italic };
+    const lines = text.replace(/\r\n?/g, "\n").split("\n");
     const lineHeight = edit.fontSize * 1.2;
     // Page tournée (/Rotate) : le texte suit la rotation pour rester droit à l'écran.
     const angle = ((rotation % 360) + 360) % 360;
-    lines.forEach((line, index) => {
+    const positionOf = (index: number) => {
       const offset = index * lineHeight;
-      const position =
-        angle === 90
-          ? { x: edit.x + offset, y: edit.y }
-          : angle === 180
-            ? { x: edit.x, y: edit.y + offset }
-            : angle === 270
-              ? { x: edit.x - offset, y: edit.y }
-              : { x: edit.x, y: edit.y - offset };
+      return angle === 90
+        ? { x: edit.x + offset, y: edit.y }
+        : angle === 180
+          ? { x: edit.x, y: edit.y + offset }
+          : angle === 270
+            ? { x: edit.x - offset, y: edit.y }
+            : { x: edit.x, y: edit.y - offset };
+    };
+    const color = hexColor(edit.color);
+
+    // 1. La police du PDF elle-même (ou sa variante grasse / italique présente dans le document).
+    const own = edit.fontRef ? documentFonts.sibling(edit.fontRef, style) : null;
+    const encoded = own ? lines.map((line) => documentFonts.encode(own, line)) : null;
+    if (encoded && encoded.every((runs): runs is FontRun[] => runs !== null)) {
+      const radians = (angle * Math.PI) / 180;
+      const [cos, sin] = [Math.cos(radians), Math.sin(radians)];
+      encoded.forEach((runs, index) => {
+        const first = runs.find((run) => run.kind === "text");
+        if (!first) return;
+        const { x, y } = positionOf(index);
+        const operators: PDFOperator[] = [
+          pushGraphicsState(),
+          beginText(),
+          setFillingRgbColor(color.red, color.green, color.blue),
+          setTextMatrix(cos, sin, -sin, cos, x, y),
+          setFontAndSize(fontKey(page, edit.page, first.ref), edit.fontSize),
+        ];
+        let current = first.ref;
+        for (const run of runs) {
+          if (run.kind === "gap") {
+            operators.push(
+              PDFOperator.of(PDFOperatorNames.ShowTextAdjusted, [
+                pdf.context.obj([PDFNumber.of(-run.width * 1000)]),
+              ]),
+            );
+            continue;
+          }
+          if (run.ref !== current) {
+            operators.push(setFontAndSize(fontKey(page, edit.page, run.ref), edit.fontSize));
+            current = run.ref;
+          }
+          operators.push(PDFOperator.of(PDFOperatorNames.ShowText, [PDFHexString.of(run.hex)]));
+        }
+        operators.push(endText(), popGraphicsState());
+        page.pushOperators(...operators);
+      });
+      continue;
+    }
+
+    // 2. La même police complète (serveur), 3. sinon la police standard de la même famille.
+    const full = edit.fontRef ? await fullFont(edit.fontRef, style, lines.join("\n")) : null;
+    const { pdfFont, clean } = full
+      ? { pdfFont: full, clean: lines.join("\n") }
+      : await fontFor(style, lines.join("\n"));
+    clean.split("\n").forEach((line, index) => {
       page.drawText(line, {
-        ...position,
+        ...positionOf(index),
         size: edit.fontSize,
         font: pdfFont,
-        color: hexColor(edit.color),
+        color,
         rotate: degrees(angle),
       });
     });

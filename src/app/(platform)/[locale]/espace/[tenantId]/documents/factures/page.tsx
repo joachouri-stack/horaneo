@@ -1,3 +1,4 @@
+import { DocumentsTabs } from "@/components/manager/documents/DocumentsTabs";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { panel } from "@/components/manager/DashboardWidgets";
@@ -18,17 +19,18 @@ export default async function InvoicesPage({
   const t = await getTranslations("manager.documents.invoices");
   const owner = canAccess(page.space, "owner");
   const heading = (
-    <div>
-      <Link
-        href={`${page.base}/documents`}
-        className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
-      >
-        {t("back")}
-      </Link>
-      <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
-        {t("title")}
-      </h1>
-      <p className="mt-1 text-ink-soft">{t("subtitle")}</p>
+    <div className="space-y-4">
+      <DocumentsTabs
+        base={page.base}
+        current="invoices"
+        stamps={Boolean(page.tenant.features.documentStamps)}
+      />
+      <div>
+        <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
+          {t("title")}
+        </h1>
+        <p className="mt-1 text-ink-soft">{t("subtitle")}</p>
+      </div>
     </div>
   );
   if (!page.tenant.features.documentInvoicing) {

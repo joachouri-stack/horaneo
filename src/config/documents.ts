@@ -113,3 +113,23 @@ export const FORM_MAX_OPTIONS = 12;
 
 /** Formulaire envoyé avant un rendez-vous : seulement s'il commence dans plus de … minutes. */
 export const FORM_MIN_LEAD_MINUTES = 30;
+
+/**
+ * Éditeur : polices libres aux mêmes dimensions que les polices courantes des
+ * documents (utilisées si la police incluse dans le PDF n'a pas toutes les
+ * lettres du nouveau texte). Installées sur le serveur (nixpacks.toml).
+ */
+export const DOCUMENT_FONT_ALIASES: Record<string, string> = {
+  arial: "Liberation Sans",
+  helvetica: "Liberation Sans",
+  "helvetica neue": "Liberation Sans",
+  "times new roman": "Liberation Serif",
+  times: "Liberation Serif",
+  "courier new": "Liberation Mono",
+  courier: "Liberation Mono",
+  calibri: "Carlito",
+  cambria: "Caladea",
+};
+
+/** Temps maximum pour trouver une police installée sur le serveur. */
+export const DOCUMENT_FONT_LOOKUP_MS = 3000;

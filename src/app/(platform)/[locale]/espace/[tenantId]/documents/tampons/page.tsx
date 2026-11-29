@@ -1,3 +1,4 @@
+import { DocumentsTabs } from "@/components/manager/documents/DocumentsTabs";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { panel } from "@/components/manager/DashboardWidgets";
@@ -19,12 +20,19 @@ export default async function StampsPage({
   const t = await getTranslations("manager.documents.assets");
   const isOwner = canAccess(page.space, "owner");
   const heading = (
-    <div>
-      <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
-        {t("stampsTitle")}
-      </h1>
-      <p className="mt-1 text-ink-soft">{t("stampsSubtitle")}</p>
-    </div>
+    <>
+      <DocumentsTabs
+        base={page.base}
+        current="stamps"
+        stamps={Boolean(page.tenant.features.documentStamps)}
+      />
+      <div>
+        <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
+          {t("stampsTitle")}
+        </h1>
+        <p className="mt-1 text-ink-soft">{t("stampsSubtitle")}</p>
+      </div>
+    </>
   );
   if (!page.tenant.features.documentStamps) {
     return (
