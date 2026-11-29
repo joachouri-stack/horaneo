@@ -828,13 +828,21 @@ export default async function AgendaPage({
               />
               <div className="relative" style={{ height }}>
                 {Array.from({ length: lastHour - firstHour }, (_, index) => (
-                  <span
-                    key={index}
-                    className="absolute right-2 -translate-y-1/2 text-[0.75rem] font-medium text-ink-soft/80 tabular-nums first:translate-y-0"
-                    style={{ top: index * HOUR_HEIGHT + (index === 0 ? 4 : 0) }}
-                  >
-                    {hourLabel(firstHour + index)}
-                  </span>
+                  <Fragment key={index}>
+                    <span
+                      className="absolute right-2 -translate-y-1/2 text-[0.75rem] font-semibold text-ink-soft tabular-nums"
+                      style={{ top: index * HOUR_HEIGHT + (index === 0 ? 8 : 0) }}
+                    >
+                      {hourLabel(firstHour + index)}
+                    </span>
+                    {/* Demi-heure, plus discrète : on situe un rendez-vous sans lire d'heure dedans. */}
+                    <span
+                      className="absolute right-2 -translate-y-1/2 text-[0.6875rem] text-ink-soft/60 tabular-nums"
+                      style={{ top: index * HOUR_HEIGHT + HOUR_HEIGHT / 2 }}
+                    >
+                      {clock((firstHour + index) * 60 + 30)}
+                    </span>
+                  </Fragment>
                 ))}
               </div>
             </div>
@@ -999,7 +1007,7 @@ export default async function AgendaPage({
                                 "data-drag-start": minutesOf(item.startsAt),
                               }
                             : {})}
-                          className={`absolute z-10 overflow-hidden rounded-lg border-l-4 [-webkit-touch-callout:none] ${item.status === "confirmed" ? "cursor-grab active:cursor-grabbing" : ""} px-2 py-1 text-[0.8125rem] leading-tight shadow-[0_1px_2px_rgba(15,24,48,.06)] transition hover:z-20 hover:shadow-[0_8px_20px_-10px_rgba(15,24,48,.35)] ${
+                          className={`absolute z-10 overflow-hidden rounded-lg border-l-4 [-webkit-touch-callout:none] ${item.status === "confirmed" ? "cursor-grab active:cursor-grabbing" : ""} ${place.lanes > 2 ? "px-1" : "px-2"} py-1 text-[0.8125rem] leading-tight shadow-[0_1px_2px_rgba(15,24,48,.06)] transition hover:z-20 hover:shadow-[0_8px_20px_-10px_rgba(15,24,48,.35)] ${
                             item.status === "no_show" ? NO_SHOW_CLASS : ""
                           }`}
                           style={{
@@ -1011,11 +1019,14 @@ export default async function AgendaPage({
                             backgroundColor: tints.get(item.id),
                           }}
                         >
-                          <span className="flex items-center gap-1 text-[0.8125rem] text-ink tabular-nums">
-                            {page.fmt.time(item.startsAt)}
-                            {place.lanes === 1 && <> – {page.fmt.time(item.endsAt)}</>}
-                            {/* État du rendez-vous en un coup d'œil (lu aussi par les lecteurs d'écran). */}
-                            <span className="ml-auto flex shrink-0 items-center gap-0.5">
+                          {/* L'heure se lit dans la colonne de gauche : ici, le prénom d'abord. */}
+                          <span className="sr-only">
+                            {page.fmt.time(item.startsAt)} – {page.fmt.time(item.endsAt)} ·{" "}
+                          </span>
+                          {/* État du rendez-vous en un coup d'œil (lu aussi par les lecteurs d'écran) ;
+                              colonne étroite (rendez-vous côte à côte) : seulement le prénom. */}
+                          {place.lanes === 1 && stateIcons(item).length > 0 && (
+                            <span className="float-right ml-1 flex shrink-0 items-center gap-0.5 pt-px">
                               {stateIcons(item).map((icon) => (
                                 <span
                                   key={icon.key}
@@ -1027,14 +1038,16 @@ export default async function AgendaPage({
                                 </span>
                               ))}
                             </span>
-                          </span>
+                          )}
                           <span
-                            className={`block truncate font-medium ${item.status === "no_show" ? "text-ink-soft line-through" : "text-night"}`}
+                            className={`block truncate font-semibold ${place.lanes > 2 ? "text-[0.75rem]" : "text-[0.875rem]"} ${item.status === "no_show" ? `text-ink-soft ${place.lanes > 1 ? "" : "line-through"}` : "text-night"}`}
                           >
-                            {item.customerName}
+                            {place.lanes > 1 ? item.customerName.split(/\s+/)[0] : item.customerName}
                           </span>
-                          {!compact && (
-                            <span className="block truncate text-ink">{item.services.join(" + ")}</span>
+                          {!compact && place.lanes < 3 && (
+                            <span className="block truncate text-[0.8125rem] text-ink-soft">
+                              {item.services.join(" + ")}
+                            </span>
                           )}
                         </Link>
                       );
