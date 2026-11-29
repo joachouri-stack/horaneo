@@ -991,7 +991,7 @@ export default async function AgendaPage({
                                 "data-drag-start": minutesOf(item.startsAt),
                               }
                             : {})}
-                          className={`absolute z-10 overflow-hidden rounded-lg border-l-4 [-webkit-touch-callout:none] ${item.status === "confirmed" ? "cursor-grab active:cursor-grabbing" : ""} px-2 py-1 text-[0.8125rem] leading-tight shadow-[0_1px_2px_rgba(15,24,48,.06)] transition hover:z-20 hover:shadow-[0_8px_20px_-10px_rgba(15,24,48,.35)] ${
+                          className={`absolute z-10 overflow-hidden rounded-lg border-l-4 [-webkit-touch-callout:none] ${item.status === "confirmed" ? "cursor-grab active:cursor-grabbing" : ""} ${place.lanes > 2 ? "px-1" : "px-2"} py-1 text-[0.8125rem] leading-tight shadow-[0_1px_2px_rgba(15,24,48,.06)] transition hover:z-20 hover:shadow-[0_8px_20px_-10px_rgba(15,24,48,.35)] ${
                             item.status === "no_show" ? NO_SHOW_CLASS : ""
                           }`}
                           style={{
@@ -1007,8 +1007,9 @@ export default async function AgendaPage({
                           <span className="sr-only">
                             {page.fmt.time(item.startsAt)} – {page.fmt.time(item.endsAt)} ·{" "}
                           </span>
-                          {/* État du rendez-vous en un coup d'œil (lu aussi par les lecteurs d'écran). */}
-                          {stateIcons(item).length > 0 && (
+                          {/* État du rendez-vous en un coup d'œil (lu aussi par les lecteurs d'écran) ;
+                              colonne étroite (rendez-vous côte à côte) : seulement le prénom. */}
+                          {place.lanes === 1 && stateIcons(item).length > 0 && (
                             <span className="float-right ml-1 flex shrink-0 items-center gap-0.5 pt-px">
                               {stateIcons(item).map((icon) => (
                                 <span
@@ -1023,11 +1024,11 @@ export default async function AgendaPage({
                             </span>
                           )}
                           <span
-                            className={`block text-[0.875rem] font-semibold ${place.lanes > 1 ? "line-clamp-2 break-words" : "truncate"} ${item.status === "no_show" ? "text-ink-soft line-through" : "text-night"}`}
+                            className={`block truncate font-semibold ${place.lanes > 2 ? "text-[0.75rem]" : "text-[0.875rem]"} ${item.status === "no_show" ? `text-ink-soft ${place.lanes > 1 ? "" : "line-through"}` : "text-night"}`}
                           >
-                            {item.customerName}
+                            {place.lanes > 1 ? item.customerName.split(/\s+/)[0] : item.customerName}
                           </span>
-                          {!compact && (
+                          {!compact && place.lanes < 3 && (
                             <span className="block truncate text-[0.8125rem] text-ink-soft">
                               {item.services.join(" + ")}
                             </span>
