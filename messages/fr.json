@@ -748,8 +748,8 @@
           "card": "Génération d'images IA ({count}/mois)"
         },
         "emailReminders": {
-          "label": "Rappels par e-mail",
-          "card": "Rappels par e-mail"
+          "label": "Rappels par e-mail illimités",
+          "card": "Rappels par e-mail illimités"
         },
         "sms": {
           "label": "SMS de rappel par mois",
@@ -3290,14 +3290,14 @@
       "notInStaffServices": "« {services} » n'est pas dans les prestations de {name} : le rendez-vous sera quand même enregistré avec {name}.",
       "tapToChooseOrNew": "Touchez le client dans la liste, ou enregistrez directement : « {name} » sera créé comme nouveau client.",
       "willCreate": "Nouveau client : « {name} » sera ajouté à votre fichier à l'enregistrement.",
-      "splitOn": "Répartir entre plusieurs membres",
-      "splitOff": "Tout avec le même membre",
       "splitTitle": "Qui fait chaque prestation ? (dans cet ordre, à la suite)",
       "then": "Puis",
       "recapMulti": "{date} à {time} · {parts} · {duration}",
       "recapPart": "{service} avec {name}",
       "recapThen": ", puis ",
-      "recapOutsideSuffix": "(hors créneaux libres)"
+      "recapOutsideSuffix": "(hors créneaux libres)",
+      "pickSeveral": "Plusieurs membres s'occupent du client ? Touchez-les tous : chacun fera une prestation, à la suite.",
+      "needMoreServices": "Choisissez une prestation pour chaque membre (au moins deux prestations)."
     },
     "agenda": {
       "title": "Agenda",
