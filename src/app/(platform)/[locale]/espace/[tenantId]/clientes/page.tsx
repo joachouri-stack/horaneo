@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { LiveSearch } from "@/components/manager/LiveSearch";
 import { DASH_ICONS, DashIcon, panel } from "@/components/manager/DashboardWidgets";
 import { initials } from "@/components/manager/DayTimeline";
 import { ui } from "@/components/ui/styles";
@@ -114,39 +115,8 @@ export default async function CustomersPage({
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <form method="get" role="search" className="flex gap-2 lg:w-96">
-          {segment !== "all" && <input type="hidden" name="groupe" value={segment} />}
-          {sort !== "name" && <input type="hidden" name="tri" value={sort} />}
-          <label htmlFor="q" className="sr-only">
-            {t("search")}
-          </label>
-          <input
-            id="q"
-            name="q"
-            type="search"
-            defaultValue={q}
-            placeholder={t("search")}
-            className={`${ui.input} min-w-0 flex-1`}
-          />
-          <button
-            type="submit"
-            aria-label={tCommon("search")}
-            className="inline-flex min-h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white transition"
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="size-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            >
-              <circle cx="11" cy="11" r="6.5" />
-              <path d="m20 20-4.2-4.2" />
-            </svg>
-          </button>
-        </form>
+        {/* Résultats pendant la frappe, sans toucher la loupe. */}
+        <LiveSearch defaultValue={q} placeholder={t("search")} buttonLabel={tCommon("search")} />
       </div>
 
       {/* Groupe affiché et ordre de la liste : deux petits menus. */}
