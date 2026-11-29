@@ -2858,7 +2858,8 @@
     "form_closed": "Ce formulaire n'est plus disponible. Contactez l'établissement.",
     "form_incomplete": "Une réponse obligatoire manque.",
     "form_consent_missing": "Cochez la case pour confirmer vos réponses.",
-    "form_signature_missing": "Signez dans le cadre prévu."
+    "form_signature_missing": "Signez dans le cadre prévu.",
+    "manual_time_missing": "Choisissez une heure : touchez un créneau libre, ou « Autre heure »."
   },
   "status": {
     "draft": "En création",
@@ -3268,7 +3269,7 @@
       "when": "Quand ?",
       "withStaff": "Avec {name}",
       "pickServicesFirst": "Choisissez d'abord une prestation : les créneaux libres s'afficheront ici.",
-      "otherTime": "Choisir une autre heure",
+      "otherTime": "Autre heure",
       "addNote": "Ajouter une note (visible uniquement par vous)",
       "periods": {
         "morning": "Matin",
@@ -3280,7 +3281,12 @@
       "tapToChoose": "Touchez le client dans la liste pour le choisir.",
       "today": "Aujourd'hui",
       "tomorrow": "Demain",
-      "otherDate": "Autre date"
+      "otherDate": "Autre date",
+      "todayShort": "Auj.",
+      "recap": "{date} à {time} avec {name} · {duration}",
+      "recapNoService": "Choisissez une prestation, puis une heure.",
+      "recapNoTime": "Touchez une heure libre pour enregistrer le rendez-vous.",
+      "recapOutside": "{date} à {time} avec {name} · {duration} (hors créneaux libres)"
     },
     "agenda": {
       "title": "Agenda",
@@ -3343,7 +3349,9 @@
         "rest": "ce mois",
         "restDay": "ce jour",
         "restWeek": "cette semaine"
-      }
+      },
+      "added": "Rendez-vous ajouté à l'agenda.",
+      "addedView": "Voir le rendez-vous"
     },
     "unavailability": {
       "title": "Je ne suis pas disponible",

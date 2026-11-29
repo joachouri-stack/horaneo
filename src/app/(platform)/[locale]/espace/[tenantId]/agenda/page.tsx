@@ -204,8 +204,18 @@ export default async function AgendaPage({
       </span>
     );
   };
+  // Rendez-vous qui vient d'être ajouté (retour du formulaire) : confirmé en haut, et son membre
+  // affiché même s'il ne fait pas partie des membres choisis.
+  const added =
+    typeof query.ajoute === "string"
+      ? loadedAppointments.find((item) => item.id === query.ajoute)
+      : undefined;
   // Membres choisis (parmi l'équipe active) ; aucun ou tous : toute l'équipe.
-  const chosen = ownStaff ? [] : requested.filter((id) => staff.some((member) => member.id === id));
+  const chosen = ownStaff
+    ? []
+    : [...requested, ...(added && requested.length > 0 ? [added.staffId] : [])].filter((id) =>
+        staff.some((member) => member.id === id),
+      );
   const selected = chosen.length > 0 && chosen.length < staff.length ? new Set(chosen) : null;
   const appointments = selected
     ? loadedAppointments.filter((item) => selected.has(item.staffId))
@@ -278,6 +288,17 @@ export default async function AgendaPage({
 
   const header = (
     <div className="space-y-4">
+      {added && (
+        <p
+          role="status"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-[#e8f6ef] px-4 py-3 font-medium text-success"
+        >
+          ✓ {t("added")}
+          <Link href={`${page.base}/rendez-vous/${added.id}`} className="font-semibold underline">
+            {t("addedView")}
+          </Link>
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">

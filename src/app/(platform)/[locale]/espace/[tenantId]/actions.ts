@@ -226,6 +226,7 @@ export async function createManualAction(
     return { ok: false, error: "manual_customer_missing", field: "customerId" };
   if (form.all(data, "serviceIds").length === 0)
     return { ok: false, error: "manual_service_missing", field: "serviceIds" };
+  if (!form.text(data, "time")) return { ok: false, error: "manual_time_missing", field: "time" };
   const result = await managerMutation(tenantId, "agenda", "appointment.created", async (tx, { space }) => {
     assertStaffInScope(space, form.text(data, "staffId"));
     return createManualAppointment(tx, tenantId, {
@@ -247,8 +248,9 @@ export async function createManualAction(
     });
   });
   if (!result.ok) return result;
+  // Retour à l'agenda, sur le jour du rendez-vous : on le voit tout de suite à sa place.
   redirect({
-    href: `/espace/${tenantId}/rendez-vous/${result.data!.appointmentId}`,
+    href: `/espace/${tenantId}/agenda?date=${form.text(data, "date")}&ajoute=${result.data!.appointmentId}`,
     locale: resolveLocale(await getLocale()),
   });
   return result;
