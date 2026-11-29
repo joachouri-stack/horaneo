@@ -3255,11 +3255,14 @@
       "periods": {
         "morning": "Matin",
         "afternoon": "Après-midi",
-        "evening": "Fin de journée"
+        "evening": "Soir"
       },
       "noCustomerFound": "Aucun client « {name} » dans votre fichier.",
       "createCustomer": "Créer « {name} »",
-      "tapToChoose": "Touchez le client dans la liste pour le choisir."
+      "tapToChoose": "Touchez le client dans la liste pour le choisir.",
+      "today": "Aujourd'hui",
+      "tomorrow": "Demain",
+      "otherDate": "Autre date"
     },
     "agenda": {
       "title": "Agenda",
@@ -3271,7 +3274,7 @@
       "next": "Suivant",
       "allStaff": "Toute l'équipe",
       "addAt": "Nouveau rendez-vous à {time}",
-      "notWorking": "Ne travaille pas",
+      "notWorking": "Repos",
       "memberShown": "agenda affiché",
       "memberHidden": "agenda masqué",
       "icons": {
@@ -3300,26 +3303,13 @@
       "break": "Pause",
       "more": "{count, plural, one {+# autre} other {+# autres}}",
       "dayCount": "{count, plural, =0 {aucun rendez-vous} one {# rendez-vous} other {# rendez-vous}}",
-      "breakSetting": {
-        "label": "Pause entre deux rendez-vous",
-        "none": "aucune",
-        "hint": "Temps gardé libre après chaque rendez-vous (souffler, ranger le matériel). Personne ne peut réserver pendant ce temps.",
-        "saved": "Enregistré : {value} après chaque rendez-vous.",
-        "savedNone": "Enregistré : pas de pause entre les rendez-vous.",
-        "change": "Modifier",
-        "minutesShort": "{count} min",
-        "hoursShort": "{count} h",
-        "example": "Exemple : rendez-vous de 10:00 à 10:30 → prochain créneau à {next}",
-        "close": "Fermer"
-      },
       "periods": {
         "morning": "Matin",
         "afternoon": "Après-midi"
       },
-      "addThisDay": "Ajouter un rendez-vous ce jour",
       "closedDay": {
         "title": "Établissement fermé le {weekday}",
-        "hint": "Aucun horaire d'ouverture ce jour-là : vos clientes ne peuvent pas réserver en ligne. Vous pouvez quand même ajouter un rendez-vous vous-même.",
+        "hint": "Vos clients ne peuvent pas réserver en ligne ce jour-là, mais vous pouvez ajouter un rendez-vous.",
         "editHours": "Modifier mes horaires d'ouverture"
       },
       "emptyDay": {

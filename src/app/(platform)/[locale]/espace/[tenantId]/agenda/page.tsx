@@ -2,8 +2,6 @@ import { Fragment, type ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import { RememberAgendaMembers } from "@/components/manager/RememberAgendaMembers";
-import { BreakSetting } from "@/components/manager/BreakSetting";
-import { BREAK_MINUTES } from "@/modules/booking/settings";
 import { agendaMembersCookie } from "@/lib/manager/agenda-members";
 import { and, eq, inArray } from "drizzle-orm";
 import { DASH_ICONS, DashIcon } from "@/components/manager/DashboardWidgets";
@@ -124,7 +122,6 @@ export default async function AgendaPage({
     appointments: loadedAppointments,
     timeOffList: loadedTimeOff,
     staff,
-    breakMinutes,
     hours,
     schedules,
     colors,
@@ -138,10 +135,7 @@ export default async function AgendaPage({
       locale: page.locale,
     }),
     timeOffList: await listTimeOff(tx, page.tenantId, range.start, range.end, memberFilter),
-    ...(await (async () => {
-      const context = await loadBookingContext(tx, page.tenantId);
-      return { staff: context.staff, breakMinutes: context.settings.breakMinutes };
-    })()),
+    staff: (await loadBookingContext(tx, page.tenantId)).staff,
     hours: await tx.select().from(openingHours).where(eq(openingHours.tenantId, page.tenantId)),
     // Horaires de travail de chaque membre (en-têtes et plages grisées de la vue Jour).
     schedules: await tx.select().from(staffSchedules).where(eq(staffSchedules.tenantId, page.tenantId)),
@@ -347,12 +341,6 @@ export default async function AgendaPage({
           ))}
         </div>
       </div>
-      {/* Pause entre deux rendez-vous : réglage rapide, à portée de main (gérante). */}
-      {canAccess(page.space, "owner") && (
-        <div className="hidden sm:block">
-          <BreakSetting tenantId={page.tenantId} value={breakMinutes} options={BREAK_MINUTES} />
-        </div>
-      )}
       {found && (
         <section
           aria-labelledby="agenda-results"
@@ -450,13 +438,6 @@ export default async function AgendaPage({
       )}
     </div>
   );
-
-  // Téléphone : réglage de la pause sous le calendrier (dans l'en-tête sur grand écran).
-  const footer = canAccess(page.space, "owner") ? (
-    <div className="sm:hidden">
-      <BreakSetting tenantId={page.tenantId} value={breakMinutes} options={BREAK_MINUTES} />
-    </div>
-  ) : null;
 
   const dayOffOf = (day: string) =>
     timeOffList.filter(
@@ -646,7 +627,6 @@ export default async function AgendaPage({
             })}
           </ul>
         </div>
-        {footer}
       </div>
     );
   }
@@ -1088,7 +1068,6 @@ export default async function AgendaPage({
             ))}
           </div>
         </div>
-        {footer}
       </div>
     );
   }
@@ -1200,15 +1179,6 @@ export default async function AgendaPage({
           />
         )}
       </div>
-      {/* Téléphone : ajouter un rendez-vous ce jour, juste sous la journée (déjà proposé si elle est vide). */}
-      <Link
-        href={addHref}
-        className={`${columns.length > 1 || onDay(date).length > 0 ? "flex" : "hidden"} min-h-12 items-center justify-center gap-2 rounded-2xl border border-dashed border-accent/50 bg-white text-[0.95rem] font-medium text-accent transition hover:bg-accent-soft sm:hidden`}
-      >
-        <DashIcon d={DASH_ICONS.plus} className="h-5 w-5" />
-        {t("addThisDay")}
-      </Link>
-      {footer}
     </div>
   );
 }
