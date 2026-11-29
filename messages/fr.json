@@ -3375,7 +3375,8 @@
       "removeConfirm": "Supprimer cette indisponibilité ? Les créneaux seront de nouveau proposés en ligne.",
       "editTitle": "Modifier : {kind}",
       "removed": "Supprimé. Ces créneaux sont de nouveau proposés en ligne.",
-      "edit": "Modifier"
+      "edit": "Modifier",
+      "addReason": "Ajouter un motif"
     },
     "customers": {
       "title": "Clients",

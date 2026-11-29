@@ -55,13 +55,13 @@ export default async function UnavailabilityPage({
         </h1>
         <p className="mt-1 text-ink/70">{t("intro")}</p>
       </div>
-      <div className="flex rounded-full bg-white p-1 shadow-sm">
+      <div className="flex rounded-xl bg-[#eceff5] p-1">
         {kinds.map((value) => (
           <Link
             key={value}
             href={`${page.base}/indisponibilites?type=${value}`}
             aria-current={kind === value ? "page" : undefined}
-            className="flex-1 rounded-full px-2 py-2 text-center text-sm font-semibold text-night aria-[current=page]:bg-navy aria-[current=page]:text-white"
+            className="flex min-h-11 flex-1 items-center justify-center rounded-lg px-2 text-center text-sm font-medium text-ink-soft transition hover:text-night aria-[current=page]:bg-white aria-[current=page]:text-night aria-[current=page]:shadow-[0_1px_3px_rgba(15,24,48,.12)]"
           >
             {t(value)}
           </Link>
@@ -90,15 +90,16 @@ export default async function UnavailabilityPage({
                 key={item.id}
                 className="flex items-center justify-between gap-3 rounded-[var(--radius-card)] bg-white p-4 shadow-sm"
               >
-                <div>
-                  <p className="font-semibold">
+                {/* Toucher la ligne ouvre l'indisponibilité pour la modifier. */}
+                <Link href={`${page.base}/indisponibilites/${item.id}`} className="min-w-0 flex-1">
+                  <span className="block font-semibold text-night">
                     {tAgenda(`timeOff.${item.kind}`)} · {item.staffName ?? t("everyone")}
-                  </p>
-                  <p className="text-sm text-ink/70">
+                  </span>
+                  <span className="block text-sm text-ink/70">
                     {range(item.startsAt, item.endsAt)}
                     {item.reason ? ` · ${item.reason}` : ""}
-                  </p>
-                </div>
+                  </span>
+                </Link>
                 <ActionForm
                   action={deleteTimeOffAction}
                   submitLabel={t("remove")}

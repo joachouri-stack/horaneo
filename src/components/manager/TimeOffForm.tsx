@@ -1,8 +1,9 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { createTimeOffAction } from "@/app/(platform)/[locale]/espace/[tenantId]/actions";
+import { DayStrip } from "@/components/manager/DayStrip";
 import { ui } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/actions/result";
@@ -33,6 +34,11 @@ export function TimeOffForm({ tenantId, kind, staff, today, timeZone, initial }:
   const tCommon = useTranslations("common");
   const [state, action, pending] = useActionState(createTimeOffAction, null as ActionResult<unknown> | null);
   const formRef = useRef<HTMLFormElement>(null);
+  // Jours choisis au doigt (bande des jours) : gardés ici pour l'envoi.
+  const [date, setDate] = useState(initial?.date ?? today);
+  const [startDate, setStartDate] = useState(initial?.startDate ?? today);
+  const [endDate, setEndDate] = useState(initial?.endDate ?? today);
+  const [staffId, setStaffId] = useState(initial?.staffId ?? staff[0]?.id ?? "");
   useEffect(() => {
     // Création : le formulaire est vidé ; modification : les nouvelles valeurs restent affichées.
     if (state?.ok && !initial) formRef.current?.reset();
@@ -49,6 +55,8 @@ export function TimeOffForm({ tenantId, kind, staff, today, timeZone, initial }:
     hour: "2-digit",
     minute: "2-digit",
   });
+  const pill =
+    "min-h-11 rounded-full border-2 border-navy/15 px-4 font-semibold text-night aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white";
   const field = (name: string, label: string, type: string, defaultValue?: string) => (
     <div>
       <label htmlFor={`to-${name}`} className={ui.label}>
@@ -82,45 +90,80 @@ export function TimeOffForm({ tenantId, kind, staff, today, timeZone, initial }:
       {initial && <input type="hidden" name="id" value={initial.id} />}
       {/* Une seule personne dans l'équipe : pas de choix à faire. */}
       {kind !== "closure" && staff.length === 1 && <input type="hidden" name="staffId" value={staff[0].id} />}
+      {/* Qui : une pastille par membre. */}
       {kind !== "closure" && staff.length > 1 && (
         <div>
-          <label htmlFor="to-staff" className={ui.label}>
-            {t("staff")}
-          </label>
-          <select
-            id="to-staff"
-            name="staffId"
-            className={ui.input}
-            required
-            defaultValue={initial?.staffId ?? undefined}
-          >
+          <p className={ui.label}>{t("staff")}</p>
+          <div className="flex flex-wrap gap-2">
             {staff.map((member) => (
-              <option key={member.id} value={member.id}>
+              <button
+                key={member.id}
+                type="button"
+                onClick={() => setStaffId(member.id)}
+                aria-pressed={staffId === member.id}
+                className={pill}
+              >
                 {member.name}
-              </option>
+              </button>
             ))}
-          </select>
+          </div>
+          <input type="hidden" name="staffId" value={staffId} />
         </div>
       )}
       {kind === "block" ? (
-        // Date sur toute la largeur, puis De / À : les champs restent lisibles sur téléphone.
-        <div className="grid grid-cols-2 gap-3 [&>div:first-child]:col-span-2 sm:grid-cols-3 sm:[&>div:first-child]:col-span-1">
-          {field("date", t("date"), "date", initial?.date ?? today)}
-          {field("from", t("from"), "time", initial?.from ?? "12:00")}
-          {field("to", t("to"), "time", initial?.to ?? "13:00")}
-        </div>
+        <>
+          <DayStrip
+            name="date"
+            id="to-date"
+            label={t("date")}
+            from={today}
+            today={today}
+            value={date}
+            onChange={setDate}
+          />
+          <div className="grid max-w-sm grid-cols-2 gap-3">
+            {field("from", t("from"), "time", initial?.from ?? "12:00")}
+            {field("to", t("to"), "time", initial?.to ?? "13:00")}
+          </div>
+        </>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {field("startDate", t("startDate"), "date", initial?.startDate ?? today)}
-          {field("endDate", t("endDate"), "date", initial?.endDate ?? today)}
-        </div>
+        <>
+          <DayStrip
+            name="startDate"
+            id="to-start"
+            label={t("startDate")}
+            from={today}
+            today={today}
+            value={startDate}
+            onChange={(day) => {
+              setStartDate(day);
+              // La fin ne peut pas précéder le début : elle le suit.
+              if (endDate < day) setEndDate(day);
+            }}
+          />
+          <DayStrip
+            name="endDate"
+            id="to-end"
+            label={t("endDate")}
+            from={startDate}
+            today={today}
+            value={endDate < startDate ? startDate : endDate}
+            onChange={setEndDate}
+          />
+        </>
       )}
-      <div>
-        <label htmlFor="to-reason" className={ui.label}>
-          {t("reason")}
-        </label>
-        <input id="to-reason" name="reason" defaultValue={initial?.reason} className={ui.input} />
-      </div>
+      {/* Motif facultatif : replié, ouvert s'il y en a déjà un. */}
+      <details open={Boolean(initial?.reason)}>
+        <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-night underline">
+          {t("addReason")}
+        </summary>
+        <div className="mt-2">
+          <label htmlFor="to-reason" className={ui.label}>
+            {t("reason")}
+          </label>
+          <input id="to-reason" name="reason" defaultValue={initial?.reason} className={ui.input} />
+        </div>
+      </details>
       {state && !state.ok && (
         <p role="alert" className={ui.error}>
           {tErrors(state.error)}

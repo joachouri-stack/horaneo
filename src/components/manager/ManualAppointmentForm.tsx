@@ -8,6 +8,7 @@ import {
   searchCustomersAction,
 } from "@/app/(platform)/[locale]/espace/[tenantId]/actions";
 import { ActionForm } from "@/components/admin/ActionForm";
+import { DayStrip } from "@/components/manager/DayStrip";
 import { ui } from "@/components/ui/styles";
 import { birthMonthNames } from "@/modules/customers/birthday";
 
@@ -37,13 +38,6 @@ const PERIODS = [
   { key: "evening", test: (hour: number) => hour >= 17 },
 ] as const;
 
-/** Jour suivant d'une date AAAA-MM-JJ. */
-const addDays = (day: string, count: number) => {
-  const value = new Date(`${day}T12:00:00Z`);
-  value.setUTCDate(value.getUTCDate() + count);
-  return value.toISOString().slice(0, 10);
-};
-
 /** Recherche sans tenir compte des accents ni des majuscules. */
 const fold = (value: string) =>
   value
@@ -66,9 +60,7 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
   const [date, setDate] = useState(defaults.date);
   // Les 14 jours à partir d'aujourd'hui (fuseau de l'établissement), en une bande qui défile ;
   // une date plus loin : « Autre date ».
-  const quickDays = Array.from({ length: 14 }, (_, index) => addDays(defaults.today, index));
   const [period, setPeriod] = useState<(typeof PERIODS)[number]["key"] | null>(null);
-  const [otherDate, setOtherDate] = useState(!quickDays.includes(defaults.date));
   // Aucune heure tant qu'elle n'est pas touchée (sauf heure venue de l'agenda) : pas d'heure cachée.
   const [time, setTime] = useState(defaults.timeChosen ? defaults.time : "");
   // Heure saisie à la main (ou venue de l'agenda) : gardée même hors des créneaux libres.
@@ -132,12 +124,6 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
     return h === 0 ? t("durationM", { m }) : m === 0 ? t("durationH", { h }) : t("durationHM", { h, m });
   };
 
-  /** Morceaux d'une date AAAA-MM-JJ pour la bande des jours : « lun. », « 1 », « déc. ». */
-  const dayPart = (day: string, part: "weekday" | "day" | "month") =>
-    new Intl.DateTimeFormat(locale, {
-      [part]: part === "day" ? "numeric" : "short",
-      timeZone: "UTC",
-    }).format(new Date(`${day}T12:00:00Z`));
   /** « mardi 1 décembre » : date du récapitulatif. */
   const longDate = (day: string) =>
     new Intl.DateTimeFormat(locale, {
@@ -399,61 +385,15 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
           </>
         )}
         {/* Quel jour : une bande des 14 prochains jours qui défile, ou une autre date au calendrier. */}
-        <div>
-          <p className={ui.label}>{t("date")}</p>
-          <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:thin]">
-            {quickDays.map((day, index) => {
-              const showMonth = index === 0 || day.endsWith("-01");
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  onClick={() => {
-                    setDate(day);
-                    setOtherDate(false);
-                  }}
-                  aria-pressed={!otherDate && date === day}
-                  aria-label={longDate(day)}
-                  className="flex min-h-16 w-14 flex-none snap-start flex-col items-center justify-center rounded-2xl border-2 border-navy/15 text-night aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white"
-                >
-                  <span className="text-xs font-medium uppercase opacity-80">
-                    {index === 0 ? t("todayShort") : dayPart(day, "weekday")}
-                  </span>
-                  <span className="text-lg leading-tight font-semibold tabular-nums">
-                    {dayPart(day, "day")}
-                  </span>
-                  {showMonth && <span className="text-[0.6875rem] opacity-70">{dayPart(day, "month")}</span>}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => setOtherDate(true)}
-              aria-pressed={otherDate}
-              className="flex min-h-16 flex-none snap-start flex-col items-center justify-center rounded-2xl border-2 border-dashed border-navy/25 px-3 text-sm font-semibold text-night aria-pressed:border-solid aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white"
-            >
-              <span aria-hidden="true">📅</span>
-              {t("otherDate")}
-            </button>
-          </div>
-          <input type="hidden" name="date" value={date} />
-          {otherDate && (
-            <div className="mt-2 max-w-64">
-              <label htmlFor="m-date" className="sr-only">
-                {t("date")}
-              </label>
-              <input
-                id="m-date"
-                type="date"
-                value={date}
-                min={defaults.today}
-                onChange={(event) => setDate(event.target.value)}
-                className={ui.input}
-                required
-              />
-            </div>
-          )}
-        </div>
+        <DayStrip
+          name="date"
+          id="m-date"
+          label={t("date")}
+          from={defaults.today}
+          today={defaults.today}
+          value={date}
+          onChange={setDate}
+        />
         <input type="hidden" name="time" value={time} />
         {serviceIds.length === 0 ? (
           <p className="text-sm text-ink/70">{t("pickServicesFirst")}</p>
