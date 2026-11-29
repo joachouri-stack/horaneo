@@ -715,6 +715,13 @@
       "when": 1795958964798,
       "tag": "0101_tablet_offer_business_v2",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1795965599955,
+      "tag": "0102_multilingual_on_request",
+      "breakpoints": true
     }
   ]
 }

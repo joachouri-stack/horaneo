@@ -37,8 +37,7 @@ export const DEFAULT_PLATFORM_SETTINGS = {
     // Grille Starter, Pro, Business : module Formation et outils pas encore développés (la
     // boutique en ligne est livrée).
     "formation",
-    // Chatbot : livré, présenté comme inclus. Site multilingue : pas encore développé.
-    "multilingual",
+    // Chatbot : livré, présenté comme inclus. Site multilingue : proposé sur demande (Business).
     "whatsappAssistant",
     "aiTexts",
     "aiImages",
