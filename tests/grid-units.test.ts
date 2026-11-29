@@ -50,7 +50,7 @@ describe("grille des packs : une seule source pour les cartes et le comparatif",
       expect(row(key), key).toEqual([{ included: false }, { included: true }, { included: true }]);
   });
 
-  it("range les lignes dans les douze catégories : boutique incluse dans les packs, Formation « Bientôt »", () => {
+  it("range les lignes dans les treize catégories : boutique incluse dans les packs, Formation « Bientôt »", () => {
     const groups = gridComparison(GRID, SOON);
     expect(groups.map((group) => group.category)).toEqual([
       "site",
@@ -58,6 +58,7 @@ describe("grille des packs : une seule source pour les cartes et le comparatif",
       "commerce",
       "formation",
       "crm",
+      "documents",
       "marketing",
       "payments",
       "ai",
@@ -70,6 +71,15 @@ describe("grille des packs : une seule source pour les cartes et le comparatif",
     expect(commerce).toMatchObject({ key: "commerce", solution: null, soon: false });
     const formation = groups.find((group) => group.category === "formation")!.rows[0];
     expect(formation).toMatchObject({ solution: "formation", soon: true });
+    // Documents : stockage affiché en Go (stocké en Mo), documents illimités en Business.
+    const documents = groups.find((group) => group.category === "documents")!.rows;
+    const storage = documents.find((row) => row.key === "documentStorage")!;
+    expect(
+      storage.cells.filter((cell) => cell.included).map((cell) => ("count" in cell ? cell.count : undefined)),
+    ).toEqual([1, 5, 20]);
+    expect(documents.find((row) => row.key === "documentStamps")!.cells.map((cell) => cell.included)).toEqual(
+      GRID.map((plan) => Boolean(plan.features.documentStamps)),
+    );
   });
 
   it("carte : ce que le pack ajoute au précédent, les fonctions annoncées à part", () => {
