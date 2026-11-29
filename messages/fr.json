@@ -3216,6 +3216,7 @@
     "appointment": {
       "title": "Rendez-vous",
       "when": "{date} · {time} – {end}",
+      "hours": "{start} – {end}",
       "with": "Avec {name}",
       "customer": "Client",
       "call": "Appeler",
@@ -3226,6 +3227,8 @@
       "deposit": "Acompte",
       "customerNote": "Message du client",
       "internalNote": "Note interne (invisible pour le client)",
+      "internalNoteShort": "Note interne",
+      "internalNoteEmpty": "Vide · invisible pour le client",
       "attended": "Venu",
       "noShow": "Absent",
       "noShowConfirm": "Marquer ce rendez-vous comme manqué (client absent) ?",
