@@ -146,7 +146,7 @@ async function assertStaffDoesServices(
         inArray(staffServices.serviceId, serviceIds),
       ),
     );
-  if (links.length !== new Set(serviceIds).size) throw new AppError("slot_unavailable", "staffId");
+  if (links.length !== new Set(serviceIds).size) throw new AppError("staff_lacks_service", "staffId");
 }
 
 /** Déplace un rendez-vous (autre horaire et/ou autre membre), même durée. */
