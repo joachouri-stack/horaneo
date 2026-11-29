@@ -46,6 +46,11 @@ export const MESSAGE_TEMPLATES = [
   "manager.stripe_invite",
   "manager.refund_failed",
   "manager.site_review",
+  "manager.signature_completed",
+  "manager.signature_declined",
+  // À une personne invitée à signer un document
+  "signer.request",
+  "signer.completed",
   // À un collaborateur invité par la gérante
   "collaborator.invite",
   // Au professionnel avant que son site existe, et à l'administratrice
@@ -78,6 +83,8 @@ export const PUSH_TEMPLATES: readonly MessageTemplate[] = [
   "manager.shop_order",
   "manager.data_request",
   "manager.refund_failed",
+  "manager.signature_completed",
+  "manager.signature_declined",
 ];
 
 export async function queueMessage(

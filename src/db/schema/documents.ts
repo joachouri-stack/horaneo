@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   foreignKey,
   index,
@@ -175,3 +176,150 @@ export const documentEvents = pgTable(
 
 export type DocumentSource = (typeof documentSourceEnum.enumValues)[number];
 export type DocumentRow = typeof documents.$inferSelect;
+
+export const documentAssetKindEnum = pgEnum("document_asset_kind", ["stamp", "signature"]);
+
+/**
+ * Images réutilisables dans les documents :
+ * - « stamp » : tampon de l'entreprise (bibliothèque partagée, pack qui l'inclut) ;
+ * - « signature » : signature d'une personne (dessinée, tapée ou photographiée),
+ *   utilisable seulement par elle.
+ * Fichier PNG transparent, chiffré dans le stockage privé.
+ */
+export const documentAssets = pgTable(
+  "document_assets",
+  {
+    id: id(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    businessId: uuid()
+      .notNull()
+      .default(sql`app_current_business()`),
+    kind: documentAssetKindEnum().notNull(),
+    /** Signature : la personne à qui elle appartient. */
+    userId: uuid().references(() => users.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    storageKey: text().notNull(),
+    keyId: text().notNull(),
+    width: integer().notNull(),
+    height: integer().notNull(),
+    bytes: integer().notNull(),
+    createdByUserId: uuid().references(() => users.id, { onDelete: "set null" }),
+    createdAt: utc().notNull().defaultNow(),
+  },
+  (t) => [
+    businessForeignKey("document_assets_business_fk", t, "cascade"),
+    index("document_assets_business_idx").on(t.tenantId, t.businessId, t.kind),
+    check("document_assets_name", sql`length(${t.name}) between 1 and 60`),
+    check("document_assets_owner", sql`${t.kind} <> 'signature' or ${t.userId} is not null`),
+  ],
+);
+
+export const signatureRequestStatusEnum = pgEnum("signature_request_status", [
+  "pending",
+  "completed",
+  "declined",
+  "cancelled",
+  "expired",
+]);
+
+/**
+ * Demande de signature d'un document par des personnes extérieures (clientes,
+ * partenaires) : lien sécurisé par e-mail, sans compte. La version signée
+ * reçoit les signatures et un certificat (piste d'audit), puis le document
+ * est verrouillé.
+ */
+export const signatureRequests = pgTable(
+  "signature_requests",
+  {
+    id: id(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    businessId: uuid()
+      .notNull()
+      .default(sql`app_current_business()`),
+    documentId: uuid().notNull(),
+    /** Version envoyée à la signature (celle qui est signée, même si le document change). */
+    sourceVersionId: uuid().notNull(),
+    /** Empreinte SHA-256 de la version envoyée (reprise dans le certificat). */
+    sourceSha256: text().notNull(),
+    status: signatureRequestStatusEnum().notNull().default("pending"),
+    /** Chaque personne signe à son tour (sinon : toutes en même temps). */
+    sequential: boolean().notNull().default(false),
+    message: text(),
+    expiresAt: utc().notNull(),
+    createdByUserId: uuid().references(() => users.id, { onDelete: "set null" }),
+    completedAt: utc(),
+    signedVersionId: uuid(),
+    ...timestamps(),
+  },
+  (t) => [
+    businessForeignKey("signature_requests_business_fk", t, "cascade"),
+    foreignKey({
+      name: "signature_requests_document_fk",
+      columns: [t.businessId, t.documentId],
+      foreignColumns: [documents.businessId, documents.id],
+    }).onDelete("cascade"),
+    unique("signature_requests_business_id_key").on(t.businessId, t.id),
+    index("signature_requests_document_idx").on(t.tenantId, t.documentId),
+    index("signature_requests_status_idx").on(t.status, t.expiresAt),
+    check("signature_requests_message", sql`${t.message} is null or length(${t.message}) <= 1000`),
+  ],
+);
+
+export const signerStatusEnum = pgEnum("signer_status", ["pending", "signed", "declined"]);
+
+/** Une personne invitée à signer ; son lien est signé (rien de secret n'est stocké en clair). */
+export const signatureSigners = pgTable(
+  "signature_signers",
+  {
+    id: id(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    businessId: uuid()
+      .notNull()
+      .default(sql`app_current_business()`),
+    requestId: uuid().notNull(),
+    position: integer().notNull(),
+    name: text().notNull(),
+    email: text().notNull(),
+    customerId: uuid(),
+    /** Emplacement de la signature (points PDF, origine en bas à gauche). */
+    page: integer().notNull(),
+    x: integer().notNull(),
+    y: integer().notNull(),
+    width: integer().notNull(),
+    height: integer().notNull(),
+    status: signerStatusEnum().notNull().default("pending"),
+    /** Numéro du lien : l'augmenter rend l'ancien lien inutilisable. */
+    linkVersion: integer().notNull().default(1),
+    notifiedAt: utc(),
+    remindersSent: integer().notNull().default(0),
+    lastRemindedAt: utc(),
+    viewedAt: utc(),
+    signedAt: utc(),
+    declinedAt: utc(),
+    declineReason: text(),
+    /** Piste d'audit : adresse IP et navigateur au moment de la signature. */
+    ipAddress: text(),
+    userAgent: text(),
+    method: text(),
+    signatureKey: text(),
+    signatureKeyId: text(),
+    ...timestamps(),
+  },
+  (t) => [
+    businessForeignKey("signature_signers_business_fk", t, "cascade"),
+    foreignKey({
+      name: "signature_signers_request_fk",
+      columns: [t.businessId, t.requestId],
+      foreignColumns: [signatureRequests.businessId, signatureRequests.id],
+    }).onDelete("cascade"),
+    unique("signature_signers_position_key").on(t.requestId, t.position),
+    check("signature_signers_name", sql`length(${t.name}) between 1 and 120`),
+    check("signature_signers_email", sql`length(${t.email}) between 3 and 254`),
+  ],
+);

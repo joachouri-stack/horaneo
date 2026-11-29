@@ -517,6 +517,7 @@ const GRID_BUSINESS = {
   stockManagement: true,
   accountingExport: true,
   cashRegisterNf525: true,
+  documentStamps: true,
 } satisfies PlanFeatures;
 
 /** Aucun outil intelligent (quotas à 0). */
@@ -564,6 +565,7 @@ export const DEFAULT_GRID_PLANS: PlanSeed[] = [
       members: 2,
       documents: 200,
       documentStorageMb: 1024,
+      signatureRequestsPerMonth: 10,
     },
     features: GRID_STARTER,
   },
@@ -589,6 +591,7 @@ export const DEFAULT_GRID_PLANS: PlanSeed[] = [
       chatbotQuestions: 0,
       documents: 1000,
       documentStorageMb: 5120,
+      signatureRequestsPerMonth: 50,
     },
     features: GRID_PRO,
   },
@@ -617,6 +620,7 @@ export const DEFAULT_GRID_PLANS: PlanSeed[] = [
       extraLanguages: 3,
       documents: null,
       documentStorageMb: 20480,
+      signatureRequestsPerMonth: 200,
     },
     features: GRID_BUSINESS,
   },

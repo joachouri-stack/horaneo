@@ -12,6 +12,7 @@ import { formatBytes } from "@/lib/documents/format";
 import { documentFileUrl } from "@/lib/documents/link";
 import { managerPage } from "@/lib/manager/page";
 import { listCategories } from "@/modules/documents/categories";
+import { signatureRequestsOf } from "@/modules/documents/signatures";
 import {
   documentActorNames,
   getDocument,
@@ -23,6 +24,8 @@ import {
   deleteDocumentForeverAction,
   restoreDocumentAction,
   restoreVersionAction,
+  cancelSignatureRequestAction,
+  remindSignersAction,
   trashDocumentAction,
   updateDocumentAction,
 } from "../actions";
@@ -46,10 +49,15 @@ export default async function DocumentPage({
     });
     // Journal relu : la consultation qui vient d'être notée y figure.
     if (recorded) found = (await getDocument(tx, page.tenantId, documentId)) ?? found;
-    return { found, categories: await listCategories(tx, page.tenantId) };
+    return {
+      found,
+      categories: await listCategories(tx, page.tenantId),
+      requests: await signatureRequestsOf(tx, page.tenantId, found.document.id),
+    };
   });
   if (!data) notFound();
-  const { found, categories } = data;
+  const { found, categories, requests } = data;
+  const signing = requests.some((request) => request.status === "pending");
   const actors = await withPlatform((tx) =>
     documentActorNames(
       tx,
@@ -128,7 +136,15 @@ export default async function DocumentPage({
               {t("organize.link")}
             </Link>
           )}
-          {!trashed && !document.lockedAt && versionId && (
+          {!trashed && !document.lockedAt && !signing && versionId && (
+            <Link
+              href={`${page.base}/documents/${document.id}/signature`}
+              className={`${button} border border-hairline bg-white text-night hover:border-accent-line`}
+            >
+              {t("signature.request")}
+            </Link>
+          )}
+          {!trashed && !document.lockedAt && !signing && versionId && (
             <Link
               href={`${page.base}/documents/${document.id}/modifier`}
               className={`${button} border border-hairline bg-white text-night hover:border-accent-line`}
@@ -178,6 +194,66 @@ export default async function DocumentPage({
                 {t("edit.openCustomer", { name: customerLabel })}
               </Link>
             )}
+          </section>
+        )}
+
+        {requests.length > 0 && (
+          <section aria-labelledby="signatures" className={panel}>
+            <h2 id="signatures" className="mb-3 font-display text-[1.1rem] font-semibold text-night">
+              {t("signature.sectionTitle")}
+            </h2>
+            <ul className="space-y-4">
+              {requests.map((request) => (
+                <li key={request.id} className="space-y-2 text-sm">
+                  <p className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-ink-soft">{page.fmt.short(request.createdAt)}</span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium ${
+                        request.status === "completed"
+                          ? "bg-success-soft text-success-ink"
+                          : request.status === "pending"
+                            ? "bg-accent-soft text-accent"
+                            : "bg-mist-50 text-ink-soft"
+                      }`}
+                    >
+                      {t(`signature.status.${request.status}`)}
+                    </span>
+                  </p>
+                  <ul className="space-y-1">
+                    {request.signers.map((signer) => (
+                      <li key={signer.id} className="flex flex-wrap justify-between gap-x-3">
+                        <span className="text-night">{signer.name}</span>
+                        <span className="text-ink-soft">
+                          {signer.status === "signed" && signer.signedAt
+                            ? t("signature.signedOn", { date: page.fmt.short(signer.signedAt) })
+                            : t(`signature.signerStatus.${signer.status}`)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  {request.status === "pending" && (
+                    <div className="flex flex-wrap gap-x-4">
+                      <ActionForm
+                        action={remindSignersAction}
+                        submitLabel={t("signature.remind")}
+                        variant="link"
+                        successMessage={t("signature.reminded")}
+                      >
+                        <Hidden values={{ tenantId: page.tenantId, requestId: request.id }} />
+                      </ActionForm>
+                      <ActionForm
+                        action={cancelSignatureRequestAction}
+                        submitLabel={t("signature.cancel")}
+                        variant="link"
+                        confirm={t("signature.cancelConfirm")}
+                      >
+                        <Hidden values={{ tenantId: page.tenantId, requestId: request.id }} />
+                      </ActionForm>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 

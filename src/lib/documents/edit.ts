@@ -37,9 +37,21 @@ export const documentEditInput = z.discriminatedUnion("kind", [
     cover: rect.nullable().default(null),
   }),
   z.object({ kind: z.literal("cover"), page: z.number().int().min(1).max(5000), ...rect.shape }),
+  z.object({
+    kind: z.literal("image"),
+    page: z.number().int().min(1).max(5000),
+    ...rect.shape,
+    /** « stamp:<id> », « signature:<id> » (enregistrés) ou « upload » (image envoyée avec la modification). */
+    ref: z.string().regex(/^((stamp|signature):[0-9a-f-]{36}|upload)$/i),
+    /** Image envoyée (base64), pour « upload » seulement. */
+    data: z.string().max(7_000_000).optional(),
+  }),
 ]);
 export const documentEditsInput = z.array(documentEditInput).min(1).max(500);
 export type DocumentEdit = z.infer<typeof documentEditInput>;
+export type ImageEdit = Extract<DocumentEdit, { kind: "image" }>;
+/** Fichier (PNG ou JPEG) d'une image posée ; fourni par le module (droits vérifiés). */
+export type ImageResolver = (edit: ImageEdit) => Promise<Uint8Array>;
 
 export class DocumentEditError extends Error {
   constructor(public code: "protected" | "damaged" | "page") {
@@ -53,7 +65,7 @@ const FONT_FILES = {
 } as const;
 const fontCache = new Map<string, Buffer>();
 
-async function fontBytes(weight: keyof typeof FONT_FILES) {
+export async function fontBytes(weight: keyof typeof FONT_FILES) {
   let bytes = fontCache.get(weight);
   if (!bytes) {
     bytes = await readFile(path.join(process.cwd(), FONT_FILES[weight]));
@@ -82,7 +94,13 @@ function hexColor(value: string) {
 }
 
 /** Applique les modifications ; renvoie le nouveau PDF. */
-export async function applyDocumentEdits(source: Uint8Array, rawEdits: unknown): Promise<Uint8Array> {
+export async function applyDocumentEdits(
+  source: Uint8Array,
+  rawEdits: unknown,
+  resolveImage: ImageResolver = async () => {
+    throw new DocumentEditError("damaged");
+  },
+): Promise<Uint8Array> {
   const edits = documentEditsInput.parse(rawEdits);
   let pdf: PDFDocument;
   try {
@@ -111,6 +129,23 @@ export async function applyDocumentEdits(source: Uint8Array, rawEdits: unknown):
     const rotation = page.getRotation().angle % 360;
     if (edit.kind === "cover") {
       page.drawRectangle({ x: edit.x, y: edit.y, width: edit.width, height: edit.height, color: white });
+      continue;
+    }
+    if (edit.kind === "image") {
+      const bytes = await resolveImage(edit);
+      const isPng = bytes[0] === 0x89 && bytes[1] === 0x50;
+      const image = isPng ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
+      // Page tournée : l'image suit la rotation pour rester droite à l'écran.
+      const turn = ((rotation % 360) + 360) % 360;
+      const box =
+        turn === 90
+          ? { x: edit.x + edit.width, y: edit.y, width: edit.height, height: edit.width }
+          : turn === 180
+            ? { x: edit.x + edit.width, y: edit.y + edit.height, width: edit.width, height: edit.height }
+            : turn === 270
+              ? { x: edit.x, y: edit.y + edit.height, width: edit.height, height: edit.width }
+              : { x: edit.x, y: edit.y, width: edit.width, height: edit.height };
+      page.drawImage(image, { ...box, rotate: degrees(turn) });
       continue;
     }
     if (edit.cover) page.drawRectangle({ ...edit.cover, color: white });

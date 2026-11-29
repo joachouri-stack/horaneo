@@ -12,6 +12,7 @@ import { documentStorage, storage } from "@/lib/storage";
 import { purgeReplacedAssets } from "@/modules/media/purge";
 import { cleanDemoBookings } from "@/modules/site/demo";
 import { purgeExpiredTrash } from "@/modules/documents/documents";
+import { processSignatureRequests } from "@/modules/documents/signatures";
 import { dispatchMessages } from "@/modules/messages/dispatch";
 import {
   expireAllHolds,
@@ -62,6 +63,8 @@ export async function runTick(now = new Date()) {
     const demo = await platform((tx) => cleanDemoBookings(tx, now));
     // Documents restés plus de 30 jours dans la corbeille : supprimés définitivement.
     const documentsPurged = await platform((tx) => purgeExpiredTrash(tx, documentStorage(), now));
+    // Signatures demandées : demandes expirées fermées, relances automatiques.
+    const signatures = await platform((tx) => processSignatureRequests(tx, now));
     // Avis Google : chaque fiche relue une fois par jour au plus.
     const reviews = await platform((tx) => refreshGoogleReviews(tx, googlePlacesProvider(), now));
     // Nouveaux prix des packs : préavis puis application, abonné par abonné.
@@ -85,6 +88,7 @@ export async function runTick(now = new Date()) {
       purged,
       demo,
       documentsPurged,
+      signatures,
       reviews,
       prices,
       messages: sent,

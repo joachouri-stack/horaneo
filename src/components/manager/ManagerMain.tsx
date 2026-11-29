@@ -48,8 +48,7 @@ export function ManagerMain({ tenantId, children }: { tenantId: string; children
     pathname === `${base}/clientes` ||
     // Documents : la liste, et la fiche (aperçu du PDF à côté du classement).
     (pathname.startsWith(`${base}/documents`) &&
-      !pathname.endsWith("/categories") &&
-      !pathname.endsWith("/corbeille")) ||
+      !["/categories", "/corbeille", "/signatures", "/tampons"].some((end) => pathname.endsWith(end))) ||
     // « Mon site » : les blocs à modifier et l'aperçu côte à côte.
     pathname === `${base}/site` ||
     pathname === `${base}/plus` ||

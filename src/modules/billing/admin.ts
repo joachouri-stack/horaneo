@@ -103,6 +103,7 @@ export const FEATURE_KEYS = [
   "commerce",
   "formation",
   "documents",
+  "documentStamps",
 ] as const;
 
 export const planInput = z.object({
@@ -134,6 +135,7 @@ export const planInput = z.object({
   /** Documents et stockage (Mo) de la rubrique Documents (vide : illimité). */
   documents: z.string().default("").pipe(optionalLimit),
   documentStorageMb: z.string().default("").pipe(optionalLimit),
+  signatureRequestsPerMonth: z.string().default("").pipe(optionalLimit),
   /** Frais de création de la formule sans engagement, en euros (vide : aucun). */
   noCommitmentFee: z
     .string()
@@ -181,6 +183,7 @@ export async function savePlan(
     extraLanguages: input.extraLanguages,
     documents: input.documents,
     documentStorageMb: input.documentStorageMb,
+    signatureRequestsPerMonth: input.signatureRequestsPerMonth,
   };
   const features: PlanFeatures = Object.fromEntries(
     FEATURE_KEYS.map((key) => [key, input.features.includes(key)]),

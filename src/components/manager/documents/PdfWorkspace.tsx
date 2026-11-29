@@ -31,8 +31,29 @@ type Edit =
       color: string;
       cover: Rect | null;
     }
-  | ({ id: string; kind: "cover"; page: number } & Rect);
-type Tool = "replace" | "add" | "cover";
+  | ({ id: string; kind: "cover"; page: number } & Rect)
+  | ({ id: string; kind: "image"; page: number; ref: string; data?: string; src: string } & Rect);
+type Tool = "replace" | "add" | "cover" | "signature" | "stamp" | "image";
+/** Tampon ou signature enregistrés (aperçu en data URL). */
+export type EditorAsset = {
+  id: string;
+  kind: "stamp" | "signature";
+  name: string;
+  width: number;
+  height: number;
+  src: string;
+};
+/** Image prête à poser (choisie dans la liste ou importée). */
+type Armed = {
+  ref: string;
+  src: string;
+  data?: string;
+  width: number;
+  height: number;
+  kind: "stamp" | "signature" | "image";
+};
+/** Largeur proposée à la pose, en points PDF (modifiable ensuite). */
+const PLACED_WIDTH = { signature: 150, stamp: 110, image: 180 } as const;
 
 const COLORS = ["#111111", "#1e3a8a", "#b91c1c"];
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
@@ -118,6 +139,8 @@ export function PdfWorkspace({
   tenantId,
   documentId,
   invoiceWarning = false,
+  assets = [],
+  signaturesHref,
 }: {
   url: string;
   editable?: boolean;
@@ -125,6 +148,10 @@ export function PdfWorkspace({
   documentId?: string;
   /** Document classé dans les factures : rappel de la règle (avoir plutôt que modification). */
   invoiceWarning?: boolean;
+  /** Signatures de la personne et tampons de l'entreprise (si le pack les inclut). */
+  assets?: EditorAsset[];
+  /** Page « Mes signatures » (aucune signature enregistrée). */
+  signaturesHref?: string;
 }) {
   const t = useTranslations("manager.documents.viewer");
   const tEdit = useTranslations("manager.documents.editor");
@@ -147,6 +174,9 @@ export function PdfWorkspace({
     end: [number, number];
   } | null>(null);
   const [moving, setMoving] = useState<{ id: string; dx: number; dy: number } | null>(null);
+  const [resizing, setResizing] = useState<{ id: string; ratio: number } | null>(null);
+  const [armed, setArmed] = useState<Armed | null>(null);
+  const [imageError, setImageError] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const scale = zoom ?? fitScale;
@@ -303,6 +333,28 @@ export function PdfWorkspace({
         },
       ]);
       setSelected(id);
+    } else if ((tool === "signature" || tool === "stamp" || tool === "image") && armed) {
+      // Image posée centrée sur le point touché, à sa largeur proposée.
+      const width = PLACED_WIDTH[armed.kind];
+      const height = (width * armed.height) / armed.width;
+      const [cx, cy] = toPdf(page, point[0], point[1]);
+      const id = crypto.randomUUID();
+      setEdits((list) => [
+        ...list,
+        {
+          id,
+          kind: "image",
+          page,
+          ref: armed.ref,
+          data: armed.data,
+          src: armed.src,
+          x: cx - width / 2,
+          y: cy - height / 2,
+          width,
+          height,
+        },
+      ]);
+      setSelected(id);
     } else if (tool === "cover") {
       event.currentTarget.setPointerCapture(event.pointerId);
       setDrawing({ page, start: point, end: point });
@@ -317,9 +369,26 @@ export function PdfWorkspace({
       const [sx, sy] = localPoint(event, page);
       const [x, y] = toPdf(page, sx - moving.dx, sy - moving.dy);
       setEdits((list) =>
-        list.map((edit) =>
-          edit.id === moving.id && edit.kind === "text" && edit.page === page ? { ...edit, x, y } : edit,
-        ),
+        list.map((edit) => {
+          if (edit.id !== moving.id || edit.page !== page) return edit;
+          if (edit.kind === "text") return { ...edit, x, y };
+          // Image : le point saisi est son coin haut gauche à l'écran.
+          if (edit.kind === "image") return { ...edit, x, y: y - edit.height };
+          return edit;
+        }),
+      );
+    }
+    if (resizing) {
+      const [sx] = localPoint(event, page);
+      setEdits((list) =>
+        list.map((edit) => {
+          if (edit.id !== resizing.id || edit.kind !== "image" || edit.page !== page) return edit;
+          const [left] = toScreen(page, edit.x, edit.y);
+          const width = Math.max(20, Math.min(600, (sx - left) / scale));
+          const height = width * resizing.ratio;
+          // Le haut de l'image reste en place : seul le bas descend.
+          return { ...edit, y: edit.y + edit.height - height, width, height };
+        }),
       );
     }
   };
@@ -342,6 +411,7 @@ export function PdfWorkspace({
       setDrawing(null);
     }
     setMoving(null);
+    setResizing(null);
   };
 
   const save = async () => {
@@ -352,6 +422,11 @@ export function PdfWorkspace({
         void id;
         if (rest.kind === "text" && !rest.text.trim())
           return rest.cover ? { kind: "cover" as const, page: rest.page, ...rest.cover } : null;
+        if (rest.kind === "image") {
+          const { src, ...image } = rest;
+          void src;
+          return image;
+        }
         return rest;
       })
       .filter(Boolean);
@@ -400,18 +475,30 @@ export function PdfWorkspace({
   const chipOff = "border-hairline bg-white text-night hover:border-accent-line";
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       {editable && (
         <div className="space-y-3">
           {invoiceWarning && <p className={ui.warning}>{tEdit("invoiceWarning")}</p>}
           <p className="text-sm text-ink-soft">{tEdit(`hint.${tool}`)}</p>
           <div role="toolbar" aria-label={tEdit("tools")} className="flex flex-wrap gap-2">
-            {(["replace", "add", "cover"] as const).map((key) => (
+            {(
+              [
+                "replace",
+                "add",
+                "cover",
+                "signature",
+                ...(assets.some((asset) => asset.kind === "stamp") ? (["stamp"] as const) : []),
+                "image",
+              ] as const
+            ).map((key) => (
               <button
                 key={key}
                 type="button"
                 aria-pressed={tool === key}
-                onClick={() => setTool(key)}
+                onClick={() => {
+                  setTool(key);
+                  setArmed(null);
+                }}
                 className={`${chip} ${tool === key ? chipOn : chipOff}`}
               >
                 {tEdit(`tool.${key}`)}
@@ -468,6 +555,90 @@ export function PdfWorkspace({
                 {tEdit("remove")}
               </button>
             </div>
+          )}
+          {(tool === "signature" || tool === "stamp") && (
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-hairline bg-white p-2">
+              {assets.filter((asset) => asset.kind === tool).length === 0 ? (
+                <p className="px-2 text-sm text-ink-soft">
+                  {tEdit("noSignature")}{" "}
+                  {signaturesHref && (
+                    <a href={signaturesHref} className="font-medium text-accent underline">
+                      {tEdit("createSignature")}
+                    </a>
+                  )}
+                </p>
+              ) : (
+                assets
+                  .filter((asset) => asset.kind === tool)
+                  .map((asset) => (
+                    <button
+                      key={asset.id}
+                      type="button"
+                      aria-pressed={armed?.ref === `${asset.kind}:${asset.id}`}
+                      onClick={() =>
+                        setArmed({
+                          ref: `${asset.kind}:${asset.id}`,
+                          src: asset.src,
+                          width: asset.width,
+                          height: asset.height,
+                          kind: asset.kind,
+                        })
+                      }
+                      className={`flex min-h-14 items-center gap-2 rounded-xl border-2 px-2 ${armed?.ref === `${asset.kind}:${asset.id}` ? "border-accent" : "border-hairline"}`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- aperçu privé en data URL */}
+                      <img src={asset.src} alt="" className="h-10 w-24 object-contain" />
+                      <span className="text-sm text-night">{asset.name}</span>
+                    </button>
+                  ))
+              )}
+            </div>
+          )}
+          {tool === "image" && (
+            <div className="space-y-2 rounded-2xl border border-hairline bg-white p-3">
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                aria-label={tEdit("imageLabel")}
+                className={ui.fileInput}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  setImageError("");
+                  if (!file) return;
+                  if (file.size > 5 * 1024 * 1024) {
+                    setImageError(tErrors("document_too_large"));
+                    return;
+                  }
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const src = String(reader.result);
+                    const image = new Image();
+                    image.onload = () =>
+                      setArmed({
+                        ref: "upload",
+                        src,
+                        data: src.slice(src.indexOf(",") + 1),
+                        width: image.width,
+                        height: image.height,
+                        kind: "image",
+                      });
+                    image.onerror = () => setImageError(tErrors("document_unsupported"));
+                    image.src = src;
+                  };
+                  reader.readAsDataURL(file);
+                }}
+              />
+              {imageError && <p className="text-sm font-medium text-danger-ink">{imageError}</p>}
+            </div>
+          )}
+          {selectedEdit?.kind === "image" && (
+            <button
+              type="button"
+              onClick={() => remove(selectedEdit.id)}
+              className={`${chip} border-danger-line bg-white text-danger-ink`}
+            >
+              {tEdit("removeImage")}
+            </button>
           )}
           {selectedEdit?.kind === "cover" && (
             <button
@@ -570,7 +741,7 @@ export function PdfWorkspace({
               >
                 {editable && (
                   <div
-                    className={`absolute inset-0 ${tool === "add" ? "cursor-text" : tool === "cover" ? "cursor-crosshair" : ""}`}
+                    className={`absolute inset-0 ${tool === "add" ? "cursor-text" : tool === "cover" ? "cursor-crosshair" : armed ? "cursor-copy" : ""}`}
                     style={{ touchAction: tool === "cover" || moving ? "none" : "auto" }}
                     onPointerDown={(event) => onPagePointerDown(event, number)}
                     onPointerMove={(event) => onPagePointerMove(event, number)}
@@ -599,6 +770,44 @@ export function PdfWorkspace({
                     {edits
                       .filter((edit) => edit.page === number)
                       .map((edit) => {
+                        if (edit.kind === "image") {
+                          const box = screenRect(number, edit);
+                          const active = selected === edit.id;
+                          return (
+                            <div key={edit.id} className="absolute" style={box}>
+                              {/* eslint-disable-next-line @next/next/no-img-element -- image locale (data URL) */}
+                              <img
+                                src={edit.src}
+                                alt=""
+                                draggable={false}
+                                onPointerDown={(event) => {
+                                  event.stopPropagation();
+                                  setSelected(edit.id);
+                                  event.currentTarget.setPointerCapture(event.pointerId);
+                                  const [sx, sy] = localPoint(event, number);
+                                  setMoving({ id: edit.id, dx: sx - box.left, dy: sy - box.top });
+                                }}
+                                onPointerMove={(event) => onPagePointerMove(event, number)}
+                                onPointerUp={onPagePointerUp}
+                                className={`h-full w-full cursor-move touch-none select-none ${active ? "outline outline-2 outline-accent" : "outline-dashed outline-1 outline-accent/40"}`}
+                              />
+                              {active && (
+                                <button
+                                  type="button"
+                                  aria-label={tEdit("resize")}
+                                  onPointerDown={(event) => {
+                                    event.stopPropagation();
+                                    event.currentTarget.setPointerCapture(event.pointerId);
+                                    setResizing({ id: edit.id, ratio: edit.height / edit.width });
+                                  }}
+                                  onPointerMove={(event) => onPagePointerMove(event, number)}
+                                  onPointerUp={onPagePointerUp}
+                                  className="absolute -bottom-4 -right-4 size-9 cursor-nwse-resize touch-none rounded-full border-2 border-white bg-accent shadow"
+                                />
+                              )}
+                            </div>
+                          );
+                        }
                         if (edit.kind === "cover") {
                           return (
                             <button

@@ -321,6 +321,42 @@ export async function createTenantWithData(db: TestDb, label: string) {
   await db
     .insert(s.documentEvents)
     .values({ businessId, tenantId, documentId: document.id, documentTitle: "Facture", action: "imported" });
+  const [signatureRequest] = await db
+    .insert(s.signatureRequests)
+    .values({
+      businessId,
+      tenantId,
+      documentId: document.id,
+      sourceVersionId: document.id,
+      sourceSha256: "0".repeat(64),
+      expiresAt: soon,
+    })
+    .returning();
+  await db.insert(s.signatureSigners).values({
+    businessId,
+    tenantId,
+    requestId: signatureRequest.id,
+    position: 1,
+    name: "Signataire",
+    email: `${tag}-signataire@example.com`,
+    page: 1,
+    x: 10,
+    y: 10,
+    width: 170,
+    height: 60,
+  });
+  await db.insert(s.documentAssets).values({
+    businessId,
+    tenantId,
+    kind: "signature",
+    userId: user.id,
+    name: "Signature",
+    storageKey: `documents/${tag}/signature.bin`,
+    keyId: "auth1",
+    width: 10,
+    height: 5,
+    bytes: 10,
+  });
 
   return { tenant, business, user, domain, service, staff, customer, appointment };
 }

@@ -22,6 +22,9 @@ import {
   giftCardTransactions,
   promoCodes,
   siteSetups,
+  documents,
+  signatureRequests,
+  signatureSigners,
   tenants,
   users,
   type PlanFeatures,
@@ -45,6 +48,7 @@ import { monthStats } from "@/modules/stats/month";
 import { writeReviewUrl } from "@/modules/reviews/google";
 import { appointmentCalendarPath, SITE_PATHS } from "@/modules/site/paths";
 import { isDemoTenant } from "@/modules/site/demo";
+import { signerLinkToken } from "@/lib/documents/signer-link";
 import { renderEmail } from "./layout";
 import type { MessageTemplate } from "./queue";
 import { fitSingleSms, smsSenderName, toGsm7 } from "./senders";
@@ -324,6 +328,8 @@ export async function renderMessage(
   if (template === "customer.birthday") return renderBirthday(tx, row, tenant, options);
   if (template === "customer.winback") return renderWinback(tx, row, tenant, options);
   if (template === "collaborator.invite") return renderCollaboratorInvite(tx, row, tenant, options);
+  if (template === "signer.request" || template === "signer.completed")
+    return renderSigner(tx, row, template, tenant, options);
   if (template.startsWith("manager.")) return renderManager(tx, row, template, tenant, options);
   return renderCustomer(tx, row, template, tenant, options);
 }
@@ -1045,6 +1051,103 @@ async function creditedBack(tx: Transaction, tenantId: string, appointmentId: st
   return Boolean(row);
 }
 
+// ─── Signature d'un document par une personne extérieure ─────────────────────
+
+/**
+ * Invitation à signer (ou relance) et document signé : envoyés seulement si la
+ * situation est toujours la même (demande en cours, pas encore signé…).
+ */
+async function renderSigner(
+  tx: Transaction,
+  row: MessageRow,
+  template: MessageTemplate,
+  tenant: TenantInfo,
+  options: RenderOptions,
+): Promise<Rendered> {
+  const data = row.data as { signerId?: string; reminder?: boolean };
+  if (!data.signerId) return { kind: "skip", reason: "no_signer" };
+  const [found] = await tx
+    .select({
+      signer: signatureSigners,
+      request: signatureRequests,
+      title: documents.title,
+      business: businesses.name,
+    })
+    .from(signatureSigners)
+    .innerJoin(signatureRequests, eq(signatureRequests.id, signatureSigners.requestId))
+    .innerJoin(documents, eq(documents.id, signatureRequests.documentId))
+    .innerJoin(businesses, eq(businesses.id, signatureRequests.businessId))
+    .where(eq(signatureSigners.id, data.signerId));
+  if (!found) return { kind: "skip", reason: "no_signer" };
+  const { signer, request } = found;
+  if (template === "signer.request" && (request.status !== "pending" || signer.status !== "pending"))
+    return { kind: "skip", reason: "not_pending" };
+  if (template === "signer.completed" && request.status !== "completed")
+    return { kind: "skip", reason: "not_completed" };
+  const locale = resolveLocale(tenant.defaultLocale);
+  const t = await getTranslator(locale);
+  const fmt = formatters(locale, tenant.timezone);
+  const token = signerLinkToken({
+    tenantId: tenant.id,
+    businessId: request.businessId,
+    signerId: signer.id,
+    version: signer.linkVersion,
+  });
+  const url = `${options.appUrl}/${locale}/signer/${token}`;
+  const business = found.business || tenant.name;
+  let subject: string;
+  let title: string;
+  let paragraphs: string[];
+  let label: string;
+  if (template === "signer.request") {
+    subject = t(
+      data.reminder ? "notifications.signer.request.reminderSubject" : "notifications.signer.request.subject",
+      {
+        business,
+        title: found.title,
+      },
+    );
+    title = t("notifications.signer.request.title");
+    paragraphs = [
+      t("notifications.common.hello", { name: signer.name }),
+      t("notifications.signer.request.intro", { business, title: found.title }),
+      ...(request.message ? [`« ${request.message} »`] : []),
+      t("notifications.signer.request.until", { date: fmt.date(request.expiresAt) }),
+      t("notifications.signer.request.how"),
+    ];
+    label = t("notifications.signer.request.open");
+  } else {
+    subject = t("notifications.signer.completed.subject", { title: found.title });
+    title = t("notifications.signer.completed.title");
+    paragraphs = [
+      t("notifications.common.hello", { name: signer.name }),
+      t("notifications.signer.completed.intro", { business, title: found.title }),
+      t("notifications.signer.completed.keep"),
+    ];
+    label = t("notifications.signer.completed.open");
+  }
+  const { html, text } = renderEmail({
+    locale,
+    brandName: business,
+    logoUrl: logoUrlOf(tenant, options),
+    color: tenant.color,
+    title,
+    paragraphs,
+    action: { label, url },
+    after: [t("notifications.signer.security")],
+    footer: tenantFooter(tenant),
+  });
+  return {
+    kind: "email",
+    to: [signer.email],
+    subject,
+    html,
+    text,
+    fromName: business,
+    replyTo: tenant.email,
+  };
+}
+
 // ─── Invitation d'un collaborateur ────────────────────────────────────────────
 
 /**
@@ -1297,6 +1400,42 @@ async function renderManager(
               label: t("notifications.manager.refund_failed.openDeposit"),
               url: row.appointmentId ? `${space}/rendez-vous/${row.appointmentId}` : `${space}/agenda`,
             };
+  } else if (template === "manager.signature_completed" || template === "manager.signature_declined") {
+    const requestId = (row.data as { requestId?: string }).requestId;
+    const [found] = requestId
+      ? await tx
+          .select({ documentId: signatureRequests.documentId, title: documents.title })
+          .from(signatureRequests)
+          .innerJoin(documents, eq(documents.id, signatureRequests.documentId))
+          .where(eq(signatureRequests.id, requestId))
+      : [];
+    if (!found) return { kind: "skip", reason: "no_request" };
+    const signerId = (row.data as { signerId?: string }).signerId;
+    const [signer] = signerId
+      ? await tx
+          .select({ name: signatureSigners.name, reason: signatureSigners.declineReason })
+          .from(signatureSigners)
+          .where(eq(signatureSigners.id, signerId))
+      : [];
+    const key = template === "manager.signature_completed" ? "completed" : "declined";
+    subject = t(`notifications.manager.signature.${key}.subject`, { title: found.title });
+    title = t(`notifications.manager.signature.${key}.title`);
+    paragraphs =
+      key === "completed"
+        ? [t("notifications.manager.signature.completed.intro", { title: found.title })]
+        : [
+            t("notifications.manager.signature.declined.intro", {
+              title: found.title,
+              name: signer?.name ?? "",
+            }),
+            ...(signer?.reason
+              ? [t("notifications.manager.signature.declined.reason", { reason: signer.reason })]
+              : []),
+          ];
+    action = {
+      label: t("notifications.manager.signature.open"),
+      url: `${space}/documents/${found.documentId}`,
+    };
   } else if (template === "manager.site_review") {
     subject = t("notifications.manager.site_review.subject");
     title = t("notifications.manager.site_review.title");
