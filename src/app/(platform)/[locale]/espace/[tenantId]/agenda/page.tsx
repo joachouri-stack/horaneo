@@ -6,6 +6,7 @@ import { agendaMembersCookie } from "@/lib/manager/agenda-members";
 import { and, eq, inArray } from "drizzle-orm";
 import { DASH_ICONS, DashIcon } from "@/components/manager/DashboardWidgets";
 import { DayTimeline, initials } from "@/components/manager/DayTimeline";
+import { ScrollToHour } from "@/components/manager/ScrollToHour";
 import { assets, openingHours, staffMembers, staffSchedules } from "@/db/schema";
 import { storage } from "@/lib/storage";
 import { Link } from "@/i18n/navigation";
@@ -776,15 +777,31 @@ export default async function AgendaPage({
       } => Boolean(icon),
     );
 
-  const grid = (columns: GridColumn[], options: { nowColumn: string | null; wide: boolean }) => (
-    <div className="overflow-hidden rounded-[1.4rem] border border-hairline bg-white">
+  /** Heure des repères de la frise (« 10 h » en français), selon la langue. */
+  const hourLabel = (hour: number) =>
+    new Intl.DateTimeFormat(page.locale, { hour: "numeric", timeZone: "UTC" })
+      .format(Date.UTC(2000, 0, 1, hour))
+      // « 8 h » plutôt que « 08 h ».
+      .replace(/^0(?=\d)/, "");
+
+  const grid = (
+    columns: GridColumn[],
+    options: {
+      nowColumn: string | null;
+      wide: boolean;
+      /** Minute à montrer à l'arrivée (heure actuelle ou ouverture), si elle est hors de l'écran. */
+      scrollTo?: number;
+    },
+  ) => (
+    <div className="overflow-clip rounded-[1.4rem] border border-hairline bg-white">
       {/*
         Seules les grilles larges (plusieurs membres, semaine) défilent, et seulement de côté :
         jamais un second défilement vertical dans la page.
       */}
       <div
         className={
-          options.wide ? "overflow-x-auto overflow-y-hidden overscroll-x-contain" : "overflow-hidden"
+          // « clip » (et non « hidden ») : les en-têtes des colonnes restent collés en haut de l'écran.
+          options.wide ? "overflow-x-auto overflow-y-hidden overscroll-x-contain" : "overflow-clip"
         }
       >
         <div className={`flex ${options.wide ? "min-w-fit" : "w-full"}`}>
@@ -793,15 +810,17 @@ export default async function AgendaPage({
             className="sticky left-0 z-20 w-12 shrink-0 border-r border-hairline bg-white sm:w-14"
             aria-hidden="true"
           >
-            <div className="h-14 border-b border-hairline" />
+            <div
+              className={`h-14 border-b border-hairline bg-white ${options.wide ? "" : "sticky top-0 z-30"}`}
+            />
             <div className="relative" style={{ height }}>
               {Array.from({ length: lastHour - firstHour }, (_, index) => (
                 <span
                   key={index}
-                  className="absolute right-2 -translate-y-1/2 text-[0.8125rem] text-ink-soft tabular-nums first:translate-y-0"
+                  className="absolute right-2 -translate-y-1/2 text-[0.75rem] font-medium text-ink-soft/80 tabular-nums first:translate-y-0"
                   style={{ top: index * HOUR_HEIGHT + (index === 0 ? 4 : 0) }}
                 >
-                  {String(firstHour + index).padStart(2, "0")}:00
+                  {hourLabel(firstHour + index)}
                 </span>
               ))}
             </div>
@@ -814,10 +833,15 @@ export default async function AgendaPage({
                 key={column.key}
                 className={`border-r border-hairline last:border-r-0 ${options.wide ? "w-44 shrink-0 sm:w-52 lg:min-w-40 lg:flex-1" : "min-w-0 flex-1"}`}
               >
-                <div className="flex h-14 items-center justify-center border-b border-hairline px-2">
+                <div
+                  className={`flex h-14 items-center justify-center border-b border-hairline bg-white px-2 ${options.wide ? "" : "sticky top-0 z-30"}`}
+                >
                   {column.header}
                 </div>
                 <div className="relative" style={{ height }}>
+                  {options.scrollTo !== undefined && column.key === columns[0].key && (
+                    <ScrollToHour top={Math.max(0, top(options.scrollTo))} />
+                  )}
                   {/* Lignes des heures et demi-heures. */}
                   {Array.from({ length: lastHour - firstHour }, (_, index) => (
                     <div key={index} aria-hidden="true">
@@ -886,10 +910,21 @@ export default async function AgendaPage({
                     <Link
                       key={off.id}
                       href={`${page.base}/indisponibilites/${off.id}`}
-                      className="absolute inset-x-1 rounded-lg border border-dashed border-[#d5dae4] bg-[#f4f6fa] p-1.5 text-[0.8125rem] text-ink-soft transition hover:border-accent-line"
-                      style={{ top: top(off.from), height: Math.max(top(off.to) - top(off.from), 18) }}
+                      className="absolute inset-x-1 z-[5] overflow-hidden rounded-lg border border-[#dde1ea] border-l-4 border-l-[#aab2c2] bg-[repeating-linear-gradient(135deg,#f5f6f9,#f5f6f9_7px,#eceff4_7px,#eceff4_14px)] px-2 py-1.5 leading-tight transition hover:border-accent-line hover:border-l-accent"
+                      style={{
+                        top: top(off.from) + 1,
+                        height: Math.max(top(off.to) - top(off.from) - 2, 20),
+                      }}
                     >
-                      {t(`timeOff.${off.kind}` as "timeOff.leave")}
+                      <span className="block truncate text-[0.8125rem] font-semibold text-night">
+                        {t(`timeOff.${off.kind}` as "timeOff.leave")}
+                      </span>
+                      {/* Heures de l'absence, sauf si elle couvre toute la journée affichée. */}
+                      {(off.from > firstHour * 60 || off.to < lastHour * 60) && (
+                        <span className="block truncate text-[0.75rem] tabular-nums text-ink-soft">
+                          {clock(off.from)}–{clock(off.to)}
+                        </span>
+                      )}
                     </Link>
                   ))}
                   {column.appointments.map((item) => {
@@ -1173,6 +1208,36 @@ export default async function AgendaPage({
   });
 
   const addHref = `${page.base}/rendez-vous/nouveau?date=${date}${ownStaff ? `&membre=${ownStaff}` : ""}`;
+  // Établissement fermé et aucun rendez-vous : pas de grande grille hachurée vide.
+  const closedAllDay = hoursOf(date).length === 0 && appointments.length === 0;
+  // Aujourd'hui : la page descend jusqu'à l'heure actuelle si elle est hors de l'écran (pas sur
+  // les autres jours, pour garder les flèches « jour précédent / suivant » sous le doigt).
+  const scrollTo = date === today ? nowMinute - 30 : undefined;
+  const emptyDayCard = (
+    // Journée vide : toute la carte ajoute un rendez-vous ce jour.
+    <Link
+      href={addHref}
+      className="flex flex-col items-start gap-3 rounded-2xl border border-hairline bg-white px-5 py-4 transition hover:border-accent hover:bg-accent-soft/40"
+    >
+      <span className="text-ink-soft">{t("emptyDay.title")}</span>
+      <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-4 font-medium text-white">
+        <DashIcon d={DASH_ICONS.plus} className="h-5 w-5" />
+        {t("emptyDay.action")}
+      </span>
+    </Link>
+  );
+  const dayOffList = dayOffOf(date).map((off) => (
+    <Link
+      key={off.id}
+      href={`${page.base}/indisponibilites/${off.id}`}
+      className="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-[#f1f2f5] px-4 py-2 text-sm text-ink-soft transition hover:bg-[#e8ebf1]"
+    >
+      <span>
+        {t(`timeOff.${off.kind}`)} · {off.staffName ?? ""} {off.reason ? `· ${off.reason}` : ""}
+      </span>
+      <span className="shrink-0 font-medium text-accent underline">{tUnavailability("edit")}</span>
+    </Link>
+  ));
 
   return (
     <div className="space-y-5">
@@ -1181,7 +1246,7 @@ export default async function AgendaPage({
         {banner(<span>{capitalize(title)}</span>, onDay(date).length, "restDay")}
       </div>
       {/* Jour sans horaires d'ouverture : explication, et lien vers les horaires si permis. */}
-      {hoursOf(date).length === 0 && appointments.length === 0 && (
+      {closedAllDay && (
         <ClosedDayCard
           title={t("closedDay.title", { weekday: fmt({ weekday: "long" }).format(instant(date)) })}
           hint={t("closedDay.hint")}
@@ -1193,44 +1258,33 @@ export default async function AgendaPage({
         Plusieurs membres : une colonne par membre, côte à côte, aussi sur téléphone
         (au-delà de deux, la frise défile de côté). Un seul membre sur téléphone : liste lisible.
       */}
-      <div className={columns.length > 1 ? "" : "hidden sm:block"}>
-        {grid(columns, { nowColumn: date === today ? "*" : null, wide: columns.length > 2 })}
-      </div>
-      <div className={columns.length > 1 ? "hidden" : "space-y-2 sm:hidden"}>
-        {dayOffOf(date).map((off) => (
-          <Link
-            key={off.id}
-            href={`${page.base}/indisponibilites/${off.id}`}
-            className="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-[#f1f2f5] px-4 py-2 text-sm text-ink-soft transition hover:bg-[#e8ebf1]"
-          >
-            <span>
-              {t(`timeOff.${off.kind}`)} · {off.staffName ?? ""} {off.reason ? `· ${off.reason}` : ""}
-            </span>
-            <span className="shrink-0 font-medium text-accent underline">{tUnavailability("edit")}</span>
-          </Link>
-        ))}
-        {onDay(date).length === 0 ? (
-          // Journée vide : toute la carte ajoute un rendez-vous ce jour.
-          <Link
-            href={addHref}
-            className="flex flex-col items-start gap-3 rounded-2xl border border-hairline bg-white px-5 py-4 transition hover:border-accent hover:bg-accent-soft/40"
-          >
-            <span className="text-ink-soft">{t("emptyDay.title")}</span>
-            <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-4 font-medium text-white">
-              <DashIcon d={DASH_ICONS.plus} className="h-5 w-5" />
-              {t("emptyDay.action")}
-            </span>
-          </Link>
-        ) : (
-          <DayTimeline
-            items={onDay(date)}
-            tenantId={page.tenantId}
-            base={page.base}
-            time={page.fmt.time}
-            now={now}
-          />
-        )}
-      </div>
+      {closedAllDay ? (
+        // Fermé : les absences du jour et l'ajout d'un rendez-vous, sans grille vide.
+        <div className="space-y-2">
+          {dayOffList}
+          {emptyDayCard}
+        </div>
+      ) : (
+        <>
+          <div className={columns.length > 1 ? "" : "hidden sm:block"}>
+            {grid(columns, { nowColumn: date === today ? "*" : null, wide: columns.length > 2, scrollTo })}
+          </div>
+          <div className={columns.length > 1 ? "hidden" : "space-y-2 sm:hidden"}>
+            {dayOffList}
+            {onDay(date).length === 0 ? (
+              emptyDayCard
+            ) : (
+              <DayTimeline
+                items={onDay(date)}
+                tenantId={page.tenantId}
+                base={page.base}
+                time={page.fmt.time}
+                now={now}
+              />
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
