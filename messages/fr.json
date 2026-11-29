@@ -5457,6 +5457,8 @@
         "redoHint": "Pour corriger un devis, refaites-en un nouveau (le contenu d'un devis émis ne change plus).",
         "form": {
           "name": "Nom sur le devis",
+          "linesIntro": "Indiquez les prix proposés à la cliente.",
+          "linesIntroVat": "Indiquez les prix TTC proposés à la cliente : le HT et la TVA sont calculés.",
           "send": "Envoyer le devis à {email} par e-mail",
           "confirm": "Émettre ce devis ? Il reçoit un numéro et son contenu ne pourra plus être modifié.",
           "issue": "Émettre le devis",
@@ -6593,7 +6595,8 @@
       "title": "DEVIS",
       "customer": "POUR",
       "validUntil": "Valable jusqu'au {date}",
-      "agreement": "Bon pour accord : date et signature de la cliente, précédées de la mention « Bon pour accord »."
+      "signatureTitle": "BON POUR ACCORD",
+      "agreement": "Date et signature, précédées de la mention manuscrite « Bon pour accord »."
     }
   },
   "forms": {
