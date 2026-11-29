@@ -51,7 +51,7 @@ import {
   updateAppointmentTotal,
   updateInternalNote,
 } from "@/modules/agenda/actions";
-import { getSlotsForRange, loadBookingContext } from "@/modules/booking/availability";
+import { getPlanSlotsForRange, getSlotsForRange, loadBookingContext } from "@/modules/booking/availability";
 import { setOnlineBooking, updateBookingSettings } from "@/modules/booking/settings";
 import { disableCalendarFeed, renewCalendarFeed } from "@/modules/agenda/calendar-feed";
 import { DATE_PATTERN, localToUtc } from "@/modules/booking/time";
@@ -229,9 +229,12 @@ export async function createManualAction(
   if (!form.text(data, "time")) return { ok: false, error: "manual_time_missing", field: "time" };
   const result = await managerMutation(tenantId, "agenda", "appointment.created", async (tx, { space }) => {
     assertStaffInScope(space, form.text(data, "staffId"));
+    const staffPlan = form.all(data, "staffPlan");
+    for (const id of staffPlan) assertStaffInScope(space, id);
     return createManualAppointment(tx, tenantId, {
       serviceIds: form.all(data, "serviceIds"),
       staffId: form.text(data, "staffId"),
+      staffPlan: staffPlan.length > 0 ? staffPlan : undefined,
       start: await localStart(tx, tenantId, data),
       customerId,
       newCustomer: customerId
@@ -257,29 +260,43 @@ export async function createManualAction(
 }
 
 /** Créneaux libres d'un jour (aide à la saisie d'un rendez-vous manuel). */
-export async function freeSlotsAction(tenantId: string, serviceIds: string[], staffId: string, date: string) {
+export async function freeSlotsAction(
+  tenantId: string,
+  serviceIds: string[],
+  staffId: string,
+  date: string,
+  /** Membre de chaque prestation (même ordre), quand elles sont réparties entre plusieurs membres. */
+  staffPlan?: string[],
+) {
   const ids = z.array(uuid).min(1).max(10).parse(serviceIds);
   const member = uuid.parse(staffId);
+  const plan = staffPlan ? z.array(uuid).length(ids.length).parse(staffPlan) : null;
   const day = z.string().regex(DATE_PATTERN).parse(date);
   return managerQuery(uuid.parse(tenantId), "agenda", async (tx, { space }) => {
-    assertStaffInScope(space, member);
+    for (const id of plan ?? [member]) assertStaffInScope(space, id);
     const loaded = await loadBookingContext(tx, tenantId);
-    // Ajout à la main : le membre choisi par la gérante peut faire ces prestations, même si elles
-    // ne sont pas dans sa fiche (seule la réservation en ligne s'en tient aux fiches).
+    // Ajout à la main : chaque membre choisi par la gérante peut faire ses prestations, même si
+    // elles ne sont pas dans sa fiche (seule la réservation en ligne s'en tient aux fiches).
+    const chosen = plan ?? ids.map(() => member);
     const context = {
       ...loaded,
+      settings: { ...loaded.settings, minNoticeMinutes: 0 },
       staff: loaded.staff.map((item) =>
-        item.id === member ? { ...item, serviceIds: [...new Set([...item.serviceIds, ...ids])] } : item,
+        chosen.includes(item.id)
+          ? {
+              ...item,
+              serviceIds: [
+                ...new Set([...item.serviceIds, ...ids.filter((_, index) => chosen[index] === item.id)]),
+              ],
+            }
+          : item,
       ),
     };
+    const options = { serviceIds: ids, fromDate: day, days: 1, now: new Date(), onlineOnly: false };
     const slots =
-      (
-        await getSlotsForRange(
-          tx,
-          { ...context, settings: { ...context.settings, minNoticeMinutes: 0 } },
-          { serviceIds: ids, staffId: member, fromDate: day, days: 1, now: new Date(), onlineOnly: false },
-        )
-      ).get(day) ?? [];
+      plan && new Set(plan).size > 1
+        ? ((await getPlanSlotsForRange(tx, context, { ...options, staffPlan: plan })).get(day) ?? [])
+        : ((await getSlotsForRange(tx, context, { ...options, staffId: member })).get(day) ?? []);
     return slots.map((slot) => slot.time);
   }).catch(() => [] as string[]);
 }

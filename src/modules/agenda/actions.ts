@@ -10,6 +10,7 @@ import {
   giftCardTransactions,
   payments,
   services,
+  staffMembers,
   staffServices,
   tenants,
 } from "@/db/schema";
@@ -199,6 +200,11 @@ export async function moveAppointment(
 export const manualAppointmentInput = z.object({
   serviceIds: z.array(z.uuid()).min(1).max(10),
   staffId: z.uuid(),
+  /**
+   * Membre de chaque prestation (même ordre que serviceIds), quand elles sont réparties entre
+   * plusieurs membres ; absent : toutes avec staffId.
+   */
+  staffPlan: z.array(z.uuid()).max(10).optional(),
   start: z.coerce.date(),
   customerId: z.uuid().optional(),
   newCustomer: z
@@ -246,6 +252,34 @@ export async function createManualAppointment(
   const ordered = input.serviceIds.map((id) => chosen.find((service) => service.id === id)!);
   const { breakMinutes } = await getBookingSettings(tx, tenantId);
   const totals = withBreak(computeTotals(ordered), breakMinutes);
+  const plan =
+    input.staffPlan && input.staffPlan.length === ordered.length
+      ? input.staffPlan
+      : ordered.map(() => input.staffId);
+  // Membres choisis : actifs et de cet établissement.
+  const planStaff = await tx
+    .select({ id: staffMembers.id })
+    .from(staffMembers)
+    .where(
+      and(
+        eq(staffMembers.tenantId, tenantId),
+        eq(staffMembers.isActive, true),
+        inArray(staffMembers.id, [...new Set(plan)]),
+      ),
+    );
+  if (planStaff.length !== new Set(plan).size) throw new AppError("not_found", "staffId");
+  // Prestations à la suite ; celles qui se suivent avec le même membre forment une seule partie.
+  const segments: { staffId: string; services: typeof ordered; startsAt: Date; endsAt: Date }[] = [];
+  let cursor = input.start;
+  ordered.forEach((service, index) => {
+    const end = addMinutes(cursor, service.durationMinutes);
+    const last = segments.at(-1);
+    if (last && last.staffId === plan[index]) {
+      last.services.push(service);
+      last.endsAt = end;
+    } else segments.push({ staffId: plan[index], services: [service], startsAt: cursor, endsAt: end });
+    cursor = end;
+  });
 
   let customerId = input.customerId;
   if (customerId) {
@@ -295,44 +329,62 @@ export async function createManualAppointment(
       )[0].id;
   }
 
-  const endsAt = addMinutes(input.start, totals.durationMinutes);
-  let created;
+  // Un rendez-vous par membre ; le premier porte le total, le lien de gestion et les messages,
+  // les suivants lui sont reliés (groupId), comme une réservation en ligne à plusieurs.
+  const inserted: (typeof appointments.$inferSelect)[] = [];
   try {
-    [created] = await tx
-      .insert(appointments)
-      .values({
-        tenantId,
-        customerId,
-        staffId: input.staffId,
-        startsAt: input.start,
-        endsAt,
-        blockedUntil: addMinutes(endsAt, totals.bufferMinutes),
-        status: "confirmed",
-        source: "manual",
-        totalCents: totals.totalCents,
-        currency: totals.currency,
-        locale: tenant.locale,
-        internalNote: input.internalNote || null,
-      })
-      .returning();
+    for (const [index, segment] of segments.entries()) {
+      const lead = index === 0;
+      const buffer = segment.services.reduce((sum, service) => sum + service.bufferMinutes, 0);
+      const [row] = await tx
+        .insert(appointments)
+        .values({
+          tenantId,
+          customerId,
+          staffId: segment.staffId,
+          startsAt: segment.startsAt,
+          endsAt: segment.endsAt,
+          blockedUntil: addMinutes(
+            segment.endsAt,
+            segments.length === 1 ? totals.bufferMinutes : Math.max(buffer, breakMinutes),
+          ),
+          status: "confirmed",
+          source: "manual",
+          totalCents: lead ? totals.totalCents : 0,
+          currency: totals.currency,
+          locale: tenant.locale,
+          internalNote: input.internalNote || null,
+          groupId: lead ? null : inserted[0].id,
+        })
+        .returning();
+      inserted.push(row);
+    }
   } catch (error) {
     slotTaken(error);
   }
-  await assignManageToken(tx, created!.id);
-  await queueBookingConfirmed(tx, tenantId, created!);
+  if (inserted.length > 1) {
+    await tx.update(appointments).set({ groupId: inserted[0].id }).where(eq(appointments.id, inserted[0].id));
+    inserted[0] = { ...inserted[0], groupId: inserted[0].id };
+  }
+  const created = inserted[0];
+  await assignManageToken(tx, created.id);
+  await queueBookingConfirmed(tx, tenantId, created);
+  let position = 0;
   await tx.insert(appointmentItems).values(
-    ordered.map((service, index) => ({
-      tenantId,
-      appointmentId: created!.id,
-      serviceId: service.id,
-      position: index + 1,
-      serviceName: service.name,
-      durationMinutes: service.durationMinutes,
-      bufferMinutes: service.bufferMinutes,
-      priceCents: service.priceCents,
-    })),
+    segments.flatMap((segment, index) =>
+      segment.services.map((service) => ({
+        tenantId,
+        appointmentId: inserted[index].id,
+        serviceId: service.id,
+        position: (position += 1),
+        serviceName: service.name,
+        durationMinutes: service.durationMinutes,
+        bufferMinutes: service.bufferMinutes,
+        priceCents: service.priceCents,
+      })),
+    ),
   );
-  return { appointmentId: created!.id, customerId };
+  return { appointmentId: created.id, customerId, appointmentIds: inserted.map((row) => row.id) };
 }
 
 export async function updateInternalNote(

@@ -49,6 +49,8 @@ export async function listAgenda(
       staffId: appointments.staffId,
       staffName: staffMembers.name,
       staffColor: staffMembers.color,
+      /** Rendez-vous à plusieurs membres : identifiant du premier (vide pour un rendez-vous seul). */
+      groupId: appointments.groupId,
       customerId: customers.id,
       customerFirstName: customers.firstName,
       customerLastName: customers.lastName,

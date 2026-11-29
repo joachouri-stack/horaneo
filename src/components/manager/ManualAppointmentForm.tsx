@@ -83,15 +83,28 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
   const effectiveStaff = staff.some((member) => member.id === staffId)
     ? staffId
     : (eligible[0]?.id ?? staff[0]?.id ?? "");
-  // Prestations choisies que ce membre n'a pas dans sa fiche (ajout possible quand même).
+  // Prestations réparties entre plusieurs membres (une prestation chacun, à la suite).
+  const [split, setSplit] = useState(false);
+  const [assigned, setAssigned] = useState<Record<string, string>>({});
+  const canSplit = serviceIds.length > 1 && staff.length > 1;
+  const staffOf = (serviceId: string) =>
+    canSplit && split && staff.some((member) => member.id === assigned[serviceId])
+      ? assigned[serviceId]
+      : effectiveStaff;
+  const staffPlan = serviceIds.map(staffOf);
+  const multi = new Set(staffPlan).size > 1;
+  const planKey = multi ? staffPlan.join(",") : "";
+  const nameOf = (id: string) => staff.find((member) => member.id === id)?.name ?? "";
+  // Prestations choisies que leur membre n'a pas dans sa fiche (ajout possible quand même).
   const missingForStaff = serviceIds.filter(
-    (id) => !staff.find((member) => member.id === effectiveStaff)?.serviceIds.includes(id),
+    (id) => !staff.find((member) => member.id === staffOf(id))?.serviceIds.includes(id),
   );
 
   useEffect(() => {
     if (serviceIds.length === 0 || !effectiveStaff || !date) return;
     let cancelled = false;
-    void freeSlotsAction(tenantId, serviceIds, effectiveStaff, date).then((times) => {
+    const plan = planKey ? planKey.split(",") : undefined;
+    void freeSlotsAction(tenantId, serviceIds, effectiveStaff, date, plan).then((times) => {
       if (cancelled) return;
       setFree(times);
       // L'heure touchée n'est plus libre (autre jour, autre membre) : à choisir de nouveau.
@@ -100,7 +113,7 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
     return () => {
       cancelled = true;
     };
-  }, [tenantId, serviceIds, effectiveStaff, date, manualTime]);
+  }, [tenantId, serviceIds, effectiveStaff, date, manualTime, planKey]);
 
   useEffect(() => {
     if (mode !== "existing" || query.trim().length < 2) return;
@@ -125,6 +138,10 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
     else groups.push({ name: service.category, items: [service] });
   }
   const selected = services.filter((service) => serviceIds.includes(service.id));
+  // Dans l'ordre où elles ont été touchées : c'est l'ordre où elles seront faites.
+  const inOrder = serviceIds
+    .map((id) => services.find((service) => service.id === id))
+    .filter((service) => service !== undefined);
   // La liste reste en place quand on touche une prestation : la page ne bouge pas.
   const toggle = (id: string, checked: boolean) =>
     setServiceIds(checked ? [...serviceIds, id] : serviceIds.filter((value) => value !== id));
@@ -380,7 +397,7 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
           {t("when")}
         </legend>
         {/* Avec qui : une pastille par membre (seulement s'il y a le choix). */}
-        {staff.length > 1 ? (
+        {staff.length > 1 && !(canSplit && split) ? (
           <div>
             <p className={ui.label}>{t("staff")}</p>
             <div className="flex flex-wrap gap-2">
@@ -398,18 +415,65 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
             </div>
           </div>
         ) : (
-          staff[0] && <p className="text-sm text-ink/70">{t("withStaff", { name: staff[0].name })}</p>
+          staff.length === 1 && (
+            <p className="text-sm text-ink/70">{t("withStaff", { name: staff[0].name })}</p>
+          )
         )}
-        <input type="hidden" name="staffId" value={effectiveStaff} />
+        {/* Plusieurs prestations : chacune peut être faite par un membre différent, à la suite. */}
+        {canSplit && split && (
+          <div className="space-y-3">
+            <p className={ui.label}>{t("splitTitle")}</p>
+            {inOrder.map((service, index) => (
+              <div key={service.id} className="rounded-xl border border-hairline p-3">
+                <p className="mb-2 text-sm font-semibold text-night">
+                  {index > 0 && <span className="font-normal text-ink/70">{t("then")} </span>}
+                  {service.name}{" "}
+                  <span className="font-normal text-ink/70">· {duration(service.durationMinutes)}</span>
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {staff.map((member) => (
+                    <button
+                      key={member.id}
+                      type="button"
+                      onClick={() => setAssigned({ ...assigned, [service.id]: member.id })}
+                      aria-pressed={staffOf(service.id) === member.id}
+                      className={pill}
+                    >
+                      {member.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {canSplit && (
+          <button
+            type="button"
+            onClick={() => setSplit(!split)}
+            className="inline-flex min-h-11 items-center font-semibold text-night underline"
+          >
+            {split ? t("splitOff") : t("splitOn")}
+          </button>
+        )}
+        <input type="hidden" name="staffId" value={staffPlan[0] ?? effectiveStaff} />
+        {multi &&
+          staffPlan.map((id, index) => <input key={index} type="hidden" name="staffPlan" value={id} />)}
         {missingForStaff.length > 0 && (
           <p className="rounded-xl bg-mist-50 px-3 py-2 text-sm text-ink/80">
-            {t("notInStaffServices", {
-              name: staffName,
-              services: services
-                .filter((service) => missingForStaff.includes(service.id))
-                .map((service) => service.name)
-                .join(", "),
-            })}
+            {[...new Set(missingForStaff.map(staffOf))].map((memberId) => (
+              <span key={memberId} className="block">
+                {t("notInStaffServices", {
+                  name: nameOf(memberId),
+                  services: services
+                    .filter(
+                      (service) => missingForStaff.includes(service.id) && staffOf(service.id) === memberId,
+                    )
+                    .map((service) => service.name)
+                    .join(", "),
+                })}
+              </span>
+            ))}
           </p>
         )}
         {/* Quel jour : une bande des 14 prochains jours qui défile, ou une autre date au calendrier. */}
@@ -514,12 +578,17 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
           ? t("recapNoService")
           : !time
             ? t("recapNoTime")
-            : t(free !== null && !free.includes(time) ? "recapOutside" : "recap", {
+            : `${t(multi ? "recapMulti" : "recap", {
                 date: longDate(date),
                 time,
                 name: staffName,
                 duration: duration(totalMinutes),
-              })}
+                parts: inOrder
+                  .map((service) =>
+                    t("recapPart", { service: service.name, name: nameOf(staffOf(service.id)) }),
+                  )
+                  .join(t("recapThen")),
+              })}${free !== null && !free.includes(time) ? ` ${t("recapOutsideSuffix")}` : ""}`}
       </p>
     </ActionForm>
   );
