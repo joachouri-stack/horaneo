@@ -27,6 +27,7 @@ import {
   signatureSigners,
   documentShares,
   invoices,
+  formResponses,
   tenants,
   users,
   type PlanFeatures,
@@ -52,6 +53,7 @@ import { appointmentCalendarPath, SITE_PATHS } from "@/modules/site/paths";
 import { isDemoTenant } from "@/modules/site/demo";
 import { signerLinkToken } from "@/lib/documents/signer-link";
 import { shareLinkToken } from "@/lib/documents/share-link";
+import { formLinkToken } from "@/lib/documents/form-link";
 import { renderEmail } from "./layout";
 import type { MessageTemplate } from "./queue";
 import { fitSingleSms, smsSenderName, toGsm7 } from "./senders";
@@ -334,6 +336,7 @@ export async function renderMessage(
   if (template === "signer.request" || template === "signer.completed")
     return renderSigner(tx, row, template, tenant, options);
   if (template === "customer.invoice") return renderInvoice(tx, row, tenant, options);
+  if (template === "customer.form_request") return renderFormRequest(tx, row, tenant, options);
   if (template.startsWith("manager.")) return renderManager(tx, row, template, tenant, options);
   return renderCustomer(tx, row, template, tenant, options);
 }
@@ -1210,6 +1213,77 @@ async function renderInvoice(
       business,
       number: invoice.number,
     }),
+    html,
+    text,
+    fromName: business,
+    replyTo: tenant.email,
+  };
+}
+
+// ─── Formulaires ──────────────────────────────────────────────────────────────
+
+/** Formulaire à remplir : envoyé seulement s'il attend toujours (pas rempli, pas annulé). */
+async function renderFormRequest(
+  tx: Transaction,
+  row: MessageRow,
+  tenant: TenantInfo,
+  options: RenderOptions,
+): Promise<Rendered> {
+  const data = row.data as { responseId?: string; version?: number };
+  if (!data.responseId) return { kind: "skip", reason: "no_form" };
+  const [found] = await tx
+    .select({
+      response: formResponses,
+      business: businesses.name,
+      email: customers.email,
+      firstName: customers.firstName,
+      startsAt: appointments.startsAt,
+    })
+    .from(formResponses)
+    .innerJoin(businesses, eq(businesses.id, formResponses.businessId))
+    .innerJoin(customers, eq(customers.id, formResponses.customerId))
+    .leftJoin(appointments, eq(appointments.id, formResponses.appointmentId))
+    .where(eq(formResponses.id, data.responseId));
+  if (!found || !found.email) return { kind: "skip", reason: "no_form" };
+  const { response } = found;
+  if (response.status !== "pending" || (data.version && data.version !== response.linkVersion))
+    return { kind: "skip", reason: "not_pending" };
+  const locale = resolveLocale(row.locale);
+  const t = await getTranslator(locale);
+  const fmt = formatters(locale, tenant.timezone);
+  const business = found.business || tenant.name;
+  const token = formLinkToken({
+    tenantId: tenant.id,
+    businessId: response.businessId,
+    responseId: response.id,
+    version: response.linkVersion,
+  });
+  const url = `${options.appUrl}/${locale}/formulaire/${token}`;
+  const title = response.snapshot.title;
+  const { html, text } = renderEmail({
+    locale,
+    brandName: business,
+    logoUrl: logoUrlOf(tenant, options),
+    color: tenant.color,
+    title: t("notifications.form.title"),
+    paragraphs: [
+      t("notifications.common.hello", { name: found.firstName }),
+      found.startsAt
+        ? t("notifications.form.introAppointment", {
+            business,
+            title,
+            date: fmt.date(found.startsAt),
+          })
+        : t("notifications.form.intro", { business, title }),
+      t("notifications.form.how"),
+    ],
+    action: { label: t("notifications.form.open"), url },
+    footer: tenantFooter(tenant),
+  });
+  return {
+    kind: "email",
+    to: [found.email],
+    subject: t("notifications.form.subject", { business, title }),
     html,
     text,
     fromName: business,

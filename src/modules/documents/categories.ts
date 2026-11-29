@@ -1,6 +1,8 @@
 import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { DOCUMENT_DEFAULT_CATEGORIES } from "@/config/documents";
 import type { Transaction } from "@/db/client";
+import { getTranslator, resolveLocale } from "@/i18n/translator";
 import { documentCategories, documentEvents, documents } from "@/db/schema";
 import { AppError } from "@/modules/errors";
 
@@ -104,4 +106,24 @@ export async function assertCategory(tx: Transaction, tenantId: string, category
     .from(documentCategories)
     .where(and(eq(documentCategories.id, categoryId), eq(documentCategories.tenantId, tenantId)));
   if (!row) throw new AppError("not_found", "categoryId");
+}
+
+/**
+ * Catégorie créée avec la rubrique (« Factures », « Décharges »…), retrouvée
+ * par son nom dans la langue du site ; vide si elle a été renommée ou supprimée.
+ */
+export async function defaultCategoryId(
+  tx: Transaction,
+  tenantId: string,
+  locale: string,
+  key: (typeof DOCUMENT_DEFAULT_CATEGORIES)[number],
+) {
+  const t = await getTranslator(resolveLocale(locale));
+  const name = t(`manager.documents.defaultCategories.${key}`);
+  const [row] = await tx
+    .select({ id: documentCategories.id })
+    .from(documentCategories)
+    .where(and(eq(documentCategories.tenantId, tenantId), eq(documentCategories.name, name)))
+    .limit(1);
+  return row?.id ?? null;
 }

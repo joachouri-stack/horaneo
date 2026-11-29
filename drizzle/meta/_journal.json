@@ -673,6 +673,13 @@
       "when": 1795939756733,
       "tag": "0095_invoice_auto_since",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1795941169066,
+      "tag": "0096_forms",
+      "breakpoints": true
     }
   ]
 }

@@ -106,3 +106,10 @@ export const INVOICE_VAT_RATES = [2000, 1000, 550, 210] as const;
 
 /** Lien envoyé à la cliente pour télécharger sa facture : valable … jours. */
 export const INVOICE_SHARE_DAYS = 30;
+
+/** Formulaires : champs au plus par modèle, choix au plus par liste. */
+export const FORM_MAX_FIELDS = 30;
+export const FORM_MAX_OPTIONS = 12;
+
+/** Formulaire envoyé avant un rendez-vous : seulement s'il commence dans plus de … minutes. */
+export const FORM_MIN_LEAD_MINUTES = 30;

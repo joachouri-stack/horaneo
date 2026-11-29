@@ -464,3 +464,109 @@ export const invoiceCounters = pgTable(
     primaryKey({ columns: [t.businessId, t.kind, t.year] }),
   ],
 );
+
+/** Champ d'un formulaire : texte court ou long, case à cocher, date, choix dans une liste. */
+export type FormField = {
+  id: string;
+  type: "text" | "textarea" | "checkbox" | "date" | "choice";
+  label: string;
+  required: boolean;
+  /** Choix proposés (type « choice »). */
+  options?: string[];
+};
+
+/** Contenu d'un modèle au moment de l'envoi (le modèle peut changer ensuite). */
+export type FormSnapshot = {
+  title: string;
+  intro: string;
+  fields: FormField[];
+  requireSignature: boolean;
+  kind: "form" | "waiver";
+};
+
+/**
+ * Modèle de formulaire ou de décharge d'une entreprise : envoyé à la cliente
+ * quand elle réserve une des prestations choisies (ou à la main).
+ */
+export const formTemplates = pgTable(
+  "form_templates",
+  {
+    id: id(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    businessId: uuid()
+      .notNull()
+      .default(sql`app_current_business()`),
+    /** « waiver » : décharge (rangée dans « Décharges ») ; « form » : fiche (« Fiches clientes »). */
+    kind: text().notNull().default("form"),
+    title: text().notNull(),
+    intro: text().notNull().default(""),
+    fields: jsonb().$type<FormField[]>().notNull().default([]),
+    requireSignature: boolean().notNull().default(true),
+    /** Prestations qui déclenchent l'envoi à la réservation. */
+    serviceIds: uuid()
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    isActive: boolean().notNull().default(true),
+    /** Envoyé automatiquement pour les réservations faites depuis cette date. */
+    activeSince: utc().notNull().defaultNow(),
+    ...timestamps(),
+  },
+  (t) => [
+    businessForeignKey("form_templates_business_fk", t, "cascade"),
+    unique("form_templates_business_id_key").on(t.businessId, t.id),
+    index("form_templates_business_idx").on(t.tenantId, t.businessId),
+    check("form_templates_title", sql`length(${t.title}) between 1 and 120`),
+    check("form_templates_kind", sql`${t.kind} in ('form', 'waiver')`),
+  ],
+);
+
+/** Formulaire envoyé à une cliente : à remplir par son lien, puis rangé (PDF signé) dans Documents. */
+export const formResponses = pgTable(
+  "form_responses",
+  {
+    id: id(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    businessId: uuid()
+      .notNull()
+      .default(sql`app_current_business()`),
+    templateId: uuid().notNull(),
+    customerId: uuid().notNull(),
+    appointmentId: uuid(),
+    snapshot: jsonb().$type<FormSnapshot>().notNull(),
+    status: text().notNull().default("pending"),
+    /** Numéro du lien : l'augmenter rend l'ancien lien inutilisable. */
+    linkVersion: integer().notNull().default(1),
+    answers: jsonb().$type<Record<string, string | boolean>>(),
+    sentAt: utc(),
+    completedAt: utc(),
+    ipAddress: text(),
+    userAgent: text(),
+    documentId: uuid(),
+    createdByUserId: uuid().references(() => users.id, { onDelete: "set null" }),
+    ...timestamps(),
+  },
+  (t) => [
+    businessForeignKey("form_responses_business_fk", t, "cascade"),
+    foreignKey({
+      name: "form_responses_template_fk",
+      columns: [t.businessId, t.templateId],
+      foreignColumns: [formTemplates.businessId, formTemplates.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "form_responses_customer_fk",
+      columns: [t.businessId, t.customerId],
+      foreignColumns: [customers.businessId, customers.id],
+    }).onDelete("cascade"),
+    uniqueIndex("form_responses_appointment_key")
+      .on(t.templateId, t.appointmentId)
+      .where(sql`${t.appointmentId} is not null`),
+    index("form_responses_customer_idx").on(t.tenantId, t.customerId),
+    index("form_responses_appointment_idx").on(t.appointmentId),
+    check("form_responses_status", sql`${t.status} in ('pending', 'completed', 'cancelled')`),
+  ],
+);

@@ -13,6 +13,8 @@ import { utcToLocal } from "@/modules/booking/time";
 import { customerMessagesOf } from "@/modules/messages/queue";
 import { depositSummary } from "@/modules/payments/refunds";
 import { invoiceFor } from "@/modules/documents/invoices";
+import { activeTemplates, responsesOf } from "@/modules/documents/forms";
+import { AppointmentForms } from "@/components/manager/documents/AppointmentForms";
 import { formatPhone } from "@/modules/phone";
 import {
   cancelAppointmentAction,
@@ -42,8 +44,15 @@ export default async function AppointmentPage({
   if (!/^[0-9a-f-]{36}$/i.test(appointmentId)) notFound();
   const [t, tCommon] = await Promise.all([getTranslations("manager"), getTranslations("common")]);
   const invoicing = Boolean(page.tenant.features.documentInvoicing) && canAccess(page.space, "documents");
-  const { item, staff, deposit, messages, invoice } = await page.db(async (tx) => ({
+  const formsEnabled = Boolean(page.tenant.features.documentForms) && canAccess(page.space, "documents");
+  const { item, staff, deposit, messages, invoice, forms } = await page.db(async (tx) => ({
     invoice: invoicing ? await invoiceFor(tx, page.tenantId, { appointmentId }) : null,
+    forms: formsEnabled
+      ? {
+          templates: await activeTemplates(tx, page.tenantId),
+          responses: await responsesOf(tx, page.tenantId, { appointmentId }),
+        }
+      : null,
     messages: await customerMessagesOf(tx, page.tenantId, appointmentId),
     item: await getAppointmentDetail(tx, page.tenantId, appointmentId, page.locale),
     staff: (await loadBookingContext(tx, page.tenantId)).staff,
@@ -220,6 +229,51 @@ export default async function AppointmentPage({
           </p>
         )}
       </section>
+
+      {forms && (forms.responses.length > 0 || forms.templates.length > 0) && item.status !== "expired" && (
+        <section className={ui.card} aria-labelledby="appointment-forms">
+          <h2 id="appointment-forms" className="text-sm font-semibold uppercase text-ink/70">
+            {t("appointment.forms")}
+          </h2>
+          {forms.responses.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {forms.responses.map((response) => (
+                <li key={response.id} className="flex flex-wrap items-center justify-between gap-x-3">
+                  <span className="font-semibold">{response.title}</span>
+                  {response.documentId ? (
+                    <Link
+                      href={`${page.base}/documents/${response.documentId}`}
+                      className="inline-flex min-h-11 items-center text-accent underline"
+                    >
+                      {t("appointment.formCompleted")}
+                    </Link>
+                  ) : (
+                    <span className="text-ink/70">
+                      {t(
+                        response.status === "pending"
+                          ? "appointment.formPending"
+                          : "appointment.formCancelled",
+                      )}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {forms.templates.length > 0 &&
+            ["confirmed", "attended", "pending_payment"].includes(item.status) && (
+              <div className="mt-3">
+                <AppointmentForms
+                  tenantId={page.tenantId}
+                  appointmentId={item.id}
+                  customerId={item.customerId}
+                  hasEmail={Boolean(item.customerEmail)}
+                  templates={forms.templates.map((template) => ({ id: template.id, title: template.title }))}
+                />
+              </div>
+            )}
+        </section>
+      )}
 
       {/* Venue / absente : seulement une fois le rendez-vous commencé (un point de fidélité en dépend). */}
       {["confirmed", "attended", "no_show"].includes(item.status) && item.startsAt <= new Date() && (

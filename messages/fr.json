@@ -2343,7 +2343,8 @@
         "documents": "Rubrique Documents (import, classement, visionneuse)",
         "documentStamps": "Tampon électronique (Documents)",
         "documentProtection": "PDF protégé par mot de passe, partage avec mot de passe (Documents)",
-        "documentInvoicing": "Factures et avoirs numérotés (Documents)"
+        "documentInvoicing": "Factures et avoirs numérotés (Documents)",
+        "documentForms": "Formulaires et décharges à signer avant le rendez-vous (Documents)"
       },
       "description": "Accroche",
       "descriptionHint": "Affichée sous le nom du pack sur le site commercial.",
@@ -2801,7 +2802,14 @@
     "invoice_total_invalid": "Le total de la facture doit être supérieur à zéro.",
     "invoice_exists": "Ce rendez-vous ou cette commande a déjà une facture. Pour la refaire, annulez-la d'abord par un avoir.",
     "invoice_already_credited": "Cette facture est déjà annulée par un avoir.",
-    "invoice_no_email": "Aucune adresse e-mail n'est indiquée sur cette facture."
+    "invoice_no_email": "Aucune adresse e-mail n'est indiquée sur cette facture.",
+    "form_empty": "Ajoutez au moins une question, ou demandez une signature.",
+    "form_no_email": "Cette cliente n'a pas d'adresse e-mail : remplissez le formulaire avec elle, sur place.",
+    "form_already_completed": "Ce formulaire est déjà rempli.",
+    "form_closed": "Ce formulaire n'est plus disponible. Contactez l'établissement.",
+    "form_incomplete": "Une réponse obligatoire manque.",
+    "form_consent_missing": "Cochez la case pour confirmer vos réponses.",
+    "form_signature_missing": "Signez dans le cadre prévu."
   },
   "status": {
     "draft": "En création",
@@ -3170,7 +3178,11 @@
       "linkedPart": "{name} · {start} – {end}",
       "linkedTotal": "Le total et l'acompte sont sur le premier rendez-vous de la réservation. Annuler l'un annule toute la réservation.",
       "invoice": "Faire la facture",
-      "invoiceOpen": "Voir la facture {number}"
+      "invoiceOpen": "Voir la facture {number}",
+      "forms": "Formulaires",
+      "formCompleted": "Rempli – voir le document",
+      "formPending": "En attente de la cliente",
+      "formCancelled": "Annulé"
     },
     "manual": {
       "title": "Nouveau rendez-vous",
@@ -4760,7 +4772,8 @@
         "shared": "Lien de partage créé",
         "share_revoked": "Lien de partage désactivé",
         "generated": "Créé automatiquement",
-        "sent": "Envoyé par e-mail"
+        "sent": "Envoyé par e-mail",
+        "form_completed": "Formulaire rempli et signé par la cliente"
       },
       "trash": {
         "title": "Corbeille",
@@ -5283,6 +5296,92 @@
           ],
           "fileName": "factures-{year}"
         }
+      },
+      "formsLink": "Formulaires",
+      "forms": {
+        "back": "← Documents",
+        "backList": "← Formulaires",
+        "title": "Formulaires et décharges",
+        "subtitle": "Questions et décharges que la cliente remplit et signe sur son téléphone avant son rendez-vous. Le document signé est rangé sur sa fiche.",
+        "upsell": {
+          "title": "Formulaires et décharges",
+          "text": "Envoyez automatiquement une décharge ou une fiche à remplir dès qu'une cliente réserve certaines prestations : elle la signe sur son téléphone, le PDF est rangé sur sa fiche. Compris dans les packs Pro et Business.",
+          "cta": "Voir les packs"
+        },
+        "new": "Nouveau formulaire",
+        "newTitle": "Nouveau formulaire",
+        "empty": "Aucun formulaire pour l'instant.",
+        "emptyHint": "Exemples : décharge pour une épilation au laser, autorisation de photos, fiche de renseignements.",
+        "kinds": {
+          "form": "Fiche",
+          "waiver": "Décharge"
+        },
+        "services": "{count, plural, =0 {envoi à la main seulement} one {# prestation} other {# prestations}}",
+        "counts": "{completed} rempli(s), {pending} en attente",
+        "inactive": "Désactivé",
+        "responsesTitle": "Envoyés",
+        "noResponses": "Pas encore envoyé.",
+        "completedOn": "Rempli le {date}",
+        "status": {
+          "pending": "En attente",
+          "cancelled": "Annulé"
+        },
+        "delete": "Supprimer ce modèle",
+        "deleteConfirm": "Supprimer ce modèle ? Les formulaires en attente ne pourront plus être remplis. Les documents déjà signés restent dans vos documents.",
+        "builder": {
+          "kind": "Type",
+          "kinds": {
+            "waiver": "Décharge",
+            "form": "Fiche de renseignements"
+          },
+          "kindHints": {
+            "waiver": "Rangée dans la catégorie « Décharges ».",
+            "form": "Rangée dans la catégorie « Fiches clientes »."
+          },
+          "title": "Titre",
+          "titlePlaceholder": "Ex. : Décharge épilation laser",
+          "intro": "Texte à lire (facultatif)",
+          "introPlaceholder": "Ex. : déroulement de la séance, précautions, ce que la cliente accepte…",
+          "fieldsTitle": "Questions",
+          "healthWarning": "Ne posez pas de questions sur la santé (traitements, allergies, grossesse…) : ces données demandent un hébergement certifié, qui n'est pas encore proposé ici.",
+          "noFields": "Aucune question : la cliente lit le texte et signe.",
+          "fieldNumber": "Question {number}",
+          "moveUp": "Monter",
+          "moveDown": "Descendre",
+          "remove": "Retirer",
+          "type": "Type de réponse",
+          "types": {
+            "checkbox": "Case à cocher (oui / j'accepte)",
+            "text": "Réponse courte",
+            "textarea": "Réponse longue",
+            "date": "Date",
+            "choice": "Choix dans une liste"
+          },
+          "label": "Question",
+          "labelCheckbox": "Texte à côté de la case",
+          "options": "Choix proposés (un par ligne)",
+          "optionsPlaceholder": "Visage\nCorps",
+          "required": "Réponse obligatoire",
+          "requiredCheckbox": "Case obligatoire à cocher",
+          "addField": "+ Ajouter une question",
+          "requireSignature": "Demander la signature de la cliente",
+          "servicesTitle": "Envoi automatique",
+          "servicesIntro": "Le formulaire part par e-mail dès qu'une cliente réserve une de ces prestations (pour les réservations suivantes). Sans prestation cochée, vous l'envoyez à la main depuis un rendez-vous.",
+          "noServices": "Aucune prestation pour l'instant.",
+          "active": "Actif (proposé et envoyé)",
+          "save": "Enregistrer",
+          "saving": "Enregistrement…",
+          "saved": "Enregistré.",
+          "networkError": "L'enregistrement n'a pas abouti. Vérifiez la connexion et réessayez."
+        },
+        "appointment": {
+          "choose": "Formulaire",
+          "send": "Envoyer par e-mail",
+          "onSite": "Remplir sur place",
+          "sent": "Formulaire envoyé.",
+          "noEmail": "Pas d'adresse e-mail : faites-le remplir sur place, sur la tablette ou le téléphone du salon.",
+          "networkError": "L'action n'a pas abouti. Vérifiez la connexion et réessayez."
+        }
       }
     }
   },
@@ -5686,6 +5785,14 @@
       "creditIntro": "{business} vous envoie l'avoir n° {number}, d'un montant de {amount}, qui annule une facture précédente.",
       "until": "Le lien ci-dessous permet de la télécharger jusqu'au {date}. Pensez à l'enregistrer.",
       "open": "Télécharger le document"
+    },
+    "form": {
+      "subject": "{title} à remplir – {business}",
+      "title": "Un formulaire à remplir",
+      "intro": "{business} vous demande de remplir « {title} ».",
+      "introAppointment": "Avant votre rendez-vous du {date}, {business} vous demande de remplir « {title} ».",
+      "how": "Cela prend une minute, depuis votre téléphone, sans créer de compte.",
+      "open": "Remplir le formulaire"
     }
   },
   "legal": {
@@ -6285,5 +6392,40 @@
       "reason": "Motif : {reason}"
     },
     "adjustmentLine": "Ajustement du prix"
+  },
+  "forms": {
+    "documentTitle": "{title} – {name}",
+    "pdf": {
+      "customer": "Cliente : {name}",
+      "appointment": "Rendez-vous du {date}",
+      "completed": "Rempli le {date}",
+      "yes": "Oui",
+      "no": "Non",
+      "empty": "(pas de réponse)",
+      "signature": "SIGNATURE",
+      "signedBy": "Signé électroniquement par {name} le {date}",
+      "audit": "PREUVES DE REMPLISSAGE",
+      "consent": "La cliente a confirmé l'exactitude de ses réponses avant d'envoyer le formulaire.",
+      "ip": "Adresse IP : {value}",
+      "device": "Appareil : {value}",
+      "reference": "Référence : {value}"
+    }
+  },
+  "formFill": {
+    "invalidTitle": "Formulaire introuvable",
+    "invalidText": "Ce lien ne correspond à aucun formulaire. Vérifiez l'adresse reçue ou contactez l'établissement.",
+    "hello": "Bonjour {name}, merci de remplir ce formulaire.",
+    "helloAppointment": "Bonjour {name}, merci de remplir ce formulaire avant votre rendez-vous du {date}.",
+    "completed": "Merci, votre formulaire est bien envoyé. Vous n'avez rien d'autre à faire.",
+    "closed": "Ce formulaire n'est plus disponible. Si besoin, contactez l'établissement.",
+    "questions": "Questions",
+    "missing": "Répondez à « {label} ».",
+    "signTitle": "Confirmer et signer",
+    "confirmTitle": "Confirmer",
+    "consent": "Je confirme que mes réponses sont exactes.",
+    "submit": "Envoyer",
+    "sending": "Envoi…",
+    "privacy": "Vos réponses sont transmises uniquement à l'établissement et gardées dans son dossier.",
+    "networkError": "L'envoi n'a pas abouti. Vérifiez la connexion et réessayez."
   }
 }
