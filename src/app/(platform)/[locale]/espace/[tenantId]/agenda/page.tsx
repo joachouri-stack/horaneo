@@ -28,6 +28,7 @@ import {
   timeToMinutes,
   utcToLocal,
 } from "@/modules/booking/time";
+import { clientTints } from "@/lib/agenda-tints";
 import { capitalize } from "@/lib/text";
 
 const HOUR_HEIGHT = 72; // pixels par heure dans les vues jour et semaine
@@ -42,10 +43,6 @@ const ALL_MEMBERS = "tous";
 function daysBetween(from: string, to: string) {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 }
-
-/** Fond teinté d'un rendez-vous : la couleur du membre, très éclaircie. */
-const tint = (color: string | null, percent = 22) =>
-  `color-mix(in srgb, ${color ?? DEFAULT_COLOR} ${percent}%, white)`;
 
 type GridColumn = {
   key: string;
@@ -220,6 +217,8 @@ export default async function AgendaPage({
   const appointments = selected
     ? loadedAppointments.filter((item) => selected.has(item.staffId))
     : loadedAppointments;
+  // Fond de chaque rendez-vous : une couleur par client (deux clients qui se suivent ne se confondent pas).
+  const tints = clientTints(appointments);
   // Fermetures de l'établissement (sans membre) : toujours affichées.
   const timeOffList = selected
     ? loadedTimeOff.filter((off) => off.staffId === null || selected.has(off.staffId))
@@ -617,10 +616,13 @@ export default async function AgendaPage({
                       {dayAppointments.slice(0, MONTH_PREVIEW).map((item) => (
                         <span
                           key={item.id}
-                          className={`block truncate rounded-md border-l-[3px] bg-white px-1.5 py-0.5 text-[11px] leading-tight text-night shadow-[0_1px_2px_rgba(15,24,48,.06)] ${
+                          className={`block truncate rounded-md border-l-[3px] px-1.5 py-0.5 text-[11px] leading-tight text-night shadow-[0_1px_2px_rgba(15,24,48,.06)] ${
                             item.status === "no_show" ? `${NO_SHOW_CLASS} line-through` : ""
                           }`}
-                          style={{ borderLeftColor: item.staffColor ?? DEFAULT_COLOR }}
+                          style={{
+                            borderLeftColor: item.staffColor ?? DEFAULT_COLOR,
+                            backgroundColor: tints.get(item.id),
+                          }}
                         >
                           <span className="font-semibold tabular-nums">{page.fmt.time(item.startsAt)}</span>{" "}
                           {item.customerName}
@@ -871,7 +873,7 @@ export default async function AgendaPage({
                           left: `calc(${(place.lane / place.lanes) * 100}% + 3px)`,
                           width: `calc(${100 / place.lanes}% - 6px)`,
                           borderLeftColor: item.staffColor ?? DEFAULT_COLOR,
-                          backgroundColor: tint(item.staffColor),
+                          backgroundColor: tints.get(item.id),
                         }}
                       >
                         <span className="flex items-center gap-1 text-[0.8125rem] text-ink tabular-nums">
@@ -1053,7 +1055,7 @@ export default async function AgendaPage({
                           }`}
                           style={{
                             borderLeftColor: item.staffColor ?? DEFAULT_COLOR,
-                            backgroundColor: tint(item.staffColor),
+                            backgroundColor: tints.get(item.id),
                           }}
                         >
                           {/* Prénom puis nom, chacun sur sa ligne (coupés proprement si trop longs). */}
