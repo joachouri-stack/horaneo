@@ -80,6 +80,7 @@ import {
   replaceHomeCover,
   updatePageTexts,
   ensureSitePage,
+  replacePagePhoto,
 } from "@/modules/content/pages";
 import { deleteTestimonial, saveTestimonial } from "@/modules/content/testimonials";
 import {
@@ -628,6 +629,47 @@ export async function uploadHomeCoverAction(_previous: Previous, data: FormData)
   });
 }
 
+/**
+ * Page « À propos » créée si besoin (sites créés avant elle) : droits vérifiés d'abord
+ * (rubrique « Mon site »), puis création avec le rôle plateforme.
+ */
+async function ensureStoryPage(tenantId: string) {
+  try {
+    await managerQuery(tenantId, "site", async () => null);
+    await withPlatform((tx) => ensureSitePage(tx, tenantId, "story"));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Photo de la page « À propos », envoyée (et recadrée) par la gérante. */
+export async function uploadStoryPhotoAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const bytes = (await form.file(data, "file")) ?? new Uint8Array();
+  if (!(await ensureStoryPage(tenantId))) return { ok: false as const, error: "session_expired" as const };
+  return managerMutation(tenantId, "site", "page.story_photo_updated", async (tx, context) => {
+    await assertPrimaryBusiness(tx, tenantId, context.businessId, "site_content_primary_only");
+    const { id: assetId } = await uploadAsset(tx, storage(), tenantId, {
+      bytes,
+      kind: "cover",
+      uploadedByUserId: context.userId,
+      alt: form.optional(data, "alt"),
+    });
+    await replacePagePhoto(tx, tenantId, "story", assetId);
+    return { assetId };
+  });
+}
+
+/** Photo de la page « À propos » retirée (restaurable quelques jours). */
+export async function removeStoryPhotoAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "site", "page.story_photo_removed", async (tx, context) => {
+    await assertPrimaryBusiness(tx, tenantId, context.businessId, "site_content_primary_only");
+    await replacePagePhoto(tx, tenantId, "story", null);
+  });
+}
+
 /** Couleurs du site : palette choisie par la gérante. */
 export async function savePaletteAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
@@ -648,14 +690,8 @@ export async function savePageTextsAction(_previous: Previous, data: FormData) {
       .map((field) => [field, form.text(data, `text.${field}`)]),
   );
   // Page ajoutée après la création du site (« À propos ») : créée au premier enregistrement.
-  if (pageKey === "story") {
-    try {
-      // Droits vérifiés d'abord (rubrique « Mon site »), puis création avec le rôle plateforme.
-      await managerQuery(tenantId, "site", async () => null);
-      await withPlatform((tx) => ensureSitePage(tx, tenantId, pageKey));
-    } catch {
-      return { ok: false as const, error: "session_expired" as const };
-    }
+  if (pageKey === "story" && !(await ensureStoryPage(tenantId))) {
+    return { ok: false as const, error: "session_expired" as const };
   }
   return managerMutation(tenantId, "site", "page.texts_updated", async (tx, context) => {
     await assertPrimaryBusiness(tx, tenantId, context.businessId, "site_content_primary_only");

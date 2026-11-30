@@ -160,18 +160,34 @@ export async function updatePage(tx: Transaction, tenantId: string, raw: z.input
  * place de l'ancienne, qui est retirée (restaurable quelques jours) si elle ne sert plus ailleurs.
  */
 export async function replaceHomeCover(tx: Transaction, tenantId: string, assetId: string) {
-  const [asset] = await tx
-    .select({ id: assets.id })
-    .from(assets)
-    .where(and(eq(assets.id, assetId), eq(assets.tenantId, tenantId), eq(assets.status, "active")));
-  if (!asset) throw new AppError("not_found");
-  const { page } = await loadPage(tx, tenantId, "home");
+  await replacePagePhoto(tx, tenantId, "home", assetId);
+}
+
+/**
+ * Photo d'une page (grande photo de l'accueil, photo de « À propos ») changée ou retirée par la
+ * gérante : l'ancienne est retirée (restaurable quelques jours) si elle ne sert plus ailleurs.
+ */
+export async function replacePagePhoto(
+  tx: Transaction,
+  tenantId: string,
+  pageKey: "home" | "story",
+  assetId: string | null,
+) {
+  if (assetId) {
+    const [asset] = await tx
+      .select({ id: assets.id })
+      .from(assets)
+      .where(and(eq(assets.id, assetId), eq(assets.tenantId, tenantId), eq(assets.status, "active")));
+    if (!asset) throw new AppError("not_found");
+  }
+  const field = PAGE_PHOTO_FIELD[pageKey]!;
+  const { page } = await loadPage(tx, tenantId, pageKey);
   const content: PageContent = { ...((page.content as PageContent) ?? {}) };
-  const previous = typeof content.coverAssetId === "string" ? content.coverAssetId : null;
-  content.coverAssetId = assetId;
+  const previous = typeof content[field] === "string" ? (content[field] as string) : null;
+  content[field] = assetId;
   await tx.update(sitePages).set({ content }).where(eq(sitePages.id, page.id));
   if (!previous || previous === assetId) return;
-  // L'ancienne photo sert peut-être encore ailleurs (photo de la page « L'établissement ») : on la garde.
+  // L'ancienne photo sert peut-être encore ailleurs (autre page) : on la garde.
   const others = await tx
     .select({ content: sitePages.content })
     .from(sitePages)

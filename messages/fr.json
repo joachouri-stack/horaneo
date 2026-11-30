@@ -3793,7 +3793,14 @@
         },
         "story": {
           "title": "À propos",
-          "summary": "Votre histoire, votre parcours : une page à part dans le menu"
+          "summary": "Votre histoire, votre parcours : une page à part dans le menu",
+          "photo": "Photo (facultatif)",
+          "photoHint": "Affichée en haut de la page, au-dessus de votre texte.",
+          "noPhoto": "Pas de photo",
+          "addPhoto": "Ajouter une photo",
+          "changePhoto": "Changer la photo",
+          "removePhoto": "Retirer la photo",
+          "removeConfirm": "Retirer la photo de la page « À propos » ?"
         },
         "gallery": {
           "title": "Photos",
