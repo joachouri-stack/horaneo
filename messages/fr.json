@@ -5020,7 +5020,8 @@
         "restore": "Revenir à cette version",
         "restoreConfirm": "Revenir à la version {number} ? Elle sera recopiée comme nouvelle version ; rien n'est effacé.",
         "current": "Actuelle",
-        "technical": "Détails techniques"
+        "technical": "Détails techniques",
+        "count": "{count, plural, one {# version} other {# versions}}"
       },
       "events": {
         "title": "Historique",
@@ -5065,6 +5066,7 @@
         "move": "Mettre à la corbeille",
         "moveConfirm": "Mettre ce document à la corbeille ? Vous pourrez le restaurer pendant {days} jours.",
         "moved": "Document mis à la corbeille.",
+        "moveHint": "Le document reste {days} jours dans la corbeille : vous pouvez le restaurer pendant ce temps.",
         "restore": "Restaurer",
         "deleteForever": "Supprimer définitivement",
         "deleteForeverConfirm": "Supprimer définitivement ce document ? Cette action est irréversible.",

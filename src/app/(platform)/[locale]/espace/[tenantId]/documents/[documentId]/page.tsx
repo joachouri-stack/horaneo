@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
+import { ActionRow } from "@/components/manager/ActionRow";
 import { Hidden, SelectField, TextField } from "@/components/admin/fields";
 import { panel } from "@/components/manager/DashboardWidgets";
 import { CustomerPicker } from "@/components/manager/documents/CustomerPicker";
@@ -244,169 +245,196 @@ export default async function DocumentPage({
             </ActionForm>
           </section>
         )}
-        {!trashed && (
-          <section aria-labelledby="classement" className={panel}>
-            <h2 id="classement" className="mb-4 font-display text-[1.1rem] font-semibold text-night">
-              {t("edit.title")}
-            </h2>
-            <ActionForm
-              action={updateDocumentAction}
-              submitLabel={t("edit.save")}
-              successMessage={t("edit.saved")}
-              className="space-y-4"
-            >
-              <Hidden values={{ tenantId: page.tenantId, documentId: document.id }} />
-              <TextField name="title" label={t("edit.name")} defaultValue={document.title} required />
-              <SelectField
-                name="categoryId"
-                label={t("edit.category")}
-                defaultValue={document.categoryId ?? ""}
-                options={[
-                  { value: "", label: t("noCategory") },
-                  ...categories.map((item) => ({ value: item.id, label: item.name })),
-                ]}
-              />
-              <CustomerPicker
-                tenantId={page.tenantId}
-                name="customerId"
-                initial={document.customerId ? { id: document.customerId, label: customerLabel } : null}
-              />
-            </ActionForm>
-            {document.customerId && (
-              <Link
-                href={`${page.base}/clientes/${document.customerId}`}
-                className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
+        {/* Document dans la corbeille : restaurer ou supprimer, bien en vue. */}
+        {trashed && (
+          <section className={`${panel} space-y-3`}>
+            <>
+              <ActionForm action={restoreDocumentAction} submitLabel={t("trash.restore")} variant="secondary">
+                <Hidden values={{ tenantId: page.tenantId, documentId: document.id }} />
+              </ActionForm>
+              <ActionForm
+                action={deleteDocumentForeverAction}
+                submitLabel={t("trash.deleteForever")}
+                variant="danger"
+                confirm={t("trash.deleteForeverConfirm")}
               >
-                {t("edit.openCustomer", { name: customerLabel })}
-              </Link>
-            )}
+                <Hidden values={{ tenantId: page.tenantId, documentId: document.id }} />
+              </ActionForm>
+            </>
           </section>
         )}
 
-        {requests.length > 0 && (
-          <section aria-labelledby="signatures" className={panel}>
-            <h2 id="signatures" className="mb-3 font-display text-[1.1rem] font-semibold text-night">
-              {t("signature.sectionTitle")}
-            </h2>
-            <ul className="space-y-4">
-              {requests.map((request) => (
-                <li key={request.id} className="space-y-2 text-sm">
-                  <p className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-ink-soft">{page.fmt.short(request.createdAt)}</span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium ${
-                        request.status === "completed"
-                          ? "bg-success-soft text-success-ink"
-                          : request.status === "pending"
-                            ? "bg-accent-soft text-accent"
-                            : "bg-mist-50 text-ink-soft"
-                      }`}
-                    >
-                      {t(`signature.status.${request.status}`)}
+        {/* Le reste, rangé dans une seule liste : une ligne s'ouvre à la fois. */}
+        <div className={`${panel} divide-y divide-hairline !p-0`}>
+          {!trashed && (
+            <ActionRow
+              group="document"
+              title={t("edit.title")}
+              hint={[found.categoryName ?? t("noCategory"), customerLabel].filter(Boolean).join(" · ")}
+            >
+              <ActionForm
+                action={updateDocumentAction}
+                submitLabel={t("edit.save")}
+                successMessage={t("edit.saved")}
+                className="space-y-4"
+              >
+                <Hidden values={{ tenantId: page.tenantId, documentId: document.id }} />
+                <TextField name="title" label={t("edit.name")} defaultValue={document.title} required />
+                <SelectField
+                  name="categoryId"
+                  label={t("edit.category")}
+                  defaultValue={document.categoryId ?? ""}
+                  options={[
+                    { value: "", label: t("noCategory") },
+                    ...categories.map((item) => ({ value: item.id, label: item.name })),
+                  ]}
+                />
+                <CustomerPicker
+                  tenantId={page.tenantId}
+                  name="customerId"
+                  initial={document.customerId ? { id: document.customerId, label: customerLabel } : null}
+                />
+              </ActionForm>
+              {document.customerId && (
+                <Link
+                  href={`${page.base}/clientes/${document.customerId}`}
+                  className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
+                >
+                  {t("edit.openCustomer", { name: customerLabel })}
+                </Link>
+              )}
+            </ActionRow>
+          )}
+
+          {requests.length > 0 && (
+            <ActionRow
+              group="document"
+              title={t("signature.sectionTitle")}
+              hint={t(`signature.status.${requests[0].status}`)}
+              open={signing}
+            >
+              <ul className="space-y-4">
+                {requests.map((request) => (
+                  <li key={request.id} className="space-y-2 text-sm">
+                    <p className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-ink-soft">{page.fmt.short(request.createdAt)}</span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium ${
+                          request.status === "completed"
+                            ? "bg-success-soft text-success-ink"
+                            : request.status === "pending"
+                              ? "bg-accent-soft text-accent"
+                              : "bg-mist-50 text-ink-soft"
+                        }`}
+                      >
+                        {t(`signature.status.${request.status}`)}
+                      </span>
+                    </p>
+                    <ul className="space-y-1">
+                      {request.signers.map((signer) => (
+                        <li key={signer.id} className="flex flex-wrap justify-between gap-x-3">
+                          <span className="text-night">{signer.name}</span>
+                          <span className="text-ink-soft">
+                            {signer.status === "signed" && signer.signedAt
+                              ? t("signature.signedOn", { date: page.fmt.short(signer.signedAt) })
+                              : t(`signature.signerStatus.${signer.status}`)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {request.status === "pending" && (
+                      <div className="flex flex-wrap gap-x-4">
+                        <ActionForm
+                          action={remindSignersAction}
+                          submitLabel={t("signature.remind")}
+                          variant="link"
+                          successMessage={t("signature.reminded")}
+                        >
+                          <Hidden values={{ tenantId: page.tenantId, requestId: request.id }} />
+                        </ActionForm>
+                        <ActionForm
+                          action={cancelSignatureRequestAction}
+                          submitLabel={t("signature.cancel")}
+                          variant="link"
+                          confirm={t("signature.cancelConfirm")}
+                        >
+                          <Hidden values={{ tenantId: page.tenantId, requestId: request.id }} />
+                        </ActionForm>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </ActionRow>
+          )}
+
+          <ActionRow
+            group="document"
+            title={t("versions.title")}
+            hint={t("versions.count", { count: found.versions.length })}
+          >
+            <ul className="space-y-2">
+              {found.versions.map((version) => (
+                <li
+                  key={version.id}
+                  className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm"
+                >
+                  <span className="whitespace-nowrap text-night">
+                    {t("versions.item", { number: version.number })}
+                    <span className="text-ink-soft">
+                      {" · "}
+                      {page.fmt.short(version.createdAt)} · {formatBytes(version.bytes, page.locale)}
                     </span>
-                  </p>
-                  <ul className="space-y-1">
-                    {request.signers.map((signer) => (
-                      <li key={signer.id} className="flex flex-wrap justify-between gap-x-3">
-                        <span className="text-night">{signer.name}</span>
-                        <span className="text-ink-soft">
-                          {signer.status === "signed" && signer.signedAt
-                            ? t("signature.signedOn", { date: page.fmt.short(signer.signedAt) })
-                            : t(`signature.signerStatus.${signer.status}`)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  {request.status === "pending" && (
-                    <div className="flex flex-wrap gap-x-4">
-                      <ActionForm
-                        action={remindSignersAction}
-                        submitLabel={t("signature.remind")}
-                        variant="link"
-                        successMessage={t("signature.reminded")}
-                      >
-                        <Hidden values={{ tenantId: page.tenantId, requestId: request.id }} />
-                      </ActionForm>
-                      <ActionForm
-                        action={cancelSignatureRequestAction}
-                        submitLabel={t("signature.cancel")}
-                        variant="link"
-                        confirm={t("signature.cancelConfirm")}
-                      >
-                        <Hidden values={{ tenantId: page.tenantId, requestId: request.id }} />
-                      </ActionForm>
-                    </div>
+                  </span>
+                  {version.id !== versionId ? (
+                    <span className="flex shrink-0 items-center gap-3">
+                      <a href={link("attachment", version.id)!} className="font-medium text-accent underline">
+                        {t("download")}
+                      </a>
+                      {!trashed && !document.lockedAt && (
+                        <ActionForm
+                          action={restoreVersionAction}
+                          submitLabel={t("versions.restore")}
+                          variant="link"
+                          confirm={t("versions.restoreConfirm", { number: version.number })}
+                        >
+                          <Hidden
+                            values={{
+                              tenantId: page.tenantId,
+                              documentId: document.id,
+                              versionId: version.id,
+                            }}
+                          />
+                        </ActionForm>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-[0.8125rem] font-medium text-accent">
+                      {t("versions.current")}
+                    </span>
                   )}
                 </li>
               ))}
             </ul>
-          </section>
-        )}
+            {found.versions[0] && (
+              <details className="mt-3 text-[0.8125rem] text-ink-soft">
+                <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium">
+                  {t("versions.technical")}
+                </summary>
+                <p className="break-all">{t("versions.fingerprint", { value: found.versions[0].sha256 })}</p>
+              </details>
+            )}
+          </ActionRow>
 
-        <section aria-labelledby="versions" className={panel}>
-          <h2 id="versions" className="mb-3 font-display text-[1.1rem] font-semibold text-night">
-            {t("versions.title")}
-          </h2>
-          <ul className="space-y-2">
-            {found.versions.map((version) => (
-              <li
-                key={version.id}
-                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm"
-              >
-                <span className="whitespace-nowrap text-night">
-                  {t("versions.item", { number: version.number })}
-                  <span className="text-ink-soft">
-                    {" · "}
-                    {page.fmt.short(version.createdAt)} · {formatBytes(version.bytes, page.locale)}
-                  </span>
-                </span>
-                {version.id !== versionId ? (
-                  <span className="flex shrink-0 items-center gap-3">
-                    <a href={link("attachment", version.id)!} className="font-medium text-accent underline">
-                      {t("download")}
-                    </a>
-                    {!trashed && !document.lockedAt && (
-                      <ActionForm
-                        action={restoreVersionAction}
-                        submitLabel={t("versions.restore")}
-                        variant="link"
-                        confirm={t("versions.restoreConfirm", { number: version.number })}
-                      >
-                        <Hidden
-                          values={{ tenantId: page.tenantId, documentId: document.id, versionId: version.id }}
-                        />
-                      </ActionForm>
-                    )}
-                  </span>
-                ) : (
-                  <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-[0.8125rem] font-medium text-accent">
-                    {t("versions.current")}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          {found.versions[0] && (
-            <details className="mt-3 text-[0.8125rem] text-ink-soft">
-              <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium">
-                {t("versions.technical")}
-              </summary>
-              <p className="break-all">{t("versions.fingerprint", { value: found.versions[0].sha256 })}</p>
-            </details>
-          )}
-        </section>
-
-        {/* Historique replié : on l'ouvre quand on en a besoin. */}
-        <details aria-labelledby="journal" className={`${panel} group`}>
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-            <h2 id="journal" className="font-display text-[1.1rem] font-semibold text-night">
-              {t("events.title")}
-            </h2>
-            <span aria-hidden="true" className="text-ink-soft transition group-open:rotate-180">
-              ▾
-            </span>
-          </summary>
-          <div className="mt-3">
+          <ActionRow
+            group="document"
+            title={t("events.title")}
+            hint={
+              found.events[0]
+                ? `${t(`events.${found.events[0].action as DocumentAction}`)} · ${page.fmt.short(found.events[0].createdAt)}`
+                : undefined
+            }
+          >
             {(() => {
               const row = (event: (typeof found.events)[number]) => (
                 <li key={event.id} className="flex flex-wrap justify-between gap-x-3">
@@ -437,36 +465,25 @@ export default async function DocumentPage({
                 </>
               );
             })()}
-          </div>
-        </details>
+          </ActionRow>
 
-        <section className="space-y-3">
-          {trashed ? (
-            <>
-              <ActionForm action={restoreDocumentAction} submitLabel={t("trash.restore")} variant="secondary">
-                <Hidden values={{ tenantId: page.tenantId, documentId: document.id }} />
-              </ActionForm>
+          {!trashed && (
+            <ActionRow group="document" title={t("trash.move")} danger>
+              <p className="mb-3 text-sm text-ink-soft">
+                {t("trash.moveHint", { days: DOCUMENT_TRASH_DAYS })}
+              </p>
               <ActionForm
-                action={deleteDocumentForeverAction}
-                submitLabel={t("trash.deleteForever")}
-                variant="danger"
-                confirm={t("trash.deleteForeverConfirm")}
+                action={trashDocumentAction}
+                submitLabel={t("trash.move")}
+                variant="dangerOutline"
+                confirm={t("trash.moveConfirm", { days: DOCUMENT_TRASH_DAYS })}
+                successMessage={t("trash.moved")}
               >
                 <Hidden values={{ tenantId: page.tenantId, documentId: document.id }} />
               </ActionForm>
-            </>
-          ) : (
-            <ActionForm
-              action={trashDocumentAction}
-              submitLabel={t("trash.move")}
-              variant="dangerOutline"
-              confirm={t("trash.moveConfirm", { days: DOCUMENT_TRASH_DAYS })}
-              successMessage={t("trash.moved")}
-            >
-              <Hidden values={{ tenantId: page.tenantId, documentId: document.id }} />
-            </ActionForm>
+            </ActionRow>
           )}
-        </section>
+        </div>
       </div>
     </div>
   );
