@@ -393,8 +393,8 @@ function containsPattern(text: string) {
 
 export const listInput = z.object({
   q: z.string().trim().max(100).default(""),
-  /** Une catégorie, « none » (sans catégorie) ou vide (toutes). */
-  category: z.union([UUID, z.literal("none"), z.literal("")]).default(""),
+  /** Une catégorie, « none » (sans catégorie), « starred » (favoris) ou vide (toutes). */
+  category: z.union([UUID, z.literal("none"), z.literal("starred"), z.literal("")]).default(""),
   customerId: UUID.optional(),
   trashed: z.boolean().default(false),
   sort: z.enum(["recent", "oldest", "title"]).default("recent"),
@@ -407,6 +407,7 @@ export async function listDocuments(tx: Transaction, tenantId: string, raw: z.in
   const filters: SQL[] = [eq(documents.tenantId, tenantId)];
   filters.push(input.trashed ? isNotNull(documents.deletedAt) : isNull(documents.deletedAt));
   if (input.category === "none") filters.push(isNull(documents.categoryId));
+  else if (input.category === "starred") filters.push(isNotNull(documents.starredAt));
   else if (input.category) filters.push(eq(documents.categoryId, input.category));
   if (input.customerId) filters.push(eq(documents.customerId, input.customerId));
   if (input.q) {
@@ -443,9 +444,12 @@ export async function listDocuments(tx: Transaction, tenantId: string, raw: z.in
       deletedAt: documents.deletedAt,
       categoryId: documents.categoryId,
       categoryName: documentCategories.name,
+      categoryColor: documentCategories.color,
       customerId: documents.customerId,
       customerFirstName: customers.firstName,
       customerLastName: customers.lastName,
+      starredAt: documents.starredAt,
+      lockedReason: documents.lockedReason,
     })
     .from(documents)
     .leftJoin(documentCategories, eq(documentCategories.id, documents.categoryId))
@@ -575,6 +579,30 @@ export async function moveDocument(
     action: "categorized",
     userId: raw.userId,
   });
+}
+
+export const starInput = z.object({ documentId: UUID, starred: z.boolean() });
+
+/** Favoris du Drive : un document mis en favori apparaît aussi dans « Favoris ». */
+export async function starDocument(tx: Transaction, tenantId: string, raw: z.input<typeof starInput>) {
+  const input = starInput.parse(raw);
+  const current = await activeDocument(tx, tenantId, input.documentId);
+  if (current.deletedAt) throw new AppError("not_found");
+  await tx
+    .update(documents)
+    .set({ starredAt: input.starred ? (current.starredAt ?? new Date()) : null })
+    .where(eq(documents.id, current.id));
+}
+
+/** Nombre de documents en favori (hors corbeille). */
+export async function starredCount(tx: Transaction, tenantId: string) {
+  const [row] = await tx
+    .select({ value: count() })
+    .from(documents)
+    .where(
+      and(eq(documents.tenantId, tenantId), isNotNull(documents.starredAt), isNull(documents.deletedAt)),
+    );
+  return row?.value ?? 0;
 }
 
 /** Corbeille : le document disparaît des listes et sera supprimé après le délai prévu. */

@@ -750,6 +750,13 @@
       "when": 1796002849374,
       "tag": "0106_invoice_template",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796004926999,
+      "tag": "0107_drive_colors_favorites",
+      "breakpoints": true
     }
   ]
 }

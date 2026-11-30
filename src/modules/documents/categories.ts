@@ -1,6 +1,6 @@
 import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { DOCUMENT_DEFAULT_CATEGORIES } from "@/config/documents";
+import { DOCUMENT_DEFAULT_CATEGORIES, DOCUMENT_FOLDER_COLORS } from "@/config/documents";
 import type { Transaction } from "@/db/client";
 import { getTranslator, resolveLocale } from "@/i18n/translator";
 import { documentCategories, documentEvents, documents } from "@/db/schema";
@@ -42,6 +42,7 @@ export async function listCategories(tx: Transaction, tenantId: string) {
     .select({
       id: documentCategories.id,
       name: documentCategories.name,
+      color: documentCategories.color,
       documents: sql<number>`count(${documents.id})::int`,
     })
     .from(documentCategories)
@@ -135,4 +136,20 @@ export async function uncategorizedCount(tx: Transaction, tenantId: string) {
     .from(documents)
     .where(and(eq(documents.tenantId, tenantId), isNull(documents.categoryId), isNull(documents.deletedAt)));
   return row?.value ?? 0;
+}
+
+export const colorInput = z.object({
+  categoryId: z.uuid(),
+  /** Une des couleurs proposées, ou vide : couleur par défaut. */
+  color: z.enum(DOCUMENT_FOLDER_COLORS).nullable(),
+});
+
+/** Couleur d'un dossier du Drive. */
+export async function setCategoryColor(tx: Transaction, tenantId: string, raw: z.input<typeof colorInput>) {
+  const input = colorInput.parse(raw);
+  await assertCategory(tx, tenantId, input.categoryId);
+  await tx
+    .update(documentCategories)
+    .set({ color: input.color })
+    .where(and(eq(documentCategories.id, input.categoryId), eq(documentCategories.tenantId, tenantId)));
 }

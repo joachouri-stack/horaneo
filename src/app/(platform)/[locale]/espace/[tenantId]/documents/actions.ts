@@ -17,7 +17,12 @@ import {
   createSignatureRequest,
   remindSigners,
 } from "@/modules/documents/signatures";
-import { createCategory, deleteCategory, renameCategory } from "@/modules/documents/categories";
+import {
+  createCategory,
+  deleteCategory,
+  renameCategory,
+  setCategoryColor,
+} from "@/modules/documents/categories";
 import {
   deleteDocumentForever,
   editDocument,
@@ -29,11 +34,20 @@ import {
   importScannedDocument,
   moveDocument,
   restoreDocument,
+  starDocument,
   trashDocument,
   updateDocument,
 } from "@/modules/documents/documents";
 import { assertFeature } from "@/modules/quotas";
-import { createShare, revokeShare, unlockDocument, zipCandidates } from "@/modules/documents/sharing";
+import {
+  createShare,
+  quickShare,
+  revokeShare,
+  unlockDocument,
+  zipCandidates,
+} from "@/modules/documents/sharing";
+import { publicAppUrl } from "@/config/env";
+import { shareLinkToken } from "@/lib/documents/share-link";
 import {
   correctInvoice,
   creditInvoice,
@@ -151,6 +165,36 @@ export async function moveDocumentAction(tenantId: string, documentId: string, c
   return managerMutation(id, "documents", "document.updated", (tx, { userId }) =>
     moveDocument(tx, id, { documentId, categoryId, userId }),
   );
+}
+
+/** Drive : mettre un document en favori, ou l'en retirer. */
+export async function starDocumentAction(tenantId: string, documentId: string, starred: boolean) {
+  const id = uuid.parse(tenantId);
+  return managerMutation(id, "documents", starred ? "document.starred" : "document.unstarred", (tx) =>
+    starDocument(tx, id, { documentId, starred }),
+  );
+}
+
+/** Drive : couleur d'un dossier (vide : couleur par défaut). */
+export async function folderColorAction(tenantId: string, categoryId: string, color: string | null) {
+  const id = uuid.parse(tenantId);
+  return managerMutation(id, "documents", "document_category.colored", (tx) =>
+    setCategoryColor(tx, id, { categoryId, color: color as never }),
+  );
+}
+
+/**
+ * Drive : lien de partage du document (réutilisé s'il en existe un encore valable), à envoyer
+ * par e-mail, WhatsApp ou une autre application.
+ */
+export async function quickShareAction(tenantId: string, documentId: string) {
+  const id = uuid.parse(tenantId);
+  const locale = resolveLocale(await getLocale());
+  return managerMutation(id, "documents", "document.shared", async (tx, { userId }) => {
+    const { share, title } = await quickShare(tx, id, { documentId, userId });
+    const token = shareLinkToken({ tenantId: id, businessId: share.businessId, shareId: share.id });
+    return { url: `${publicAppUrl()}/${locale}/partage/${token}`, title };
+  });
 }
 
 export async function trashDocumentAction(_previous: Previous, data: FormData) {

@@ -21,6 +21,7 @@ import {
   ensureDefaultCategories,
   listCategories,
   renameCategory,
+  setCategoryColor,
 } from "@/modules/documents/categories";
 import {
   customerDocuments,
@@ -40,6 +41,8 @@ import {
   readDocumentFile,
   recordDocumentView,
   restoreDocument,
+  starDocument,
+  starredCount,
   trashDocument,
   updateDocument,
 } from "@/modules/documents/documents";
@@ -280,6 +283,35 @@ describe.skipIf(!hasTestDatabase)("documents", () => {
         as((tx) => moveDocument(tx, tenant.id, { documentId: doc.id, categoryId: foreign.id, userId: null })),
       ),
     ).not.toBeNull();
+  });
+
+  it("Drive : favoris (liste « Favoris ») et couleur d'un dossier (couleurs proposées seulement)", async () => {
+    const tenant = await newTenant("pro");
+    const as = <T>(fn: (tx: Transaction) => Promise<T>) => asManager(tenant.id, fn);
+    const doc = await importPdf(tenant.id, { fileName: "attestation.pdf" });
+    await importPdf(tenant.id, { fileName: "autre.pdf" });
+    await as((tx) => starDocument(tx, tenant.id, { documentId: doc.id, starred: true }));
+    expect(await as((tx) => starredCount(tx, tenant.id))).toBe(1);
+    const starred = await as((tx) => listDocuments(tx, tenant.id, { category: "starred" }));
+    expect(starred.items.map((item) => item.id)).toEqual([doc.id]);
+    expect(starred.items[0].starredAt).not.toBeNull();
+    // En corbeille : plus compté dans les favoris.
+    await as((tx) => trashDocument(tx, tenant.id, { documentId: doc.id, userId: null }));
+    expect(await as((tx) => starredCount(tx, tenant.id))).toBe(0);
+    await as((tx) => restoreDocument(tx, tenant.id, { documentId: doc.id, userId: null }));
+    await as((tx) => starDocument(tx, tenant.id, { documentId: doc.id, starred: false }));
+    expect(await as((tx) => starredCount(tx, tenant.id))).toBe(0);
+
+    const folder = await as((tx) => createCategory(tx, tenant.id, { name: "Bleu" }));
+    await as((tx) => setCategoryColor(tx, tenant.id, { categoryId: folder.id, color: "#2563eb" }));
+    let listed = await as((tx) => listCategories(tx, tenant.id));
+    expect(listed.find((item) => item.id === folder.id)?.color).toBe("#2563eb");
+    await as((tx) => setCategoryColor(tx, tenant.id, { categoryId: folder.id, color: null }));
+    listed = await as((tx) => listCategories(tx, tenant.id));
+    expect(listed.find((item) => item.id === folder.id)?.color).toBeNull();
+    await expect(
+      as((tx) => setCategoryColor(tx, tenant.id, { categoryId: folder.id, color: "#123456" as never })),
+    ).rejects.toThrow();
   });
 
   it("fusion de fiches : les documents suivent ; fiche supprimée : document gardé, sans fiche", async () => {

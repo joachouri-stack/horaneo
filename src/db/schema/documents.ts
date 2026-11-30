@@ -39,6 +39,8 @@ export const documentCategories = pgTable(
       .default(sql`app_current_business()`),
     name: text().notNull(),
     sortOrder: integer().notNull().default(0),
+    /** Couleur du dossier (une des couleurs proposées, « #rrggbb ») ; vide : couleur par défaut. */
+    color: text(),
     ...timestamps(),
   },
   (t) => [
@@ -47,6 +49,7 @@ export const documentCategories = pgTable(
     unique("document_categories_tenant_id_key").on(t.tenantId, t.id),
     index("document_categories_business_idx").on(t.tenantId, t.businessId, t.sortOrder),
     check("document_categories_name", sql`length(${t.name}) between 1 and 60`),
+    check("document_categories_color", sql`${t.color} ~ '^#[0-9a-f]{6}$'`),
   ],
 );
 
@@ -87,6 +90,8 @@ export const documents = pgTable(
     lockedReason: text(),
     /** PDF protégé par un mot de passe ou des restrictions (non modifiable avant de l'enlever). */
     encrypted: boolean().notNull().default(false),
+    /** Mis en favori (affiché dans « Favoris ») ; vide : pas en favori. */
+    starredAt: utc(),
     /** Corbeille : supprimé définitivement après le délai de la configuration. */
     deletedAt: utc(),
     ...timestamps(),

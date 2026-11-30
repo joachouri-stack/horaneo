@@ -7,14 +7,21 @@ import { DocumentIcon } from "@/components/manager/documents/DocumentIcon";
 import { ZipDownload } from "@/components/manager/documents/ZipDownload";
 import { panel } from "@/components/manager/DashboardWidgets";
 import { ui } from "@/components/ui/styles";
-import { DOCUMENT_DEFAULT_CATEGORIES } from "@/config/documents";
+import {
+  DOCUMENT_DEFAULT_CATEGORIES,
+  DOCUMENT_FOLDER_COLORS,
+  DOCUMENT_QUICK_SHARE_DAYS,
+  DOCUMENT_TRASH_DAYS,
+} from "@/config/documents";
+import { DriveFileMenu } from "@/components/manager/documents/DriveFileMenu";
+import { DriveFolderMenu } from "@/components/manager/documents/DriveFolderMenu";
 import { customers } from "@/db/schema";
 import { Link } from "@/i18n/navigation";
 import { formatBytes } from "@/lib/documents/format";
 import { managerPage } from "@/lib/manager/page";
 import { ensureDefaultCategories, listCategories, uncategorizedCount } from "@/modules/documents/categories";
 import { NewFolder } from "@/components/manager/documents/NewFolder";
-import { documentUsage, listDocuments } from "@/modules/documents/documents";
+import { documentUsage, listDocuments, starredCount } from "@/modules/documents/documents";
 import { canAccess } from "@/modules/team/access";
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -53,6 +60,35 @@ function FolderIcon() {
     </svg>
   );
 }
+/** Étoile des favoris. */
+function StarIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-[18px] shrink-0"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth={1.4}
+      strokeLinejoin="round"
+    >
+      <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />
+    </svg>
+  );
+}
+
+/** Petite étoile à côté du nom d'un document en favori. */
+function StarBadge({ label }: { label: string }) {
+  return (
+    <span title={label} className="shrink-0 text-[#f5b301]">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="currentColor">
+        <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />
+      </svg>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
 const SORTS = ["recent", "oldest", "title"] as const;
 type Sort = (typeof SORTS)[number];
 
@@ -89,14 +125,17 @@ export default async function DocumentsPage({
   }
 
   const q = text("q").slice(0, 100);
-  const category = text("categorie") === "none" || UUID.test(text("categorie")) ? text("categorie") : "";
+  const category =
+    text("categorie") === "none" || text("categorie") === "starred" || UUID.test(text("categorie"))
+      ? text("categorie")
+      : "";
   const sort: Sort = SORTS.includes(text("tri") as Sort) ? (text("tri") as Sort) : "recent";
   const asList = text("vue") === "liste";
   const pageNumber = Math.min(Math.max(Number(text("page")) || 1, 1), 10_000);
   const customerId = UUID.test(text("cliente")) ? text("cliente") : undefined;
 
   const defaultNames = DOCUMENT_DEFAULT_CATEGORIES.map((key) => t(`defaultCategories.${key}`));
-  const { categories, uncategorized, result, usage, customer } = await page.db(async (tx) => {
+  const { categories, uncategorized, starred, result, usage, customer } = await page.db(async (tx) => {
     await ensureDefaultCategories(tx, page.tenantId, defaultNames);
     const [found] = customerId
       ? await tx
@@ -107,9 +146,10 @@ export default async function DocumentsPage({
     return {
       categories: await listCategories(tx, page.tenantId),
       uncategorized: await uncategorizedCount(tx, page.tenantId),
+      starred: await starredCount(tx, page.tenantId),
       result: await listDocuments(tx, page.tenantId, {
         q,
-        category: category as "" | "none",
+        category: category as "" | "none" | "starred",
         sort,
         page: pageNumber,
         customerId: found?.id,
@@ -137,7 +177,15 @@ export default async function DocumentsPage({
   };
 
   const openFolder = categories.find((item) => item.id === category);
-  const folderTitle = category === "none" ? t("noCategory") : openFolder?.name;
+  const folderTitle =
+    category === "none" ? t("noCategory") : category === "starred" ? t("starredFolder") : openFolder?.name;
+  // Dossiers proposés par « Déplacer » dans le menu d'un document.
+  const moveTargets = categories.map((item) => ({ id: item.id, name: item.name, color: item.color }));
+  /** Fond et pictogramme d'un dossier : sa couleur, ou l'accent (gris s'il est vide). */
+  const folderLook = (color: string | null, filled: boolean) =>
+    color
+      ? { className: "", style: { backgroundColor: `${color}1f`, color } }
+      : { className: filled ? "bg-accent-soft text-accent" : "bg-mist-50 text-ink-soft", style: undefined };
   const storageShare =
     usage.maxBytes === null || usage.maxBytes === 0 ? null : Math.min(1, usage.bytes / usage.maxBytes);
   // Petit bouton à pictogramme (tri, affichage).
@@ -145,7 +193,25 @@ export default async function DocumentsPage({
     "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-hairline bg-white px-4 text-[0.9375rem] font-medium text-night transition hover:border-accent-line";
   // Dossier : s'illumine quand on y fait glisser un document (glisser-déposer du Drive).
   const folderTile =
-    "flex min-h-[4.25rem] items-center gap-3 rounded-2xl border border-hairline bg-white px-3.5 py-3 transition hover:border-accent-line hover:shadow-[0_8px_20px_-14px_rgba(15,24,48,.35)] data-[drop-target]:scale-[1.03] data-[drop-target]:border-accent data-[drop-target]:bg-accent-soft";
+    "flex min-h-[4.25rem] items-center gap-2.5 rounded-2xl border border-hairline bg-white px-3 py-3 sm:gap-3 sm:px-3.5 transition hover:border-accent-line hover:shadow-[0_8px_20px_-14px_rgba(15,24,48,.35)] data-[drop-target]:scale-[1.03] data-[drop-target]:border-accent data-[drop-target]:bg-accent-soft";
+
+  /** Menu « ⋮ » d'un document (carte ou ligne). */
+  const fileMenu = (item: (typeof result.items)[number], className?: string) => (
+    <DriveFileMenu
+      tenantId={page.tenantId}
+      documentId={item.id}
+      title={item.title}
+      starred={Boolean(item.starredAt)}
+      canTrash={item.lockedReason !== "issued_invoice"}
+      folders={moveTargets}
+      noFolderLabel={t("noCategory")}
+      currentFolderId={item.categoryId}
+      editHref={`${page.base}/documents/${item.id}/modifier`}
+      trashDays={DOCUMENT_TRASH_DAYS}
+      shareDays={DOCUMENT_QUICK_SHARE_DAYS}
+      className={className}
+    />
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -286,7 +352,9 @@ export default async function DocumentsPage({
             <path d="m9 6 6 6-6 6" />
           </svg>
           <span aria-current="page" className="flex min-w-0 items-center gap-2 font-semibold text-night">
-            <FolderIcon />
+            <span style={openFolder?.color ? { color: openFolder.color } : undefined}>
+              {category === "starred" ? <StarIcon /> : <FolderIcon />}
+            </span>
             <span className="truncate">{folderTitle}</span>
           </span>
         </nav>
@@ -317,34 +385,74 @@ export default async function DocumentsPage({
             </div>
           </div>
           <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {[
-              ...categories.map((item) => ({ id: item.id, name: item.name, documents: item.documents })),
-              ...(uncategorized > 0 ? [{ id: "none", name: t("noCategory"), documents: uncategorized }] : []),
-            ].map((item) => (
-              <li key={item.id} className="min-w-0">
-                <Link
-                  href={listHref({ categorie: item.id })}
-                  data-drive-folder={item.id}
-                  data-drive-folder-name={item.name}
-                  className={folderTile}
-                >
+            {starred > 0 && (
+              <li className="min-w-0">
+                <Link href={listHref({ categorie: "starred" })} className={folderTile}>
                   <span
                     aria-hidden="true"
-                    className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${item.documents > 0 ? "bg-accent-soft text-accent" : "bg-mist-50 text-ink-soft"}`}
+                    className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#fff6dc] text-[#d99a00]"
                   >
-                    <FolderIcon />
+                    <StarIcon />
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate font-medium text-night">{item.name}</span>
-                    <span className="block text-[0.8125rem] text-ink-soft">
-                      {t("folderCount", { count: item.documents })}
+                    <span className="block truncate font-medium text-night">{t("starredFolder")}</span>
+                    <span className="block truncate text-[0.8125rem] text-ink-soft">
+                      {t("folderCount", { count: starred })}
                     </span>
                   </span>
                 </Link>
               </li>
-            ))}
+            )}
+            {[
+              ...categories.map((item) => ({
+                id: item.id,
+                name: item.name,
+                documents: item.documents,
+                color: item.color,
+                own: true,
+              })),
+              ...(uncategorized > 0
+                ? [{ id: "none", name: t("noCategory"), documents: uncategorized, color: null, own: false }]
+                : []),
+            ].map((item) => {
+              const look = folderLook(item.color, item.documents > 0);
+              return (
+                <li key={item.id} className="relative min-w-0">
+                  <Link
+                    href={listHref({ categorie: item.id })}
+                    data-drive-folder={item.id}
+                    data-drive-folder-name={item.name}
+                    className={`${folderTile} ${item.own ? "pr-9" : ""}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`flex size-9 shrink-0 items-center justify-center rounded-xl sm:size-10 ${look.className}`}
+                      style={look.style}
+                    >
+                      <FolderIcon />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-night">{item.name}</span>
+                      <span className="block truncate text-[0.8125rem] text-ink-soft">
+                        {t("folderCount", { count: item.documents })}
+                      </span>
+                    </span>
+                  </Link>
+                  {item.own && (
+                    <DriveFolderMenu
+                      tenantId={page.tenantId}
+                      categoryId={item.id}
+                      name={item.name}
+                      color={item.color}
+                      colors={DOCUMENT_FOLDER_COLORS}
+                      manageHref={`${page.base}/documents/categories`}
+                    />
+                  )}
+                </li>
+              );
+            })}
           </ul>
-          <p className="hidden text-sm text-ink-soft sm:block">{t("drag.hint")}</p>
+          <p className="text-sm text-ink-soft">{t("drag.hint")}</p>
         </section>
       )}
 
@@ -397,16 +505,20 @@ export default async function DocumentsPage({
                 const who = [item.customerFirstName, item.customerLastName].filter(Boolean).join(" ");
                 const where = [item.categoryName, who].filter(Boolean).join(" · ");
                 return (
-                  <li key={item.id}>
+                  <li key={item.id} className="relative">
                     <Link
                       href={`${page.base}/documents/${item.id}`}
                       data-drive-doc={item.id}
-                      className="grid cursor-grab grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 transition-colors hover:bg-mist-50 active:cursor-grabbing data-[dragging]:opacity-40 sm:px-5 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1.2fr)_0.8fr_0.6fr] lg:gap-4"
+                      data-drive-title={item.title}
+                      className="grid cursor-grab grid-cols-[auto_minmax(0,1fr)] items-center gap-3 py-3 pl-4 pr-14 transition-colors [-webkit-touch-callout:none] hover:bg-mist-50 active:cursor-grabbing data-[dragging]:opacity-40 sm:pl-5 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1.2fr)_0.8fr_0.6fr] lg:gap-4"
                     >
                       <span className="flex min-w-0 items-center gap-3 max-lg:contents">
                         <DocumentIcon size="size-9" />
                         <span className="min-w-0">
-                          <span className="block truncate font-medium text-night">{item.title}</span>
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span className="truncate font-medium text-night">{item.title}</span>
+                            {item.starredAt && <StarBadge label={t("starredFolder")} />}
+                          </span>
                           <span className="block truncate text-[0.8125rem] text-ink-soft lg:hidden">
                             {[where, page.fmt.short(item.createdAt), formatBytes(item.bytes, page.locale)]
                               .filter(Boolean)
@@ -424,6 +536,7 @@ export default async function DocumentsPage({
                         {formatBytes(item.bytes, page.locale)}
                       </span>
                     </Link>
+                    {fileMenu(item, "absolute right-2 top-1/2 z-20 -translate-y-1/2")}
                   </li>
                 );
               })}
@@ -442,11 +555,12 @@ export default async function DocumentsPage({
                 .join(" · ");
               const format = (item.mimeType.split("/")[1] ?? "").split(/[.+-]/)[0].toUpperCase();
               return (
-                <li key={item.id} className="min-w-0">
+                <li key={item.id} className="relative min-w-0">
                   <Link
                     href={`${page.base}/documents/${item.id}`}
                     data-drive-doc={item.id}
-                    className="group flex h-full cursor-grab flex-col overflow-hidden rounded-2xl border border-hairline bg-white transition hover:border-accent-line hover:shadow-[0_10px_24px_-16px_rgba(15,24,48,.4)] active:cursor-grabbing data-[dragging]:opacity-40"
+                    data-drive-title={item.title}
+                    className="group flex h-full cursor-grab flex-col overflow-hidden rounded-2xl border border-hairline bg-white transition [-webkit-touch-callout:none] hover:border-accent-line hover:shadow-[0_10px_24px_-16px_rgba(15,24,48,.4)] active:cursor-grabbing data-[dragging]:opacity-40"
                   >
                     {/* Aperçu : une page stylisée, le format du fichier en pastille. */}
                     <span
@@ -466,7 +580,10 @@ export default async function DocumentsPage({
                       )}
                     </span>
                     <span className="min-w-0 border-t border-hairline px-3.5 py-3">
-                      <span className="block truncate font-medium text-night">{item.title}</span>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate font-medium text-night">{item.title}</span>
+                        {item.starredAt && <StarBadge label={t("starredFolder")} />}
+                      </span>
                       {(item.categoryName || who) && (
                         <span className="mt-0.5 block truncate text-[0.8125rem] text-ink-soft">
                           {[item.categoryName, who].filter(Boolean).join(" · ")}
@@ -475,6 +592,7 @@ export default async function DocumentsPage({
                       <span className="mt-0.5 block truncate text-[0.8125rem] text-ink-soft">{meta}</span>
                     </span>
                   </Link>
+                  {fileMenu(item)}
                 </li>
               );
             })}

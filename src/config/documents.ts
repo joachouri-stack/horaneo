@@ -12,6 +12,27 @@ export const DOCUMENT_TRASH_DAYS = 30;
 /** Durée de validité d'un lien de consultation ou de téléchargement, en secondes. */
 export const DOCUMENT_LINK_SECONDS = 15 * 60;
 
+/**
+ * Couleurs proposées pour les dossiers du Drive (pastilles du menu « Couleur »). La première
+ * est celle d'un dossier sans couleur choisie.
+ */
+export const DOCUMENT_FOLDER_COLORS = [
+  "#5046e5",
+  "#2563eb",
+  "#0891b2",
+  "#059669",
+  "#65a30d",
+  "#d97706",
+  "#ea580c",
+  "#dc2626",
+  "#db2777",
+  "#7c3aed",
+  "#475569",
+] as const;
+
+/** Durée d'un lien de partage créé depuis le menu d'un document du Drive (jours). */
+export const DOCUMENT_QUICK_SHARE_DAYS = 7;
+
 /** Nombre de documents par page de la liste. */
 export const DOCUMENT_PAGE_SIZE = 48;
 
