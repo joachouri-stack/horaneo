@@ -31,6 +31,7 @@ import {
   updatePage,
   updatePageTexts,
   ensureSitePage,
+  replacePagePhoto,
 } from "@/modules/content/pages";
 import { deleteTestimonial, saveTestimonial } from "@/modules/content/testimonials";
 import { moveAsset, restoreAsset, retireAsset, uploadAsset, uploadLogo } from "@/modules/media/assets";
@@ -704,4 +705,30 @@ export async function saveSiteMenuAdminAction(_previous: Previous, data: FormDat
       published: form.all(data, "published") as MenuPageKey[],
     }),
   );
+}
+
+/** Éditeur du site (admin) : photo de la page « À propos ». */
+export async function uploadStoryPhotoAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const bytes = (await form.file(data, "file")) ?? new Uint8Array();
+  return adminMutation({ action: "page.story_photo_updated", tenantId }, async (tx, context) => {
+    await ensureSitePage(tx, tenantId, "story");
+    const { id: assetId } = await uploadAsset(tx, storage(), tenantId, {
+      bytes,
+      kind: "cover",
+      uploadedByUserId: context.userId,
+      alt: form.optional(data, "alt"),
+    });
+    await replacePagePhoto(tx, tenantId, "story", assetId);
+    return { assetId };
+  });
+}
+
+/** Éditeur du site (admin) : photo de la page « À propos » retirée. */
+export async function removeStoryPhotoAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return adminMutation({ action: "page.story_photo_removed", tenantId }, async (tx) => {
+    await ensureSitePage(tx, tenantId, "story");
+    await replacePagePhoto(tx, tenantId, "story", null);
+  });
 }

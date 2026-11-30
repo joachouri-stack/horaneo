@@ -4,12 +4,14 @@ import { managerPage } from "@/lib/manager/page";
 import { canAccess } from "@/modules/team/access";
 import {
   photoAction,
+  removeStoryPhotoAction,
   savePageTextsAction,
   savePaletteAction,
   saveSiteMenuAction,
   uploadHomeCoverAction,
   uploadLogoAction,
   uploadPhotoAction,
+  uploadStoryPhotoAction,
 } from "../actions";
 
 /** « Mon site » : la gérante modifie son site bloc par bloc, avec l'aperçu à côté. */
@@ -27,6 +29,8 @@ export default async function MySitePage({ params }: PageProps<"/[locale]/espace
         uploadLogo: uploadLogoAction,
         palette: savePaletteAction,
         cover: uploadHomeCoverAction,
+        storyPhoto: uploadStoryPhotoAction,
+        storyPhotoRemove: removeStoryPhotoAction,
         pageTexts: savePageTextsAction,
         photo: photoAction,
         uploadPhoto: uploadPhotoAction,

@@ -10,7 +10,7 @@ import type { Transaction } from "@/db/client";
 import { createLocalStorage } from "@/lib/storage/local";
 import type { FileStorage } from "@/lib/storage/types";
 import { saveCategory, saveService } from "@/modules/catalog/services";
-import { replaceHomeCover, updatePage, updatePageTexts } from "@/modules/content/pages";
+import { replaceHomeCover, replacePagePhoto, updatePage, updatePageTexts } from "@/modules/content/pages";
 import { saveTestimonial } from "@/modules/content/testimonials";
 import { retireAsset, uploadAsset, uploadLogo } from "@/modules/media/assets";
 import { replaceOpeningHours } from "@/modules/schedule/opening-hours";
@@ -212,6 +212,25 @@ describe.skipIf(!hasTestDatabase)("site d'un client : données affichées", () =
     await expect(
       withTenant(other.id, (tx) => replaceHomeCover(tx, other.id, second.id), app),
     ).rejects.toThrow();
+  });
+
+  it("photo de « À propos » : ajoutée par la gérante, remplacée, puis retirée", async () => {
+    const tenant = await newTenant("serenite");
+    const asManager = <T>(fn: (tx: Transaction) => Promise<T>) => withTenant(tenant.id, fn, app);
+    const upload = () =>
+      asManager(async (tx) =>
+        uploadAsset(tx, store, tenant.id, { bytes: await png(), kind: "cover", uploadedByUserId: null }),
+      );
+    const first = await upload();
+    await asManager((tx) => replacePagePhoto(tx, tenant.id, "story", first.id));
+    expect((await load(tenant.id))!.pages.story?.photo?.key).toBe(first.storageKey);
+    const second = await upload();
+    await asManager((tx) => replacePagePhoto(tx, tenant.id, "story", second.id));
+    expect((await load(tenant.id))!.pages.story?.photo?.key).toBe(second.storageKey);
+    const [old] = await owner.select().from(assets).where(eq(assets.id, first.id));
+    expect(old.status).toBe("replaced");
+    await asManager((tx) => replacePagePhoto(tx, tenant.id, "story", null));
+    expect((await load(tenant.id))!.pages.story?.photo).toBeNull();
   });
 
   it("textes de présentation : la gérante les modifie, sans toucher au référencement ni à la publication", async () => {

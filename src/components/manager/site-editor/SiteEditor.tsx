@@ -65,6 +65,9 @@ export type SiteEditorProps = {
     uploadLogo: Action;
     palette: Action;
     cover: Action;
+    /** Photo de la page « À propos » : envoi et retrait. */
+    storyPhoto?: Action;
+    storyPhotoRemove?: Action;
     pageTexts: Action;
     photo: Action;
     uploadPhoto: Action;
@@ -192,6 +195,9 @@ export async function SiteEditor({
   const coverId = typeof home.coverAssetId === "string" ? home.coverAssetId : null;
   const cover = coverId ? data.active.find((asset) => asset.id === coverId) : undefined;
   const atelier = tenant.templateKey === "atelier";
+  const storyPhotoId =
+    typeof content("story").photoAssetId === "string" ? content("story").photoAssetId : null;
+  const storyPhoto = storyPhotoId ? data.active.find((asset) => asset.id === storyPhotoId) : undefined;
 
   // Couleurs : palettes proposées (et celles d'origine du site), bouton montré comme sur le site.
   const { colors: currentColors, originalColors } = tenant.brand;
@@ -442,10 +448,52 @@ export async function SiteEditor({
             t("story.summary")
           }
         >
-          {textForm("story", [
-            { name: "title", placeholder: t("placeholders.storyTitle") },
-            { name: "body", long: true, hint: t("placeholders.storyBody") },
-          ])}
+          {actions.storyPhoto && (
+            <div className="flex items-start gap-4">
+              <div className="aspect-video w-28 flex-none overflow-hidden rounded-xl bg-mist-50 sm:w-40">
+                {storyPhoto ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={store.publicUrl(storyPhoto.storageKey)}
+                    alt=""
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <span className="flex size-full items-center justify-center p-2 text-center text-sm text-ink/60">
+                    {t("story.noPhoto")}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="font-semibold text-night">{t("story.photo")}</h3>
+                <p className="mb-3 text-sm text-ink/70">{t("story.photoHint")}</p>
+                <PhotoCropUpload
+                  tenantId={tenantId}
+                  action={actions.storyPhoto}
+                  kind="cover"
+                  chooseLabel={t(storyPhoto ? "story.changePhoto" : "story.addPhoto")}
+                  doneLabel={saved}
+                />
+                {storyPhoto && actions.storyPhotoRemove && (
+                  <ActionForm
+                    action={actions.storyPhotoRemove}
+                    submitLabel={t("story.removePhoto")}
+                    variant="link"
+                    className="mt-1"
+                    confirm={t("story.removeConfirm")}
+                  >
+                    <Hidden values={{ tenantId }} />
+                  </ActionForm>
+                )}
+              </div>
+            </div>
+          )}
+          <div className={actions.storyPhoto ? "border-t border-hairline pt-4" : ""}>
+            {textForm("story", [
+              { name: "title", placeholder: t("placeholders.storyTitle") },
+              { name: "body", long: true, hint: t("placeholders.storyBody") },
+            ])}
+          </div>
         </SiteBlock>
 
         <SiteBlock

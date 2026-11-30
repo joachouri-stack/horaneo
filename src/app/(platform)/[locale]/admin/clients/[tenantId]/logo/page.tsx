@@ -12,12 +12,14 @@ import { loadTenantOverview } from "@/lib/admin/tenant";
 import { storage } from "@/lib/storage";
 import {
   photoAction,
+  removeStoryPhotoAction,
   savePageTextsAction,
   savePaletteAction,
   saveSiteMenuAdminAction,
   uploadHomeCoverAction,
   uploadLogoAction,
   uploadPhotoAction,
+  uploadStoryPhotoAction,
 } from "../../actions";
 import { SiteMenuBlock } from "@/components/manager/site-editor/SiteMenuBlock";
 
@@ -69,6 +71,8 @@ export default async function SiteEditorAdminPage({
           uploadLogo: uploadLogoAction,
           palette: savePaletteAction,
           cover: uploadHomeCoverAction,
+          storyPhoto: uploadStoryPhotoAction,
+          storyPhotoRemove: removeStoryPhotoAction,
           pageTexts: savePageTextsAction,
           photo: photoAction,
           uploadPhoto: uploadPhotoAction,
