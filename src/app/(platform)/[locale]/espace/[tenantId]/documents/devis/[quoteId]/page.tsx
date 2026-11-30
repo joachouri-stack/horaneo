@@ -5,7 +5,7 @@ import { CheckboxField, Hidden } from "@/components/admin/fields";
 import { panel } from "@/components/manager/DashboardWidgets";
 import { QuoteStatusBadge } from "@/components/manager/documents/QuoteStatusBadge";
 import { ui } from "@/components/ui/styles";
-import { documents, invoices } from "@/db/schema";
+import { documents, invoices, quotes } from "@/db/schema";
 import { Link } from "@/i18n/navigation";
 import { documentFileUrl } from "@/lib/documents/link";
 import { formatMoney } from "@/lib/format";
@@ -45,16 +45,26 @@ export default async function QuotePage({
           .from(invoices)
           .where(and(eq(invoices.id, found.quote.invoiceId), eq(invoices.tenantId, page.tenantId)))
       : [];
+    const [replacement] = found.quote.replacedById
+      ? await tx
+          .select({ id: quotes.id, number: quotes.number })
+          .from(quotes)
+          .where(and(eq(quotes.id, found.quote.replacedById), eq(quotes.tenantId, page.tenantId)))
+      : [];
     return {
       ...found,
       settings,
       document: document ?? null,
       invoice: invoice ?? null,
+      replacement: replacement ?? null,
       plans: await listPublicPlans(tx),
     };
   });
   if (!data) notFound();
-  const { quote, totals, settings, document, invoice } = data;
+  const { quote, totals, settings, document, invoice, replacement } = data;
+  const replaced = quote.status === "replaced";
+  // Modifiable tant qu'il n'est ni facturé ni déjà remplacé : une nouvelle version le remplace.
+  const editable = quote.status !== "invoiced" && !replaced;
   const standard = quote.vatRegime === "standard";
   const expired = quoteExpired(quote, page.tenant.timezone);
   const status = expired ? "expired" : quote.status;
@@ -127,6 +137,17 @@ export default async function QuotePage({
             </Link>
           </p>
         )}
+        {replacement && (
+          <p className={`${ui.warning} flex flex-wrap items-center gap-x-2`}>
+            <span>{t("replacedBy", { number: replacement.number })}</span>
+            <Link
+              href={`${page.base}/documents/devis/${replacement.id}`}
+              className="inline-flex min-h-11 items-center font-medium underline"
+            >
+              {t("openReplacement")}
+            </Link>
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           {file("inline") && (
             <a
@@ -152,6 +173,14 @@ export default async function QuotePage({
               className={`${button} border border-hairline bg-white text-night hover:border-accent-line`}
             >
               {t("inDocuments")}
+            </Link>
+          )}
+          {editable && (
+            <Link
+              href={`${page.base}/documents/devis/nouveau?modifier=${quote.id}`}
+              className={`${button} border border-accent-line bg-accent-soft text-accent hover:border-accent`}
+            >
+              {t("edit")}
             </Link>
           )}
         </div>
@@ -199,7 +228,7 @@ export default async function QuotePage({
             </div>
           </dl>
         </section>
-        <p className="text-sm text-ink-soft">{t("redoHint")}</p>
+        {editable && <p className="text-sm text-ink-soft">{t("redoHint")}</p>}
       </div>
 
       <div className="min-w-0 space-y-6">
@@ -228,7 +257,7 @@ export default async function QuotePage({
           )}
         </section>
 
-        {quote.status !== "invoiced" && (
+        {editable && (
           <section className={panel} aria-labelledby="quote-answer">
             <h2 id="quote-answer" className="mb-2 font-display text-[1.1rem] font-semibold text-night">
               {t("answerTitle")}
@@ -256,7 +285,7 @@ export default async function QuotePage({
           </section>
         )}
 
-        {quote.status !== "invoiced" && quote.status !== "declined" && (
+        {editable && quote.status !== "declined" && (
           <section className={panel} aria-labelledby="quote-invoice">
             <h2 id="quote-invoice" className="mb-2 font-display text-[1.1rem] font-semibold text-night">
               {t("invoiceTitle")}

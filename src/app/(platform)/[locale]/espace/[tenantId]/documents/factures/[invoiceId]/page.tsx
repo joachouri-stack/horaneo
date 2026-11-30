@@ -117,6 +117,15 @@ export default async function InvoicePage({
               {t("inDocuments")}
             </Link>
           )}
+          {/* Modifier : facture corrigée, l'ancienne annulée par un avoir (pas pour un avoir ni une facture déjà annulée). */}
+          {!credit && !related && page.tenant.features.documentInvoicing && (
+            <Link
+              href={`${page.base}/documents/factures/nouvelle?modifier=${invoice.id}`}
+              className={`${button} border border-accent-line bg-accent-soft text-accent hover:border-accent`}
+            >
+              {t("edit")}
+            </Link>
+          )}
         </div>
         <section className={panel} aria-labelledby="invoice-content">
           <h2 id="invoice-content" className="mb-3 font-display text-[1.1rem] font-semibold text-night">

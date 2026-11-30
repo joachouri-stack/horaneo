@@ -443,6 +443,8 @@ export type InvoiceSeller = {
   address: string | null;
   email: string | null;
   phone: string | null;
+  /** Logo du modèle au moment de l'émission (stockage privé). */
+  logoKey?: string | null;
 };
 
 /** Dernier numéro utilisé, par entreprise, type et année (numérotation continue, sans trou). */
@@ -465,8 +467,8 @@ export const invoiceCounters = pgTable(
   ],
 );
 
-/** Devis : en attente de réponse, accepté, refusé, ou transformé en facture. */
-export const QUOTE_STATUSES = ["pending", "accepted", "declined", "invoiced"] as const;
+/** Devis : en attente de réponse, accepté, refusé, transformé en facture, ou remplacé par une version modifiée. */
+export const QUOTE_STATUSES = ["pending", "accepted", "declined", "invoiced", "replaced"] as const;
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
 
 /**
@@ -510,10 +512,17 @@ export const quotes = pgTable(
     decidedAt: utc(),
     /** Facture établie à partir du devis. */
     invoiceId: uuid(),
+    /** Version modifiée qui remplace ce devis. */
+    replacedById: uuid(),
     createdByUserId: uuid().references(() => users.id, { onDelete: "set null" }),
   },
   (t) => [
     businessForeignKey("quotes_business_fk", t, "restrict"),
+    foreignKey({
+      name: "quotes_replaced_by_fk",
+      columns: [t.businessId, t.replacedById],
+      foreignColumns: [t.businessId, t.id],
+    }).onDelete("restrict"),
     unique("quotes_business_id_key").on(t.businessId, t.id),
     unique("quotes_number_key").on(t.businessId, t.year, t.sequence),
     foreignKey({
@@ -524,7 +533,8 @@ export const quotes = pgTable(
     index("quotes_business_idx").on(t.tenantId, t.businessId, t.issuedAt),
     index("quotes_customer_idx").on(t.tenantId, t.customerId),
     check("quotes_sequence", sql`${t.sequence} >= 1`),
-    check("quotes_status", sql`${t.status} in ('pending', 'accepted', 'declined', 'invoiced')`),
+    check("quotes_status", sql`${t.status} in ('pending', 'accepted', 'declined', 'invoiced', 'replaced')`),
+    check("quotes_replaced", sql`(${t.status} = 'replaced') = (${t.replacedById} is not null)`),
     check("quotes_valid_until", sql`${t.validUntil} ~ '^\\d{4}-\\d{2}-\\d{2}$'`),
     check("quotes_invoiced", sql`(${t.status} = 'invoiced') = (${t.invoiceId} is not null)`),
   ],

@@ -23,6 +23,8 @@ export type InvoicePdf = {
   notes: string[];
   /** Cadre vide pour la signature de la cliente (devis : « Bon pour accord »), sous les mentions. */
   signature?: { heading: string; lines: string[] };
+  /** Logo de l'entreprise (PNG), au-dessus de son nom. */
+  logo?: Uint8Array | null;
   footer: string[];
 };
 
@@ -106,8 +108,25 @@ export async function buildInvoicePdf(input: InvoicePdf): Promise<Uint8Array> {
     return shown.length * (size + 3);
   };
 
-  // En-tête : l'entreprise à gauche, le titre et les références à droite.
+  // En-tête : l'entreprise à gauche (logo, nom, coordonnées), le titre et les références à droite.
   const top = y;
+  if (input.logo) {
+    try {
+      const image = await pdf.embedPng(input.logo);
+      // Logo tenu dans 150 × 60 points, proportions gardées.
+      const scale = Math.min(150 / image.width, 60 / image.height, 1);
+      const logoHeight = image.height * scale;
+      page.drawImage(image, {
+        x: MARGIN,
+        y: y - logoHeight + 10,
+        width: image.width * scale,
+        height: logoHeight,
+      });
+      y -= logoHeight + 6;
+    } catch {
+      // Image illisible : la pièce reste émise, sans logo.
+    }
+  }
   text(input.seller.name, MARGIN, { size: 15, font: bold, maxWidth: width / 2 });
   y -= 22;
   for (const line of input.seller.lines)

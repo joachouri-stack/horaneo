@@ -3,8 +3,10 @@
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import {
+  correctInvoiceAction,
   issueInvoiceAction,
   issueQuoteAction,
+  reviseQuoteAction,
 } from "@/app/(platform)/[locale]/espace/[tenantId]/documents/actions";
 import { ui } from "@/components/ui/styles";
 import {
@@ -54,6 +56,7 @@ export function InvoiceForm({
   mode = "invoice",
   catalog = [],
   validityDays: initialValidity = 30,
+  editOf = null,
 }: {
   tenantId: string;
   draft: InvoiceDraft;
@@ -67,6 +70,8 @@ export function InvoiceForm({
   catalog?: CatalogItem[];
   /** Devis : durée de validité proposée, en jours. */
   validityDays?: number;
+  /** Modification : la pièce remplacée (facture annulée par un avoir, ou devis remplacé). */
+  editOf?: { id: string; number: string } | null;
 }) {
   const tInvoice = useTranslations("manager.documents.invoices.form");
   const tQuote = useTranslations("manager.documents.quotes.form");
@@ -148,12 +153,17 @@ export function InvoiceForm({
       setError(t("amountError"));
       return;
     }
-    if (!window.confirm(t("confirm"))) return;
+    if (!window.confirm(editOf ? t("confirmEdit", { number: editOf.number }) : t("confirm"))) return;
     setBusy(true);
     try {
-      const result = quote
-        ? await issueQuoteAction(tenantId, { ...payload, validityDays: Number(validity) })
-        : await issueInvoiceAction(tenantId, payload);
+      const quotePayload = { ...payload, validityDays: Number(validity) };
+      const result = editOf
+        ? quote
+          ? await reviseQuoteAction(tenantId, editOf.id, quotePayload)
+          : await correctInvoiceAction(tenantId, editOf.id, payload)
+        : quote
+          ? await issueQuoteAction(tenantId, quotePayload)
+          : await issueInvoiceAction(tenantId, payload);
       if (!result.ok) {
         setError(tErrors(result.error));
         setBusy(false);
@@ -388,9 +398,11 @@ export function InvoiceForm({
           </p>
         )}
         <button type="submit" disabled={busy} className={`${ui.primaryButton} sm:w-auto`}>
-          {busy ? t("issuing") : t("issue")}
+          {busy ? t("issuing") : editOf ? t("issueEdit") : t("issue")}
         </button>
-        <p className="text-sm text-ink-soft">{t("finalHint")}</p>
+        <p className="text-sm text-ink-soft">
+          {editOf ? t("editHint", { number: editOf.number }) : t("finalHint")}
+        </p>
       </section>
     </form>
   );

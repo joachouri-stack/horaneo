@@ -123,6 +123,7 @@ export type AppErrorCode =
   | "invoice_no_email"
   | "quote_invoiced"
   | "quote_declined"
+  | "quote_replaced"
   | "form_empty"
   | "form_no_email"
   | "form_already_completed"

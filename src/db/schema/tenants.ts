@@ -303,6 +303,8 @@ export const businessSettings = pgTable(
     creditNotePrefix: text().notNull().default("A"),
     /** Mentions ajoutées en bas de chaque facture (conditions, coordonnées bancaires…). */
     invoiceFooter: text(),
+    /** Logo du modèle de facture et de devis (PNG chiffré dans le stockage privé). */
+    invoiceLogoKey: text(),
     /** Facture créée dès qu'un rendez-vous est marqué « venue ». */
     invoiceAutoAttended: boolean().notNull().default(false),
     /** Date d'activation : seuls les rendez-vous terminés depuis sont facturés automatiquement. */

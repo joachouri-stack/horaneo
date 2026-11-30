@@ -23,6 +23,7 @@ import { logDocumentEvent, storeGeneratedDocument } from "./documents";
 import {
   appointmentInvoiceDraft,
   checkedLines,
+  invoiceLogoBytes,
   invoicingSettings,
   issueInvoice,
   lineInput,
@@ -93,7 +94,7 @@ export function quoteExpired(
 /** PDF du devis, d'après son contenu figé. */
 export async function renderQuotePdf(
   quote: QuoteRow,
-  options: { locale: string; currency: string; timezone: string },
+  options: { locale: string; currency: string; timezone: string; logo?: Uint8Array | null },
 ) {
   const locale = resolveLocale(options.locale);
   const t = await getTranslator(locale);
@@ -163,6 +164,7 @@ export async function issueQuote(
     locale: settings.locale,
     currency: settings.currency,
     timezone: settings.timezone,
+    logo: await invoiceLogoBytes(store, quote.seller.logoKey),
   });
   const t = await getTranslator(resolveLocale(settings.locale));
   const document = await storeGeneratedDocument(tx, store, tenantId, {
@@ -245,6 +247,7 @@ export async function setQuoteStatus(
   await assertFeature(tx, tenantId, "documentQuotes");
   const quote = await quoteForUpdate(tx, tenantId, input.quoteId);
   if (quote.status === "invoiced") throw new AppError("quote_invoiced");
+  if (quote.status === "replaced") throw new AppError("quote_replaced");
   if (quote.status === input.status) return quote;
   const [updated] = await tx
     .update(quotes)
@@ -268,6 +271,7 @@ export async function invoiceQuote(
   await assertFeature(tx, tenantId, "documentQuotes");
   const quote = await quoteForUpdate(tx, tenantId, input.quoteId);
   if (quote.status === "invoiced") throw new AppError("quote_invoiced");
+  if (quote.status === "replaced") throw new AppError("quote_replaced");
   if (quote.status === "declined") throw new AppError("quote_declined");
   const invoice = await issueInvoice(
     tx,
@@ -290,6 +294,39 @@ export async function invoiceQuote(
     .set({ status: "invoiced", invoiceId: invoice.id, decidedAt: quote.decidedAt ?? now })
     .where(eq(quotes.id, quote.id));
   return invoice;
+}
+
+export const revisionInput = quoteInput.extend({ quoteId: UUID });
+
+/**
+ * « Modifier » un devis : un devis émis ne change plus (il a pu être envoyé). Une
+ * nouvelle version est émise (nouveau numéro) avec le contenu corrigé ; l'ancienne
+ * passe à « remplacé » et renvoie vers la nouvelle.
+ */
+export async function reviseQuote(
+  tx: Transaction,
+  store: FileStorage,
+  tenantId: string,
+  raw: z.input<typeof revisionInput> & { userId: string | null },
+  now = new Date(),
+) {
+  const input = revisionInput.parse(raw);
+  await assertFeature(tx, tenantId, "documentQuotes");
+  const previous = await quoteForUpdate(tx, tenantId, input.quoteId);
+  if (previous.status === "invoiced") throw new AppError("quote_invoiced");
+  if (previous.status === "replaced") throw new AppError("quote_replaced");
+  const quote = await issueQuote(
+    tx,
+    store,
+    tenantId,
+    { ...input, appointmentId: previous.appointmentId, userId: raw.userId },
+    now,
+  );
+  await tx
+    .update(quotes)
+    .set({ status: "replaced", replacedById: quote.id })
+    .where(eq(quotes.id, previous.id));
+  return quote;
 }
 
 // ─── Préremplissage ───────────────────────────────────────────────────────────
