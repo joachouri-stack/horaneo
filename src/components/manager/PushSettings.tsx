@@ -8,7 +8,7 @@ import {
 } from "@/app/(platform)/[locale]/espace/[tenantId]/actions";
 import { ui } from "@/components/ui/styles";
 
-type State = "loading" | "unsupported" | "install" | "denied" | "off" | "on";
+type State = "loading" | "unsupported" | "install" | "denied" | "iosDenied" | "off" | "on";
 
 type Labels = Record<
   | "title"
@@ -20,6 +20,7 @@ type Labels = Record<
   | "on"
   | "off"
   | "denied"
+  | "iosDenied"
   | "unsupported"
   | "iosTitle"
   | "iosStep1"
@@ -88,8 +89,11 @@ export function PushSettings({
     let cancelled = false;
     const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
     const decide = async (): Promise<State> => {
-      if (!supported) return isIos() && !isInstalled() ? "install" : "unsupported";
-      if (Notification.permission === "denied") return "denied";
+      // iPhone : les notifications ne marchent que depuis l'icône de l'écran d'accueil, jamais dans
+      // un onglet Safari ni dans le navigateur d'une autre app (WhatsApp, Gmail…).
+      if (isIos() && !isInstalled()) return "install";
+      if (!supported) return "unsupported";
+      if (Notification.permission === "denied") return isIos() ? "iosDenied" : "denied";
       const { subscription } = await currentSubscription();
       if (!subscription) return "off";
       // Déjà abonné : on le rappelle au serveur (appareil passé à une autre gérante, base restaurée…).
@@ -113,7 +117,7 @@ export function PushSettings({
     try {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
-        setState(permission === "denied" ? "denied" : "off");
+        setState(permission === "denied" ? (isIos() ? "iosDenied" : "denied") : "off");
         return;
       }
       const { registration, subscription: existing } = await withTimeout(currentSubscription());
@@ -187,6 +191,7 @@ export function PushSettings({
       )}
       {state === "unsupported" && <p className="mt-3 text-sm text-ink">{labels.unsupported}</p>}
       {state === "denied" && <p className="mt-3 text-sm text-ink">{labels.denied}</p>}
+      {state === "iosDenied" && <p className="mt-3 text-sm text-ink">{labels.iosDenied}</p>}
 
       {state === "off" && (
         <div className="mt-3 space-y-2">

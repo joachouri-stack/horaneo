@@ -101,6 +101,7 @@ export default async function NotificationsPage({
             on: t("push.on"),
             off: t("push.off"),
             denied: t("push.denied"),
+            iosDenied: t("push.iosDenied"),
             unsupported: t("push.unsupported"),
             iosTitle: t("push.iosTitle"),
             iosStep1: t("push.iosStep1"),
