@@ -7,6 +7,14 @@ export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = "fr";
 
+/** Langue et pays au format des aperçus de partage (Open Graph : « fr_FR »). */
+export const OPEN_GRAPH_LOCALES: Record<Locale, string> = {
+  fr: "fr_FR",
+  en: "en_GB",
+  es: "es_ES",
+  ru: "ru_RU",
+};
+
 export function isSupportedLocale(value: string): value is Locale {
   return (SUPPORTED_LOCALES as readonly string[]).includes(value);
 }

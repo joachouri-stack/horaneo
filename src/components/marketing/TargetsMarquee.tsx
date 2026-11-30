@@ -5,7 +5,8 @@ type Target = { key: string; label: string; icon: ReactNode };
 /**
  * Métiers visés : deux rangées de pastilles qui défilent doucement en sens contraire, bords
  * fondus. Une seule ligne de hauteur par rangée au lieu d'un gros bloc de pastilles.
- * Pause au survol ; si moins de mouvement est demandé, chaque rangée se fait défiler au doigt.
+ * Pause au survol, et tant que la bande a le focus (touche Tab, ou un toucher sur téléphone) ;
+ * si moins de mouvement est demandé, chaque rangée se fait défiler au doigt.
  * Les copies qui assurent la boucle sont cachées aux lecteurs d'écran.
  */
 export function TargetsMarquee({ items, label }: { items: Target[]; label: string }) {
@@ -27,6 +28,9 @@ export function TargetsMarquee({ items, label }: { items: Target[]; label: strin
     <div
       role="group"
       aria-label={label}
+      // Focusable : la bande s'arrête au clavier et au toucher (règle d'accessibilité : pouvoir
+      // mettre en pause ce qui bouge tout seul).
+      tabIndex={0}
       className="hn-marquee-wrap -mx-4 space-y-2.5 [mask-image:linear-gradient(to_right,transparent,#000_8%,#000_92%,transparent)] sm:mx-0"
     >
       {rows.map((row, index) => (

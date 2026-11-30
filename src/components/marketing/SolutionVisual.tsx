@@ -130,7 +130,6 @@ export async function SolutionVisual({ solution }: { solution: Solution }) {
           height={cover.height}
           alt={tAll("visual", { solution: t("name") })}
           sizes="(min-width: 1024px) 40rem, 100vw"
-          preload
           className="h-auto w-full rounded-[1.4rem] object-cover"
         />
         {cover.bubbles && <BookingCoverBubbles />}

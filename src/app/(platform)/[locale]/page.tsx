@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { PlanFeatures } from "@/db/schema";
-import { pickLocalized } from "@/i18n/locales";
+import { OPEN_GRAPH_LOCALES, pickLocalized } from "@/i18n/locales";
 import { formatMoney } from "@/lib/format";
 import Image from "next/image";
 import { connection } from "next/server";
@@ -63,7 +63,7 @@ import { listPublicPlans, planNamesWith } from "@/modules/billing/plans";
 import { salesOpen } from "@/modules/legal/documents";
 import { demoSiteHostname } from "@/modules/site/demo";
 import { tenantSiteUrl } from "@/lib/tenancy/urls";
-import { getPlatformSetting } from "@/modules/settings";
+import { getPlatformSettings } from "@/modules/settings";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
   const locale = resolveLocale((await params).locale);
@@ -85,7 +85,13 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
       type: "website",
       url: `${base}/${locale}`,
       siteName: env().PRODUCT_NAME,
-      locale,
+      locale: OPEN_GRAPH_LOCALES[locale],
+    },
+    // Partage sur X : grande carte avec l'image de l'accroche.
+    twitter: {
+      card: "summary_large_image",
+      title: t("title", { product: env().PRODUCT_NAME }),
+      description: t("description"),
     },
   };
 }
@@ -191,30 +197,47 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   setRequestLocale(locale);
   const t = await getTranslations("home");
   const config = env();
-  const data = await withPlatform(async (tx) => ({
-    plans: await listPublicPlans(tx),
-    display: String(await getPlatformSetting(tx, "prices_display")),
-    vatPercent: Number(await getPlatformSetting(tx, "vat_rate_percent")),
-    commitment: Number(await getPlatformSetting(tx, "commitment_months")),
-    noCommitment: Boolean(await getPlatformSetting(tx, "offer_no_commitment")),
-    yearly: {
-      enabled: Boolean(await getPlatformSetting(tx, "yearly_billing_enabled")),
-      freeMonths: Number(await getPlatformSetting(tx, "yearly_free_months")),
-    },
-    warningPercent: Number(await getPlatformSetting(tx, "sms_warning_percent")),
-    goLiveDays: Number(await getPlatformSetting(tx, "go_live_delay_days")),
-    trialDays: Number(await getPlatformSetting(tx, "trial_days")),
-    // Vente ouverte (pages légales publiées) : sinon, les packs payants passent par « Être rappelé ».
-    salesOpen: await salesOpen(tx),
-    soon: await getPlatformSetting(tx, "features_soon"),
-    solutions: await getPlatformSetting(tx, "solutions"),
-    // Démonstration : l'adresse réglée, sinon le site de démonstration choisi (s'il est en ligne).
-    demoUrl:
-      String(await getPlatformSetting(tx, "demo_url")) ||
-      ((hostname) => (hostname ? tenantSiteUrl(hostname) : ""))(await demoSiteHostname(tx)),
-    offers: await listLaunchOffers(tx, { openOnly: true }),
-    showcase: await listShowcase(tx),
-  }));
+  const data = await withPlatform(async (tx) => {
+    // Tous les réglages de la page en une seule lecture.
+    const settings = await getPlatformSettings(tx, [
+      "prices_display",
+      "vat_rate_percent",
+      "commitment_months",
+      "offer_no_commitment",
+      "yearly_billing_enabled",
+      "yearly_free_months",
+      "sms_warning_percent",
+      "go_live_delay_days",
+      "trial_days",
+      "features_soon",
+      "solutions",
+      "demo_url",
+    ]);
+    return {
+      plans: await listPublicPlans(tx),
+      display: String(settings.prices_display),
+      vatPercent: Number(settings.vat_rate_percent),
+      commitment: Number(settings.commitment_months),
+      noCommitment: Boolean(settings.offer_no_commitment),
+      yearly: {
+        enabled: Boolean(settings.yearly_billing_enabled),
+        freeMonths: Number(settings.yearly_free_months),
+      },
+      warningPercent: Number(settings.sms_warning_percent),
+      goLiveDays: Number(settings.go_live_delay_days),
+      trialDays: Number(settings.trial_days),
+      // Vente ouverte (pages légales publiées) : sinon, les packs payants passent par « Être rappelé ».
+      salesOpen: await salesOpen(tx),
+      soon: settings.features_soon,
+      solutions: settings.solutions,
+      // Démonstration : l'adresse réglée, sinon le site de démonstration choisi (s'il est en ligne).
+      demoUrl:
+        String(settings.demo_url) ||
+        ((hostname) => (hostname ? tenantSiteUrl(hostname) : ""))(await demoSiteHostname(tx)),
+      offers: await listLaunchOffers(tx, { openOnly: true }),
+      showcase: await listShowcase(tx),
+    };
+  });
   const soon = new Set<string>(data.soon);
   const statusOf = (solution: Solution) => data.solutions.find((item) => item.code === solution)?.status;
   const isSoon = (solution: Solution) => statusOf(solution) !== "available";
@@ -328,6 +351,14 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         name: pickLocalized(plan.name, locale),
         price: (plan.priceCents / 100).toFixed(2),
         priceCurrency: plan.currency,
+        // Prix par mois, hors taxes ou TTC selon le réglage d'affichage.
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          price: (plan.priceCents / 100).toFixed(2),
+          priceCurrency: plan.currency,
+          referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "MON" },
+          valueAddedTaxIncluded: data.display !== "HT",
+        },
         url: `${publicAppUrl()}/${locale}#tarifs`,
       })),
     },
@@ -352,7 +383,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       <PlatformHeader />
       <RevealOnScroll />
       <main id="contenu" className="overflow-x-clip">
-        <SolutionScope>
+        <SolutionScope initial={shown[0]}>
           {/* Accroche : fond bleu nuit du logo, arcs lumineux violet → bleu. */}
           <section className="relative overflow-hidden bg-deep text-white">
             <div
@@ -385,7 +416,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                 </p>
                 {/* Promesse en deux lignes courtes, aussi sur téléphone : le résultat, puis le bénéfice. */}
                 <h1
-                  className={`${TITLE} hn-up-2 mt-5 text-[clamp(2rem,9vw,2.75rem)] leading-[1.06] !text-white [--color-accent:#6f8dff] [--color-accent-strong:#8fb0ff] [--color-coral:#b08cff] sm:text-mk-h1 sm:leading-[1.04]`}
+                  className={`${TITLE} hn-lift mt-5 text-[clamp(2rem,9vw,2.75rem)] leading-[1.06] !text-white [--color-accent:#6f8dff] [--color-accent-strong:#8fb0ff] [--color-coral:#b08cff] sm:text-mk-h1 sm:leading-[1.04]`}
                 >
                   <span className="block">{t("hero.title")}</span>
                   <span className="hn-grad-text block">{t("hero.titleAccent")}</span>
@@ -457,7 +488,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
               {/* L'application en vedette (aperçu, données d'exemple) : grand téléphone posé sur un
                   socle lumineux, empreinte du « S » derrière, notifications qui flottent autour. */}
-              <div className="hn-up-3 relative mx-auto w-full max-w-[26rem] pb-14 sm:max-w-[30rem] lg:max-w-[34rem]">
+              <div className="hn-lift relative mx-auto w-full max-w-[26rem] pb-14 sm:max-w-[30rem] lg:max-w-[34rem]">
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute left-1/2 top-[45%] size-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(123,63,228,.55),rgba(47,128,255,.18)_55%,transparent)] blur-2xl sm:size-[34rem]"
@@ -566,7 +597,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                   </h2>
                   <div className="mt-3">
                     <TargetsMarquee
-                      label={t("solutions.for")}
+                      label={t(`solutions.items.${code}.targetsTitle`)}
                       items={Object.entries(
                         t.raw(`solutions.items.${code}.targets`) as Record<string, string>,
                       ).map(([key, label]) => {
@@ -881,19 +912,24 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             <p className="mt-2 text-center text-[0.9375rem] text-ink-soft">{t("plans.quotaNote")}</p>
           </section>
 
-          {/* Autres activités : vente de produits, formations, services (packs qui incluent la boutique). */}
-          <section aria-labelledby="titre-activites" className="px-4 pt-14 sm:px-6 lg:pt-20">
-            <div
-              data-reveal
-              className="relative mx-auto max-w-[60rem] rounded-[1.4rem] bg-white p-6 text-center shadow-[0_20px_50px_-30px_rgba(123,63,228,.45)] sm:p-8"
-            >
-              <span aria-hidden="true" className="hn-ring hn-ring-brand" />
-              <h2 id="titre-activites" className={`${TITLE} text-mk-card leading-snug`}>
-                {t("activities.title")}
-              </h2>
-              <p className="mx-auto mt-2 max-w-[38rem] text-balance text-ink-soft">{t("activities.text")}</p>
-            </div>
-          </section>
+          {/* Autres activités : vente de produits, formations, services. « Sans supplément » :
+              affiché seulement si chaque pack présenté comprend la boutique. */}
+          {data.plans.length > 0 && data.plans.every((plan) => plan.features.commerce) && (
+            <section aria-labelledby="titre-activites" className="px-4 pt-14 sm:px-6 lg:pt-20">
+              <div
+                data-reveal
+                className="relative mx-auto max-w-[60rem] rounded-[1.4rem] bg-white p-6 text-center shadow-[0_20px_50px_-30px_rgba(123,63,228,.45)] sm:p-8"
+              >
+                <span aria-hidden="true" className="hn-ring hn-ring-brand" />
+                <h2 id="titre-activites" className={`${TITLE} text-mk-card leading-snug`}>
+                  {t("activities.title")}
+                </h2>
+                <p className="mx-auto mt-2 max-w-[38rem] text-balance text-ink-soft">
+                  {t("activities.text")}
+                </p>
+              </div>
+            </section>
+          )}
 
           {/* Fonctionnalités : une seule partie, peu de texte. Titre centré, puis des tuiles compactes
               (une icône et le nom de la fonction). Le détail complet se déplie en dessous. */}
@@ -1027,7 +1063,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         <section className="px-4 pb-16 sm:px-6 lg:pb-24">
           <div
             data-reveal
-            className="relative mx-auto max-w-[72rem] overflow-hidden rounded-[1.75rem] bg-[linear-gradient(125deg,#5b2bd6,#7b3fe4_35%,#2563eb)] px-5 py-9 text-white shadow-[0_30px_60px_-30px_rgba(91,43,214,.7)] sm:px-10 sm:py-12 2xl:max-w-[85rem]"
+            className="hn-on-dark relative mx-auto max-w-[72rem] overflow-hidden rounded-[1.75rem] bg-[linear-gradient(125deg,#5b2bd6,#7b3fe4_35%,#2563eb)] px-5 py-9 text-white shadow-[0_30px_60px_-30px_rgba(91,43,214,.7)] sm:px-10 sm:py-12 2xl:max-w-[85rem]"
           >
             <SirineMark
               onDark
@@ -1088,13 +1124,16 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                 </ul>
               </div>
               <div className="flex flex-col gap-3 lg:items-stretch">
-                <Link
-                  href={startHref}
-                  className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 text-[1.0625rem] font-semibold text-[#4c1fc4] shadow-[0_14px_30px_-14px_rgba(10,15,46,.6)] transition hover:-translate-y-px motion-reduce:transition-none"
-                >
-                  {t("final.cta")}
-                  <ArrowLine className="size-[18px] transition-transform group-hover:translate-x-0.5" />
-                </Link>
+                {/* Vente fermée : seulement « Être rappelé » (comme l'accroche). */}
+                {data.salesOpen && (
+                  <Link
+                    href={startHref}
+                    className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 text-[1.0625rem] font-semibold text-[#4c1fc4] shadow-[0_14px_30px_-14px_rgba(10,15,46,.6)] transition hover:-translate-y-px motion-reduce:transition-none"
+                  >
+                    {t("final.cta")}
+                    <ArrowLine className="size-[18px] transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                )}
                 <Link
                   href="/rappel"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/40 px-6 text-[1.0625rem] font-medium text-white transition hover:bg-white/10"

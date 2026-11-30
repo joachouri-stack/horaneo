@@ -38,10 +38,11 @@ import "../../../globals.css";
  */
 
 /**
- * Téléphone : pas de zoom automatique de l'iPhone quand on touche un champ (la page restait
- * ensuite décalée, avec un bord blanc). Le zoom avec deux doigts reste possible.
+ * Zoom à deux doigts toujours permis (personnes qui voient mal, Android compris). Le zoom
+ * automatique de l'iPhone sur un champ est évité autrement : champs à 16 px au moins sur
+ * écran tactile, et la page ne glisse jamais sur le côté (globals.css).
  */
-export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export async function generateMetadata({ params }: LayoutProps<"/sites/[tenantId]">): Promise<Metadata> {
   const { tenantId } = await params;
