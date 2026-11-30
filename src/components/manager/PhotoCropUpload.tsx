@@ -192,17 +192,10 @@ export function PhotoCropUpload({ tenantId, action, kind: fixedKind, chooseLabel
           ) : (
             <p className="text-sm text-ink/70">{t("noCrop")}</p>
           )}
-          <div>
-            <label htmlFor={`${uid}-alt`} className={ui.label}>
-              {tPhotos("alt")}
-            </label>
-            <input
-              id={`${uid}-alt`}
-              value={alt}
-              onChange={(event) => setAlt(event.target.value)}
-              className={ui.input}
-            />
-          </div>
+          {/* Tant que la photo n'est pas envoyée, rien n'est enregistré : on le dit, bouton juste dessous. */}
+          <p role="status" className="rounded-xl bg-[#fdf3e2] px-3 py-2 text-sm font-medium text-[#8a5212]">
+            {t("notSentYet")}
+          </p>
           <div className="flex gap-3">
             <button type="button" onClick={send} disabled={pending} className={`${ui.primaryButton} flex-1`}>
               {pending ? t("sending") : t("send")}
@@ -211,6 +204,20 @@ export function PhotoCropUpload({ tenantId, action, kind: fixedKind, chooseLabel
               {t("cancel")}
             </button>
           </div>
+          <details className="text-sm">
+            <summary className="inline-flex min-h-10 cursor-pointer items-center font-medium text-ink/70 underline">
+              {t("addAlt")}
+            </summary>
+            <label htmlFor={`${uid}-alt`} className={`${ui.label} mt-2`}>
+              {tPhotos("alt")}
+            </label>
+            <input
+              id={`${uid}-alt`}
+              value={alt}
+              onChange={(event) => setAlt(event.target.value)}
+              className={ui.input}
+            />
+          </details>
         </div>
       )}
       {message && (

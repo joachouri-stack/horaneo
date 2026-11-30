@@ -3919,7 +3919,9 @@
       "cancel": "Annuler",
       "noCrop": "Le recadrage n'est pas possible pour ce format : la photo sera envoyée telle quelle.",
       "asIs": "Image envoyée en entier, sans recadrage (idéal pour un logo).",
-      "tooLarge": "Cette photo dépasse 10 Mo. Choisissez-en une plus légère."
+      "tooLarge": "Cette photo dépasse 10 Mo. Choisissez-en une plus légère.",
+      "notSentYet": "Photo pas encore enregistrée : ajustez le cadrage si besoin, puis touchez « Envoyer la photo ».",
+      "addAlt": "Ajouter une description (facultatif)"
     },
     "more": {
       "title": "Plus",
