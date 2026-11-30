@@ -7,8 +7,10 @@ import {
   assets,
   businesses,
   giftCards,
+  memberships,
   messageLog,
   pushSubscriptions,
+  tenants,
   plans,
   businessSettings,
   usageCounters,
@@ -258,6 +260,28 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
       expect(emailsTo(`zoe-${n}@example.com`)).toHaveLength(1);
       expect(emailsTo(s.managerEmail)).toHaveLength(0);
       expect((await logOf(s.id)).find((row) => row.status === "skipped")?.error).toBe("no_email");
+    });
+  });
+
+  describe("gérante sans compte relié", () => {
+    it("nouvelle réservation : l'alerte part à l'adresse de l'entreprise, sinon du site", async () => {
+      const s = await setup();
+      // Site sans accès gérante (créé par l'administratrice, invitation pas encore acceptée…).
+      await owner.delete(memberships).where(eq(memberships.tenantId, s.id));
+      const contact = `contact-${n}@example.com`;
+      await owner.update(tenants).set({ email: contact }).where(eq(tenants.id, s.id));
+      // Sans adresse propre à l'entreprise : celle du site.
+      await owner.update(businesses).set({ email: null }).where(eq(businesses.tenantId, s.id));
+      await book(s);
+      await dispatch(s.id);
+      const alert = emailsTo(contact);
+      expect(alert).toHaveLength(1);
+      expect(alert[0].subject).toContain("Camille");
+      expect(
+        (await logOf(s.id)).find(
+          (row) => row.templateKey === "manager.new_booking" && row.channel === "email",
+        ),
+      ).toMatchObject({ status: "sent" });
     });
   });
 
