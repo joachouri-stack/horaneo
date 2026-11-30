@@ -435,6 +435,47 @@ describe.skipIf(!hasTestDatabase)("plusieurs entreprises sur un même site", () 
     );
   });
 
+  it("menu principal (entreprise principale) : ordre, noms, liens masqués et toutes les catégories", async () => {
+    const theirs = await platform(
+      (tx) => saveCategory(tx, site.tenantId, { name: "Rituels", inMenu: false }),
+      site.natacha.id,
+    );
+    const business = `business:${site.laila.id}`;
+    const category = `category:${theirs.id}`;
+    // Une autre professionnelle (pas l'entreprise principale) : l'ordre est ignoré.
+    await platform((tx) =>
+      saveSiteMenu(tx, site.tenantId, site.natacha.id, {
+        order: ["practical", business],
+        shown: [],
+        labels: { practical: "Ignoré" },
+      }),
+    );
+    let data = await asBusiness(null, (tx) => loadSiteData(tx, site.tenantId));
+    expect(data?.tenant.menu.order).toBeUndefined();
+    await platform((tx) =>
+      saveSiteMenu(tx, site.tenantId, site.laila.id, {
+        order: ["practical", business, category, "about"],
+        shown: ["practical", business],
+        categoryIds: [theirs.id],
+        inMenu: [theirs.id],
+        labels: { practical: "Contact", about: "" },
+      }),
+    );
+    data = await asBusiness(null, (tx) => loadSiteData(tx, site.tenantId));
+    expect(data?.tenant.menu).toEqual({
+      order: ["practical", business, category, "about"],
+      visibility: { practical: true, [business]: true, about: false },
+      labels: { practical: { fr: "Contact" } },
+    });
+    // Catégorie d'une autre professionnelle : réglée depuis le menu complet.
+    const state = await platform((tx) => siteMenuState(tx, site.tenantId));
+    expect(state.categories.find((item) => item.id === theirs.id)?.inMenu).toBe(true);
+    // Clé inconnue : refusée.
+    await expect(
+      platform((tx) => saveSiteMenu(tx, site.tenantId, site.laila.id, { order: ["javascript:x"] })),
+    ).rejects.toThrow();
+  });
+
   it("nom de boutique enregistré seul : le reste de sa page ne bouge pas", async () => {
     await platform((tx) =>
       updateBusinessProfile(tx, site.tenantId, site.natacha.id, { slug: "natacha-zen", title: "Massages" }),

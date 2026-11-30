@@ -54,6 +54,16 @@ export type TenantBrand = {
    * envoyer un SMS, au numéro du site ou à un autre numéro.
    */
   contactBar?: { mode: "call" | "sms"; phone?: string | null };
+  /**
+   * Menu principal du site, réglé par la gérante : ordre des liens (clés comme « about » ou
+   * « business:<id> »), liens affichés ou non, et noms changés. Les catégories de prestations
+   * gardent leur propre interrupteur (« inMenu »).
+   */
+  menu?: {
+    order?: string[];
+    visibility?: Record<string, boolean>;
+    labels?: Record<string, LocalizedText>;
+  };
 };
 
 /** Présentation publique d'une entreprise (sa page sur le site : « Esthétique, avec Laïla »). */

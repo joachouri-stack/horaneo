@@ -3818,7 +3818,7 @@
           "categories": "Catégories de prestations",
           "categoriesHint": "Activée : un lien direct vers la catégorie dans le menu (ex. « Formations »).",
           "training": "Formation (page à part)",
-          "renameHint": "Pour renommer une catégorie :",
+          "renameHint": "Pour ajouter une catégorie ou changer ses prestations :",
           "servicesLink": "Prestations",
           "pagesTitle": "Pages",
           "pagesHint": "Désactivée : la page disparaît du menu et du site. Une page sans contenu n'apparaît pas, même activée.",
@@ -3828,6 +3828,14 @@
             "testimonials": "Avis"
           },
           "always": "Infos pratiques, Mes rendez-vous et Espace professionnel restent toujours dans le menu.",
+          "editorIntro": "Votre menu, dans l'ordre du site. Touchez un nom pour le changer, les flèches pour le déplacer, × pour le retirer.",
+          "inMenu": "Dans le menu",
+          "emptyMenu": "Le menu est vide : ajoutez des liens ci-dessous.",
+          "addTitle": "Ajouter au menu",
+          "remove": "Retirer « {name} » du menu",
+          "moveUp": "Monter « {name} »",
+          "moveDown": "Descendre « {name} »",
+          "rename": "Nom de « {name} » dans le menu",
           "save": "Enregistrer le menu",
           "saved": "Menu enregistré : le site est déjà à jour."
         },

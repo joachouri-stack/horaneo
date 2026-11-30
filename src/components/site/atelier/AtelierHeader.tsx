@@ -2,9 +2,9 @@ import { ctaLabelKey, siteCta } from "@/modules/site/cta";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { SiteData } from "@/modules/site/data";
-import { visibleSections } from "@/modules/site/data";
-import { businessPath, categoryPath, SITE_PATHS } from "@/modules/site/paths";
-import { AccountLink, accountMenuLink, ProLink, proMenuLink } from "../AccountLink";
+import { SITE_PATHS } from "@/modules/site/paths";
+import { AccountLink, ProLink } from "../AccountLink";
+import { siteMenu } from "../menuLinks";
 import { CartLink } from "@/components/shop/CartLink";
 import { MobileMenu } from "../MobileMenu";
 import { SiteImage } from "../SiteImage";
@@ -12,44 +12,6 @@ import { NavLinks } from "./NavLinks";
 import { PillLink } from "./ui";
 
 type Site = NonNullable<SiteData>;
-
-async function shopLabel() {
-  return (await getTranslations("site.shop"))("title");
-}
-
-/**
- * Liens du menu : la page de chaque professionnelle, les catégories choisies
- * pour le menu (ex. « Formations »), puis l'institut, les avis, les infos pratiques.
- */
-export async function atelierLinks(site: Site) {
-  const t = await getTranslations("site.atelier.nav");
-  const sections = visibleSections(site);
-  const slugOf = (businessId: string) => site.businesses.find((business) => business.id === businessId)?.slug;
-  return [
-    ...site.businesses
-      .filter((business) => business.slug && business.title)
-      .map((business) => ({ href: businessPath(business.slug!), label: business.title })),
-    ...site.categories
-      .filter((category) => category.inMenu)
-      .map((category) => {
-        const slug = slugOf(category.businessId);
-        return {
-          // Une formation a sa propre page ; sinon, la catégorie sur la page de la professionnelle.
-          href: category.isTraining
-            ? categoryPath(category.slug)
-            : slug
-              ? `${businessPath(slug)}#${category.slug}`
-              : SITE_PATHS.services,
-          label: category.name,
-        };
-      }),
-    // Boutique ouverte (produits en vente, paiement prêt).
-    ...(site.shopBusinessIds.length > 0 ? [{ href: SITE_PATHS.shop, label: await shopLabel() }] : []),
-    ...(sections.about ? [{ href: SITE_PATHS.about, label: t("about") }] : []),
-    ...(sections.testimonials ? [{ href: SITE_PATHS.testimonials, label: t("testimonials") }] : []),
-    { href: SITE_PATHS.practical, label: t("practical") },
-  ];
-}
 
 /**
  * Cadrage du logo dans son médaillon rond : un logo à peu près carré remplit le rond ; un logo
@@ -85,8 +47,8 @@ export function AtelierBrand({ site, size = "md" }: { site: Site; size?: "md" | 
 export async function AtelierHeader({ site, showBook = true }: { site: Site; showBook?: boolean }) {
   const t = await getTranslations("site");
   const cta = siteCta(site);
-  const links = await atelierLinks(site);
-  const mobileLinks = [...links, ...(await accountMenuLink(site)), ...(await proMenuLink())];
+  // Menu réglé par la gérante (« Mon site » → Menu du site).
+  const { main: links, mobile: mobileLinks } = await siteMenu(site);
   return (
     <header className="sticky top-0 z-30 border-b border-site-border bg-site-bg/95 backdrop-blur">
       <a

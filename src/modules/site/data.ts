@@ -315,6 +315,8 @@ export async function loadSiteData(tx: Transaction, tenantId: string, locale?: L
       colors: tenant.brand.colors,
       social: tenant.brand.social ?? {},
       contactBar: tenant.brand.contactBar ?? null,
+      /** Menu principal réglé par la gérante (ordre, liens masqués, noms). */
+      menu: tenant.brand.menu ?? {},
     },
     locale: lang,
     demo,

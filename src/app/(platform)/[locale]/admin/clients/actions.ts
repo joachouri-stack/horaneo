@@ -12,7 +12,7 @@ import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { resolveLocale } from "@/i18n/translator";
 import { adminMutation, form, type ActionResult } from "@/lib/admin/mutation";
-import { saveSiteMenu, type MenuPageKey } from "@/modules/site/menu";
+import { menuFields, saveSiteMenu, type MenuPageKey } from "@/modules/site/menu";
 import { storage } from "@/lib/storage";
 import {
   addCategoryLogo,
@@ -698,6 +698,7 @@ export async function saveSiteMenuAdminAction(_previous: Previous, data: FormDat
       inMenu: form.all(data, "inMenu"),
       pageKeys: form.all(data, "pageKeys") as MenuPageKey[],
       published: form.all(data, "published") as MenuPageKey[],
+      ...menuFields(data),
     }),
   );
 }
