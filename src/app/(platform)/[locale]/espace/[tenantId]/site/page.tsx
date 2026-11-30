@@ -40,7 +40,7 @@ export default async function MySitePage({ params }: PageProps<"/[locale]/espace
       // Établissement secondaire : le contenu du site se gère depuis l'établissement principal.
       sharedContent={!page.business.isPrimary}
       // Menu du site (site complet ; réglé par la gérante).
-      extraBlocks={
+      menuBlock={
         page.tenant.features.fullSite && canAccess(page.space, "owner") ? (
           <SiteMenuBlock
             tenantId={page.tenantId}

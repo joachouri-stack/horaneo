@@ -1,11 +1,11 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
 import { AdminCustomColors, AdminLogoField } from "@/components/admin/AdminBrandFields";
 import { WizardNav } from "@/components/admin/WizardNav";
 import { CameraLine, FileLine, UsersLine } from "@/components/marketing/line-icons";
 import { SiteBlockLink } from "@/components/manager/site-editor/SiteBlock";
 import { SiteEditor } from "@/components/manager/site-editor/SiteEditor";
-import { assets } from "@/db/schema";
+import { assets, businesses } from "@/db/schema";
 import { resolveLocale } from "@/i18n/translator";
 import { adminQuery } from "@/lib/admin/mutation";
 import { loadTenantOverview } from "@/lib/admin/tenant";
@@ -14,10 +14,12 @@ import {
   photoAction,
   savePageTextsAction,
   savePaletteAction,
+  saveSiteMenuAdminAction,
   uploadHomeCoverAction,
   uploadLogoAction,
   uploadPhotoAction,
 } from "../../actions";
+import { SiteMenuBlock } from "@/components/manager/site-editor/SiteMenuBlock";
 
 /**
  * Fiche client (admin) : le site se modifie avec le même écran que « Mon site » de la gérante,
@@ -43,6 +45,13 @@ export default async function SiteEditorAdminPage({
     theme: tenant.theme,
   };
   const base = `/admin/clients/${tenantId}`;
+  // Menu du site : réglé ici pour l'entreprise principale.
+  const [primary] = await adminQuery((tx) =>
+    tx
+      .select({ id: businesses.id })
+      .from(businesses)
+      .where(and(eq(businesses.tenantId, tenantId), eq(businesses.isPrimary, true))),
+  );
   const icon = "size-5";
 
   return (
@@ -83,6 +92,20 @@ export default async function SiteEditorAdminPage({
             secondary={tenant.brand.colors?.secondary ?? "#f5f1ea"}
             appearance={appearance}
           />
+        }
+        menuBlock={
+          plan.features.fullSite && primary ? (
+            <SiteMenuBlock
+              tenantId={tenantId}
+              businessId={primary.id}
+              templateKey={tenant.templateKey}
+              contentLocale={tenant.defaultLocale}
+              db={(fn) => adminQuery(fn)}
+              action={saveSiteMenuAdminAction}
+              servicesHref={`${base}/prestations`}
+              sendBusinessId
+            />
+          ) : undefined
         }
         extraBlocks={
           <>

@@ -12,6 +12,7 @@ import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { resolveLocale } from "@/i18n/translator";
 import { adminMutation, form, type ActionResult } from "@/lib/admin/mutation";
+import { saveSiteMenu, type MenuPageKey } from "@/modules/site/menu";
 import { storage } from "@/lib/storage";
 import {
   addCategoryLogo,
@@ -683,5 +684,20 @@ export async function requestSiteReviewAction(_previous: Previous, data: FormDat
   const tenantId = tenantIdOf(data);
   return adminMutation({ action: "setup.review_requested", tenantId }, (tx) =>
     requestSiteReview(tx, tenantId),
+  );
+}
+
+/** Éditeur du site (admin) → Menu du site : nom de la page, catégories et pages du menu. */
+export async function saveSiteMenuAdminAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const businessId = businessIdOf(data);
+  return adminMutation({ action: "site.menu", tenantId, businessId }, (tx) =>
+    saveSiteMenu(tx, tenantId, businessId, {
+      businessTitle: data.has("businessTitle") ? form.text(data, "businessTitle") : undefined,
+      categoryIds: form.all(data, "categoryIds"),
+      inMenu: form.all(data, "inMenu"),
+      pageKeys: form.all(data, "pageKeys") as MenuPageKey[],
+      published: form.all(data, "published") as MenuPageKey[],
+    }),
   );
 }

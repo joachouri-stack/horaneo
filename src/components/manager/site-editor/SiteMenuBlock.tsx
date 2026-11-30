@@ -39,6 +39,7 @@ export async function SiteMenuBlock({
   db,
   action,
   servicesHref,
+  sendBusinessId = false,
 }: {
   tenantId: string;
   /** Entreprise de la gérante : seule sa page et ses catégories sont modifiables ici. */
@@ -48,6 +49,8 @@ export async function SiteMenuBlock({
   db: <T>(fn: (tx: Transaction) => Promise<T>) => Promise<T>;
   action: Action;
   servicesHref: string;
+  /** Admin : l'entreprise réglée part avec le formulaire. */
+  sendBusinessId?: boolean;
 }) {
   const t = await getTranslations("manager.site.editor.menu");
   const state = await db((tx) => siteMenuState(tx, tenantId));
@@ -74,7 +77,7 @@ export async function SiteMenuBlock({
     >
       <p className="text-sm text-ink-soft">{t("intro")}</p>
       <ActionForm action={action} submitLabel={t("save")} successMessage={t("saved")} className="space-y-5">
-        <Hidden values={{ tenantId }} />
+        <Hidden values={{ tenantId, ...(sendBusinessId ? { businessId } : {}) }} />
 
         {atelier && own?.slug && (
           <TextField

@@ -81,6 +81,8 @@ export type SiteEditorProps = {
   brandExtra?: React.ReactNode;
   /** Blocs en plus, après ceux du site (admin : équipe, pages et référencement…). */
   extraBlocks?: React.ReactNode;
+  /** Bloc « Menu du site », juste après « Logo et couleurs » (site complet). */
+  menuBlock?: React.ReactNode;
 };
 
 const ICON = "size-5";
@@ -114,6 +116,7 @@ export async function SiteEditor({
   logoSlot,
   brandExtra,
   extraBlocks,
+  menuBlock,
 }: SiteEditorProps) {
   const [t, tColors, tCommon] = await Promise.all([
     getTranslations("manager.site.editor"),
@@ -326,6 +329,7 @@ export async function SiteEditor({
         {header}
         <SiteEditorShell previewSrc={previewSrc} version={version} labels={labels}>
           <p className={ui.card}>{t("sharedContent")}</p>
+          {menuBlock}
           {services}
           {hours}
           {request}
@@ -368,6 +372,8 @@ export async function SiteEditor({
             {brandExtra}
           </div>
         </SiteBlock>
+
+        {menuBlock}
 
         <SiteBlock
           title={t("home.title")}
