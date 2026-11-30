@@ -8,6 +8,7 @@ import { loadBookingContext } from "@/modules/booking/availability";
 import { localToUtc } from "@/modules/booking/time";
 import { saveService } from "@/modules/catalog/services";
 import { dispatchMessages } from "@/modules/messages/dispatch";
+import { recentEmails } from "@/modules/messages/health";
 import { replaceOpeningHours } from "@/modules/schedule/opening-hours";
 import { setPlatformSetting } from "@/modules/settings";
 import { cleanDemoBookings } from "@/modules/site/demo";
@@ -17,7 +18,7 @@ import { changeStatus } from "@/modules/tenants/update";
 import { createFakeSenders } from "../setup/fake-senders";
 import { hasTestDatabase, openAppDb, openTestDb, type TestDb } from "../setup/db";
 
-/** Site de démonstration : réservations fictives (ni paiement, ni message), effacées au bout d'un jour. */
+/** Site de démonstration : réservations fictives (ni paiement, ni SMS, ni alerte à la gérante), effacées au bout d'un jour. */
 describe.skipIf(!hasTestDatabase)("site de démonstration", () => {
   let app: TestDb;
   let owner: TestDb;
@@ -36,10 +37,15 @@ describe.skipIf(!hasTestDatabase)("site de démonstration", () => {
   const asTenant = <T>(tenantId: string, fn: (tx: Transaction) => Promise<T>) =>
     withTenant(tenantId, fn, app);
 
-  it("pas de paiement ni de message, puis réservation et cliente effacées le lendemain", async () => {
+  it("pas de paiement, seulement la confirmation par e-mail, puis réservation et cliente effacées le lendemain", async () => {
     const slug = `demo-${Date.now()}`;
     const { tenant } = await platform((tx) =>
-      createTenant(tx, { name: "Institut démo", slug, planCode: "pro", managerEmail: `${slug}@example.com` }),
+      createTenant(tx, {
+        name: `Institut démo ${slug}`,
+        slug,
+        planCode: "pro",
+        managerEmail: `${slug}@example.com`,
+      }),
     );
     const id = tenant.id;
     await platform((tx) =>
@@ -73,7 +79,8 @@ describe.skipIf(!hasTestDatabase)("site de démonstration", () => {
         { now: NOW },
       ),
     );
-    // Aucun e-mail ni SMS : les messages de la réservation sont écartés.
+    // La visiteuse reçoit sa confirmation par e-mail, comme une vraie cliente ;
+    // ni SMS, ni alerte à la gérante (adresse fictive du site de démonstration).
     const rows = await owner.select().from(messageLog).where(eq(messageLog.tenantId, id));
     const fake = createFakeSenders();
     await dispatchMessages(platform, fake.senders, {
@@ -82,8 +89,15 @@ describe.skipIf(!hasTestDatabase)("site de démonstration", () => {
       now: NOW,
       ids: rows.map((row) => row.id),
     });
-    expect(fake.emails).toHaveLength(0);
+    expect(fake.emails.map((email) => email.to).flat()).toEqual([`${slug}-visite@example.com`]);
     expect(fake.sms).toHaveLength(0);
+    // L'admin voit ce qui est parti et ce qui a été écarté (et pourquoi).
+    const recent = (await platform((tx) => recentEmails(tx, 50))).filter(
+      (email) => email.tenantName === `Institut démo ${slug}`,
+    );
+    const byTemplate = Object.fromEntries(recent.map((email) => [email.template, email]));
+    expect(byTemplate["customer.confirmation"]).toMatchObject({ state: "sent" });
+    expect(byTemplate["manager.new_booking"]).toMatchObject({ state: "skipped", error: "demo" });
 
     // Encore là le jour même, effacée le lendemain avec la cliente.
     await owner.update(appointments).set({ createdAt: NOW }).where(eq(appointments.id, booked.appointmentId));

@@ -6,7 +6,8 @@ import { getPlatformSetting } from "@/modules/settings";
 /**
  * Site de démonstration (choisi dans Admin → Réglages) : les visiteurs du site commercial
  * l'essaient comme un vrai client. Les réservations y sont fictives : pas de paiement en
- * ligne, aucun e-mail ni SMS envoyé, et elles sont effacées au bout d'un jour.
+ * ligne, ni SMS ni alerte à la gérante (seulement les e-mails du rendez-vous à la personne qui
+ * l'essaie), et elles sont effacées au bout d'un jour.
  */
 
 /** Délai avant l'effacement d'une réservation faite sur le site de démonstration. */

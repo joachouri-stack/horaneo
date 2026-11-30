@@ -20,6 +20,8 @@ import { adminQuery } from "@/lib/admin/mutation";
 import { requireAdmin } from "@/lib/auth/session";
 import { centsToInput } from "@/lib/format";
 import { getPlatformSetting } from "@/modules/settings";
+import { env } from "@/config/env";
+import { recentEmails } from "@/modules/messages/health";
 import { listShowcase, SHOWCASE_MAX } from "@/modules/showcase/showcase";
 import { addShowcaseAction, removeShowcaseAction, saveSettingsAction } from "./actions";
 
@@ -109,6 +111,31 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
     tab === "site"
       ? await adminQuery(async (tx) => [await listTenants(tx), await listShowcase(tx)] as const)
       : [[], []];
+
+  // Onglet des messages : derniers e-mails de la file, pour vérifier qu'ils partent.
+  const emails = tab === "messages" ? await adminQuery((tx) => recentEmails(tx)) : [];
+  const tEmail = await getTranslations("admin.settings.emailCheck");
+  /** Libellé d'un modèle ou d'une raison connus ; sinon le code tel quel. */
+  const known = (group: "templates" | "reasons", code: string) => {
+    const key = `${group}.${code}` as Parameters<typeof tEmail>[0];
+    return tEmail.has(key) ? tEmail(key) : code;
+  };
+  const config = env();
+  const dateTime = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Paris",
+  });
+  const STATE_TONE: Record<string, string> = {
+    sent: "bg-[#e3f4ee] text-[#1f7a5f]",
+    queued: "bg-mist-50 text-ink-soft",
+    retrying: "bg-[#fdf1e0] text-[#8a5212]",
+    skipped: "bg-mist-50 text-ink-soft",
+    failed: "bg-[#fbe8ee] text-[#9c3458]",
+    blocked_quota: "bg-[#fdf1e0] text-[#8a5212]",
+  };
 
   const field = (
     name: Exclude<keyof typeof s, "sms_pack_price_cents" | "demo_url" | "demo_tenant_id">,
@@ -424,6 +451,50 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
             </Section>
           </>,
         )}
+
+      {tab === "messages" && (
+        <Section title={t("emailCheck.title")}>
+          <p className="mb-3 text-sm text-ink/70">
+            {config.BREVO_API_KEY
+              ? t("emailCheck.provider", {
+                  from: config.EMAIL_FROM_ADDRESS ?? `no-reply@${config.MAIN_DOMAIN}`,
+                })
+              : t("emailCheck.noProvider")}
+          </p>
+          {emails.length === 0 ? (
+            <p className="text-sm text-ink/70">{t("emailCheck.empty")}</p>
+          ) : (
+            <ul className="divide-y divide-hairline">
+              {emails.map((email) => (
+                <li key={email.id} className="space-y-1 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 text-sm font-medium text-night">
+                      {known("templates", email.template)}
+                      {email.tenantName && (
+                        <span className="font-normal text-ink/70"> · {email.tenantName}</span>
+                      )}
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium ${STATE_TONE[email.state] ?? ""}`}
+                    >
+                      {t(`emailCheck.states.${email.state}`)}
+                    </span>
+                  </div>
+                  <p className="text-[0.8125rem] text-ink/70">
+                    {dateTime.format(email.createdAt)}
+                    {email.recipient && <> · {email.recipient}</>}
+                  </p>
+                  {email.error && email.state !== "sent" && (
+                    <p className="break-words text-[0.8125rem] text-ink/80">
+                      {known("reasons", email.error)}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      )}
 
       {tab === "technique" &&
         tabForm(
