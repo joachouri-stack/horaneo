@@ -3030,7 +3030,7 @@
       "promoApplied": "Code {code} appliqué : − {amount}",
       "promoRemove": "Retirer",
       "discount": "Réduction : − {amount}",
-      "phoneHintSms": "Pour vous envoyer un rappel par SMS la veille du rendez-vous.",
+      "phoneHintSms": "Pour vous envoyer la confirmation par SMS, puis un rappel la veille du rendez-vous.",
       "totalFrom": "Total : à partir de {amount}",
       "remaining": "Reste à régler sur place : {amount}",
       "remainingFrom": "Reste à régler sur place : à partir de {amount}",
@@ -3308,7 +3308,8 @@
         "customer_payment_refunded": "Remboursement (e-mail)",
         "customer_review_request": "Demande d'avis Google (e-mail)",
         "customer_birthday": "Joyeux anniversaire (e-mail)",
-        "customer_winback": "Relance « Vous nous manquez » (e-mail)"
+        "customer_winback": "Relance « Vous nous manquez » (e-mail)",
+        "customer_confirmation_sms": "Confirmation (SMS)"
       },
       "editTotal": "Modifier le montant",
       "totalField": "Montant réglé par le client",
@@ -3543,7 +3544,8 @@
           "customer_payment_refunded": "Remboursement envoyé",
           "customer_birthday": "Message d'anniversaire envoyé",
           "shop_order": "Commande sur la boutique ({amount})",
-          "customer_winback": "Relance « Vous nous manquez » envoyée"
+          "customer_winback": "Relance « Vous nous manquez » envoyée",
+          "customer_confirmation_sms": "Confirmation envoyée par SMS"
         }
       },
       "book": "Prendre un rendez-vous",
@@ -5988,6 +5990,9 @@
         "validity": "Valable jusqu'au {date}, une seule fois, en réservant en ligne ou sur place.",
         "unsubscribe": "Ne plus recevoir nos offres",
         "codePrefix": "RETOUR"
+      },
+      "confirmation_sms": {
+        "text": "Rendez-vous confirmé le {date} à {time} chez {business}."
       }
     },
     "manager": {

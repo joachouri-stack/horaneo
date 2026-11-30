@@ -1,6 +1,7 @@
 import { and, desc, eq, like, sql } from "drizzle-orm";
 import type { Transaction } from "@/db/client";
 import { appointments, messageLog } from "@/db/schema";
+import { smsAvailable } from "./sms-usage";
 
 /**
  * Ajout d'un message à la file d'envoi. Appelé dans la même transaction que
@@ -11,6 +12,7 @@ import { appointments, messageLog } from "@/db/schema";
 export const MESSAGE_TEMPLATES = [
   // À la cliente
   "customer.confirmation",
+  "customer.confirmation_sms",
   "customer.reminder_email",
   "customer.reminder_sms",
   "customer.cancelled",
@@ -72,7 +74,9 @@ export type MessageTemplate = (typeof MESSAGE_TEMPLATES)[number];
 
 export function channelOf(template: MessageTemplate) {
   if (template === "manager.push_test") return "push" as const;
-  return template === "customer.reminder_sms" || template === "customer.login_code"
+  return template === "customer.reminder_sms" ||
+    template === "customer.confirmation_sms" ||
+    template === "customer.login_code"
     ? ("sms" as const)
     : ("email" as const);
 }
@@ -142,7 +146,10 @@ export async function queueMessage(
   }
 }
 
-/** Messages d'une nouvelle réservation confirmée : confirmation à la cliente, alerte à la gérante. */
+/**
+ * Messages d'une nouvelle réservation confirmée : confirmation à la cliente (par e-mail, et
+ * par SMS si l'établissement a des SMS : pack, option ou recharges), alerte à la gérante.
+ */
 export async function queueBookingConfirmed(
   tx: Transaction,
   tenantId: string,
@@ -154,6 +161,14 @@ export async function queueBookingConfirmed(
     appointmentId: appointment.id,
     locale: appointment.locale,
   });
+  if (await smsAvailable(tx, tenantId)) {
+    await queueMessage(tx, {
+      tenantId,
+      template: "customer.confirmation_sms",
+      appointmentId: appointment.id,
+      locale: appointment.locale,
+    });
+  }
   // Un rendez-vous ajouté par la gérante elle-même ne lui est pas signalé.
   if (appointment.source === "online") {
     await queueMessage(tx, { tenantId, template: "manager.new_booking", appointmentId: appointment.id });

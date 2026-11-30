@@ -160,7 +160,13 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
     it("confirmation à la cliente au nom de l'établissement, avec un lien de gestion qui fonctionne", async () => {
       const s = await setup();
       const result = await book(s);
-      expect(await dispatch(s.id)).toMatchObject({ sent: 2 });
+      // Confirmation par e-mail et par SMS (le pack comprend des SMS), alerte à la gérante.
+      expect(await dispatch(s.id)).toMatchObject({ sent: 3 });
+      const confirmationSms = fake.sms.filter((item) => item.text.includes(`Belle Époque ${n}`));
+      expect(confirmationSms).toHaveLength(1);
+      expect(plain(confirmationSms[0].text)).toBe(
+        `Rendez-vous confirmé le mardi 6 octobre à 10:00 chez Belle Époque ${n}. Pour annuler ou déplacer : 04 72 00 00 00`,
+      );
       const [confirmation] = emailsTo(`camille-${n}@example.com`);
       expect(confirmation).toMatchObject({
         fromName: `Belle Époque ${n}`,
@@ -254,8 +260,10 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
           newCustomer: { firstName: "Sans", phone: "06 11 11 11 11" },
         }),
       );
-      expect(await dispatch(s.id)).toMatchObject({ sent: 1, skipped: 1 });
+      // Zoé : e-mail et SMS ; sans e-mail, seulement le SMS.
+      expect(await dispatch(s.id)).toMatchObject({ sent: 3, skipped: 1 });
       expect(emailsTo(`zoe-${n}@example.com`)).toHaveLength(1);
+      expect(fake.sms.map((sms) => sms.to)).toEqual(expect.arrayContaining(["+33698765432", "+33611111111"]));
       expect(emailsTo(s.managerEmail)).toHaveLength(0);
       expect((await logOf(s.id)).find((row) => row.status === "skipped")?.error).toBe("no_email");
     });
@@ -453,12 +461,17 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
       const tooLate = localToUtc("2026-10-05", "22:00", TZ);
       await platform((tx) => queueSmsReminders(tx, beforeTime));
       await platform((tx) => queueSmsReminders(tx, tooLate));
-      expect((await logOf(s.id)).filter((row) => row.channel === "sms")).toHaveLength(0);
+      const reminderRows = async () =>
+        (await logOf(s.id)).filter((row) => row.templateKey === "customer.reminder_sms");
+      expect(await reminderRows()).toHaveLength(0);
       await platform((tx) => queueSmsReminders(tx, atTime));
       await platform((tx) => queueSmsReminders(tx, atTime));
       await dispatch(s.id, atTime);
       const sms = fake.sms.filter(
-        (item) => item.to === "+33612345678" && item.text.includes(`Belle Époque ${n}`),
+        (item) =>
+          item.to === "+33612345678" &&
+          item.text.includes(`Belle Époque ${n}`) &&
+          item.text.startsWith("Rappel"),
       );
       expect(sms).toHaveLength(1);
       expect(plain(sms[0].text)).toBe(
@@ -467,8 +480,9 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
       expect(sms[0].sender).toBe(smsSenderName(`Belle Époque ${n}`, "Horaneo"));
       expect(sms[0].sender.length).toBeLessThanOrEqual(11);
       const [counter] = await owner.select().from(usageCounters).where(eq(usageCounters.tenantId, s.id));
-      expect(counter.smsSent).toBe(1);
-      const smsRows = (await logOf(s.id)).filter((row) => row.channel === "sms");
+      // Deux SMS de confirmation (un par réservation), puis un seul rappel.
+      expect(counter.smsSent).toBe(3);
+      const smsRows = await reminderRows();
       expect(smsRows.map((row) => row.appointmentId)).not.toContain(recent.appointmentId);
     });
 
@@ -490,8 +504,12 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
         });
       const atTime = localToUtc("2026-10-05", "18:05", TZ);
       await platform((tx) => queueSmsReminders(tx, atTime));
-      expect(await dispatch(s.id, atTime)).toMatchObject({ blocked: 1 });
-      expect((await logOf(s.id)).find((row) => row.channel === "sms")?.status).toBe("blocked_quota");
+      // Quota épuisé : ni la confirmation par SMS, ni le rappel ne partent.
+      expect(await dispatch(s.id, atTime)).toMatchObject({ blocked: 2 });
+      expect((await logOf(s.id)).filter((row) => row.channel === "sms").map((row) => row.status)).toEqual([
+        "blocked_quota",
+        "blocked_quota",
+      ]);
     });
   });
 
@@ -551,9 +569,10 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
     it("un envoi qui échoue est réessayé plus tard, puis abandonné après plusieurs essais", async () => {
       const s = await setup();
       await book(s);
+      // Confirmation par e-mail et par SMS en échec ; l'alerte à la gérante part.
       fake.fail(2);
       const first = await dispatch(s.id);
-      expect(first).toMatchObject({ sent: 0, retried: 2 });
+      expect(first).toMatchObject({ sent: 1, retried: 2 });
       // Trop tôt pour réessayer.
       expect(await dispatch(s.id)).toMatchObject({ sent: 0 });
       const later = new Date(NOW.getTime() + 3 * 60_000);

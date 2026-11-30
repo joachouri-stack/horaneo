@@ -4,6 +4,8 @@ import { getTranslations } from "next-intl/server";
 import { BookingFlow } from "@/components/booking/BookingFlow";
 import { PageTitle } from "@/components/site/blocks";
 import { withTenant } from "@/db/access";
+import { smsAvailable } from "@/modules/messages/sms-usage";
+import { isDemoTenant } from "@/modules/site/demo";
 import { pickLocalized } from "@/i18n/locales";
 import { paymentGateway } from "@/lib/payments/stripe";
 import { SiteImage } from "@/components/site/SiteImage";
@@ -138,7 +140,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
 
   // Cliente connectée à son espace : ses coordonnées sont déjà remplies.
   const session = site.features.customerSpace ? await customerSession(tenantId) : null;
-  const { context, quotaReached, promoEnabled, giftCardsEnabled, prefill } = await withTenant(
+  const { context, quotaReached, promoEnabled, giftCardsEnabled, prefill, smsSent } = await withTenant(
     tenantId,
     async (tx) => {
       const context = await loadBookingContext(tx, tenantId);
@@ -149,6 +151,9 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
         // Champ carte cadeau : pack qui les inclut, ou cartes déjà vendues encore valables.
         giftCardsEnabled: Boolean(context.features.giftCards) || (await hasUsableGiftCards(tx, tenantId)),
         prefill: session ? await contactForBooking(tx, tenantId, session) : null,
+        // SMS à la cliente (confirmation, rappel) : établissement qui a des SMS, jamais sur le
+        // site de démonstration.
+        smsSent: (await smsAvailable(tx, tenantId)) && !(await isDemoTenant(tx, tenantId)),
       };
     },
     undefined,
@@ -235,8 +240,8 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
         // Date d'anniversaire demandée seulement si l'entreprise a l'offre (et le pack les codes promo).
         birthdayOffer={context.settings.birthdayOfferEnabled && Boolean(context.features.promoCodes)}
         giftCardsEnabled={giftCardsEnabled}
-        // Rappel SMS la veille : seulement si le pack comprend des SMS (comme l'envoi des rappels).
-        smsReminders={(context.limits.smsPerMonth ?? 1) > 0}
+        // SMS de confirmation et de rappel : seulement s'ils partent vraiment (comme leur envoi).
+        smsReminders={smsSent}
         holdMinutes={context.settings.holdMinutes}
         maxAdvanceDays={context.settings.maxAdvanceDays}
         cancellationHours={context.settings.cancellationDeadlineHours}

@@ -12,6 +12,7 @@ import { appointments, customers, messageLog, shopOrders } from "@/db/schema";
 /** Messages envoyés à la cliente, affichés dans la frise (les autres restent internes). */
 const MESSAGE_KINDS = [
   "customer.confirmation",
+  "customer.confirmation_sms",
   "customer.reminder_email",
   "customer.reminder_sms",
   "customer.rescheduled",
