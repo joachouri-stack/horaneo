@@ -1,0 +1,1 @@
+ALTER TABLE "business_settings" ADD COLUMN "sms_confirmation_enabled" boolean DEFAULT true NOT NULL;

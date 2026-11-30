@@ -247,6 +247,8 @@ export const businessSettings = pgTable(
     monthlySummaryEnabled: boolean().notNull().default(true),
     /** Demande d'avis Google envoyée à la cliente après un rendez-vous marqué « venue ». */
     reviewRequestEnabled: boolean().notNull().default(false),
+    /** Confirmation par SMS à chaque réservation (si l'établissement a des SMS) ; la gérante peut la couper. */
+    smsConfirmationEnabled: boolean().notNull().default(true),
     /** Lien d'abonnement à l'agenda (téléphone) : 0 = désactivé ; augmenté à chaque nouveau lien. */
     calendarFeedVersion: integer().notNull().default(0),
     // Objectifs du mois fixés par la gérante (statistiques) ; vides = pas d'objectif.

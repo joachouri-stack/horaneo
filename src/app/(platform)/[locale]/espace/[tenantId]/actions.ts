@@ -819,6 +819,7 @@ export async function updateSettingsAction(_previous: Previous, data: FormData) 
       dailySummaryEnabled: form.bool(data, "dailySummaryEnabled"),
       monthlySummaryEnabled: form.bool(data, "monthlySummaryEnabled"),
       reviewRequestEnabled: form.bool(data, "reviewRequestEnabled"),
+      smsConfirmationEnabled: form.bool(data, "smsConfirmationEnabled"),
     } as never);
   });
 }
