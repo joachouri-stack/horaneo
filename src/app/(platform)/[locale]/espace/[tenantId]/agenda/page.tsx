@@ -1033,9 +1033,10 @@ export default async function AgendaPage({
                                 "data-drag-name": item.customerName,
                                 "data-drag-date": utcToLocal(item.startsAt, tz).date,
                                 "data-drag-start": minutesOf(item.startsAt),
+                                "data-drag-end": minutesOf(item.endsAt),
                               }
                             : {})}
-                          className={`@container absolute z-10 overflow-hidden rounded-lg border-l-4 [-webkit-touch-callout:none] ${item.status === "confirmed" ? "cursor-grab active:cursor-grabbing" : ""} ${place.lanes > 2 ? "px-1" : "px-2"} py-1 text-[0.8125rem] leading-tight shadow-[0_1px_2px_rgba(15,24,48,.06)] transition hover:z-20 hover:shadow-[0_8px_20px_-10px_rgba(15,24,48,.35)] ${
+                          className={`group/appt @container absolute z-10 overflow-hidden rounded-lg border-l-4 [-webkit-touch-callout:none] ${item.status === "confirmed" ? "cursor-grab active:cursor-grabbing" : ""} ${place.lanes > 2 ? "px-1" : "px-2"} py-1 text-[0.8125rem] leading-tight shadow-[0_1px_2px_rgba(15,24,48,.06)] transition hover:z-20 hover:shadow-[0_8px_20px_-10px_rgba(15,24,48,.35)] ${
                             item.status === "no_show" ? NO_SHOW_CLASS : ""
                           }`}
                           style={{
@@ -1089,6 +1090,17 @@ export default async function AgendaPage({
                               initials={item.services.map(serviceInitials).join("+")}
                               className="text-[0.8125rem] text-ink-soft"
                             />
+                          )}
+                          {/* Bas du rendez-vous : à tirer pour changer sa durée (poignée visible au
+                              survol, toujours visible sur écran tactile). */}
+                          {item.status === "confirmed" && (
+                            <span
+                              data-resize-handle
+                              aria-hidden="true"
+                              className="absolute inset-x-0 bottom-0 flex h-3 cursor-ns-resize items-end justify-center pb-0.5"
+                            >
+                              <span className="h-1 w-7 rounded-full bg-night/30 opacity-0 transition group-hover/appt:opacity-100 [@media(hover:none)]:opacity-60" />
+                            </span>
                           )}
                         </Link>
                       );

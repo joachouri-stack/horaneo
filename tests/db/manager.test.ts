@@ -23,6 +23,7 @@ import {
   createManualSeries,
   deleteAppointment,
   moveAppointment,
+  resizeAppointment,
   setAttendance,
   updateAppointmentTotal,
 } from "@/modules/agenda/actions";
@@ -273,6 +274,28 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       const [later] = await owner.select().from(appointments).where(eq(appointments.id, a.appointmentId));
       expect(later.startsAt.toISOString()).toBe(at("16:00").toISOString());
     });
+  });
+
+  it("durée : la fin bouge (pause gardée), sans message au client ; refus si conflit", async () => {
+    const s = await setup();
+    const a = await onlineBooking(s.id, s.massage.id, at("10:00"));
+    await onlineBooking(s.id, s.massage.id, at("14:00"));
+    const [before] = await owner.select().from(appointments).where(eq(appointments.id, a.appointmentId));
+    const buffer = before.blockedUntil.getTime() - before.endsAt.getTime();
+    const messagesBefore = (
+      await owner.select().from(messageLog).where(eq(messageLog.appointmentId, a.appointmentId))
+    ).length;
+    await asManager(s.id, (tx) => resizeAppointment(tx, s.id, a.appointmentId, 90));
+    const [after] = await owner.select().from(appointments).where(eq(appointments.id, a.appointmentId));
+    expect(after.startsAt.toISOString()).toBe(at("10:00").toISOString());
+    expect(after.endsAt.toISOString()).toBe(at("11:30").toISOString());
+    expect(after.blockedUntil.getTime() - after.endsAt.getTime()).toBe(buffer);
+    expect(
+      (await owner.select().from(messageLog).where(eq(messageLog.appointmentId, a.appointmentId))).length,
+    ).toBe(messagesBefore);
+    expect(
+      await errorCode(asManager(s.id, (tx) => resizeAppointment(tx, s.id, a.appointmentId, 5 * 60))),
+    ).toBe("slot_unavailable");
   });
 
   describe("équipe", () => {
