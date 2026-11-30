@@ -35,11 +35,12 @@ import {
   searchCustomers,
 } from "@/modules/customers/customers";
 import { assertPrimaryBusiness } from "@/modules/businesses/businesses";
-import { listServices, saveService } from "@/modules/catalog/services";
+import { listServices, saveCategory, saveService } from "@/modules/catalog/services";
 import { AppError } from "@/modules/errors";
 import { countUsage } from "@/modules/quotas";
 import { replaceOpeningHours } from "@/modules/schedule/opening-hours";
 import { saveStaff } from "@/modules/team/staff";
+import { saveSiteMenu, siteMenuState } from "@/modules/site/menu";
 import { createTenant } from "@/modules/tenants/create";
 import { changeStatus } from "@/modules/tenants/update";
 import { hasTestDatabase, openAppDb, openTestDb, pgErrorCode, type TestDb } from "../setup/db";
@@ -400,6 +401,38 @@ describe.skipIf(!hasTestDatabase)("plusieurs entreprises sur un même site", () 
     await expect(
       platform((tx) => updateBusinessTexts(tx, site.tenantId, site.laila.id, { role: "x".repeat(200) })),
     ).rejects.toThrow();
+  });
+
+  it("menu du site : nom de sa page, catégories (les siennes seulement) et pages affichées", async () => {
+    const mine = await platform(
+      (tx) => saveCategory(tx, site.tenantId, { name: "Formations", inMenu: false }),
+      site.laila.id,
+    );
+    const theirs = await platform(
+      (tx) => saveCategory(tx, site.tenantId, { name: "Massages du monde", inMenu: true }),
+      site.natacha.id,
+    );
+    await platform((tx) =>
+      saveSiteMenu(tx, site.tenantId, site.laila.id, {
+        businessTitle: "Regard",
+        categoryIds: [mine.id, theirs.id],
+        inMenu: [mine.id],
+        pageKeys: ["about", "testimonials"],
+        published: ["testimonials"],
+      }),
+    );
+    const data = await asBusiness(null, (tx) => loadSiteData(tx, site.tenantId));
+    expect(data?.businesses.find((business) => business.id === site.laila.id)?.title).toBe("Regard");
+    const state = await platform((tx) => siteMenuState(tx, site.tenantId));
+    expect(state.categories.find((category) => category.id === mine.id)?.inMenu).toBe(true);
+    // Catégorie d'une autre professionnelle : inchangée.
+    expect(state.categories.find((category) => category.id === theirs.id)?.inMenu).toBe(true);
+    expect(data?.pages.about?.isPublished).toBe(false);
+    expect(data?.pages.testimonials?.isPublished).not.toBe(false);
+    // Remise en place.
+    await platform((tx) =>
+      saveSiteMenu(tx, site.tenantId, site.laila.id, { pageKeys: ["about"], published: ["about"] }),
+    );
   });
 
   it("nom de boutique enregistré seul : le reste de sa page ne bouge pas", async () => {

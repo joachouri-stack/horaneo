@@ -3806,6 +3806,29 @@
           "title": "Infos pratiques",
           "summary": "Accès, parking, transports"
         },
+        "menu": {
+          "title": "Menu du site",
+          "summaryEmpty": "Infos pratiques seulement",
+          "intro": "Choisissez ce qui apparaît dans le menu du site (en haut sur ordinateur, ☰ sur téléphone).",
+          "businessTitle": "Nom de votre page dans le menu",
+          "businessTitleHint": "Ex. « Esthétique ». Laissez vide pour la retirer du menu (elle reste accessible depuis l'accueil).",
+          "others": "Les autres pages du menu sont réglées par leurs professionnelles : {names}.",
+          "categories": "Catégories de prestations",
+          "categoriesHint": "Activée : un lien direct vers la catégorie dans le menu (ex. « Formations »).",
+          "training": "Formation (page à part)",
+          "renameHint": "Pour renommer une catégorie :",
+          "servicesLink": "Prestations",
+          "pagesTitle": "Pages",
+          "pagesHint": "Désactivée : la page disparaît du menu et du site. Une page sans contenu n'apparaît pas, même activée.",
+          "pages": {
+            "about": "L'établissement",
+            "gallery": "Galerie",
+            "testimonials": "Avis"
+          },
+          "always": "Infos pratiques, Mes rendez-vous et Espace professionnel restent toujours dans le menu.",
+          "save": "Enregistrer le menu",
+          "saved": "Menu enregistré : le site est déjà à jour."
+        },
         "testimonials": {
           "title": "Avis clients",
           "summary": "{count, plural, =0 {Aucun avis affiché} one {# avis affiché} other {# avis affichés}}"
