@@ -99,51 +99,50 @@ export async function ServiceAccordion({
               const was = service.promo
                 ? formatMoney(service.promo.referenceCents, service.currency, site.locale)
                 : null;
-              const content = (
-                <>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-semibold">{service.name}</h3>
-                    <p className="text-sm text-site-muted">
-                      {duration(service.durationMinutes)}
-                      {service.description && ` · ${service.description}`}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-bold text-site-accent">
-                    <PriceTag
-                      price={service.priceFrom ? tServices("priceFrom", { price }) : price}
-                      was={was}
-                      wasLabel={was ? tOffers("was", { price: was }) : undefined}
-                    />
-                  </span>
-                </>
+              const name = (
+                <h3 className="font-site-display text-[1.3rem] font-medium leading-snug sm:text-[1.4rem]">
+                  {service.name}
+                </h3>
               );
               return (
-                <li key={service.id}>
-                  {service.bookOnline ? (
-                    // Toute la ligne mène à la réservation (pas seulement la flèche).
-                    <Link
-                      href={`${SITE_PATHS.booking}?prestation=${service.id}`}
-                      aria-label={t("bookService", { service: service.name })}
-                      className="group flex min-h-11 items-center gap-4 py-3"
-                    >
-                      {content}
-                      {/* Rond de 36 px, dans une zone de 44 px. */}
-                      <span className="-my-1 flex size-11 shrink-0 items-center justify-center">
-                        <span className="flex size-9 items-center justify-center rounded-full bg-site-surface text-site-accent transition group-hover:bg-site-button group-hover:text-site-on-button">
+                <li key={service.id} className="py-5 first:pt-3">
+                  {/* Nom et prix sur la même ligne, comme une carte de soins. */}
+                  <div className="flex items-start justify-between gap-4">
+                    {name}
+                    <span className="shrink-0 pt-1 text-[1.05rem] font-semibold whitespace-nowrap text-site-text">
+                      <PriceTag
+                        price={service.priceFrom ? tServices("priceFrom", { price }) : price}
+                        was={was}
+                        wasLabel={was ? tOffers("was", { price: was }) : undefined}
+                      />
+                    </span>
+                  </div>
+                  {service.description && (
+                    <ServiceDescription text={service.description} more={t("readMore")} />
+                  )}
+                  {/* Durée, puis « Réserver » (ou « Sur demande »). */}
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-1.5 text-sm text-site-muted">
+                      <ClockIcon />
+                      {duration(service.durationMinutes)}
+                    </span>
+                    {service.bookOnline ? (
+                      <Link
+                        href={`${SITE_PATHS.booking}?prestation=${service.id}`}
+                        aria-label={t("bookService", { service: service.name })}
+                        className="group/book inline-flex min-h-11 items-center gap-2 rounded-full bg-site-surface py-1 pl-4 pr-1 text-sm font-semibold text-site-text transition hover:bg-site-button hover:text-site-on-button"
+                      >
+                        {t("book")}
+                        <span className="flex size-9 items-center justify-center rounded-full bg-site-button text-site-on-button transition group-hover/book:translate-x-0.5">
                           <ArrowIcon />
                         </span>
-                      </span>
-                    </Link>
-                  ) : (
-                    <div className="flex items-center gap-4 py-3">
-                      {content}
-                      {!service.isOnlineBookable && (
-                        <span className="w-16 shrink-0 text-right text-xs text-site-muted">
-                          {t("onRequest")}
-                        </span>
-                      )}
-                    </div>
-                  )}
+                      </Link>
+                    ) : (
+                      !service.isOnlineBookable && (
+                        <span className="text-xs text-site-muted">{t("onRequest")}</span>
+                      )
+                    )}
+                  </div>
                 </li>
               );
             })}
@@ -209,5 +208,42 @@ function CategoryDetails({ text }: { text: string }) {
         ),
       )}
     </div>
+  );
+}
+
+/**
+ * Description d'une prestation : deux lignes, puis « Lire la suite » pour la lire en entier
+ * (sans script : un volet qui se déplie). Une description courte s'affiche telle quelle.
+ */
+function ServiceDescription({ text, more }: { text: string; more: string }) {
+  const clean = text.replace(/\s+/g, " ").trim();
+  const style = "mt-1.5 text-[0.95rem] leading-relaxed text-site-muted";
+  if (clean.length <= 110) return <p className={style}>{clean}</p>;
+  return (
+    <details className="group/desc">
+      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        <p className={`${style} line-clamp-2 group-open/desc:line-clamp-none`}>{clean}</p>
+        <span className="mt-1 inline-flex min-h-8 items-center text-sm font-semibold text-site-accent underline underline-offset-4 group-open/desc:hidden">
+          {more}
+        </span>
+      </summary>
+    </details>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+    >
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </svg>
   );
 }
