@@ -33,6 +33,7 @@ import {
 import { clientTints } from "@/lib/agenda-tints";
 import { AgendaDrag } from "@/components/manager/AgendaDrag";
 import { AddToCalendar } from "@/components/manager/AddToCalendar";
+import { ConnectPhoneCalendar } from "@/components/manager/ConnectPhoneCalendar";
 import { publicAppUrl } from "@/config/env";
 import { calendarEventToken } from "@/lib/calendar/feed-token";
 import { capitalize } from "@/lib/text";
@@ -424,9 +425,10 @@ export default async function AgendaPage({
       </div>
       {/* Agenda du téléphone pas encore relié : le proposer, discrètement. */}
       {!phoneCalendar && (
-        <Link
-          href={`${page.base}/plus/agenda-telephone`}
-          className="flex items-center gap-3 rounded-xl border border-hairline bg-white px-4 py-3 text-[0.9375rem] transition hover:border-accent-line"
+        <ConnectPhoneCalendar
+          tenantId={page.tenantId}
+          settingsHref={`${page.base}/plus/agenda-telephone`}
+          className="flex w-full items-center gap-3 rounded-xl border border-hairline bg-white px-4 py-3 text-left text-[0.9375rem] transition hover:border-accent-line disabled:opacity-60"
         >
           <DashIcon
             d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2"
@@ -436,10 +438,10 @@ export default async function AgendaPage({
             <span className="font-medium text-night">{t("phoneCalendar.title")}</span>{" "}
             <span className="text-ink-soft max-sm:hidden">{t("phoneCalendar.text")}</span>
           </span>
-          <span aria-hidden="true" className="text-accent">
-            ›
+          <span className="shrink-0 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white">
+            {t("phoneCalendar.connect")}
           </span>
-        </Link>
+        </ConnectPhoneCalendar>
       )}
       <div className="flex items-center gap-2">
         {/* Téléphone : la loupe ouvre la recherche, à côté du choix de la vue. */}

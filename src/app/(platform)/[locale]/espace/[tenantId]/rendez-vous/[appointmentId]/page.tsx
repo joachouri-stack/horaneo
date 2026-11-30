@@ -6,6 +6,7 @@ import { ui } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
 import { managerPage } from "@/lib/manager/page";
 import { AddToCalendar } from "@/components/manager/AddToCalendar";
+import { ConnectPhoneCalendar } from "@/components/manager/ConnectPhoneCalendar";
 import { publicAppUrl } from "@/config/env";
 import { calendarEventToken } from "@/lib/calendar/feed-token";
 import { agendaStaffFilter, canAccess } from "@/modules/team/access";
@@ -206,12 +207,13 @@ export default async function AppointmentPage({
             {t("appointment.addToGoogle")}
           </a>
           {canAccess(page.space, "owner") && (
-            <Link
-              href={`${page.base}/plus/agenda-telephone`}
-              className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-ink-soft underline"
+            <ConnectPhoneCalendar
+              tenantId={page.tenantId}
+              settingsHref={`${page.base}/plus/agenda-telephone`}
+              className="inline-flex min-h-11 items-center px-2 text-left text-sm font-medium text-ink-soft underline"
             >
               {t("appointment.calendarAuto")}
-            </Link>
+            </ConnectPhoneCalendar>
           )}
         </div>
       )}

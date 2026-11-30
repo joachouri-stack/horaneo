@@ -24,6 +24,7 @@ export const CLIENT_MESSAGE_PATHS = [
   "home.options",
   "languages",
   "manager.agenda.drag",
+  "manager.agenda.phoneCalendar",
   "manager.appointment",
   "manager.back",
   "manager.customers",
