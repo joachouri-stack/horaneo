@@ -2948,6 +2948,7 @@
     "quote_invoiced": "Ce devis est déjà transformé en facture : il ne peut plus changer.",
     "quote_declined": "Ce devis est refusé : remettez-le en attente avant d'en faire une facture.",
     "quote_replaced": "Ce devis a été remplacé par une version modifiée : ouvrez la nouvelle version.",
+    "promotion_above_price": "Le montant retiré doit rester inférieur au prix de chaque prestation choisie (sinon elle deviendrait gratuite).",
     "form_empty": "Ajoutez au moins une question, ou demandez une signature.",
     "form_no_email": "Cette cliente n'a pas d'adresse e-mail : remplissez le formulaire avec elle, sur place.",
     "form_already_completed": "Ce formulaire est déjà rempli.",
@@ -4617,7 +4618,7 @@
       "settingsTitle": "Réglages",
       "enabled": "Proposer les cartes cadeaux sur mon site",
       "validityMonths": "Durée de validité (en mois)",
-      "amounts": "Montants proposés (€, en chiffres ronds, séparés par des virgules, ex. 30, 50, 80)",
+      "amounts": "Montants proposés (€, séparés par un point-virgule, ex. 30 ; 50 ; 79,90)",
       "min": "Montant libre minimum (€)",
       "max": "Montant libre maximum (€)",
       "rules": "Règles affichées à l'achat et dans vos conditions de vente : utilisable en plusieurs fois (le solde est conservé), non remboursable, non échangeable contre de l'argent."

@@ -34,9 +34,10 @@ export const bookingSettingsInput = z.object({
     .trim()
     .regex(/^\d{1,5}([.,]\d{1,2})?$/),
   dailySummaryEnabled: z.boolean(),
-  monthlySummaryEnabled: z.boolean(),
-  /** Demande d'avis Google après un rendez-vous (pack avec les avis Google). */
-  reviewRequestEnabled: z.boolean().default(false),
+  /** Absent quand le réglage n'est pas affiché (pack sans bilan du mois) : inchangé. */
+  monthlySummaryEnabled: z.boolean().optional(),
+  /** Demande d'avis Google après un rendez-vous (pack avec les avis Google). Absent : inchangé. */
+  reviewRequestEnabled: z.boolean().optional(),
   /** Confirmation par SMS à chaque réservation (si l'établissement a des SMS). */
   smsConfirmationEnabled: z.boolean().default(true),
 });
@@ -107,8 +108,12 @@ export async function updateBookingSettings(
       depositType: input.depositType,
       depositValue,
       dailySummaryEnabled: input.dailySummaryEnabled,
-      monthlySummaryEnabled: input.monthlySummaryEnabled,
-      reviewRequestEnabled: input.reviewRequestEnabled,
+      ...(input.monthlySummaryEnabled !== undefined
+        ? { monthlySummaryEnabled: input.monthlySummaryEnabled }
+        : {}),
+      ...(input.reviewRequestEnabled !== undefined
+        ? { reviewRequestEnabled: input.reviewRequestEnabled }
+        : {}),
       smsConfirmationEnabled: input.smsConfirmationEnabled,
     })
     .where(and(eq(businessSettings.tenantId, tenantId), eq(businessSettings.businessId, id)))

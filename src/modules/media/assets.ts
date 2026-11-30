@@ -22,6 +22,11 @@ export type UploadInput = {
   kind: ImageKind;
   uploadedByUserId: string | null;
   alt?: string;
+  /**
+   * Photo remplacée par celle-ci (couverture, photo de profil…) : elle sera retirée, le
+   * nombre de photos ne change donc pas. La limite du pack ne bloque pas un remplacement.
+   */
+  replaces?: string | null;
 };
 
 function toAppError(error: unknown): never {
@@ -31,7 +36,17 @@ function toAppError(error: unknown): never {
 
 export async function uploadAsset(tx: Transaction, store: FileStorage, tenantId: string, input: UploadInput) {
   // Logo et photos des produits de la boutique : hors du nombre de photos de la galerie du pack.
-  if (input.kind !== "logo" && input.kind !== "product") await assertQuota(tx, tenantId, "photos");
+  if (input.kind !== "logo" && input.kind !== "product") {
+    const [replaced] = input.replaces
+      ? await tx
+          .select({ id: assets.id })
+          .from(assets)
+          .where(
+            and(eq(assets.id, input.replaces), eq(assets.tenantId, tenantId), eq(assets.status, "active")),
+          )
+      : [];
+    await assertQuota(tx, tenantId, "photos", replaced ? 0 : 1);
+  }
   const image = await processImage(input.bytes, input.kind).catch(toAppError);
   const storageKey = `tenants/${tenantId}/${input.kind}/${randomUUID()}.webp`;
   await store.put(storageKey, image.body, image.contentType);

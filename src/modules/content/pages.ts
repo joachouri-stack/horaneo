@@ -185,6 +185,19 @@ export async function updatePage(tx: Transaction, tenantId: string, raw: z.input
  * Grande photo de l'accueil changée par la gérante : la nouvelle photo (déjà envoyée) prend la
  * place de l'ancienne, qui est retirée (restaurable quelques jours) si elle ne sert plus ailleurs.
  */
+/** Photo actuelle d'une page (ou d'un de ses emplacements), pour savoir ce qu'un envoi remplace. */
+export async function pagePhotoId(
+  tx: Transaction,
+  tenantId: string,
+  pageKey: "home" | "story",
+  slot?: string,
+): Promise<string | null> {
+  const field = slot ?? PAGE_PHOTO_FIELD[pageKey]!;
+  const { page } = await loadPage(tx, tenantId, pageKey);
+  const value = ((page.content as PageContent) ?? {})[field];
+  return typeof value === "string" ? value : null;
+}
+
 export async function replaceHomeCover(tx: Transaction, tenantId: string, assetId: string) {
   await replacePagePhoto(tx, tenantId, "home", assetId);
 }

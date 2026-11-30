@@ -125,6 +125,7 @@ export type AppErrorCode =
   | "quote_invoiced"
   | "quote_declined"
   | "quote_replaced"
+  | "promotion_above_price"
   | "form_empty"
   | "form_no_email"
   | "form_already_completed"

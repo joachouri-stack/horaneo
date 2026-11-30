@@ -15,6 +15,8 @@ import {
   shopOrderItems,
   shopOrders,
   usageCounters,
+  formResponses,
+  formTemplates,
 } from "@/db/schema";
 import { setPlatformAdmin } from "@/db/admin-role";
 import {
@@ -226,6 +228,28 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       expect(await errorCode(asManager(s.id, (tx) => cancelByManager(tx, s.id, booking.appointmentId)))).toBe(
         "booking_not_modifiable",
       );
+    });
+
+    it("absente puis créneau repris : la corriger en « venue » est refusé avec un message clair", async () => {
+      const s = await setup();
+      const booking = await onlineBooking(s.id, s.massage.id, at("10:00"));
+      await asManager(s.id, (tx) => setAttendance(tx, s.id, booking.appointmentId, "no_show"));
+      const [first] = await owner
+        .select()
+        .from(appointments)
+        .where(eq(appointments.id, booking.appointmentId));
+      // Une cliente de passage prend le créneau libéré.
+      await asManager(s.id, (tx) =>
+        createManualAppointment(tx, s.id, {
+          serviceIds: [s.massage.id],
+          staffId: first.staffId!,
+          start: at("10:30"),
+          newCustomer: { firstName: "Passage", phone: "0677777777" },
+        }),
+      );
+      expect(
+        await errorCode(asManager(s.id, (tx) => setAttendance(tx, s.id, booking.appointmentId, "attended"))),
+      ).toBe("slot_unavailable");
     });
 
     it("annulation par la gérante : le créneau se libère", async () => {
@@ -796,6 +820,15 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       );
       const duplicates = await asManager(s.id, (tx) => possibleDuplicates(tx, s.id, first.id));
       expect(duplicates.map((row) => row.id)).toEqual([second.id]);
+      // Une décharge remplie sur la fiche en double : elle suit la fiche gardée.
+      const [template] = await owner
+        .insert(formTemplates)
+        .values({ tenantId: s.id, title: "Décharge" })
+        .returning();
+      const [response] = await owner
+        .insert(formResponses)
+        .values({ tenantId: s.id, templateId: template.id, customerId: second.id, snapshot: {} as never })
+        .returning();
 
       expect(
         await errorCode(platform((tx) => mergeCustomers(tx, s.id, { keepId: first.id, removeId: first.id }))),
@@ -811,6 +844,8 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       });
       const [row] = await owner.select().from(appointments).where(eq(appointments.id, booked.appointmentId));
       expect(row.customerId).toBe(first.id);
+      const [kept] = await owner.select().from(formResponses).where(eq(formResponses.id, response.id));
+      expect(kept?.customerId).toBe(first.id);
       expect(await asManager(s.id, (tx) => getCustomer(tx, s.id, second.id, "fr"))).toBeNull();
       // Fiche d'un autre établissement : introuvable.
       const other = await setup();

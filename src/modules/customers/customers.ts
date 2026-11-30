@@ -21,6 +21,8 @@ import {
   appointments,
   customerDataRequests,
   documents,
+  formResponses,
+  signatureSigners,
   customers,
   giftCards,
   messageLog,
@@ -703,6 +705,15 @@ export async function mergeCustomers(
     .update(documents)
     .set(moved)
     .where(and(eq(documents.tenantId, tenantId), eq(documents.customerId, removeId)));
+  // Formulaires et décharges remplis, signatures demandées : sinon effacés avec la fiche en double.
+  await tx
+    .update(formResponses)
+    .set(moved)
+    .where(and(eq(formResponses.tenantId, tenantId), eq(formResponses.customerId, removeId)));
+  await tx
+    .update(signatureSigners)
+    .set(moved)
+    .where(and(eq(signatureSigners.tenantId, tenantId), eq(signatureSigners.customerId, removeId)));
   // Supprimée avant de compléter la fiche gardée (l'e-mail est unique).
   await tx.delete(customers).where(eq(customers.id, removeId));
   const birthday =

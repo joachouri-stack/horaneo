@@ -135,7 +135,13 @@ export async function deleteTimeOff(tx: Transaction, tenantId: string, timeOffId
   return deleted;
 }
 
-export async function listUpcomingTimeOff(tx: Transaction, tenantId: string, now = new Date()) {
+export async function listUpcomingTimeOff(
+  tx: Transaction,
+  tenantId: string,
+  now = new Date(),
+  /** Collaborateur limité à son agenda : ses absences seulement (filtrées avant la limite). */
+  staffId?: string | null,
+) {
   return tx
     .select({
       id: timeOff.id,
@@ -148,7 +154,13 @@ export async function listUpcomingTimeOff(tx: Transaction, tenantId: string, now
     })
     .from(timeOff)
     .leftJoin(staffMembers, eq(staffMembers.id, timeOff.staffId))
-    .where(and(eq(timeOff.tenantId, tenantId), gt(timeOff.endsAt, now)))
+    .where(
+      and(
+        eq(timeOff.tenantId, tenantId),
+        gt(timeOff.endsAt, now),
+        staffId ? eq(timeOff.staffId, staffId) : undefined,
+      ),
+    )
     .orderBy(asc(timeOff.startsAt))
     .limit(100);
 }

@@ -206,11 +206,14 @@ export default async function SettingsPage({
           />
           {/* Bilan du mois : seulement si le pack l'envoie. */}
           {page.tenant.features.monthlySummary && (
-            <ToggleField
-              name="monthlySummaryEnabled"
-              label={t("monthly", { time: hourLabel(String(monthlyTime)) })}
-              defaultChecked={settings.monthlySummaryEnabled}
-            />
+            <>
+              <Hidden values={{ monthlySummaryShown: "1" }} />
+              <ToggleField
+                name="monthlySummaryEnabled"
+                label={t("monthly", { time: hourLabel(String(monthlyTime)) })}
+                defaultChecked={settings.monthlySummaryEnabled}
+              />
+            </>
           )}
         </Section>
         {/* Confirmation par SMS à chaque réservation (toujours affichée : la case est envoyée avec le formulaire). */}
@@ -236,6 +239,7 @@ export default async function SettingsPage({
         {/* Demande d'avis Google : seulement si le pack inclut les avis Google. */}
         {page.tenant.features.googleReviews && (
           <Section title={t("reviewsTitle")}>
+            <Hidden values={{ reviewRequestShown: "1" }} />
             <ToggleField
               name="reviewRequestEnabled"
               label={t("reviewRequest")}

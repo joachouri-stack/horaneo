@@ -26,6 +26,7 @@ import {
   redeemOnSite,
   startGiftCardPurchase,
   syncGiftCardPayment,
+  updateGiftCardSettings,
 } from "@/modules/giftcards/giftcards";
 import { renderMessage } from "@/modules/messages/render";
 import { refreshAccount, startOnboarding } from "@/modules/payments/connect";
@@ -222,6 +223,25 @@ describe.skipIf(!hasTestDatabase)("promotions, cartes cadeaux et avis Google", (
       expect(await errorCode(book(s, { promoCode: "BIENVENUE" }))).toBe("promo_not_combinable");
     });
 
+    it("montant retiré au moins égal au prix d'une prestation : refusé (elle deviendrait gratuite)", async () => {
+      const s = await setup();
+      const promotion = (value: string) =>
+        asTenant(s.id, (tx) =>
+          savePromotion(tx, s.id, {
+            title: "Offre",
+            serviceIds: [s.massage.id],
+            discountType: "fixed",
+            discountValue: value,
+            startsOn: day(0),
+            endsOn: day(3),
+          }),
+        );
+      // Le massage coûte 70 €.
+      expect(await errorCode(promotion("70"))).toBe("promotion_above_price");
+      expect(await errorCode(promotion("80"))).toBe("promotion_above_price");
+      expect(await errorCode(promotion("69,90"))).toBeUndefined();
+    });
+
     it("ancien prix honnête : une hausse juste avant la promotion ne gonfle pas la réduction", async () => {
       const s = await setup();
       // Il y a 20 jours, le massage coûtait 50 € ; il passe aujourd'hui à 75 €.
@@ -288,6 +308,28 @@ describe.skipIf(!hasTestDatabase)("promotions, cartes cadeaux et avis Google", (
   });
 
   describe("cartes cadeaux", () => {
+    it("montants proposés : « 29,90 » reste un montant ; « ; » ou « , » suivie d'un espace les séparent", async () => {
+      const s = await setup();
+      const amounts = async (value: string) => {
+        await asTenant(s.id, (tx) =>
+          updateGiftCardSettings(tx, s.id, {
+            enabled: true,
+            validityMonths: 12,
+            amounts: value,
+            min: "20",
+            max: "200",
+          }),
+        );
+        const [row] = await owner
+          .select({ amounts: businessSettings.giftCardAmounts })
+          .from(businessSettings)
+          .where(eq(businessSettings.tenantId, s.id));
+        return row.amounts;
+      };
+      expect(await amounts("29,90 ; 50 ; 100")).toEqual([2990, 5000, 10000]);
+      expect(await amounts("30, 50, 79,90")).toEqual([3000, 5000, 7990]);
+    });
+
     it("achat payé sur le compte de l'entreprise, code unique jamais stocké en clair, messages programmés", async () => {
       const s = await setup();
       const card = await buyCard(s, "50", { sendOn: "2026-12-24" });

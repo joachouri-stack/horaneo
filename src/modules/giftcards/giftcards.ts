@@ -497,8 +497,9 @@ export async function updateGiftCardSettings(
   raw: z.input<typeof giftCardSettingsInput>,
 ) {
   const input = giftCardSettingsInput.parse(raw);
+  // Montants séparés par « ; », un espace ou « , » suivi d'un espace : « 29,90 » reste un seul montant.
   const amounts = input.amounts
-    .split(/[;,\s]+/)
+    .split(/;|,\s+|\s+/)
     .filter(Boolean)
     .map(parseMoney);
   const minCents = parseMoney(input.min);

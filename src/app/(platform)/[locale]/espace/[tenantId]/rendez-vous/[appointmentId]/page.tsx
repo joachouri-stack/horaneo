@@ -52,7 +52,7 @@ export default async function AppointmentPage({
   const invoicing = Boolean(page.tenant.features.documentInvoicing) && canAccess(page.space, "documents");
   const quotes = Boolean(page.tenant.features.documentQuotes) && canAccess(page.space, "documents");
   const formsEnabled = Boolean(page.tenant.features.documentForms) && canAccess(page.space, "documents");
-  const { item, staff, deposit, messages, invoice, forms } = await page.db(async (tx) => ({
+  const { item, staff, messages, invoice, forms } = await page.db(async (tx) => ({
     invoice: invoicing ? await invoiceFor(tx, page.tenantId, { appointmentId }) : null,
     forms: formsEnabled
       ? {
@@ -63,11 +63,14 @@ export default async function AppointmentPage({
     messages: await customerMessagesOf(tx, page.tenantId, appointmentId),
     item: await getAppointmentDetail(tx, page.tenantId, appointmentId, page.locale),
     staff: (await loadBookingContext(tx, page.tenantId)).staff,
-    deposit: await depositSummary(tx, page.tenantId, appointmentId),
   }));
   // Collaborateur limité à son agenda : les rendez-vous des autres membres n'existent pas pour lui.
   const ownStaff = agendaStaffFilter(page.space);
   if (!item || (ownStaff && item.staffId !== ownStaff)) notFound();
+  // Acompte : réglé sur la première partie d'une réservation à plusieurs membres.
+  const deposit = await page.db((tx) =>
+    depositSummary(tx, page.tenantId, item.isLead ? item.id : (item.groupId ?? item.id)),
+  );
   const staffChoices = ownStaff ? staff.filter((member) => member.id === ownStaff) : staff;
   const local = utcToLocal(item.startsAt, page.tenant.timezone);
   const active = item.status === "confirmed" || item.status === "pending_payment";
@@ -319,7 +322,8 @@ export default async function AppointmentPage({
             <strong className="text-xl text-night">{page.fmt.money(item.totalCents, item.currency)}</strong>
           </p>
           {/* Montant réellement réglé (geste commercial, prestation ajoutée…) : compte dans « Dépensé ». */}
-          {item.status !== "expired" && (
+          {/* Le montant d'une réservation à plusieurs membres se corrige sur sa première partie. */}
+          {item.status !== "expired" && item.isLead && (
             <details className="mt-2">
               <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-accent underline underline-offset-4">
                 {t("appointment.editTotal")}
