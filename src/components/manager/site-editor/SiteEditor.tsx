@@ -69,6 +69,9 @@ export type SiteEditorProps = {
     /** Photo de la page « À propos » : envoi et retrait. */
     storyPhoto?: Action;
     storyPhotoRemove?: Action;
+    /** Accueil : petite photo en médaillon (modèle Atelier). */
+    homeSecondPhoto?: Action;
+    homeSecondPhotoRemove?: Action;
     /** « Revenir à la version précédente » d'une page. */
     restoreVersion?: Action;
     pageTexts: Action;
@@ -198,6 +201,8 @@ export async function SiteEditor({
   const coverId = typeof home.coverAssetId === "string" ? home.coverAssetId : null;
   const cover = coverId ? data.active.find((asset) => asset.id === coverId) : undefined;
   const atelier = tenant.templateKey === "atelier";
+  const secondPhotoId = typeof home.secondPhotoAssetId === "string" ? home.secondPhotoAssetId : null;
+  const secondPhoto = secondPhotoId ? data.active.find((asset) => asset.id === secondPhotoId) : undefined;
   const storyPhotoId =
     typeof content("story").photoAssetId === "string" ? content("story").photoAssetId : null;
   const storyPhoto = storyPhotoId ? data.active.find((asset) => asset.id === storyPhotoId) : undefined;
@@ -459,6 +464,47 @@ export async function SiteEditor({
               />
             </div>
           </div>
+          {/* Petite photo en médaillon (à côté de la grande) : choisie ici, sinon celle de L'établissement. */}
+          {actions.homeSecondPhoto && (
+            <div className="flex items-start gap-4 border-t border-hairline pt-4">
+              <div className="aspect-square w-20 flex-none overflow-hidden rounded-xl bg-mist-50 sm:w-24">
+                {secondPhoto ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={store.publicUrl(secondPhoto.storageKey)}
+                    alt=""
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <span className="flex size-full items-center justify-center p-2 text-center text-xs text-ink/60">
+                    {t("home.noSecondPhoto")}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="font-semibold text-night">{t("home.secondPhoto")}</h3>
+                <p className="mb-3 text-sm text-ink/70">{t("home.secondPhotoHint")}</p>
+                <PhotoCropUpload
+                  tenantId={tenantId}
+                  action={actions.homeSecondPhoto}
+                  kind="cover"
+                  chooseLabel={t(secondPhoto ? "home.changeCover" : "home.addCover")}
+                  doneLabel={saved}
+                />
+                {secondPhoto && actions.homeSecondPhotoRemove && (
+                  <ActionForm
+                    action={actions.homeSecondPhotoRemove}
+                    submitLabel={t("home.removeSecondPhoto")}
+                    variant="link"
+                    className="mt-1"
+                    confirm={t("home.removeSecondConfirm")}
+                  >
+                    <Hidden values={{ tenantId }} />
+                  </ActionForm>
+                )}
+              </div>
+            </div>
+          )}
           <div className="border-t border-hairline pt-4">
             {textForm("home", [
               ...(atelier ? [{ name: "badge", placeholder: t("placeholders.badge") }] : []),

@@ -743,3 +743,27 @@ export async function restorePageVersionAction(_previous: Previous, data: FormDa
     restorePreviousVersion(tx, tenantId, pageKey),
   );
 }
+
+/** Éditeur du site (admin) : petite photo en médaillon de l'accueil. */
+export async function uploadHomeSecondPhotoAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const bytes = (await form.file(data, "file")) ?? new Uint8Array();
+  return adminMutation({ action: "page.second_photo_updated", tenantId }, async (tx, context) => {
+    const { id: assetId } = await uploadAsset(tx, storage(), tenantId, {
+      bytes,
+      kind: "cover",
+      uploadedByUserId: context.userId,
+      alt: form.optional(data, "alt"),
+    });
+    await replacePagePhoto(tx, tenantId, "home", assetId, "secondPhotoAssetId");
+    return { assetId };
+  });
+}
+
+/** Éditeur du site (admin) : petite photo de l'accueil retirée. */
+export async function removeHomeSecondPhotoAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return adminMutation({ action: "page.second_photo_removed", tenantId }, (tx) =>
+    replacePagePhoto(tx, tenantId, "home", null, "secondPhotoAssetId"),
+  );
+}

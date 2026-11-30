@@ -22,7 +22,7 @@ import { retireAsset, uploadAsset, uploadLogo } from "@/modules/media/assets";
 import { replaceOpeningHours } from "@/modules/schedule/opening-hours";
 import { setOnlineBooking } from "@/modules/booking/settings";
 import { siteCta } from "@/modules/site/cta";
-import { loadSiteData, visibleSections } from "@/modules/site/data";
+import { heroSecondPhoto, loadSiteData, visibleSections } from "@/modules/site/data";
 import { sitemapPaths } from "@/modules/site/seo";
 import { categoryPath, SITE_PATHS } from "@/modules/site/paths";
 import { createTenant } from "@/modules/tenants/create";
@@ -237,6 +237,27 @@ describe.skipIf(!hasTestDatabase)("site d'un client : données affichées", () =
     expect(old.status).toBe("replaced");
     await asManager((tx) => replacePagePhoto(tx, tenant.id, "story", null));
     expect((await load(tenant.id))!.pages.story?.photo).toBeNull();
+  });
+
+  it("petite photo de l'accueil : choisie à part, sinon celle de L'établissement", async () => {
+    const tenant = await newTenant("serenite");
+    const asManager = <T>(fn: (tx: Transaction) => Promise<T>) => withTenant(tenant.id, fn, app);
+    const upload = () =>
+      asManager(async (tx) =>
+        uploadAsset(tx, store, tenant.id, { bytes: await png(), kind: "cover", uploadedByUserId: null }),
+      );
+    const small = await upload();
+    await asManager((tx) => replacePagePhoto(tx, tenant.id, "home", small.id, "secondPhotoAssetId"));
+    let site = (await load(tenant.id))!;
+    expect(heroSecondPhoto(site)?.key).toBe(small.storageKey);
+    // Retour en arrière : plus de petite photo choisie.
+    await asManager((tx) => restorePreviousVersion(tx, tenant.id, "home"));
+    site = (await load(tenant.id))!;
+    expect(site.pages.home?.secondPhoto).toBeNull();
+    // Emplacement inconnu : refusé.
+    await expect(
+      asManager((tx) => replacePagePhoto(tx, tenant.id, "home", small.id, "autre")),
+    ).rejects.toThrow();
   });
 
   it("revenir à la version précédente de l'accueil : textes et photo d'avant", async () => {

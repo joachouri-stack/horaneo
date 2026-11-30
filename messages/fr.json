@@ -3790,7 +3790,12 @@
           "coverHint": "La photo en haut de votre page d'accueil.",
           "noCover": "Pas encore de photo",
           "addCover": "Ajouter une photo",
-          "changeCover": "Changer la photo"
+          "changeCover": "Changer la photo",
+          "secondPhoto": "Petite photo",
+          "secondPhotoHint": "La photo plus petite, posée à côté de la grande. Sans photo choisie ici, le site prend celle de « Votre établissement ».",
+          "noSecondPhoto": "Automatique",
+          "removeSecondPhoto": "Retirer la petite photo",
+          "removeSecondConfirm": "Retirer la petite photo ? Le site reprendra celle de « Votre établissement »."
         },
         "about": {
           "title": "Votre établissement",
