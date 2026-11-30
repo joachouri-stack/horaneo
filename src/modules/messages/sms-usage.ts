@@ -44,6 +44,17 @@ export async function packsRemaining(tx: Transaction, tenantId: string) {
   return row?.total ?? 0;
 }
 
+/**
+ * L'établissement peut-il envoyer des SMS ? SMS compris dans son pack ou ses options,
+ * ou recharges achetées (le quota du mois est vérifié à l'envoi, par reserveSms).
+ */
+export async function smsAvailable(tx: Transaction, tenantId: string) {
+  const plan = await tenantPlan(tx, tenantId);
+  if (!plan) return false;
+  if (plan.limit === null || plan.limit === undefined || plan.limit > 0) return true;
+  return (await packsRemaining(tx, tenantId)) > 0;
+}
+
 /** Utilisation du mois, pour l'espace gérante et l'admin. */
 export async function smsUsage(tx: Transaction, tenantId: string, now = new Date()) {
   const plan = await tenantPlan(tx, tenantId);

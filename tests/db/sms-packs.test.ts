@@ -326,7 +326,7 @@ describe.skipIf(!hasTestDatabase)("SMS et engagement", () => {
         packsRemaining: 99,
       });
 
-      // Le rappel de la veille part grâce au pack.
+      // La confirmation par SMS, puis le rappel de la veille, partent grâce au pack.
       await book(s);
       await dispatch(s.id);
       fake.clear();
@@ -334,7 +334,7 @@ describe.skipIf(!hasTestDatabase)("SMS et engagement", () => {
       await platform((tx) => queueSmsReminders(tx, evening));
       expect(await dispatch(s.id, evening)).toMatchObject({ sent: 1, blocked: 0 });
       expect(fake.sms).toHaveLength(1);
-      expect((await counter(s.id)).smsFromPacks).toBe(2);
+      expect((await counter(s.id)).smsFromPacks).toBe(3);
 
       // Pack épuisé : plus d'envoi.
       await owner.update(smsPacks).set({ remaining: 0 }).where(eq(smsPacks.id, pack.id));
@@ -365,6 +365,13 @@ describe.skipIf(!hasTestDatabase)("SMS et engagement", () => {
       const s = await setup("starter");
       // Sans recharge : ni SMS, ni rappel par SMS (le rappel par e-mail part de son côté).
       expect(await platform((tx) => reserveSms(tx, s.id, NOW))).toBeNull();
+      // Ni confirmation par SMS : rien n'est mis en file.
+      await book(s, { start: localToUtc("2026-10-09", "10:00", TZ) });
+      expect(
+        (await owner.select().from(messageLog).where(eq(messageLog.tenantId, s.id))).filter(
+          (row) => row.channel === "sms",
+        ),
+      ).toHaveLength(0);
       const checkoutId = await buyPack(s.id);
       await send({
         kind: "checkout_completed",
@@ -382,9 +389,10 @@ describe.skipIf(!hasTestDatabase)("SMS et engagement", () => {
       await platform((tx) => queueSmsReminders(tx, evening));
       expect(await dispatch(s.id, evening)).toMatchObject({ sent: 1, blocked: 0 });
       expect(fake.sms).toHaveLength(1);
+      // Un SMS pour la confirmation, un pour le rappel.
       expect(await asTenant(s.id, (tx) => smsUsage(tx, s.id, NOW))).toMatchObject({
         used: 0,
-        packsRemaining: 99,
+        packsRemaining: 98,
       });
     });
 

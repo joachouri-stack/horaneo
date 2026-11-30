@@ -859,6 +859,7 @@ async function renderCustomer(
   // Un rappel ou une confirmation n'a plus de sens si le rendez-vous a été annulé ou est passé.
   const needsConfirmed: MessageTemplate[] = [
     "customer.confirmation",
+    "customer.confirmation_sms",
     "customer.reminder_email",
     "customer.reminder_sms",
     "customer.rescheduled",
@@ -866,7 +867,30 @@ async function renderCustomer(
   ];
   if (needsConfirmed.includes(template) && a.status !== "confirmed")
     return { kind: "skip", reason: "not_confirmed" };
-  if (template.includes("reminder") && a.startsAt <= options.now) return { kind: "skip", reason: "past" };
+  if (
+    (template.includes("reminder") || template === "customer.confirmation_sms") &&
+    a.startsAt <= options.now
+  )
+    return { kind: "skip", reason: "past" };
+
+  if (template === "customer.confirmation_sms") {
+    if (!info.customer.phone) return { kind: "skip", reason: "no_phone" };
+    const build = (name: string) =>
+      t("notifications.customer.confirmation_sms.text", {
+        date: fmt.date(a.startsAt),
+        time: fmt.time(a.startsAt),
+        business: name,
+      }) +
+      (tenant.phone
+        ? t("notifications.customer.reminder_sms.phone", { phone: formatPhone(tenant.phone, tenant.country) })
+        : "");
+    return {
+      kind: "sms",
+      to: info.customer.phone,
+      sender: smsSenderName(business, options.productName),
+      text: fitSingleSms(build, business),
+    };
+  }
 
   if (template === "customer.reminder_sms") {
     if (!info.customer.phone) return { kind: "skip", reason: "no_phone" };
