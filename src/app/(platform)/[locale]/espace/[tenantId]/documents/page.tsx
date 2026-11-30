@@ -136,37 +136,54 @@ export default async function DocumentsPage({
     return `${page.base}/documents${string ? `?${string}` : ""}`;
   };
 
-  const chip =
-    "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.95rem] font-medium transition";
-  const chipOn = "border-accent bg-accent text-white";
-  const chipOff = "border-hairline bg-white text-night hover:border-accent-line";
-  // Dossier : s'illumine quand on y fait glisser un document (glisser-déposer du Drive).
-  const folder =
-    "inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 text-[0.95rem] font-medium transition data-[drop-target]:scale-105 data-[drop-target]:border-accent data-[drop-target]:bg-accent-soft data-[drop-target]:text-accent";
-
   const openFolder = categories.find((item) => item.id === category);
+  const folderTitle = category === "none" ? t("noCategory") : openFolder?.name;
+  const storageShare =
+    usage.maxBytes === null || usage.maxBytes === 0 ? null : Math.min(1, usage.bytes / usage.maxBytes);
+  // Petit bouton à pictogramme (tri, affichage).
+  const iconButton =
+    "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-hairline bg-white px-4 text-[0.9375rem] font-medium text-night transition hover:border-accent-line";
+  // Dossier : s'illumine quand on y fait glisser un document (glisser-déposer du Drive).
+  const folderTile =
+    "flex min-h-[4.25rem] items-center gap-3 rounded-2xl border border-hairline bg-white px-3.5 py-3 transition hover:border-accent-line hover:shadow-[0_8px_20px_-14px_rgba(15,24,48,.35)] data-[drop-target]:scale-[1.03] data-[drop-target]:border-accent data-[drop-target]:bg-accent-soft";
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
+      {/* En-tête : titre, espace utilisé, puis les deux façons d'ajouter un document. */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
             {t("driveTitle")}
           </h1>
-          <p className="mt-1 text-sm text-ink-soft">
-            {usage.maxDocuments === null
-              ? t("usage.documentsUnlimited", { count: usage.documents })
-              : t("usage.documents", { count: usage.documents, max: usage.maxDocuments })}
-            {" · "}
-            {usage.maxBytes === null
-              ? t("usage.storageUnlimited", { used: formatBytes(usage.bytes, page.locale) })
-              : t("usage.storage", {
-                  used: formatBytes(usage.bytes, page.locale),
-                  max: formatBytes(usage.maxBytes, page.locale),
-                })}
-          </p>
+          <div className="mt-2 flex items-center gap-3">
+            {storageShare !== null && (
+              <span
+                role="meter"
+                aria-label={t("storageLabel")}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(storageShare * 100)}
+                className="h-1.5 w-28 overflow-hidden rounded-full bg-navy/10 sm:w-40"
+              >
+                <span
+                  className="block h-full rounded-full bg-brand"
+                  style={{ width: `${Math.max(storageShare * 100, 2)}%` }}
+                />
+              </span>
+            )}
+            <p className="text-sm text-ink-soft">
+              {usage.maxBytes === null
+                ? t("usage.storageUnlimited", { used: formatBytes(usage.bytes, page.locale) })
+                : t("usage.storage", {
+                    used: formatBytes(usage.bytes, page.locale),
+                    max: formatBytes(usage.maxBytes, page.locale),
+                  })}
+              {usage.maxDocuments !== null && (
+                <> · {t("usage.documents", { count: usage.documents, max: usage.maxDocuments })}</>
+              )}
+            </p>
+          </div>
         </div>
-        {/* Les deux façons d'ajouter un document, côte à côte. */}
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
           <DocumentImport
             tenantId={page.tenantId}
@@ -188,96 +205,22 @@ export default async function DocumentsPage({
 
       <DriveDragDrop tenantId={page.tenantId} />
 
-      {customer && (
-        <p role="status" className={`${ui.warning} flex flex-wrap items-center justify-between gap-2`}>
-          <span>{t("filteredCustomer", { name: customerName })}</span>
-          <Link href={listHref({ cliente: undefined })} className="font-medium underline">
-            {t("showAll")}
-          </Link>
-        </p>
-      )}
-
-      {/* Dossiers : toujours visibles, avec leur nombre de documents. */}
-      <nav aria-label={t("categoriesNav")}>
-        {/* Téléphone : une ligne qui défile ; ordinateur : sur plusieurs lignes. */}
-        <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>li]:shrink-0">
-          <li>
-            <Link
-              href={listHref({ categorie: undefined })}
-              aria-current={!category ? "true" : undefined}
-              className={`${folder} ${!category ? chipOn : chipOff}`}
-            >
-              {t("allCategories")}
-            </Link>
-          </li>
-          {categories.map((item) => (
-            <li key={item.id}>
-              <Link
-                href={listHref({ categorie: item.id })}
-                data-drive-folder={item.id}
-                data-drive-folder-name={item.name}
-                aria-current={category === item.id ? "true" : undefined}
-                className={`${folder} ${category === item.id ? chipOn : chipOff} ${item.documents === 0 && category !== item.id ? "text-ink-soft" : ""}`}
-              >
-                <FolderIcon />
-                {item.name}
-                <span className="tabular-nums opacity-70">{item.documents}</span>
-              </Link>
-            </li>
-          ))}
-          {(uncategorized > 0 || category === "none") && (
-            <li>
-              <Link
-                href={listHref({ categorie: "none" })}
-                data-drive-folder="none"
-                data-drive-folder-name={t("noCategory")}
-                aria-current={category === "none" ? "true" : undefined}
-                className={`${folder} ${category === "none" ? chipOn : chipOff}`}
-              >
-                {t("noCategory")}
-                <span className="tabular-nums opacity-70">{uncategorized}</span>
-              </Link>
-            </li>
-          )}
-          <li>
-            <NewFolder
-              tenantId={page.tenantId}
-              className={`${folder} border-dashed border-accent-line bg-white text-accent hover:border-accent`}
-            />
-          </li>
-        </ul>
-        <p className="mt-1 flex flex-wrap items-center gap-x-4">
-          <span className="hidden text-sm text-ink-soft sm:inline">{t("drag.hint")}</span>
-          <Link
-            href={`${page.base}/documents/categories`}
-            className="inline-flex min-h-11 items-center text-sm font-medium text-ink-soft underline"
-          >
-            {t("categoriesLink")}
-          </Link>
-          <Link
-            href={`${page.base}/documents/corbeille`}
-            className="inline-flex min-h-11 items-center text-sm font-medium text-ink-soft underline"
-          >
-            {t("trashLink")}
-          </Link>
-        </p>
-      </nav>
-
-      {/* Recherche, tri et affichage sur une seule ligne. */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Recherche en tête, puis le tri et l'affichage en pastilles compactes. */}
+      <div className="flex items-center gap-2">
         <LiveSearch
           defaultValue={q}
           placeholder={t("search")}
           buttonLabel={t("searchButton")}
           pageParam="page"
-          className="flex min-w-0 flex-1 basis-72 gap-2"
+          className="flex min-w-0 flex-1 gap-2"
         />
-        <details className="relative">
+        <details className="relative shrink-0">
           <summary
-            className={`${chip} ${chipOff} min-h-12 cursor-pointer list-none rounded-xl [&::-webkit-details-marker]:hidden`}
+            className={`${iconButton} cursor-pointer list-none max-sm:w-12 max-sm:px-0 [&::-webkit-details-marker]:hidden`}
+            title={t("sortCurrent", { sort: t(`sort.${sort}`) })}
           >
-            {t("sortCurrent", { sort: t(`sort.${sort}`) })}
-            <span aria-hidden="true">▾</span>
+            <ToolIcon path="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />
+            <span className="max-sm:sr-only">{t(`sort.${sort}`)}</span>
           </summary>
           <ul className="absolute right-0 z-20 mt-2 w-48 rounded-2xl border border-hairline bg-white p-1 shadow-lg">
             {SORTS.map((key) => (
@@ -300,7 +243,7 @@ export default async function DocumentsPage({
           })}
           aria-label={asList ? t("view.grid") : t("view.list")}
           title={asList ? t("view.grid") : t("view.list")}
-          className={`${chip} ${chipOff} min-h-12 w-12 rounded-xl px-0`}
+          className={`${iconButton} w-12 shrink-0 px-0`}
         >
           <ToolIcon
             path={
@@ -312,75 +255,220 @@ export default async function DocumentsPage({
         </Link>
       </div>
 
-      {result.items.length === 0 ? (
-        <div className={`${panel} text-center`}>
-          <p className="font-medium text-night">{q || category ? t("emptySearch") : t("empty")}</p>
-          <p className="mt-1 text-sm text-ink-soft">
-            {q || category ? t("emptySearchHint") : t("emptyHint")}
-          </p>
-          {q && (
-            <Link
-              href={listHref({ q: undefined })}
-              className="mt-3 inline-flex min-h-11 items-center font-medium text-accent underline"
-            >
-              {t("clearSearch")}
-            </Link>
-          )}
-        </div>
+      {customer && (
+        <p role="status" className={`${ui.warning} flex flex-wrap items-center justify-between gap-2`}>
+          <span>{t("filteredCustomer", { name: customerName })}</span>
+          <Link href={listHref({ cliente: undefined })} className="font-medium underline">
+            {t("showAll")}
+          </Link>
+        </p>
+      )}
+
+      {category ? (
+        // Dans un dossier : le chemin, pour revenir au Drive en un clic.
+        <nav aria-label={t("categoriesNav")} className="flex min-w-0 items-center gap-1.5 text-lg">
+          <Link
+            href={listHref({ categorie: undefined })}
+            className="rounded-lg px-1 font-medium text-ink-soft transition hover:text-accent"
+          >
+            {t("driveTitle")}
+          </Link>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-4 shrink-0 text-ink-soft"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+          <span aria-current="page" className="flex min-w-0 items-center gap-2 font-semibold text-night">
+            <FolderIcon />
+            <span className="truncate">{folderTitle}</span>
+          </span>
+        </nav>
       ) : (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-x-4">
-            <p className="text-sm text-ink-soft">
-              {t("count", { count: result.total })}
-              {q && (
-                <>
-                  {" "}
-                  {t("searchActive", { q })} ·{" "}
-                  <Link href={listHref({ q: undefined })} className="font-medium text-accent underline">
-                    {t("clearSearch")}
-                  </Link>
-                </>
-              )}
-            </p>
+        // Dossiers en tuiles, comme dans un Drive : un clic l'ouvre, on y dépose un document.
+        <section aria-labelledby="drive-folders" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h2 id="drive-folders" className="font-semibold text-night">
+              {t("categoriesNav")}
+            </h2>
+            <div className="flex flex-wrap items-center gap-x-1 text-sm">
+              <NewFolder
+                tenantId={page.tenantId}
+                className="inline-flex min-h-10 items-center rounded-full px-3 font-medium text-accent transition hover:bg-accent-soft"
+              />
+              <Link
+                href={`${page.base}/documents/categories`}
+                className="inline-flex min-h-10 items-center rounded-full px-3 font-medium text-ink-soft transition hover:bg-mist-50 hover:text-night"
+              >
+                {t("manageFolders")}
+              </Link>
+              <Link
+                href={`${page.base}/documents/corbeille`}
+                className="inline-flex min-h-10 items-center rounded-full px-3 font-medium text-ink-soft transition hover:bg-mist-50 hover:text-night"
+              >
+                {t("trashLink")}
+              </Link>
+            </div>
+          </div>
+          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {[
+              ...categories.map((item) => ({ id: item.id, name: item.name, documents: item.documents })),
+              ...(uncategorized > 0 ? [{ id: "none", name: t("noCategory"), documents: uncategorized }] : []),
+            ].map((item) => (
+              <li key={item.id} className="min-w-0">
+                <Link
+                  href={listHref({ categorie: item.id })}
+                  data-drive-folder={item.id}
+                  data-drive-folder-name={item.name}
+                  className={folderTile}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${item.documents > 0 ? "bg-accent-soft text-accent" : "bg-mist-50 text-ink-soft"}`}
+                  >
+                    <FolderIcon />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium text-night">{item.name}</span>
+                    <span className="block text-[0.8125rem] text-ink-soft">
+                      {t("folderCount", { count: item.documents })}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="hidden text-sm text-ink-soft sm:block">{t("drag.hint")}</p>
+        </section>
+      )}
+
+      <section aria-labelledby="drive-files" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h2 id="drive-files" className="font-semibold text-night">
+            {t("filesTitle")}{" "}
+            <span className="font-normal text-ink-soft">· {t("count", { count: result.total })}</span>
+          </h2>
+          {result.items.length > 0 && (
             <ZipDownload
               tenantId={page.tenantId}
               filter={{ q, category, sort, page: pageNumber, customerId: customer?.id }}
               count={result.items.length}
               zipName={t("driveTitle")}
             />
+          )}
+        </div>
+        {q && (
+          <p className="text-sm text-ink-soft">
+            {t("searchActive", { q })} ·{" "}
+            <Link href={listHref({ q: undefined })} className="font-medium text-accent underline">
+              {t("clearSearch")}
+            </Link>
+          </p>
+        )}
+
+        {result.items.length === 0 ? (
+          <div className="rounded-[1.4rem] border border-dashed border-hairline bg-white px-6 py-10 text-center">
+            <DocumentIcon size="size-12 mx-auto" />
+            <p className="mt-3 font-medium text-night">{q || category ? t("emptySearch") : t("empty")}</p>
+            <p className="mt-1 text-sm text-ink-soft">
+              {q || category ? t("emptySearchHint") : t("emptyHint")}
+            </p>
           </div>
-          <ul
-            className={
-              asList
-                ? "divide-y divide-hairline rounded-[1.4rem] border border-hairline bg-white"
-                : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
-            }
-          >
+        ) : asList ? (
+          // Liste : une ligne par document, colonnes sur ordinateur.
+          <div className="overflow-hidden rounded-[1.4rem] border border-hairline bg-white">
+            <div
+              aria-hidden="true"
+              className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1.2fr)_0.8fr_0.6fr] gap-4 border-b border-hairline px-5 py-2.5 text-[0.8125rem] font-medium text-ink-soft lg:grid"
+            >
+              <span>{t("colName")}</span>
+              <span>{t("colFolder")}</span>
+              <span>{t("colDate")}</span>
+              <span>{t("colSize")}</span>
+            </div>
+            <ul className="divide-y divide-hairline">
+              {result.items.map((item) => {
+                const who = [item.customerFirstName, item.customerLastName].filter(Boolean).join(" ");
+                const where = [item.categoryName, who].filter(Boolean).join(" · ");
+                return (
+                  <li key={item.id}>
+                    <Link
+                      href={`${page.base}/documents/${item.id}`}
+                      data-drive-doc={item.id}
+                      className="grid cursor-grab grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 transition-colors hover:bg-mist-50 active:cursor-grabbing data-[dragging]:opacity-40 sm:px-5 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1.2fr)_0.8fr_0.6fr] lg:gap-4"
+                    >
+                      <span className="flex min-w-0 items-center gap-3 max-lg:contents">
+                        <DocumentIcon size="size-9" />
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium text-night">{item.title}</span>
+                          <span className="block truncate text-[0.8125rem] text-ink-soft lg:hidden">
+                            {[where, page.fmt.short(item.createdAt), formatBytes(item.bytes, page.locale)]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </span>
+                      </span>
+                      <span className="hidden truncate text-[0.9375rem] text-ink-soft lg:block">
+                        {where || "—"}
+                      </span>
+                      <span className="hidden text-[0.9375rem] text-ink-soft lg:block">
+                        {page.fmt.short(item.createdAt)}
+                      </span>
+                      <span className="hidden text-[0.9375rem] text-ink-soft tabular-nums lg:block">
+                        {formatBytes(item.bytes, page.locale)}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : (
+          // Grille : une carte par document, avec un aperçu comme dans un Drive.
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {result.items.map((item) => {
               const who = [item.customerFirstName, item.customerLastName].filter(Boolean).join(" ");
               const meta = [
                 page.fmt.short(item.createdAt),
-                formatBytes(item.bytes, page.locale),
-                item.pageCount ? t("pages", { count: item.pageCount }) : null,
+                item.pageCount ? t("pages", { count: item.pageCount }) : formatBytes(item.bytes, page.locale),
               ]
                 .filter(Boolean)
                 .join(" · ");
+              const format = (item.mimeType.split("/")[1] ?? "").split(/[.+-]/)[0].toUpperCase();
               return (
                 <li key={item.id} className="min-w-0">
                   <Link
                     href={`${page.base}/documents/${item.id}`}
                     data-drive-doc={item.id}
-                    className={`cursor-grab active:cursor-grabbing data-[dragging]:opacity-40 ${
-                      asList
-                        ? "flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-mist-50"
-                        : `${panel} flex h-full flex-col gap-3 !p-4 transition hover:border-accent-line`
-                    }`}
+                    className="group flex h-full cursor-grab flex-col overflow-hidden rounded-2xl border border-hairline bg-white transition hover:border-accent-line hover:shadow-[0_10px_24px_-16px_rgba(15,24,48,.4)] active:cursor-grabbing data-[dragging]:opacity-40"
                   >
-                    <DocumentIcon />
-                    <span className="min-w-0 flex-1">
+                    {/* Aperçu : une page stylisée, le format du fichier en pastille. */}
+                    <span
+                      aria-hidden="true"
+                      className="relative flex h-28 items-end justify-center bg-mist-50 px-6 pt-4 sm:h-32"
+                    >
+                      <span className="flex h-full w-[68%] max-w-28 flex-col gap-1.5 rounded-t-lg border border-b-0 border-hairline bg-white px-3 pt-3 shadow-[0_4px_12px_-8px_rgba(15,24,48,.3)] transition group-hover:-translate-y-0.5">
+                        <span className="h-1.5 w-3/4 rounded-full bg-navy/15" />
+                        <span className="h-1.5 w-full rounded-full bg-navy/[0.07]" />
+                        <span className="h-1.5 w-5/6 rounded-full bg-navy/[0.07]" />
+                        <span className="h-1.5 w-2/3 rounded-full bg-navy/[0.07]" />
+                      </span>
+                      {format && (
+                        <span className="absolute left-3 top-3 rounded-md bg-white px-1.5 py-0.5 text-[0.6875rem] font-semibold tracking-wide text-accent shadow-sm">
+                          {format}
+                        </span>
+                      )}
+                    </span>
+                    <span className="min-w-0 border-t border-hairline px-3.5 py-3">
                       <span className="block truncate font-medium text-night">{item.title}</span>
                       {(item.categoryName || who) && (
-                        <span className="mt-0.5 block truncate text-sm text-ink-soft">
+                        <span className="mt-0.5 block truncate text-[0.8125rem] text-ink-soft">
                           {[item.categoryName, who].filter(Boolean).join(" · ")}
                         </span>
                       )}
@@ -391,24 +479,25 @@ export default async function DocumentsPage({
               );
             })}
           </ul>
-          {(pageNumber > 1 || result.hasMore) && (
-            <nav aria-label={t("pagination")} className="flex justify-between gap-3">
-              {pageNumber > 1 ? (
-                <Link href={listHref({ page: pageNumber - 1 })} className={`${ui.secondaryButton} sm:w-auto`}>
-                  {t("previous")}
-                </Link>
-              ) : (
-                <span />
-              )}
-              {result.hasMore && (
-                <Link href={listHref({ page: pageNumber + 1 })} className={`${ui.secondaryButton} sm:w-auto`}>
-                  {t("next")}
-                </Link>
-              )}
-            </nav>
-          )}
-        </>
-      )}
+        )}
+
+        {(pageNumber > 1 || result.hasMore) && (
+          <nav aria-label={t("pagination")} className="flex justify-between gap-3">
+            {pageNumber > 1 ? (
+              <Link href={listHref({ page: pageNumber - 1 })} className={`${ui.secondaryButton} sm:w-auto`}>
+                {t("previous")}
+              </Link>
+            ) : (
+              <span />
+            )}
+            {result.hasMore && (
+              <Link href={listHref({ page: pageNumber + 1 })} className={`${ui.secondaryButton} sm:w-auto`}>
+                {t("next")}
+              </Link>
+            )}
+          </nav>
+        )}
+      </section>
     </div>
   );
 }
