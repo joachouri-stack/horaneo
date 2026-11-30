@@ -1,7 +1,11 @@
 import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
-import { DOCUMENT_MAX_ACTIVE_SHARES, DOCUMENT_SHARE_DAYS } from "@/config/documents";
+import {
+  DOCUMENT_MAX_ACTIVE_SHARES,
+  DOCUMENT_QUICK_SHARE_DAYS,
+  DOCUMENT_SHARE_DAYS,
+} from "@/config/documents";
 import type { Transaction } from "@/db/client";
 import { businesses, documents, documentShares, documentVersions } from "@/db/schema";
 import {
@@ -181,6 +185,46 @@ export async function createShare(
     details: { days: input.days, password: input.password ? 1 : 0 },
   });
   return share;
+}
+
+/**
+ * Partage rapide depuis le menu d'un document du Drive : un lien sans mot de passe, sur la
+ * version actuelle. Un lien encore valable au moins un jour est réutilisé plutôt que d'en créer
+ * un nouveau à chaque partage.
+ */
+export async function quickShare(
+  tx: Transaction,
+  tenantId: string,
+  raw: { documentId: string; userId: string | null },
+  now = new Date(),
+) {
+  const documentId = z.uuid().parse(raw.documentId);
+  await assertFeature(tx, tenantId, "documents");
+  const document = await activeDocument(tx, tenantId, documentId);
+  if (document.deletedAt || !document.currentVersionId) throw new AppError("not_found");
+  const [existing] = await tx
+    .select({ id: documentShares.id, businessId: documentShares.businessId })
+    .from(documentShares)
+    .where(
+      and(
+        eq(documentShares.documentId, document.id),
+        eq(documentShares.versionId, document.currentVersionId),
+        isNull(documentShares.revokedAt),
+        isNull(documentShares.passwordHash),
+        gt(documentShares.expiresAt, new Date(now.getTime() + 24 * 60 * 60 * 1000)),
+      ),
+    )
+    .orderBy(desc(documentShares.expiresAt))
+    .limit(1);
+  const share =
+    existing ??
+    (await createShare(
+      tx,
+      tenantId,
+      { documentId: document.id, days: DOCUMENT_QUICK_SHARE_DAYS, userId: raw.userId },
+      now,
+    ));
+  return { share, title: document.title };
 }
 
 /** Liens de partage d'un document, les plus récents d'abord. */

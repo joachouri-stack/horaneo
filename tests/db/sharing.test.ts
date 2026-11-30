@@ -19,6 +19,7 @@ import type { FileStorage } from "@/lib/storage/types";
 import { editDocument, getDocument, importDocument, trashDocument } from "@/modules/documents/documents";
 import {
   createShare,
+  quickShare,
   exportDocumentFile,
   loadShare,
   revokeShare,
@@ -226,6 +227,20 @@ describe.skipIf(!hasTestDatabase || !hasPdfTools)("documents : mot de passe, PDF
         ),
       ),
     ).toBe("document_not_protected");
+  });
+
+  it("partage rapide du Drive : un lien sans mot de passe, réutilisé tant qu'il est valable", async () => {
+    const s = await setup("starter");
+    const first = await as(s.tenantId, (tx) =>
+      quickShare(tx, s.tenantId, { documentId: s.documentId, userId: null }),
+    );
+    const again = await as(s.tenantId, (tx) =>
+      quickShare(tx, s.tenantId, { documentId: s.documentId, userId: null }),
+    );
+    expect(again.share.id).toBe(first.share.id);
+    expect(first.title).toBe("facture");
+    const link = { tenantId: s.tenantId, businessId: first.share.businessId, shareId: first.share.id };
+    expect((await as(s.tenantId, (tx) => loadShare(tx, link)))?.state).toBe("open");
   });
 
   it("lien de partage : ouvert, compté, puis désactivé ; expiré après la durée choisie", async () => {
