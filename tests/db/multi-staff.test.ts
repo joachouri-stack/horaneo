@@ -9,6 +9,7 @@ import { cancelByCustomer } from "@/modules/booking/manage";
 import { localToUtc } from "@/modules/booking/time";
 import { saveService } from "@/modules/catalog/services";
 import { AppError } from "@/modules/errors";
+import { monthDetails, monthStats } from "@/modules/stats/month";
 import { replaceOpeningHours } from "@/modules/schedule/opening-hours";
 import { saveStaff } from "@/modules/team/staff";
 import { createTenant } from "@/modules/tenants/create";
@@ -136,6 +137,18 @@ describe.skipIf(!hasTestDatabase)("réservation avec plusieurs collaboratrices",
         book(s.id, { serviceIds: [s.massage.id, s.soin.id], staffPlan: [s.lea.id, s.ines.id] }),
       ),
     ).toBe("slot_unavailable");
+  });
+
+  it("statistiques : une réservation, panier entier, chiffre réparti entre les deux membres", async () => {
+    const s = await setup();
+    await book(s.id, { serviceIds: [s.massage.id, s.soin.id], staffPlan: [s.lea.id, s.ines.id] });
+    const stats = await asSite(s.id, (tx) => monthStats(tx, s.id, "2026-10", TZ, "fr", NOW));
+    expect(stats).toMatchObject({ appointments: 1, online: 1, manual: 0, revenueCents: 11000 });
+    const details = await asSite(s.id, (tx) => monthDetails(tx, s.id, "2026-10", TZ));
+    expect(details.averageBasketCents).toBe(11000);
+    expect(details.days.find((day) => day.date === DAY)).toMatchObject({ online: 1, revenueCents: 11000 });
+    const byName = Object.fromEntries(details.staff.map((member) => [member.name, member.revenueCents]));
+    expect(byName).toEqual({ Léa: 7000, Inès: 4000 });
   });
 
   it("sans préférence : une seule collaboratrice pour tout si elle est libre", async () => {
