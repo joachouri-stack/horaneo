@@ -281,7 +281,23 @@ async function managerEmails(tx: Transaction, tenantId: string, row: MessageRow)
         !row.businessId && subscription ? eq(businesses.isPrimary, true) : undefined,
       ),
     );
-  return [...new Set(rows.map((row) => row.email).filter(Boolean))];
+  const emails = [...new Set(rows.map((row) => row.email).filter(Boolean))];
+  if (emails.length > 0) return emails;
+  // Aucun compte gérante relié à cette entreprise (site créé par l'administratrice, deuxième
+  // professionnelle sans accès…) : l'alerte part à l'adresse de l'entreprise, sinon du site.
+  const [contact] = await tx
+    .select({ business: businesses.email, site: tenants.email })
+    .from(tenants)
+    .leftJoin(
+      businesses,
+      and(
+        eq(businesses.tenantId, tenants.id),
+        row.businessId ? eq(businesses.id, row.businessId) : eq(businesses.isPrimary, true),
+      ),
+    )
+    .where(eq(tenants.id, tenantId));
+  const fallback = contact?.business || contact?.site;
+  return fallback ? [fallback] : [];
 }
 
 /** E-mails envoyés aussi sur le site de démonstration (ceux du rendez-vous de la personne qui l'essaie). */

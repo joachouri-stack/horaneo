@@ -2624,7 +2624,8 @@
           "no_email": "La cliente n'a pas d'adresse e-mail.",
           "not_confirmed": "Rendez-vous plus confirmé (annulé ou en attente d'acompte).",
           "past": "Rendez-vous déjà passé.",
-          "no_appointment": "Rendez-vous introuvable (supprimé)."
+          "no_appointment": "Rendez-vous introuvable (supprimé).",
+          "no_manager": "Aucune adresse pour la gérante : ni compte gérante, ni e-mail de l'entreprise ou du site."
         },
         "templates": {
           "customer_confirmation": "Confirmation de rendez-vous",
