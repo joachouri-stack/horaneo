@@ -4,7 +4,7 @@ import type { Transaction } from "@/db/client";
 import { assets, sitePages, tenants } from "@/db/schema";
 import type { LocalizedText } from "@/i18n/locales";
 import { AppError } from "@/modules/errors";
-import { retireAsset } from "@/modules/media/assets";
+import { restoreAsset, retireAsset } from "@/modules/media/assets";
 import { setLocalized } from "./localized";
 
 /**
@@ -51,6 +51,25 @@ export const PAGE_PHOTO_FIELD: Partial<Record<SitePageKey, string>> = {
 };
 
 export type PageContent = Record<string, LocalizedText | string | null | undefined>;
+
+/** Versions gardées par page (« Revenir à la version précédente »). */
+export const PAGE_HISTORY_MAX = 10;
+
+type PageVersion = { content: Record<string, unknown>; savedAt: string };
+
+/**
+ * Historique après un changement : le contenu actuel devient la dernière version précédente
+ * (rien n'est ajouté si le contenu ne change pas).
+ */
+function historyAfter(
+  page: { content: unknown; history: PageVersion[] | null; updatedAt: Date },
+  next: PageContent,
+) {
+  const history = page.history ?? [];
+  const current = (page.content ?? {}) as Record<string, unknown>;
+  if (JSON.stringify(current) === JSON.stringify(next)) return history;
+  return [...history, { content: current, savedAt: page.updatedAt.toISOString() }].slice(-PAGE_HISTORY_MAX);
+}
 
 /**
  * Textes que la gérante modifie elle-même depuis son espace (« Mon site » →
@@ -110,9 +129,10 @@ export async function updatePageTexts(
 ) {
   const input = pageTextsInput.parse(raw);
   const { page, locale } = await loadPage(tx, tenantId, input.pageKey);
+  const content = mergeTexts(page, input.pageKey, input.texts, locale);
   const [updated] = await tx
     .update(sitePages)
-    .set({ content: mergeTexts(page, input.pageKey, input.texts, locale) })
+    .set({ content, history: historyAfter(page, content) })
     .where(eq(sitePages.id, page.id))
     .returning();
   return updated;
@@ -142,6 +162,7 @@ export async function updatePage(tx: Transaction, tenantId: string, raw: z.input
     .update(sitePages)
     .set({
       content,
+      history: historyAfter(page, content),
       seoTitle:
         input.seoTitle !== undefined ? setLocalized(page.seoTitle, locale, input.seoTitle) : page.seoTitle,
       seoDescription:
@@ -185,8 +206,21 @@ export async function replacePagePhoto(
   const content: PageContent = { ...((page.content as PageContent) ?? {}) };
   const previous = typeof content[field] === "string" ? (content[field] as string) : null;
   content[field] = assetId;
-  await tx.update(sitePages).set({ content }).where(eq(sitePages.id, page.id));
+  await tx
+    .update(sitePages)
+    .set({ content, history: historyAfter(page, content) })
+    .where(eq(sitePages.id, page.id));
   if (!previous || previous === assetId) return;
+  await retireIfUnused(tx, tenantId, previous, assetId);
+}
+
+/** Photo qui ne sert plus sur aucune page : mise de côté (restaurable quelques jours). */
+async function retireIfUnused(
+  tx: Transaction,
+  tenantId: string,
+  previous: string,
+  replacedBy: string | null,
+) {
   // L'ancienne photo sert peut-être encore ailleurs (autre page) : on la garde.
   const others = await tx
     .select({ content: sitePages.content })
@@ -200,6 +234,50 @@ export async function replacePagePhoto(
     .from(assets)
     .where(and(eq(assets.id, previous), eq(assets.tenantId, tenantId)));
   if (!stillUsed && old?.kind === "cover" && old.status === "active") {
-    await retireAsset(tx, tenantId, previous, assetId);
+    await retireAsset(tx, tenantId, previous, replacedBy);
   }
+}
+
+/** Ce que propose « Revenir à la version précédente » : la date de la dernière version gardée. */
+export function previousVersionDate(page: { history: PageVersion[] | null } | undefined) {
+  const last = page?.history?.at(-1);
+  return last ? new Date(last.savedAt) : null;
+}
+
+/**
+ * Revenir à la version précédente d'une page : textes et photo d'avant le dernier changement.
+ * L'ancienne photo, mise de côté depuis, est remise en place si elle est encore gardée ; sinon
+ * la photo actuelle reste.
+ */
+export async function restorePreviousVersion(tx: Transaction, tenantId: string, pageKey: SitePageKey) {
+  const { page } = await loadPage(tx, tenantId, pageKey);
+  const history = page.history ?? [];
+  const last = history.at(-1);
+  if (!last) throw new AppError("page_no_previous_version");
+  const current = (page.content ?? {}) as PageContent;
+  const content = { ...(last.content as PageContent) };
+  const field = PAGE_PHOTO_FIELD[pageKey];
+  const before = field && typeof current[field] === "string" ? (current[field] as string) : null;
+  if (field) {
+    const wanted = typeof content[field] === "string" ? (content[field] as string) : null;
+    if (wanted && wanted !== before) {
+      const [asset] = await tx
+        .select({ status: assets.status })
+        .from(assets)
+        .where(and(eq(assets.id, wanted), eq(assets.tenantId, tenantId)));
+      if (asset?.status === "replaced") await restoreAsset(tx, tenantId, wanted).catch(() => null);
+      const [after] = await tx
+        .select({ status: assets.status })
+        .from(assets)
+        .where(and(eq(assets.id, wanted), eq(assets.tenantId, tenantId)));
+      // Photo supprimée entre-temps : on garde la photo actuelle.
+      if (after?.status !== "active") content[field] = before;
+    }
+  }
+  await tx
+    .update(sitePages)
+    .set({ content, history: history.slice(0, -1) })
+    .where(eq(sitePages.id, page.id));
+  const now = field && typeof content[field] === "string" ? (content[field] as string) : null;
+  if (before && before !== now) await retireIfUnused(tx, tenantId, before, now);
 }

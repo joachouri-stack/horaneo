@@ -5,6 +5,7 @@ import { canAccess } from "@/modules/team/access";
 import {
   photoAction,
   removeStoryPhotoAction,
+  restorePageVersionAction,
   savePageTextsAction,
   savePaletteAction,
   saveSiteMenuAction,
@@ -31,6 +32,7 @@ export default async function MySitePage({ params }: PageProps<"/[locale]/espace
         cover: uploadHomeCoverAction,
         storyPhoto: uploadStoryPhotoAction,
         storyPhotoRemove: removeStoryPhotoAction,
+        restoreVersion: restorePageVersionAction,
         pageTexts: savePageTextsAction,
         photo: photoAction,
         uploadPhoto: uploadPhotoAction,

@@ -32,6 +32,7 @@ import {
   updatePageTexts,
   ensureSitePage,
   replacePagePhoto,
+  restorePreviousVersion,
 } from "@/modules/content/pages";
 import { deleteTestimonial, saveTestimonial } from "@/modules/content/testimonials";
 import { moveAsset, restoreAsset, retireAsset, uploadAsset, uploadLogo } from "@/modules/media/assets";
@@ -732,4 +733,13 @@ export async function removeStoryPhotoAction(_previous: Previous, data: FormData
     await ensureSitePage(tx, tenantId, "story");
     await replacePagePhoto(tx, tenantId, "story", null);
   });
+}
+
+/** Éditeur du site (admin) : « Revenir à la version précédente » d'une page. */
+export async function restorePageVersionAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const pageKey = z.enum(SITE_PAGE_KEYS).parse(form.text(data, "pageKey"));
+  return adminMutation({ action: "page.version_restored", tenantId, details: { pageKey } }, (tx) =>
+    restorePreviousVersion(tx, tenantId, pageKey),
+  );
 }

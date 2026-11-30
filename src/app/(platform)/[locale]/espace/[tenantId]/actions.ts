@@ -81,6 +81,7 @@ import {
   updatePageTexts,
   ensureSitePage,
   replacePagePhoto,
+  restorePreviousVersion,
 } from "@/modules/content/pages";
 import { deleteTestimonial, saveTestimonial } from "@/modules/content/testimonials";
 import {
@@ -658,6 +659,16 @@ export async function uploadStoryPhotoAction(_previous: Previous, data: FormData
     });
     await replacePagePhoto(tx, tenantId, "story", assetId);
     return { assetId };
+  });
+}
+
+/** « Revenir à la version précédente » d'une page du site (textes et photo). */
+export async function restorePageVersionAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const pageKey = z.enum(MANAGER_PAGE_KEYS).parse(form.text(data, "pageKey"));
+  return managerMutation(tenantId, "site", "page.version_restored", async (tx, context) => {
+    await assertPrimaryBusiness(tx, tenantId, context.businessId, "site_content_primary_only");
+    await restorePreviousVersion(tx, tenantId, pageKey);
   });
 }
 

@@ -10,7 +10,13 @@ import type { Transaction } from "@/db/client";
 import { createLocalStorage } from "@/lib/storage/local";
 import type { FileStorage } from "@/lib/storage/types";
 import { saveCategory, saveService } from "@/modules/catalog/services";
-import { replaceHomeCover, replacePagePhoto, updatePage, updatePageTexts } from "@/modules/content/pages";
+import {
+  replaceHomeCover,
+  replacePagePhoto,
+  restorePreviousVersion,
+  updatePage,
+  updatePageTexts,
+} from "@/modules/content/pages";
 import { saveTestimonial } from "@/modules/content/testimonials";
 import { retireAsset, uploadAsset, uploadLogo } from "@/modules/media/assets";
 import { replaceOpeningHours } from "@/modules/schedule/opening-hours";
@@ -231,6 +237,42 @@ describe.skipIf(!hasTestDatabase)("site d'un client : données affichées", () =
     expect(old.status).toBe("replaced");
     await asManager((tx) => replacePagePhoto(tx, tenant.id, "story", null));
     expect((await load(tenant.id))!.pages.story?.photo).toBeNull();
+  });
+
+  it("revenir à la version précédente de l'accueil : textes et photo d'avant", async () => {
+    const tenant = await newTenant("serenite");
+    const asManager = <T>(fn: (tx: Transaction) => Promise<T>) => withTenant(tenant.id, fn, app);
+    const upload = () =>
+      asManager(async (tx) =>
+        uploadAsset(tx, store, tenant.id, { bytes: await png(), kind: "cover", uploadedByUserId: null }),
+      );
+    const original = await upload();
+    await asManager((tx) => replaceHomeCover(tx, tenant.id, original.id));
+    await asManager((tx) =>
+      updatePageTexts(tx, tenant.id, { pageKey: "home", texts: { tagline: "Accroche d'origine" } }),
+    );
+    // La gérante change tout.
+    const messy = await upload();
+    await asManager((tx) => replaceHomeCover(tx, tenant.id, messy.id));
+    await asManager((tx) =>
+      updatePageTexts(tx, tenant.id, { pageKey: "home", texts: { tagline: "N'importe quoi" } }),
+    );
+    // Deux retours en arrière : le texte, puis la photo.
+    await asManager((tx) => restorePreviousVersion(tx, tenant.id, "home"));
+    let site = (await load(tenant.id))!;
+    expect(site.pages.home?.texts.tagline).toBe("Accroche d'origine");
+    expect(site.pages.home?.photo?.key).toBe(messy.storageKey);
+    await asManager((tx) => restorePreviousVersion(tx, tenant.id, "home"));
+    site = (await load(tenant.id))!;
+    expect(site.pages.home?.photo?.key).toBe(original.storageKey);
+    const [back] = await owner.select().from(assets).where(eq(assets.id, original.id));
+    expect(back.status).toBe("active");
+    const [dropped] = await owner.select().from(assets).where(eq(assets.id, messy.id));
+    expect(dropped.status).toBe("replaced");
+    // Jusqu'au tout début : plus de version précédente.
+    await asManager((tx) => restorePreviousVersion(tx, tenant.id, "home"));
+    await asManager((tx) => restorePreviousVersion(tx, tenant.id, "home"));
+    await expect(asManager((tx) => restorePreviousVersion(tx, tenant.id, "home"))).rejects.toThrow();
   });
 
   it("textes de présentation : la gérante les modifie, sans toucher au référencement ni à la publication", async () => {

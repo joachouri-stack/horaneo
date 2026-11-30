@@ -92,6 +92,11 @@ export const sitePages = pgTable(
     tenantId: tenantRef(),
     pageKey: sitePageKeyEnum().notNull(),
     content: jsonb().notNull().default({}),
+    /**
+     * Versions précédentes du contenu (les plus anciennes d'abord, 10 au plus) : « Revenir à la
+     * version précédente » dans « Mon site ».
+     */
+    history: jsonb().$type<{ content: Record<string, unknown>; savedAt: string }[]>().notNull().default([]),
     seoTitle: localized(),
     seoDescription: localized(),
     /** Interrupteur de l'administratrice : une page vide est de toute façon masquée. */
