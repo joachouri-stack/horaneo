@@ -195,6 +195,8 @@ export const staffMembers = pgTable(
       .notNull()
       .default(sql`app_current_business()`),
     name: text().notNull(),
+    /** Métier affiché sur le site (ex. « Esthéticienne, spécialiste du regard »). */
+    role: localized(),
     bio: localized(),
     photoAssetId: uuid(),
     /** Renseigné si le membre se connecte un jour à l'espace gérante. */

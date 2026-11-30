@@ -435,6 +435,7 @@ export async function loadSiteData(tx: Transaction, tenantId: string, locale?: L
       id: member.id,
       businessId: member.businessId,
       name: member.name,
+      role: text(member.role),
       bio: text(member.bio),
       photo: image(member.photoAssetId),
       serviceIds: links.filter((link) => link.staffId === member.id).map((link) => link.serviceId),

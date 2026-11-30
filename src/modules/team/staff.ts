@@ -21,7 +21,8 @@ import { assertQuota } from "@/modules/quotas";
 
 export const staffInput = z.object({
   name: z.string().trim().min(1).max(80),
-  bio: z.string().trim().max(1000).optional(),
+  role: z.string().trim().max(120).optional(),
+  bio: z.string().trim().max(2000).optional(),
   color: z.string().regex(HEX_COLOR).optional(),
   isActive: z.boolean().default(true),
   serviceIds: z.array(z.uuid()).default([]),
@@ -130,6 +131,7 @@ export async function saveStaff(
       .update(staffMembers)
       .set({
         name: input.name,
+        role: setLocalized(existing.role, tenant.locale, input.role),
         bio: setLocalized(existing.bio, tenant.locale, input.bio),
         color: input.color ?? existing.color,
         isActive: input.isActive,
@@ -151,6 +153,7 @@ export async function saveStaff(
     .values({
       tenantId,
       name: input.name,
+      role: setLocalized({}, tenant.locale, input.role),
       bio: setLocalized({}, tenant.locale, input.bio),
       color: input.color,
       isActive: input.isActive,
@@ -208,4 +211,29 @@ export async function deleteStaff(tx: Transaction, tenantId: string, staffId: st
       );
     return { deleted: false, upcoming };
   }
+}
+
+/**
+ * Le membre de l'équipe qui est la professionnelle d'une entreprise (sa carte sur le site) :
+ * même prénom que l'entreprise, ou seul membre actif. Sinon : aucun.
+ */
+export async function ownerCardMember(
+  tx: Transaction,
+  tenantId: string,
+  business: { id: string; name: string },
+) {
+  const team = await tx
+    .select()
+    .from(staffMembers)
+    .where(
+      and(
+        eq(staffMembers.tenantId, tenantId),
+        eq(staffMembers.businessId, business.id),
+        eq(staffMembers.isActive, true),
+      ),
+    );
+  const name = business.name.trim().toLowerCase();
+  return (
+    team.find((member) => member.name.trim().toLowerCase() === name) ?? (team.length === 1 ? team[0] : null)
+  );
 }

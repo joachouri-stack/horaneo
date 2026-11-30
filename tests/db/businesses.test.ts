@@ -375,6 +375,28 @@ describe.skipIf(!hasTestDatabase)("plusieurs entreprises sur un même site", () 
       quote: "",
       availability: "Du mardi au samedi",
     });
+    // Sa fiche Équipe reçoit le même métier et la même présentation (ce que le site affiche).
+    const [member] = await platform((tx) =>
+      tx.select().from(staffMembers).where(eq(staffMembers.businessId, site.laila.id)),
+    );
+    expect(member.role?.fr).toBe("Esthéticienne, spécialiste du regard et des sourcils");
+    expect(member.bio?.fr).toBe("Formée aux techniques récentes.");
+    // Modifiés ensuite depuis la fiche Équipe : le site suit.
+    await platform(
+      (tx) =>
+        saveStaff(
+          tx,
+          site.tenantId,
+          { name: member.name, role: "Facialiste", bio: "13 ans de passion.", serviceIds: [] },
+          member.id,
+        ),
+      site.laila.id,
+    );
+    const after = await asBusiness(null, (tx) => loadSiteData(tx, site.tenantId));
+    expect(after?.staff.find((item) => item.id === member.id)).toMatchObject({
+      role: "Facialiste",
+      bio: "13 ans de passion.",
+    });
     await expect(
       platform((tx) => updateBusinessTexts(tx, site.tenantId, site.laila.id, { role: "x".repeat(200) })),
     ).rejects.toThrow();
