@@ -201,6 +201,35 @@ export async function moveAppointment(
   return { from: appointment.startsAt, to: target.start };
 }
 
+/** Durées possibles quand on étire un rendez-vous dans l'agenda (minutes). */
+export const RESIZE_MINUTES = { min: 5, max: 12 * 60 } as const;
+
+/**
+ * Change la durée d'un rendez-vous (même début, même membre) : la fin bouge, la pause qui suit
+ * reste la même. Le client n'est pas prévenu, son heure de rendez-vous ne change pas.
+ */
+export async function resizeAppointment(
+  tx: Transaction,
+  tenantId: string,
+  appointmentId: string,
+  durationMinutes: number,
+) {
+  const minutes = z.number().int().min(RESIZE_MINUTES.min).max(RESIZE_MINUTES.max).parse(durationMinutes);
+  const appointment = await loadAppointment(tx, tenantId, appointmentId, true);
+  if (appointment.status !== "confirmed") throw new AppError("booking_not_modifiable");
+  const buffer = appointment.blockedUntil.getTime() - appointment.endsAt.getTime();
+  const endsAt = addMinutes(appointment.startsAt, minutes);
+  try {
+    await tx
+      .update(appointments)
+      .set({ endsAt, blockedUntil: new Date(endsAt.getTime() + buffer) })
+      .where(eq(appointments.id, appointment.id));
+  } catch (error) {
+    slotTaken(error);
+  }
+  return { from: appointment.endsAt, to: endsAt };
+}
+
 export const manualAppointmentInput = z.object({
   serviceIds: z.array(z.uuid()).min(1).max(10),
   staffId: z.uuid(),

@@ -3426,12 +3426,14 @@
       "addedSeries": "{count, plural, one {# rendez-vous ajouté à l'agenda.} other {# rendez-vous ajoutés à l'agenda.}}",
       "addedSkipped": "Déjà pris, non ajoutés : {dates}.",
       "drag": {
-        "hint": "Astuce : faites glisser un rendez-vous pour changer son heure ou son membre (sur téléphone : appui long, puis glissez).",
+        "hint": "Astuce : faites glisser un rendez-vous pour changer son heure ou son membre, ou tirez son bas pour changer sa durée (sur téléphone : appui long, puis glissez).",
         "bubbleWith": "{time} · {name}",
         "confirm": "Déplacer le rendez-vous de {name} à {time} ? Le client est prévenu du nouvel horaire.",
         "confirmWith": "Déplacer le rendez-vous de {name} à {time} avec {staff} ? Le client est prévenu si l'horaire change.",
         "saving": "Déplacement du rendez-vous…",
-        "done": "Rendez-vous déplacé."
+        "done": "Rendez-vous déplacé.",
+        "confirmResize": "Rendez-vous de {name} : {start} – {end} ?",
+        "resized": "Durée du rendez-vous modifiée."
       }
     },
     "unavailability": {

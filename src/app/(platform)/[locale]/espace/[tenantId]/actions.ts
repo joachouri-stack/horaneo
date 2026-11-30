@@ -49,6 +49,7 @@ import {
   createManualAppointment,
   createManualSeries,
   moveAppointment,
+  resizeAppointment,
   setAttendance,
   updateAppointmentTotal,
   updateInternalNote,
@@ -206,6 +207,15 @@ export async function moveAppointmentAction(_previous: Previous, data: FormData)
       start: await localStart(tx, tenantId, data),
       staffId: idOf(data, "staffId")!,
     });
+  });
+}
+
+/** Agenda : durée changée en étirant le bas du rendez-vous. */
+export async function resizeAppointmentAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "agenda", "appointment.resized", async (tx, { space }) => {
+    await assertAppointmentInScope(tx, tenantId, space, idOf(data)!);
+    return resizeAppointment(tx, tenantId, idOf(data)!, Number(form.text(data, "durationMinutes")));
   });
 }
 

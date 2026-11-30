@@ -2,7 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { moveAppointmentAction } from "@/app/(platform)/[locale]/espace/[tenantId]/actions";
+import {
+  moveAppointmentAction,
+  resizeAppointmentAction,
+} from "@/app/(platform)/[locale]/espace/[tenantId]/actions";
 import { useRouter } from "@/i18n/navigation";
 
 /** Pas du déplacement (minutes) et seuils du geste. */
@@ -12,16 +15,23 @@ const TOUCH_HOLD_MS = 350;
 const TOUCH_TOLERANCE = 8;
 
 type Drag = {
+  /** Déplacer le rendez-vous, ou changer sa durée en tirant son bas. */
+  mode: "move" | "resize";
   element: HTMLElement;
   id: string;
   name: string;
   staffId: string;
   date: string;
   startMinute: number;
+  endMinute: number;
+  /** Hauteur d'origine du bloc (rendue par la page), remise en cas d'annulation. */
+  height: string;
   /** Écart entre le haut du bloc et le doigt / la souris (px). */
   grabOffset: number;
   origin: DOMRect;
   target: { date: string; staffId: string; staffName: string; minute: number } | null;
+  /** Durée : nouvelle fin (minutes depuis minuit). */
+  end: number | null;
 };
 
 const hhmm = (minute: number) =>
@@ -62,7 +72,12 @@ export function AgendaDrag({
   useEffect(() => {
     const container = root.current;
     if (!container) return;
-    let pending: { event: PointerEvent; element: HTMLElement; timer: number | null } | null = null;
+    let pending: {
+      event: PointerEvent;
+      element: HTMLElement;
+      resize: boolean;
+      timer: number | null;
+    } | null = null;
     let drag: Drag | null = null;
     // Certains navigateurs de téléphone interrompent les « pointer events » pendant le geste
     // (pointercancel) : on suit alors le doigt avec les « touch events » jusqu'au lâcher.
@@ -75,18 +90,22 @@ export function AgendaDrag({
       return found instanceof HTMLElement ? found : null;
     };
 
-    const begin = (event: PointerEvent, element: HTMLElement) => {
+    const begin = (event: PointerEvent, element: HTMLElement, resize: boolean) => {
       const rect = element.getBoundingClientRect();
       drag = {
+        mode: resize ? "resize" : "move",
         element,
         id: element.dataset.dragId!,
         name: element.dataset.dragName ?? "",
         staffId: element.dataset.dragStaff!,
         date: element.dataset.dragDate!,
         startMinute: Number(element.dataset.dragStart),
+        endMinute: Number(element.dataset.dragEnd),
+        height: element.style.height,
         grabOffset: event.clientY - rect.top,
         origin: rect,
         target: null,
+        end: null,
       };
       element.style.zIndex = "40";
       element.style.opacity = "0.9";
@@ -96,8 +115,28 @@ export function AgendaDrag({
       move(event.clientX, event.clientY);
     };
 
+    // Bas du rendez-vous tiré : nouvelle fin par quart d'heure, au moins un quart d'heure.
+    const stretch = (y: number) => {
+      if (!drag) return;
+      const area = (drag.element.parentElement ?? drag.element).getBoundingClientRect();
+      const raw = firstMinute + ((y - area.top) / hourHeight) * 60;
+      const end = Math.max(
+        drag.startMinute + SNAP_MINUTES,
+        Math.min(24 * 60, Math.round(raw / SNAP_MINUTES) * SNAP_MINUTES),
+      );
+      drag.end = end;
+      drag.element.style.height = `${Math.max(((end - drag.startMinute) / 60) * hourHeight - 2, 16)}px`;
+      const bottom = area.top + ((end - firstMinute) / 60) * hourHeight;
+      setBubble({
+        x: drag.origin.left + drag.origin.width / 2,
+        y: bottom + 34,
+        text: `${hhmm(drag.startMinute)} – ${hhmm(end)}`,
+      });
+    };
+
     const move = (x: number, y: number) => {
       if (!drag) return;
+      if (drag.mode === "resize") return stretch(y);
       const column = columnAt(x, y);
       if (!column) return;
       const area = column.getBoundingClientRect();
@@ -127,6 +166,7 @@ export function AgendaDrag({
     const reset = () => {
       if (drag) {
         drag.element.style.transform = "";
+        drag.element.style.height = drag.height;
         drag.element.style.zIndex = "";
         drag.element.style.opacity = "";
         drag.element.style.boxShadow = "";
@@ -138,8 +178,48 @@ export function AgendaDrag({
       setBubble(null);
     };
 
+    const saved = (current: Drag, text: string) => {
+      setMessage({ ok: true, text });
+      // Le bloc reste à sa nouvelle place le temps que l'agenda se recharge.
+      current.element.dataset.moved = "1";
+      current.element.style.zIndex = "";
+      current.element.style.opacity = "";
+      current.element.style.boxShadow = "";
+      drag = null;
+      followTouch = false;
+      setBubble(null);
+      document.body.style.userSelect = "";
+      router.refresh();
+    };
+
+    const finishResize = async (current: Drag) => {
+      const end = current.end;
+      if (end === null || end === current.endMinute) return reset();
+      const question = t("confirmResize", {
+        name: current.name,
+        start: hhmm(current.startMinute),
+        end: hhmm(end),
+      });
+      if (!window.confirm(question)) return reset();
+      savingRef.current = true;
+      setSaving(true);
+      const data = new FormData();
+      data.set("tenantId", tenantId);
+      data.set("id", current.id);
+      data.set("durationMinutes", String(end - current.startMinute));
+      const result = await resizeAppointmentAction(null, data);
+      savingRef.current = false;
+      setSaving(false);
+      if (result.ok) saved(current, t("resized"));
+      else {
+        setMessage({ ok: false, text: tErrors(result.error) });
+        reset();
+      }
+    };
+
     const finish = async () => {
       const current = drag;
+      if (current?.mode === "resize") return finishResize(current);
       if (!current?.target) return reset();
       const { target } = current;
       const unchanged =
@@ -162,19 +242,8 @@ export function AgendaDrag({
       const result = await moveAppointmentAction(null, data);
       savingRef.current = false;
       setSaving(false);
-      if (result.ok) {
-        setMessage({ ok: true, text: t("done") });
-        // Le bloc reste à sa nouvelle place le temps que l'agenda se recharge.
-        current.element.dataset.moved = "1";
-        current.element.style.zIndex = "";
-        current.element.style.opacity = "";
-        current.element.style.boxShadow = "";
-        drag = null;
-        followTouch = false;
-        setBubble(null);
-        document.body.style.userSelect = "";
-        router.refresh();
-      } else {
+      if (result.ok) saved(current, t("done"));
+      else {
         setMessage({ ok: false, text: tErrors(result.error) });
         reset();
       }
@@ -185,15 +254,17 @@ export function AgendaDrag({
       const element = (event.target as HTMLElement).closest<HTMLElement>("[data-drag-id]");
       if (!element || !container.contains(element)) return;
       setMessage(null);
+      const resize = Boolean((event.target as HTMLElement).closest("[data-resize-handle]"));
       pending = {
         event,
         element,
+        resize,
         timer:
           event.pointerType === "mouse"
             ? null
             : window.setTimeout(() => {
                 if (!pending) return;
-                begin(pending.event, pending.element);
+                begin(pending.event, pending.element, pending.resize);
                 pending = null;
                 navigator.vibrate?.(15);
               }, TOUCH_HOLD_MS),
@@ -212,7 +283,7 @@ export function AgendaDrag({
       const distance = Math.hypot(dx, dy);
       if (pending.event.pointerType === "mouse") {
         if (distance > MOUSE_THRESHOLD) {
-          begin(pending.event, pending.element);
+          begin(pending.event, pending.element, pending.resize);
           pending = null;
           move(event.clientX, event.clientY);
         }
@@ -315,7 +386,7 @@ export function AgendaDrag({
       {bubble && (
         <span
           aria-hidden="true"
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full rounded-full bg-navy px-3 py-1 text-sm font-semibold text-white tabular-nums shadow-lg"
+          className="pointer-events-none fixed z-50 -translate-x-1/2 whitespace-nowrap -translate-y-full rounded-full bg-navy px-3 py-1 text-sm font-semibold text-white tabular-nums shadow-lg"
           style={{ left: bubble.x, top: bubble.y - 6 }}
         >
           {bubble.text}
