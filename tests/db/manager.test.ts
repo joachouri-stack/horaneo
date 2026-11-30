@@ -7,6 +7,7 @@ import {
   appointments,
   assets,
   authSessions,
+  businesses,
   customers,
   messageLog,
   payments,
@@ -56,6 +57,7 @@ import { monthDetails, monthOccupancy, monthSales, monthStats } from "@/modules/
 import { replaceStaffSchedules } from "@/modules/team/schedules";
 import { toolsOverview } from "@/modules/stats/tools";
 import { deleteStaff, listStaff, saveStaff, setStaffPhoto } from "@/modules/team/staff";
+import { setBusinessPhoto } from "@/modules/businesses/businesses";
 import { createTenant } from "@/modules/tenants/create";
 import { changePlan, changeStatus } from "@/modules/tenants/update";
 import { resolveManagerRole } from "@/lib/manager/role";
@@ -352,6 +354,43 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       await asManager(s.id, (tx) => setStaffPhoto(tx, s.id, s.lea.id, null));
       lea = (await asManager(s.id, (tx) => listStaff(tx, s.id))).find((m) => m.id === s.lea.id)!;
       expect(lea.photoKey).toBeNull();
+    });
+
+    it("photo de profil de la gérante : envoyée, remplacée (l'ancienne mise de côté), retirée", async () => {
+      const s = await setup();
+      const photo = async (tenantId: string, kind: "staff" | "gallery") =>
+        (
+          await owner
+            .insert(assets)
+            .values({
+              tenantId,
+              kind,
+              storageKey: `t/${tenantId}/${kind}-${n++}.webp`,
+              mimeType: "image/webp",
+              bytes: 1,
+            })
+            .returning()
+        )[0];
+      const [business] = await owner.select().from(businesses).where(eq(businesses.tenantId, s.id));
+      const first = await photo(s.id, "staff");
+      await platform((tx) => setBusinessPhoto(tx, s.id, business.id, first.id));
+      const second = await photo(s.id, "staff");
+      const updated = await platform((tx) => setBusinessPhoto(tx, s.id, business.id, second.id));
+      expect(updated.profile?.photoAssetId).toBe(second.id);
+      const [old] = await owner.select().from(assets).where(eq(assets.id, first.id));
+      expect(old.status).toBe("replaced");
+      // Une photo de la galerie, ou celle d'un autre établissement, est refusée.
+      const gallery = await photo(s.id, "gallery");
+      expect(await errorCode(platform((tx) => setBusinessPhoto(tx, s.id, business.id, gallery.id)))).toBe(
+        "not_found",
+      );
+      const other = await setup();
+      const foreign = await photo(other.id, "staff");
+      expect(await errorCode(platform((tx) => setBusinessPhoto(tx, s.id, business.id, foreign.id)))).toBe(
+        "not_found",
+      );
+      const removed = await platform((tx) => setBusinessPhoto(tx, s.id, business.id, null));
+      expect(removed.profile?.photoAssetId).toBeNull();
     });
   });
 

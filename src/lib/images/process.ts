@@ -1,5 +1,6 @@
 import { MAX_UPLOAD_BYTES } from "@/config/uploads";
 import sharp, { type Metadata } from "sharp";
+import { decodableImage } from "./heic";
 
 /**
  * Préparation des photos avant stockage :
@@ -58,15 +59,23 @@ export async function processImage(input: Uint8Array, kind: ImageKind): Promise<
   if (!accepted) throw new ImageError("unsupported");
   if ((metadata.width ?? 0) < 32 || (metadata.height ?? 0) < 32) throw new ImageError("too_small");
 
+  const source = await decodableImage(input, metadata);
+  if (!source) throw new ImageError("unsupported");
+
   const max = IMAGE_MAX_SIZE[kind];
-  const { data, info } = await sharp(input, {
+  // Image illisible malgré des informations correctes (fichier tronqué, codec absent) :
+  // refusée avec un message clair plutôt qu'une erreur du serveur.
+  const { data, info } = await sharp(source, {
     limitInputPixels: 60_000_000,
     density: kind === "logo" ? 300 : undefined,
   })
     .rotate()
     .resize({ width: max, height: max, fit: "inside", withoutEnlargement: true })
     .webp({ quality: kind === "logo" ? 90 : 80, alphaQuality: 100, effort: 4 })
-    .toBuffer({ resolveWithObject: true });
+    .toBuffer({ resolveWithObject: true })
+    .catch(() => {
+      throw new ImageError("unsupported");
+    });
 
   return {
     body: new Uint8Array(data),

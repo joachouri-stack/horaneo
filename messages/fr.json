@@ -3862,7 +3862,13 @@
       "documents": "Drive",
       "billing": "Devis & factures",
       "forms": "Formulaires",
-      "pdf": "PDF Pro"
+      "pdf": "PDF Pro",
+      "profile": {
+        "title": "Votre photo de profil",
+        "hint": "Elle s'affiche sur votre carte et votre page du site, et ici dans votre espace.",
+        "hintTeam": "Elle s'affiche ici dans votre espace. Sur votre site, la photo de chaque personne de l'équipe se règle dans sa fiche :",
+        "teamLink": "Équipe"
+      }
     },
     "stats": {
       "title": "Statistiques",

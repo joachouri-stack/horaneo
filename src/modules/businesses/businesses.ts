@@ -7,6 +7,7 @@ import {
   businesses,
   memberships,
   services,
+  staffMembers,
   tenants,
   users,
   type BusinessProfile,
@@ -317,6 +318,50 @@ export async function updateBusinessShop(
     .set({ profile })
     .where(and(eq(businesses.tenantId, tenantId), eq(businesses.id, businessId)))
     .returning();
+  return updated;
+}
+
+/**
+ * Photo de profil de la professionnelle (sa carte et sa page sur le site, son espace) :
+ * une photo envoyée par elle (« équipe »), ou null pour la retirer. L'ancienne photo
+ * qu'elle avait envoyée est mise de côté ; une photo de la galerie choisie par
+ * l'administratrice reste dans la galerie.
+ */
+export async function setBusinessPhoto(
+  tx: Transaction,
+  tenantId: string,
+  businessId: string,
+  assetId: string | null,
+) {
+  const business = await getBusiness(tx, tenantId, businessId);
+  if (assetId) {
+    const [asset] = await tx
+      .select({ id: assets.id })
+      .from(assets)
+      .where(and(eq(assets.id, assetId), eq(assets.tenantId, tenantId), eq(assets.kind, "staff")));
+    if (!asset) throw new AppError("not_found");
+  }
+  const previous = business.profile?.photoAssetId ?? null;
+  const profile: BusinessProfile = { ...(business.profile ?? {}), photoAssetId: assetId };
+  const [updated] = await tx
+    .update(businesses)
+    .set({ profile })
+    .where(and(eq(businesses.tenantId, tenantId), eq(businesses.id, businessId)))
+    .returning();
+  if (previous && previous !== assetId) {
+    const [old] = await tx
+      .select({ kind: assets.kind, status: assets.status })
+      .from(assets)
+      .where(and(eq(assets.id, previous), eq(assets.tenantId, tenantId)));
+    // Encore utilisée ailleurs (fiche d'un membre de l'équipe) : gardée.
+    const [usedByStaff] = await tx
+      .select({ id: staffMembers.id })
+      .from(staffMembers)
+      .where(and(eq(staffMembers.tenantId, tenantId), eq(staffMembers.photoAssetId, previous)))
+      .limit(1);
+    if (old?.kind === "staff" && old.status === "active" && !usedByStaff)
+      await retireAsset(tx, tenantId, previous, assetId);
+  }
   return updated;
 }
 
