@@ -1,10 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { calendarFeedToken, readCalendarFeedToken } from "@/lib/calendar/feed-token";
+import {
+  calendarEventToken,
+  calendarFeedToken,
+  readCalendarEventToken,
+  readCalendarFeedToken,
+} from "@/lib/calendar/feed-token";
 import { appointmentEvent, googleCalendarUrl } from "@/lib/calendar/appointment";
 import { buildIcs, escapeIcsText, foldIcsLine } from "@/lib/calendar/ics";
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
 const BUSINESS = "22222222-2222-4222-8222-222222222222";
+
+describe("lien d'un rendez-vous seul (« Ajouter à mon agenda »)", () => {
+  const APPOINTMENT = "33333333-3333-4333-8333-333333333333";
+  it("se relit pendant sa durée de validité, refuse un lien modifié ou expiré", () => {
+    const now = new Date("2026-12-01T10:00:00Z");
+    const token = calendarEventToken(
+      { tenantId: TENANT, businessId: BUSINESS, appointmentId: APPOINTMENT },
+      now,
+    );
+    const read = { tenantId: TENANT, businessId: BUSINESS, appointmentId: APPOINTMENT };
+    expect(readCalendarEventToken(`${token}.ics`, now)).toEqual(read);
+    expect(readCalendarEventToken(token, new Date("2026-12-07T10:00:00Z"))).toEqual(read);
+    expect(readCalendarEventToken(token, new Date("2026-12-09T10:00:00Z"))).toBeNull();
+    const [, signature] = token.split(".");
+    const forged = Buffer.from(`${TENANT}.${BUSINESS}.${APPOINTMENT}.9999999999`).toString("base64url");
+    expect(readCalendarEventToken(`${forged}.${signature}`, now)).toBeNull();
+    // Un lien d'abonnement ne vaut pas lien de rendez-vous, et inversement.
+    expect(readCalendarFeedToken(token)).toBeNull();
+  });
+});
 
 describe("lien d'agenda", () => {
   it("se relit, avec ou sans « .ics », et refuse un lien modifié", () => {

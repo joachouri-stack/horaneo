@@ -48,7 +48,14 @@ export function foldIcsLine(line: string) {
   return parts.join("\r\n ");
 }
 
-export function buildIcs(input: { name: string; productId: string; events: IcsEvent[]; now?: Date }) {
+export function buildIcs(input: {
+  name: string;
+  productId: string;
+  events: IcsEvent[];
+  now?: Date;
+  /** Un rendez-vous seul (à ajouter), pas un agenda à suivre : sans nom ni fréquence de relecture. */
+  single?: boolean;
+}) {
   const now = stamp(input.now ?? new Date());
   const lines = [
     "BEGIN:VCALENDAR",
@@ -56,10 +63,14 @@ export function buildIcs(input: { name: string; productId: string; events: IcsEv
     `PRODID:-//${escapeIcsText(input.productId)}//FR`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    `X-WR-CALNAME:${escapeIcsText(input.name)}`,
-    // Demande aux agendas de relire souvent (Apple et Outlook l'appliquent ; Google relit à son rythme).
-    "REFRESH-INTERVAL;VALUE=DURATION:PT15M",
-    "X-PUBLISHED-TTL:PT15M",
+    ...(input.single
+      ? []
+      : [
+          `X-WR-CALNAME:${escapeIcsText(input.name)}`,
+          // Demande aux agendas de relire souvent (Apple et Outlook l'appliquent ; Google relit à son rythme).
+          "REFRESH-INTERVAL;VALUE=DURATION:PT15M",
+          "X-PUBLISHED-TTL:PT15M",
+        ]),
   ];
   for (const event of input.events) {
     lines.push(
