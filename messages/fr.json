@@ -5374,6 +5374,8 @@
         "previous": "← Précédentes",
         "next": "Suivantes →",
         "newTitle": "Nouvelle facture",
+        "correctTitle": "Modifier la facture {number}",
+        "correctNotice": "Une facture émise ne se modifie pas directement (obligation légale). À l'émission, la facture <nowrap>{number}</nowrap> sera annulée par un avoir et remplacée par cette nouvelle facture, avec un nouveau numéro.",
         "alreadyInvoiced": "Une facture existe déjà : <nowrap>{number}</nowrap>.",
         "openInvoice": "Voir la facture",
         "creditOf": "Cet avoir annule la facture <nowrap>{number}</nowrap>.",
@@ -5397,6 +5399,9 @@
         "sendDone": "E-mail en cours d'envoi.",
         "noEmail": "Aucune adresse e-mail sur cette facture : téléchargez le PDF pour le remettre à la cliente.",
         "creditTitle": "Annuler par un avoir",
+        "editTitle": "Modifier la facture",
+        "editIntro": "Corrigez la cliente, les lignes ou les montants : l'ancienne facture est annulée par un avoir et la facture corrigée reçoit un nouveau numéro, en une seule fois.",
+        "editLink": "Modifier",
         "creditIntro": "Une facture émise ne se modifie ni ne se supprime. En cas d'erreur, un avoir du même montant l'annule ; vous pourrez ensuite en faire une nouvelle.",
         "reason": "Motif",
         "reasonPlaceholder": "Ex. : erreur de prix",
@@ -5432,7 +5437,9 @@
           "sendNoEmail": "Ajoutez un e-mail pour pouvoir l'envoyer",
           "amountError": "Vérifiez les montants et les quantités (ex. : 45,50).",
           "confirm": "Émettre cette facture ? Elle reçoit un numéro et ne pourra plus être modifiée (seulement annulée par un avoir).",
+          "confirmCorrection": "Émettre la facture corrigée ? L'ancienne sera annulée par un avoir ; la nouvelle reçoit un numéro et ne pourra plus être modifiée directement.",
           "issue": "Émettre la facture",
+          "issueCorrection": "Émettre la facture corrigée",
           "issuing": "Émission…",
           "finalHint": "Une fois émise, la facture est numérotée, rangée dans vos documents et verrouillée.",
           "networkError": "La facture n'a pas pu être émise. Vérifiez la connexion et réessayez."
@@ -6691,7 +6698,8 @@
       "franchise": "TVA non applicable, art. 293 B du CGI.",
       "reason": "Motif : {reason}"
     },
-    "adjustmentLine": "Ajustement du prix"
+    "adjustmentLine": "Ajustement du prix",
+    "correctionReason": "Facture modifiée : remplacée par une nouvelle facture."
   },
   "quotes": {
     "documentTitle": "Devis {number} – {name}",

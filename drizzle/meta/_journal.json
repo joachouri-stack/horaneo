@@ -736,6 +736,13 @@
       "when": 1795968660102,
       "tag": "0104_document_ai_sort",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1795968720102,
+      "tag": "0105_quotes_with_invoices",
+      "breakpoints": true
     }
   ]
 }

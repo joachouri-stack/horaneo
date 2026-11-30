@@ -498,6 +498,8 @@ const GRID_PRO = {
   documentProtection: true,
   // Factures et avoirs numérotés (Documents).
   documentInvoicing: true,
+  // Devis : toujours avec les factures (préremplis, puis transformés en facture).
+  documentQuotes: true,
   // Formulaires et décharges envoyés avant le rendez-vous (Documents).
   documentForms: true,
 } satisfies PlanFeatures;
@@ -657,7 +659,7 @@ export const DEFAULT_GRID_PLANS: PlanSeed[] = [
       documentStorageMb: 5120,
       signatureRequestsPerMonth: 50,
     },
-    features: { ...GRID_PRO, documentInvoicing: false },
+    features: { ...GRID_PRO, documentInvoicing: false, documentQuotes: false },
   },
   {
     code: "business-v2",

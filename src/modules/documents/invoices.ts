@@ -835,6 +835,36 @@ export async function creditInvoice(
   return credit;
 }
 
+/**
+ * Modification d'une facture : une facture émise ne se modifie pas (obligation légale).
+ * On l'annule donc par un avoir, puis on émet la facture corrigée sous un nouveau numéro,
+ * en une seule fois. Rien n'est émis si l'une des deux étapes échoue.
+ */
+export async function correctInvoice(
+  tx: Transaction,
+  store: FileStorage,
+  tenantId: string,
+  raw: z.input<typeof invoiceInput> & { invoiceId: string; userId: string | null },
+  now = new Date(),
+) {
+  const [original] = await tx
+    .select({ locale: tenants.defaultLocale })
+    .from(invoices)
+    .innerJoin(tenants, eq(tenants.id, invoices.tenantId))
+    .where(and(eq(invoices.id, raw.invoiceId), eq(invoices.tenantId, tenantId)));
+  if (!original) throw new AppError("not_found");
+  const t = await getTranslator(resolveLocale(original.locale));
+  const credit = await creditInvoice(
+    tx,
+    store,
+    tenantId,
+    { invoiceId: raw.invoiceId, reason: t("invoices.correctionReason"), userId: raw.userId },
+    now,
+  );
+  const invoice = await issueInvoice(tx, store, tenantId, raw, now);
+  return { invoice, credit };
+}
+
 // ─── Envoi ────────────────────────────────────────────────────────────────────
 
 /** Envoi à la cliente : un lien de téléchargement (valable quelques semaines) par e-mail. */

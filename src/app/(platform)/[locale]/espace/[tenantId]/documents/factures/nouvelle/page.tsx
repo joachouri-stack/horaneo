@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { managerPage } from "@/lib/manager/page";
 import {
   appointmentInvoiceDraft,
+  getInvoice,
   invoiceFor,
   invoicingSettings,
   shopOrderInvoiceDraft,
@@ -13,7 +14,11 @@ import {
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
-/** Nouvelle facture : vide, ou reprise d'un rendez-vous (?rdv=) ou d'une commande (?commande=). */
+/**
+ * Nouvelle facture : vide, ou reprise d'un rendez-vous (?rdv=) ou d'une commande (?commande=).
+ * Modification d'une facture émise (?corrige=) : le formulaire reprend son contenu ; à
+ * l'émission, elle est annulée par un avoir et remplacée par la nouvelle.
+ */
 export default async function NewInvoicePage({
   params,
   searchParams,
@@ -24,9 +29,26 @@ export default async function NewInvoicePage({
   const query = await searchParams;
   const appointmentId = typeof query.rdv === "string" && UUID.test(query.rdv) ? query.rdv : null;
   const orderId = typeof query.commande === "string" && UUID.test(query.commande) ? query.commande : null;
+  const correctsId = typeof query.corrige === "string" && UUID.test(query.corrige) ? query.corrige : null;
   const data = await page
     .db(async (tx) => {
       const settings = await invoicingSettings(tx, page.tenantId);
+      if (correctsId) {
+        // Seule une facture (pas un avoir) encore valable peut être modifiée.
+        const found = await getInvoice(tx, page.tenantId, correctsId);
+        if (!found || found.invoice.kind !== "invoice" || found.related) return null;
+        const { invoice } = found;
+        const draft: InvoiceDraft = {
+          appointmentId: invoice.appointmentId,
+          shopOrderId: invoice.shopOrderId,
+          customerId: invoice.customerId,
+          customerName: invoice.customerName,
+          customerEmail: invoice.customerEmail,
+          customerAddress: invoice.customerAddress ?? "",
+          lines: invoice.lines,
+        };
+        return { settings, existing: null, draft, corrects: { id: invoice.id, number: invoice.number } };
+      }
       const existing = appointmentId
         ? await invoiceFor(tx, page.tenantId, { appointmentId })
         : orderId
@@ -37,11 +59,11 @@ export default async function NewInvoicePage({
         : orderId
           ? await shopOrderInvoiceDraft(tx, page.tenantId, orderId)
           : { customerId: null, customerName: "", customerEmail: null, customerAddress: "", lines: [] };
-      return { settings, existing, draft };
+      return { settings, existing, draft, corrects: null };
     })
     .catch(() => null);
   if (!data) notFound();
-  const { settings, existing, draft } = data;
+  const { settings, existing, draft, corrects } = data;
   const back = `${page.base}/documents/factures`;
 
   return (
@@ -54,9 +76,17 @@ export default async function NewInvoicePage({
           {t("backList")}
         </Link>
         <h1 className="font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.025em] text-night">
-          {t("newTitle")}
+          {corrects ? t("correctTitle", { number: corrects.number }) : t("newTitle")}
         </h1>
       </div>
+      {corrects && (
+        <p className={`${ui.warning} max-w-2xl`}>
+          {t.rich("correctNotice", {
+            number: corrects.number,
+            nowrap: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
+          })}
+        </p>
+      )}
       {settings.missing.length > 0 ? (
         <p className={ui.warning}>
           {t("notReady")}{" "}
@@ -84,6 +114,7 @@ export default async function NewInvoicePage({
             currency={settings.currency}
             locale={page.locale}
             customerLabel={draft.customerId ? draft.customerName : null}
+            correctsInvoiceId={corrects?.id ?? null}
           />
         </div>
       )}
