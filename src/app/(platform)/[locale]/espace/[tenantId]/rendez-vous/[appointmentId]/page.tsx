@@ -5,6 +5,9 @@ import { CheckboxField, Hidden, SelectField, TextArea, TextField } from "@/compo
 import { ui } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
 import { managerPage } from "@/lib/manager/page";
+import { AddToCalendar } from "@/components/manager/AddToCalendar";
+import { publicAppUrl } from "@/config/env";
+import { calendarEventToken } from "@/lib/calendar/feed-token";
 import { agendaStaffFilter, canAccess } from "@/modules/team/access";
 import { isDeletable } from "@/modules/agenda/actions";
 import { getAppointmentDetail } from "@/modules/agenda/queries";
@@ -78,12 +81,20 @@ export default async function AppointmentPage({
       .toISOString()
       .replace(/[-:]/g, "")
       .replace(/\.\d{3}/, "");
+  const calendarTitle = [item.customerName, item.services.join(" + ")].filter(Boolean).join(" · ");
+  const calendarDetails = t("calendarFeed.ics.with", { name: item.staffName });
   const googleCalendarUrl = `https://calendar.google.com/calendar/render?${new URLSearchParams({
     action: "TEMPLATE",
-    text: [item.customerName, item.services.join(" + ")].filter(Boolean).join(" · "),
+    text: calendarTitle,
     dates: `${icsDate(item.startsAt)}/${icsDate(item.endsAt)}`,
-    details: t("calendarFeed.ics.with", { name: item.staffName }),
+    details: calendarDetails,
   }).toString()}`;
+  // Lien signé (sans session) : il s'ouvre aussi hors de l'espace pro installé sur l'écran d'accueil.
+  const eventIcsUrl = `${publicAppUrl()}/api/calendar/rdv/${calendarEventToken({
+    tenantId: page.tenantId,
+    businessId: page.businessId,
+    appointmentId: item.id,
+  })}.ics`;
   const big =
     "inline-flex min-h-14 flex-1 items-center justify-center rounded-[var(--radius-card)] px-4 font-semibold";
 
@@ -164,8 +175,12 @@ export default async function AppointmentPage({
       {/* Agenda du téléphone : ce rendez-vous tout de suite, ou tous automatiquement (lien d'abonnement). */}
       {active && item.endsAt > new Date() && (
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={`${page.base}/rendez-vous/${item.id}/agenda.ics`}
+          <AddToCalendar
+            icsHref={eventIcsUrl}
+            title={calendarTitle}
+            description={calendarDetails}
+            start={item.startsAt.getTime()}
+            end={item.endsAt.getTime()}
             className="inline-flex min-h-11 items-center gap-2 rounded-full border border-hairline bg-white px-4 text-[0.9375rem] font-medium text-night transition hover:border-accent-line"
           >
             <svg
@@ -181,7 +196,7 @@ export default async function AppointmentPage({
               <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M12 13v5M9.5 15.5h5" />
             </svg>
             {t("appointment.addToCalendar")}
-          </a>
+          </AddToCalendar>
           <a
             href={googleCalendarUrl}
             target="_blank"

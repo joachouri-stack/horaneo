@@ -32,6 +32,9 @@ import {
 } from "@/modules/booking/time";
 import { clientTints } from "@/lib/agenda-tints";
 import { AgendaDrag } from "@/components/manager/AgendaDrag";
+import { AddToCalendar } from "@/components/manager/AddToCalendar";
+import { publicAppUrl } from "@/config/env";
+import { calendarEventToken } from "@/lib/calendar/feed-token";
 import { capitalize } from "@/lib/text";
 import { calendarFeedState } from "@/modules/agenda/calendar-feed";
 
@@ -353,9 +356,20 @@ export default async function AgendaPage({
             {t("addedView")}
           </Link>
           {/* Sur le téléphone : l'ajouter tout de suite à son agenda. */}
-          <a href={`${page.base}/rendez-vous/${added.id}/agenda.ics`} className="font-semibold underline">
+          <AddToCalendar
+            icsHref={`${publicAppUrl()}/api/calendar/rdv/${calendarEventToken({
+              tenantId: page.tenantId,
+              businessId: page.businessId,
+              appointmentId: added.id,
+            })}.ics`}
+            title={[added.customerName, added.services.join(" + ")].filter(Boolean).join(" · ")}
+            description={added.staffName}
+            start={added.startsAt.getTime()}
+            end={added.endsAt.getTime()}
+            className="font-semibold underline"
+          >
             {t("addedToCalendar")}
-          </a>
+          </AddToCalendar>
           {skippedDates.length > 0 && (
             <span className="block w-full text-[0.9375rem] font-normal text-ink">
               {t("addedSkipped", {
