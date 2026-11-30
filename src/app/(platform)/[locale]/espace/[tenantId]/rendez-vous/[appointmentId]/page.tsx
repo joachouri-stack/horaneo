@@ -72,6 +72,18 @@ export default async function AppointmentPage({
       entry.startsAt > item.startsAt && (entry.status === "confirmed" || entry.status === "pending_payment"),
   ).length;
   const hidden = { tenantId: page.tenantId, id: item.id };
+  // « Google Agenda » : l'événement prérempli, à enregistrer en un clic.
+  const icsDate = (date: Date) =>
+    date
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .replace(/\.\d{3}/, "");
+  const googleCalendarUrl = `https://calendar.google.com/calendar/render?${new URLSearchParams({
+    action: "TEMPLATE",
+    text: [item.customerName, item.services.join(" + ")].filter(Boolean).join(" · "),
+    dates: `${icsDate(item.startsAt)}/${icsDate(item.endsAt)}`,
+    details: t("calendarFeed.ics.with", { name: item.staffName }),
+  }).toString()}`;
   const big =
     "inline-flex min-h-14 flex-1 items-center justify-center rounded-[var(--radius-card)] px-4 font-semibold";
 
@@ -148,6 +160,46 @@ export default async function AppointmentPage({
           </div>
         )}
       </div>
+
+      {/* Agenda du téléphone : ce rendez-vous tout de suite, ou tous automatiquement (lien d'abonnement). */}
+      {active && item.endsAt > new Date() && (
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={`${page.base}/rendez-vous/${item.id}/agenda.ics`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-hairline bg-white px-4 text-[0.9375rem] font-medium text-night transition hover:border-accent-line"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-[18px] text-accent"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M12 13v5M9.5 15.5h5" />
+            </svg>
+            {t("appointment.addToCalendar")}
+          </a>
+          <a
+            href={googleCalendarUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center rounded-full border border-hairline bg-white px-4 text-[0.9375rem] font-medium text-night transition hover:border-accent-line"
+          >
+            {t("appointment.addToGoogle")}
+          </a>
+          {canAccess(page.space, "owner") && (
+            <Link
+              href={`${page.base}/plus/agenda-telephone`}
+              className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-ink-soft underline"
+            >
+              {t("appointment.calendarAuto")}
+            </Link>
+          )}
+        </div>
+      )}
 
       {/* Venue / absente : seulement une fois le rendez-vous commencé (un point de fidélité en dépend). */}
       {["confirmed", "attended", "no_show"].includes(item.status) && item.startsAt <= new Date() && (

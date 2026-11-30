@@ -33,6 +33,7 @@ import {
 import { clientTints } from "@/lib/agenda-tints";
 import { AgendaDrag } from "@/components/manager/AgendaDrag";
 import { capitalize } from "@/lib/text";
+import { calendarFeedState } from "@/modules/agenda/calendar-feed";
 
 /** Initiales d'une prestation pour les cases étroites : « Massage relaxant » → « MR ». */
 const SMALL_WORDS = new Set([
@@ -159,7 +160,12 @@ export default async function AgendaPage({
     colors,
     photos,
     found,
+    phoneCalendar,
   } = await page.db(async (tx) => ({
+    // Agenda du téléphone pas encore relié : on le propose (gérante seulement).
+    phoneCalendar: canAccess(page.space, "owner")
+      ? (await calendarFeedState(tx, page.tenantId)).version > 0
+      : true,
     appointments: await listAgenda(tx, page.tenantId, {
       from: range.start,
       to: range.end,
@@ -346,6 +352,10 @@ export default async function AgendaPage({
           <Link href={`${page.base}/rendez-vous/${added.id}`} className="font-semibold underline">
             {t("addedView")}
           </Link>
+          {/* Sur le téléphone : l'ajouter tout de suite à son agenda. */}
+          <a href={`${page.base}/rendez-vous/${added.id}/agenda.ics`} className="font-semibold underline">
+            {t("addedToCalendar")}
+          </a>
           {skippedDates.length > 0 && (
             <span className="block w-full text-[0.9375rem] font-normal text-ink">
               {t("addedSkipped", {
@@ -398,6 +408,25 @@ export default async function AgendaPage({
           <span>{t("newAppointment")}</span>
         </Link>
       </div>
+      {/* Agenda du téléphone pas encore relié : le proposer, discrètement. */}
+      {!phoneCalendar && (
+        <Link
+          href={`${page.base}/plus/agenda-telephone`}
+          className="flex items-center gap-3 rounded-xl border border-hairline bg-white px-4 py-3 text-[0.9375rem] transition hover:border-accent-line"
+        >
+          <DashIcon
+            d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2"
+            className="h-5 w-5 shrink-0 text-accent"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="font-medium text-night">{t("phoneCalendar.title")}</span>{" "}
+            <span className="text-ink-soft max-sm:hidden">{t("phoneCalendar.text")}</span>
+          </span>
+          <span aria-hidden="true" className="text-accent">
+            ›
+          </span>
+        </Link>
+      )}
       <div className="flex items-center gap-2">
         {/* Téléphone : la loupe ouvre la recherche, à côté du choix de la vue. */}
         {!searchOpen && (
