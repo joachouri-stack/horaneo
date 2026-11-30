@@ -68,7 +68,7 @@ type Edit =
   | TextEdit
   | ({ id: string; kind: "cover"; page: number; color: string } & Rect)
   | ({ id: string; kind: "image"; page: number; ref: string; data?: string; src: string } & Rect);
-type Tool = "replace" | "add" | "cover" | "sign" | "image";
+export type Tool = "replace" | "add" | "cover" | "sign" | "image";
 /** Tampon ou signature enregistrés (aperçu en data URL). */
 export type EditorAsset = {
   id: string;
@@ -210,6 +210,7 @@ export function PdfWorkspace({
   invoiceWarning = false,
   assets = [],
   signaturesHref,
+  initialTool = "replace",
 }: {
   url: string;
   editable?: boolean;
@@ -221,6 +222,8 @@ export function PdfWorkspace({
   assets?: EditorAsset[];
   /** Page « Mes signatures » (aucune signature enregistrée). */
   signaturesHref?: string;
+  /** Outil choisi à l'ouverture (« Signer » ou « Tamponner » depuis PDF Pro). */
+  initialTool?: Tool;
 }) {
   const t = useTranslations("manager.documents.viewer");
   const tEdit = useTranslations("manager.documents.editor");
@@ -238,7 +241,7 @@ export function PdfWorkspace({
   const [current, setCurrent] = useState(1);
   const [edits, setEdits] = useState<Edit[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
-  const [tool, setTool] = useState<Tool>("replace");
+  const [tool, setTool] = useState<Tool>(initialTool);
   const [drawing, setDrawing] = useState<{
     page: number;
     start: [number, number];

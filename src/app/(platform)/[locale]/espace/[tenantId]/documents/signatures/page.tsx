@@ -1,4 +1,4 @@
-import { DocumentsTabs } from "@/components/manager/documents/DocumentsTabs";
+import { PdfProTabs } from "@/components/manager/documents/DocumentsTabs";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { AssetCreator } from "@/components/manager/documents/AssetCreator";
@@ -17,7 +17,7 @@ export default async function SignaturesPage({
   const previews = await page.db((tx) => assetPreviews(tx, documentStorage(), page.tenantId, page.userId));
   return (
     <div className="space-y-6">
-      <DocumentsTabs
+      <PdfProTabs
         base={page.base}
         current="signatures"
         stamps={Boolean(page.tenant.features.documentStamps)}
