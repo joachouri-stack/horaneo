@@ -2085,11 +2085,13 @@
       "hours": {
         "title": "Horaires d'ouverture",
         "closed": "Fermé",
+        "open": "Ouvert",
+        "copyToOpenDays": "Copier ces horaires sur les autres jours ouverts",
         "addRange": "Ajouter une plage",
         "removeRange": "Retirer",
         "opens": "Ouverture",
         "closes": "Fermeture",
-        "hint": "Ajoutez deux plages pour une pause déjeuner (ex. 9:00–12:00 et 14:00–19:00)."
+        "hint": "Touchez l'interrupteur pour ouvrir ou fermer un jour. Pour une pause déjeuner, ajoutez une deuxième plage."
       },
       "pages": {
         "title": "Textes du site",
