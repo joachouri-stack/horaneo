@@ -672,6 +672,32 @@ export async function restorePageVersionAction(_previous: Previous, data: FormDa
   });
 }
 
+/** Accueil : petite photo en médaillon, à côté de la grande, envoyée par la gérante. */
+export async function uploadHomeSecondPhotoAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const bytes = (await form.file(data, "file")) ?? new Uint8Array();
+  return managerMutation(tenantId, "site", "page.second_photo_updated", async (tx, context) => {
+    await assertPrimaryBusiness(tx, tenantId, context.businessId, "site_content_primary_only");
+    const { id: assetId } = await uploadAsset(tx, storage(), tenantId, {
+      bytes,
+      kind: "cover",
+      uploadedByUserId: context.userId,
+      alt: form.optional(data, "alt"),
+    });
+    await replacePagePhoto(tx, tenantId, "home", assetId, "secondPhotoAssetId");
+    return { assetId };
+  });
+}
+
+/** Accueil : petite photo retirée (le site reprend alors celle de L'établissement). */
+export async function removeHomeSecondPhotoAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "site", "page.second_photo_removed", async (tx, context) => {
+    await assertPrimaryBusiness(tx, tenantId, context.businessId, "site_content_primary_only");
+    await replacePagePhoto(tx, tenantId, "home", null, "secondPhotoAssetId");
+  });
+}
+
 /** Photo de la page « À propos » retirée (restaurable quelques jours). */
 export async function removeStoryPhotoAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);

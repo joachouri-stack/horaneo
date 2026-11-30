@@ -43,6 +43,11 @@ export const PAGE_TEXT_FIELDS = {
   story: ["title", "body"],
 } as const satisfies Record<SitePageKey, readonly string[]>;
 
+/** Photos de certaines pages en plus de la principale (accueil : petite photo en médaillon). */
+export const PAGE_EXTRA_PHOTO_FIELDS: Partial<Record<SitePageKey, string[]>> = {
+  home: ["secondPhotoAssetId"],
+};
+
 /** Photo associée à certaines pages. */
 export const PAGE_PHOTO_FIELD: Partial<Record<SitePageKey, string>> = {
   home: "coverAssetId",
@@ -193,6 +198,8 @@ export async function replacePagePhoto(
   tenantId: string,
   pageKey: "home" | "story",
   assetId: string | null,
+  /** Emplacement : la photo principale de la page, ou une autre (ex. médaillon de l'accueil). */
+  slot?: string,
 ) {
   if (assetId) {
     const [asset] = await tx
@@ -201,7 +208,8 @@ export async function replacePagePhoto(
       .where(and(eq(assets.id, assetId), eq(assets.tenantId, tenantId), eq(assets.status, "active")));
     if (!asset) throw new AppError("not_found");
   }
-  const field = PAGE_PHOTO_FIELD[pageKey]!;
+  if (slot && !PAGE_EXTRA_PHOTO_FIELDS[pageKey]?.includes(slot)) throw new AppError("invalid");
+  const field = slot ?? PAGE_PHOTO_FIELD[pageKey]!;
   const { page } = await loadPage(tx, tenantId, pageKey);
   const content: PageContent = { ...((page.content as PageContent) ?? {}) };
   const previous = typeof content[field] === "string" ? (content[field] as string) : null;
@@ -256,28 +264,34 @@ export async function restorePreviousVersion(tx: Transaction, tenantId: string, 
   if (!last) throw new AppError("page_no_previous_version");
   const current = (page.content ?? {}) as PageContent;
   const content = { ...(last.content as PageContent) };
-  const field = PAGE_PHOTO_FIELD[pageKey];
-  const before = field && typeof current[field] === "string" ? (current[field] as string) : null;
-  if (field) {
-    const wanted = typeof content[field] === "string" ? (content[field] as string) : null;
-    if (wanted && wanted !== before) {
-      const [asset] = await tx
-        .select({ status: assets.status })
-        .from(assets)
-        .where(and(eq(assets.id, wanted), eq(assets.tenantId, tenantId)));
-      if (asset?.status === "replaced") await restoreAsset(tx, tenantId, wanted).catch(() => null);
-      const [after] = await tx
-        .select({ status: assets.status })
-        .from(assets)
-        .where(and(eq(assets.id, wanted), eq(assets.tenantId, tenantId)));
-      // Photo supprimée entre-temps : on garde la photo actuelle.
-      if (after?.status !== "active") content[field] = before;
-    }
+  const fields = [PAGE_PHOTO_FIELD[pageKey], ...(PAGE_EXTRA_PHOTO_FIELDS[pageKey] ?? [])].filter(
+    (field): field is string => Boolean(field),
+  );
+  const photoOf = (source: PageContent, field: string) =>
+    typeof source[field] === "string" ? (source[field] as string) : null;
+  for (const field of fields) {
+    const before = photoOf(current, field);
+    const wanted = photoOf(content, field);
+    if (!wanted || wanted === before) continue;
+    const [asset] = await tx
+      .select({ status: assets.status })
+      .from(assets)
+      .where(and(eq(assets.id, wanted), eq(assets.tenantId, tenantId)));
+    if (asset?.status === "replaced") await restoreAsset(tx, tenantId, wanted).catch(() => null);
+    const [after] = await tx
+      .select({ status: assets.status })
+      .from(assets)
+      .where(and(eq(assets.id, wanted), eq(assets.tenantId, tenantId)));
+    // Photo supprimée entre-temps : on garde la photo actuelle.
+    if (after?.status !== "active") content[field] = before;
   }
   await tx
     .update(sitePages)
     .set({ content, history: history.slice(0, -1) })
     .where(eq(sitePages.id, page.id));
-  const now = field && typeof content[field] === "string" ? (content[field] as string) : null;
-  if (before && before !== now) await retireIfUnused(tx, tenantId, before, now);
+  for (const field of fields) {
+    const before = photoOf(current, field);
+    const now = photoOf(content, field);
+    if (before && before !== now) await retireIfUnused(tx, tenantId, before, now);
+  }
 }

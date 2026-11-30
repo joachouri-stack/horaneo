@@ -209,6 +209,8 @@ export async function loadSiteData(tx: Transaction, tenantId: string, locale?: L
           isPublished: page.isPublished,
           texts,
           photo: image((content.coverAssetId ?? content.photoAssetId) as string | undefined),
+          // Accueil : petite photo en médaillon, à côté de la grande.
+          secondPhoto: image(content.secondPhotoAssetId as string | undefined),
           seoTitle: text(page.seoTitle),
           seoDescription: text(page.seoDescription),
         },
@@ -221,6 +223,7 @@ export async function loadSiteData(tx: Transaction, tenantId: string, locale?: L
         isPublished: boolean;
         texts: Record<string, string>;
         photo: SiteImage | null;
+        secondPhoto: SiteImage | null;
         seoTitle: string;
         seoDescription: string;
       }
@@ -519,7 +522,7 @@ export function isAtelier(site: NonNullable<SiteData>) {
 
 /** Petite photo du haut de l'accueil Atelier : celle de la page L'établissement, sinon la première de la galerie. */
 export function heroSecondPhoto(site: NonNullable<SiteData>) {
-  return site.pages.about?.photo ?? site.gallery[0] ?? null;
+  return site.pages.home?.secondPhoto ?? site.pages.about?.photo ?? site.gallery[0] ?? null;
 }
 
 /**
