@@ -2883,6 +2883,7 @@
     "session_expired": "Votre session a expiré. Rechargez la page pour vous reconnecter.",
     "business_has_manager": "Cette entreprise a déjà une gérante : utilisez « Remplacer la gérante ».",
     "site_content_primary_only": "Les photos et les avis du site se gèrent depuis l'espace de l'établissement principal.",
+    "page_no_previous_version": "Il n'y a pas de version précédente à remettre.",
     "promo_not_combinable": "Cette prestation est déjà en promotion : le code promo ne s'y ajoute pas.",
     "gift_card_not_found": "Ce code de carte cadeau est inconnu. Vérifiez-le, ou contactez l'établissement.",
     "gift_card_expired": "Cette carte cadeau a expiré.",
@@ -3755,6 +3756,10 @@
       },
       "editor": {
         "title": "Mon site",
+        "restoreVersion": "Revenir à la version précédente",
+        "restoreHint": "Remet les textes et la photo de ce bloc tels qu'ils étaient le {date}.",
+        "restoreConfirm": "Remettre ce bloc tel qu'il était le {date} ? Les changements faits depuis seront annulés.",
+        "restored": "Version précédente remise : le site est déjà à jour.",
         "statusLive": "En ligne",
         "statusDraft": "En préparation",
         "view": "Voir mon site",

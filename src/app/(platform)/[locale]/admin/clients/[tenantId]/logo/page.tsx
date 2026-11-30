@@ -13,6 +13,7 @@ import { storage } from "@/lib/storage";
 import {
   photoAction,
   removeStoryPhotoAction,
+  restorePageVersionAction,
   savePageTextsAction,
   savePaletteAction,
   saveSiteMenuAdminAction,
@@ -73,6 +74,7 @@ export default async function SiteEditorAdminPage({
           cover: uploadHomeCoverAction,
           storyPhoto: uploadStoryPhotoAction,
           storyPhotoRemove: removeStoryPhotoAction,
+          restoreVersion: restorePageVersionAction,
           pageTexts: savePageTextsAction,
           photo: photoAction,
           uploadPhoto: uploadPhotoAction,

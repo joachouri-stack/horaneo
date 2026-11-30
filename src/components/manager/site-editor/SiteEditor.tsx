@@ -33,7 +33,7 @@ import { storage } from "@/lib/storage";
 import { createPreviewToken, PREVIEW_PARAM } from "@/lib/tenancy/preview";
 import { tenantSiteUrl } from "@/lib/tenancy/urls";
 import { listServices } from "@/modules/catalog/services";
-import { getPages, type PageContent } from "@/modules/content/pages";
+import { getPages, previousVersionDate, type PageContent } from "@/modules/content/pages";
 import { listTestimonials } from "@/modules/content/testimonials";
 import { listActiveAssets, listRetiredAssets } from "@/modules/media/assets";
 import { listOpeningHours } from "@/modules/schedule/opening-hours";
@@ -69,6 +69,8 @@ export type SiteEditorProps = {
     /** Photo de la page « À propos » : envoi et retrait. */
     storyPhoto?: Action;
     storyPhotoRemove?: Action;
+    /** « Revenir à la version précédente » d'une page. */
+    restoreVersion?: Action;
     pageTexts: Action;
     photo: Action;
     uploadPhoto: Action;
@@ -268,6 +270,33 @@ export async function SiteEditor({
     </ActionForm>
   );
 
+  /** Bas d'un bloc : revenir à la version d'avant le dernier changement (textes et photo). */
+  const restoreVersion = (pageKey: "home" | "about" | "story") => {
+    const date = previousVersionDate(data.pages.find((item) => item.pageKey === pageKey));
+    if (!date || !actions.restoreVersion) return null;
+    const when = new Intl.DateTimeFormat(locale, {
+      day: "numeric",
+      month: "long",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(date);
+    return (
+      <div className="border-t border-hairline pt-3">
+        <ActionForm
+          action={actions.restoreVersion}
+          submitLabel={`↶ ${t("restoreVersion")}`}
+          variant="link"
+          className=""
+          confirm={t("restoreConfirm", { date: when })}
+          successMessage={t("restored")}
+        >
+          <Hidden values={{ tenantId, pageKey }} />
+        </ActionForm>
+        <p className="text-sm text-ink/60">{t("restoreHint", { date: when })}</p>
+      </div>
+    );
+  };
+
   const Heading = headingLevel === 1 ? "h1" : "h2";
   const header = (
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -438,6 +467,7 @@ export async function SiteEditor({
               { name: "intro", long: true },
             ])}
           </div>
+          {restoreVersion("home")}
         </SiteBlock>
 
         <SiteBlock
@@ -496,6 +526,7 @@ export async function SiteEditor({
               { name: "body", long: true, hint: t("placeholders.storyBody") },
             ])}
           </div>
+          {restoreVersion("story")}
         </SiteBlock>
 
         <SiteBlock
@@ -511,6 +542,7 @@ export async function SiteEditor({
             { name: "title", placeholder: t("placeholders.aboutTitle") },
             { name: "body", long: true },
           ])}
+          {restoreVersion("about")}
         </SiteBlock>
 
         <SiteBlock

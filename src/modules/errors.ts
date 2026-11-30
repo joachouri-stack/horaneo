@@ -74,6 +74,7 @@ export type AppErrorCode =
   | "manager_already_linked"
   | "primary_business_only"
   | "site_content_primary_only"
+  | "page_no_previous_version"
   | "session_expired"
   | "business_has_manager"
   | "promo_not_combinable"
