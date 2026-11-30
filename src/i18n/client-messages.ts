@@ -51,6 +51,7 @@ export const CLIENT_MESSAGE_PATHS = [
   "manager.photos",
   "manager.settings",
   "manager.site.logo",
+  "manager.site.editor.menu",
   "manager.tabs",
   "manager.team",
   "manager.today",

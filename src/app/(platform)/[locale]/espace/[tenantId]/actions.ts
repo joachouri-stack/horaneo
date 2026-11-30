@@ -63,7 +63,7 @@ import { getPlanSlotsForRange, getSlotsForRange, loadBookingContext } from "@/mo
 import { setOnlineBooking, updateBookingSettings } from "@/modules/booking/settings";
 import { calendarFeedState, disableCalendarFeed, renewCalendarFeed } from "@/modules/agenda/calendar-feed";
 import { calendarFeedToken } from "@/lib/calendar/feed-token";
-import { saveSiteMenu, type MenuPageKey } from "@/modules/site/menu";
+import { menuFields, saveSiteMenu, type MenuPageKey } from "@/modules/site/menu";
 import { DATE_PATTERN, localToUtc, utcToLocal } from "@/modules/booking/time";
 import { REPEAT_MONTHS, REPEAT_WEEKS, seriesDates } from "@/modules/agenda/series";
 import {
@@ -825,6 +825,7 @@ export async function saveSiteMenuAction(_previous: Previous, data: FormData) {
       inMenu: form.all(data, "inMenu"),
       pageKeys: form.all(data, "pageKeys") as MenuPageKey[],
       published: form.all(data, "published") as MenuPageKey[],
+      ...menuFields(data),
     }),
   );
 }

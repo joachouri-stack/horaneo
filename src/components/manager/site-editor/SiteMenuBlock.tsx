@@ -6,7 +6,10 @@ import type { ActionResult } from "@/lib/actions/result";
 import type { Transaction } from "@/db/client";
 import { pickLocalized } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
-import { siteMenuState, type MenuPageKey } from "@/modules/site/menu";
+import { arrangeMenu, siteMenuState, type MenuPageKey } from "@/modules/site/menu";
+import { loadSiteData } from "@/modules/site/data";
+import { menuCandidates } from "@/components/site/menuLinks";
+import { MenuEditor, type MenuEditorItem } from "./MenuEditor";
 
 type Action = (previous: ActionResult<unknown> | null, data: FormData) => Promise<ActionResult<unknown>>;
 
@@ -53,7 +56,10 @@ export async function SiteMenuBlock({
   sendBusinessId?: boolean;
 }) {
   const t = await getTranslations("manager.site.editor.menu");
-  const state = await db((tx) => siteMenuState(tx, tenantId));
+  const [state, site] = await db(
+    async (tx) =>
+      [await siteMenuState(tx, tenantId), await loadSiteData(tx, tenantId, contentLocale as "fr")] as const,
+  );
   const text = (value: Parameters<typeof pickLocalized>[0]) => pickLocalized(value, contentLocale as "fr");
   const atelier = templateKey === "atelier";
   const own = state.businesses.find((business) => business.id === businessId);
@@ -70,6 +76,44 @@ export async function SiteMenuBlock({
     ...categories.filter((category) => category.inMenu).map((category) => text(category.name)),
     ...pageKeys.filter(published).map((key) => t(`pages.${key}`)),
   ];
+
+  // Entreprise principale : le menu complet, comme sur le site (ordre, noms, liens affichés).
+  const editor: MenuEditorItem[] | null =
+    own?.isPrimary && site
+      ? arrangeMenu(await menuCandidates(site), site.tenant.menu, contentLocale).map((item) => ({
+          key: item.key,
+          defaultLabel: item.defaultLabel,
+          label: item.label === item.defaultLabel ? "" : item.label,
+          visible: item.visible,
+          categoryId: item.category ? item.key.slice("category:".length) : undefined,
+          last: item.last,
+        }))
+      : null;
+  const summary = editor
+    ? editor.filter((item) => item.visible).map((item) => item.label || item.defaultLabel)
+    : shown;
+
+  if (editor) {
+    return (
+      <SiteBlock
+        title={t("title")}
+        icon={<MenuIcon className="size-5" />}
+        summary={summary.join(" · ") || t("summaryEmpty")}
+      >
+        <p className="text-sm text-ink-soft">{t("editorIntro")}</p>
+        <ActionForm action={action} submitLabel={t("save")} successMessage={t("saved")} className="space-y-4">
+          <Hidden values={{ tenantId, ...(sendBusinessId ? { businessId } : {}) }} />
+          <MenuEditor items={editor} />
+          <p className="text-sm text-ink-soft">
+            {t("renameHint")}{" "}
+            <Link href={servicesHref} className="font-medium text-accent underline">
+              {t("servicesLink")}
+            </Link>
+          </p>
+        </ActionForm>
+      </SiteBlock>
+    );
+  }
 
   return (
     <SiteBlock

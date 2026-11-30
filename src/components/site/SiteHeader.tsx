@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { SiteData } from "@/modules/site/data";
-import { visibleSections } from "@/modules/site/data";
 import { ctaLabelKey, siteCta } from "@/modules/site/cta";
 import { SITE_PATHS } from "@/modules/site/paths";
 import { CartLink } from "@/components/shop/CartLink";
 import { BookButton } from "./BookButton";
 import { HideOnPaths } from "./HideOnPaths";
-import { AccountLink, accountMenuLink, ProLink, proMenuLink } from "./AccountLink";
+import { AccountLink, ProLink } from "./AccountLink";
+import { siteMenu } from "./menuLinks";
 import { MobileMenu } from "./MobileMenu";
 import { SiteImage } from "./SiteImage";
 
@@ -20,22 +20,9 @@ export async function SiteHeader({
   showBook?: boolean;
 }) {
   const t = await getTranslations("site");
-  const sections = visibleSections(site);
   const cta = siteCta(site);
-  const links = (
-    [
-      ["services", SITE_PATHS.services],
-      ["story", SITE_PATHS.story],
-      ["about", SITE_PATHS.about],
-      ["gallery", SITE_PATHS.gallery],
-      ["testimonials", SITE_PATHS.testimonials],
-      ["practical", SITE_PATHS.practical],
-    ] as const
-  )
-    .filter(([key]) => sections[key])
-    .map(([key, href]): { href: string; label: string } => ({ href, label: t(`nav.${key}`) }))
-    // Boutique ouverte (produits en vente, paiement prêt).
-    .concat(site.shopBusinessIds.length > 0 ? [{ href: SITE_PATHS.shop, label: t("shop.title") }] : []);
+  // Menu réglé par la gérante (« Mon site » → Menu du site).
+  const { main: links, mobile: mobileLinks } = await siteMenu(site);
 
   return (
     <header className="sticky top-0 z-30 border-b border-site-border bg-site-bg/95 backdrop-blur">
@@ -90,7 +77,7 @@ export async function SiteHeader({
             ) : (
               <BookButton href={cta.href} label={t(ctaLabelKey(cta))} size="sm" />
             ))}
-          <MobileMenu links={[...links, ...(await accountMenuLink(site)), ...(await proMenuLink())]} />
+          <MobileMenu links={mobileLinks} />
         </div>
       </div>
     </header>
