@@ -43,12 +43,24 @@ export default async function StaffSchedulePage({
   const requested = (await searchParams).onglet;
   const tab: Tab = TABS.find((value) => value === requested) ?? "infos";
   const [t, tCommon] = await Promise.all([getTranslations("manager.team"), getTranslations("common")]);
-  const { member, schedules, services } = await page.db(async (tx) => ({
-    member: (await listStaff(tx, page.tenantId)).find((item) => item.id === staffId),
-    schedules: await listStaffSchedules(tx, page.tenantId, staffId),
-    services: await listServices(tx, page.tenantId),
-  }));
+  const { member, teamSize, schedules, services } = await page.db(async (tx) => {
+    const team = await listStaff(tx, page.tenantId);
+    return {
+      member: team.find((item) => item.id === staffId),
+      teamSize: team.filter((item) => item.isActive).length,
+      schedules: await listStaffSchedules(tx, page.tenantId, staffId),
+      services: await listServices(tx, page.tenantId),
+    };
+  });
   if (!member) notFound();
+  const locale = page.tenant.defaultLocale as "fr";
+  // Professionnelle de l'entreprise (même prénom, ou seul membre) : son métier et sa présentation
+  // saisis avant sur la fiche de l'entreprise servent de point de départ.
+  const isOwnerCard =
+    member.name.trim().toLowerCase() === page.business.name.trim().toLowerCase() || teamSize === 1;
+  const profile = isOwnerCard ? page.business.profile : null;
+  const role = pickLocalized(member.role, locale) || pickLocalized(profile?.role ?? null, locale);
+  const bio = pickLocalized(member.bio, locale) || pickLocalized(profile?.bio ?? null, locale);
   const color = member.color ?? DEFAULT_COLOR;
   // Accès de l'équipe : lus avec le rôle plateforme, filtrés sur l'entreprise de la gérante.
   const access = (await withPlatform((tx) => listCollaborators(tx, page.tenantId, page.businessId))).find(
@@ -151,7 +163,7 @@ export default async function StaffSchedulePage({
               <Hidden values={{ tenantId: page.tenantId, id: member.id }} />
               <StaffFields
                 prefix={member.id}
-                member={{ ...member, bio: pickLocalized(member.bio, page.tenant.defaultLocale as "fr") }}
+                member={{ ...member, role, bio }}
                 services={services}
                 contentLocale={page.tenant.defaultLocale}
                 withActive

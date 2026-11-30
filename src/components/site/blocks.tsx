@@ -33,6 +33,7 @@ export async function TeamGrid({ site }: { site: Site }) {
             />
           )}
           <h3 className="font-site-display text-2xl font-semibold text-site-heading">{member.name}</h3>
+          {member.role && <p className="mt-1 font-semibold text-site-accent">{member.role}</p>}
           {member.bio && <p className="mt-2 whitespace-pre-line text-site-muted">{member.bio}</p>}
         </li>
       ))}

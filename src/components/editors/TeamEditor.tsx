@@ -133,7 +133,7 @@ export async function TeamEditor({
                     <Hidden values={{ tenantId, businessId, id: member.id }} />
                     <StaffFields
                       prefix={member.id}
-                      member={{ ...member, bio: text(member.bio) }}
+                      member={{ ...member, role: text(member.role), bio: text(member.bio) }}
                       services={services}
                       contentLocale={contentLocale}
                       withActive

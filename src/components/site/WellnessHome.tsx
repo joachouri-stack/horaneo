@@ -270,6 +270,9 @@ export async function TeamCards({ site }: { site: Site }) {
             <span className="block font-site-display text-xl font-semibold text-site-heading">
               {member.name}
             </span>
+            {member.role && (
+              <span className="block text-sm font-semibold text-site-accent">{member.role}</span>
+            )}
             {member.bio && (
               <span className="mt-1 block whitespace-pre-line text-site-muted">{member.bio}</span>
             )}

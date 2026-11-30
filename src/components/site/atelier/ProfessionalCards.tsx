@@ -27,10 +27,15 @@ export function businessBio(site: Site, business: Site["businesses"][number]) {
   return memberOf(site, business)?.bio || business.bio;
 }
 
+/** Métier affiché pour une professionnelle : celui de sa fiche Équipe, sinon celui de l'entreprise. */
+export function businessRole(site: Site, business: Site["businesses"][number]) {
+  return memberOf(site, business)?.role || business.role;
+}
+
 /** Les entreprises d'un site qui ont une page (photo, métier, présentation, soins phares). */
 export function presentedBusinesses(site: Site) {
   return site.businesses.filter(
-    (business) => business.slug && (business.role || businessBio(site, business)),
+    (business) => business.slug && (businessRole(site, business) || businessBio(site, business)),
   );
 }
 
@@ -64,6 +69,7 @@ export function StaffCards({ members }: { members: ReturnType<typeof presentedSt
           )}
           <div className="p-6 sm:p-8">
             <h3 className="font-site-display text-3xl font-medium">{member.name}</h3>
+            {member.role && <p className="mt-1 font-semibold text-site-accent">{member.role}</p>}
             {member.bio && (
               <p className="mt-3 whitespace-pre-line leading-relaxed text-site-muted">{member.bio}</p>
             )}
@@ -116,7 +122,9 @@ export async function ProfessionalCards({
                   {business.name}
                 </Link>
               </h3>
-              {business.role && <p className="mt-1 font-semibold text-site-accent">{business.role}</p>}
+              {businessRole(site, business) && (
+                <p className="mt-1 font-semibold text-site-accent">{businessRole(site, business)}</p>
+              )}
               {businessBio(site, business) && (
                 <p className="mt-3 whitespace-pre-line text-site-muted">{businessBio(site, business)}</p>
               )}

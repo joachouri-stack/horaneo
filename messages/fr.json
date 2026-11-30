@@ -4009,6 +4009,9 @@
     },
     "team": {
       "title": "Équipe",
+      "role": "Métier",
+      "roleHint": "Affiché sur le site sous le prénom (ex. « Esthéticienne, spécialiste du regard »).",
+      "bioHint": "Affichée sur le site : sur la carte de la personne et sur sa page. Les retours à la ligne sont gardés.",
       "overLimit": "Votre pack prévoit {limit, plural, one {# membre} other {# membres}} : seuls {limit, plural, one {le premier} other {les # premiers}} de la liste {limit, plural, one {est proposé} other {sont proposés}} à la réservation en ligne. Vous pouvez toujours noter des rendez-vous avec toute l'équipe, ou passer à un pack supérieur.",
       "deactivatedInstead": "Ce membre a déjà des rendez-vous : il a été désactivé au lieu d'être supprimé.{upcoming, plural, =0 {} one { # rendez-vous à venir lui reste attribué : pensez à le déplacer.} other { # rendez-vous à venir lui restent attribués : pensez à les déplacer.}}",
       "schedule": "Horaires de travail",

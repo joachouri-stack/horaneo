@@ -14,6 +14,7 @@ import {
 } from "@/db/schema";
 import { setLocalized } from "@/modules/content/localized";
 import { slugify } from "@/modules/tenants/slug";
+import { ownerCardMember } from "@/modules/team/staff";
 import { socialInput } from "@/modules/tenants/update";
 import { AppError } from "@/modules/errors";
 import { retireAsset } from "@/modules/media/assets";
@@ -404,6 +405,17 @@ export async function updateBusinessTexts(
     .set({ profile })
     .where(and(eq(businesses.tenantId, tenantId), eq(businesses.id, businessId)))
     .returning();
+  // Même métier et même présentation sur sa fiche Équipe (c'est elle que le site affiche).
+  const member = await ownerCardMember(tx, tenantId, business);
+  if (member) {
+    await tx
+      .update(staffMembers)
+      .set({
+        role: setLocalized(member.role, locale, input.role),
+        bio: setLocalized(member.bio, locale, input.bio),
+      })
+      .where(eq(staffMembers.id, member.id));
+  }
   return updated;
 }
 

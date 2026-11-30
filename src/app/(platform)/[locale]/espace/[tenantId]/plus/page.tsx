@@ -17,6 +17,7 @@ import { StaffPhotoUpload } from "@/components/manager/StaffPhotoUpload";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, TextArea, TextField } from "@/components/admin/fields";
 import { businessPhotoAction, businessTextsAction } from "../actions";
+import { ownerCardMember } from "@/modules/team/staff";
 
 /** Pictogrammes des rubriques (traits, même style que les onglets du bas). */
 const ICONS = {
@@ -162,6 +163,11 @@ export default async function MorePage({ params }: PageProps<"/[locale]/espace/[
   const profile = page.business.profile;
   const profileText = (value: LocalizedText | null | undefined) =>
     value?.[page.tenant.defaultLocale as keyof typeof value] ?? "";
+  // Son métier et sa présentation : ceux de sa fiche Équipe d'abord (ce que le site affiche).
+  const cardMember =
+    owner && (page.tenant.templateKey === "atelier" || page.multiBusiness)
+      ? await page.db((tx) => ownerCardMember(tx, page.tenantId, page.business))
+      : null;
   return (
     <div className="space-y-8">
       <div>
@@ -225,9 +231,14 @@ export default async function MorePage({ params }: PageProps<"/[locale]/espace/[
               name="role"
               label={t("texts.role")}
               hint={t("texts.roleHint")}
-              defaultValue={profileText(profile?.role)}
+              defaultValue={profileText(cardMember?.role) || profileText(profile?.role)}
             />
-            <TextArea name="bio" label={t("texts.bio")} defaultValue={profileText(profile?.bio)} rows={4} />
+            <TextArea
+              name="bio"
+              label={t("texts.bio")}
+              defaultValue={profileText(cardMember?.bio) || profileText(profile?.bio)}
+              rows={4}
+            />
             <TextArea
               name="quote"
               label={t("texts.quote")}

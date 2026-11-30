@@ -493,6 +493,7 @@ export async function saveStaffAction(_previous: Previous, data: FormData) {
         tenantId,
         {
           name: form.text(data, "name"),
+          role: form.optional(data, "role"),
           bio: form.optional(data, "bio"),
           color: form.optional(data, "color"),
           isActive: form.bool(data, "isActive"),

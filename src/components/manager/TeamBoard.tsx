@@ -187,7 +187,14 @@ export async function StaffFields({
   servicesHref,
 }: {
   prefix: string;
-  member: { name: string; bio: string; color: string | null; isActive: boolean; serviceIds: string[] };
+  member: {
+    name: string;
+    role?: string;
+    bio: string;
+    color: string | null;
+    isActive: boolean;
+    serviceIds: string[];
+  };
   services: Services;
   contentLocale: string;
   withActive?: boolean;
@@ -208,6 +215,22 @@ export async function StaffFields({
         label={tAdmin("name")}
         defaultValue={member.name}
         required
+      />
+      {/* Métier et présentation : affichés sur le site (carte de la personne et sa page). */}
+      <TextField
+        id={`${prefix}-role`}
+        name="role"
+        label={t("role")}
+        hint={t("roleHint")}
+        defaultValue={member.role ?? ""}
+      />
+      <TextArea
+        id={`${prefix}-bio`}
+        name="bio"
+        label={tAdmin("bio")}
+        hint={t("bioHint")}
+        defaultValue={member.bio}
+        rows={5}
       />
       {services.length > 0 && (
         <ChipCheckboxes
@@ -249,13 +272,6 @@ export async function StaffFields({
             type="color"
             label={tAdmin("color")}
             defaultValue={member.color ?? DEFAULT_COLOR}
-          />
-          <TextArea
-            id={`${prefix}-bio`}
-            name="bio"
-            label={tAdmin("bio")}
-            defaultValue={member.bio}
-            rows={2}
           />
         </div>
       </details>
