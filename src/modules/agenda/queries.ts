@@ -268,19 +268,26 @@ export async function searchAppointments(
   if (words.length === 0 || options.query.trim().length < 2) return [];
   const now = options.now ?? new Date();
   const limit = options.limit ?? 10;
-  const digits = options.query.replace(/\D/g, "");
-  // Chaque mot doit se retrouver dans le prénom, le nom, l'e-mail ou le téléphone.
-  const matches = and(
-    ...words.map((word) => {
-      const pattern = `%${word.replace(/[%_\\]/g, (char) => `\\${char}`)}%`;
-      return or(
-        ilike(customers.firstName, pattern),
-        ilike(customers.lastName, pattern),
-        ilike(customers.email, pattern),
-        digits.length >= 4 ? like(customers.phone, `%${digits.slice(-9)}%`) : undefined,
-      );
-    }),
-  );
+  // Numéro tapé seul (« 06 12 34… ») : comparé sans le 0 du début (numéros enregistrés en +33…).
+  const phoneOnly = !/\p{L}|@/u.test(options.query);
+  const phoneDigits = (value: string) => value.replace(/\D/g, "").replace(/^0+/, "").slice(-9);
+  const digits = phoneDigits(options.query);
+  // Sinon, chaque mot doit se retrouver dans le prénom, le nom, l'e-mail ou le téléphone.
+  const matches =
+    phoneOnly && digits.length >= 4
+      ? like(customers.phone, `%${digits}%`)
+      : and(
+          ...words.map((word) => {
+            const pattern = `%${word.replace(/[%_\\]/g, (char) => `\\${char}`)}%`;
+            const wordDigits = phoneDigits(word);
+            return or(
+              ilike(customers.firstName, pattern),
+              ilike(customers.lastName, pattern),
+              ilike(customers.email, pattern),
+              wordDigits.length >= 4 ? like(customers.phone, `%${wordDigits}%`) : undefined,
+            );
+          }),
+        );
   const window = async (upcoming: boolean) => {
     const rows = await tx
       .select({ id: appointments.id, startsAt: appointments.startsAt, endsAt: appointments.endsAt })

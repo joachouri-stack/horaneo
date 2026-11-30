@@ -67,7 +67,7 @@ export default async function GiftCardsPage({
           <TextField
             name="amounts"
             label={t("amounts")}
-            defaultValue={settings.giftCardAmounts.map(centsToInput).join(", ")}
+            defaultValue={settings.giftCardAmounts.map(centsToInput).join(" ; ")}
             required
           />
           <div className="grid grid-cols-2 gap-3">

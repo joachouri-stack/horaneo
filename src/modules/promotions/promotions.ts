@@ -117,11 +117,14 @@ export async function savePromotion(
     throw new AppError("invalid", "discountValue");
   }
   const chosen = await tx
-    .select({ id: services.id })
+    .select({ id: services.id, priceCents: services.priceCents })
     .from(services)
     .where(and(eq(services.tenantId, tenantId), inArray(services.id, input.serviceIds)));
   if (chosen.length !== new Set(input.serviceIds).size)
     throw new AppError("service_unavailable", "serviceIds");
+  // Montant retiré : jamais autant que le prix d'une prestation choisie (elle deviendrait gratuite).
+  if (input.discountType === "fixed" && chosen.some((service) => value >= service.priceCents))
+    throw new AppError("promotion_above_price", "discountValue");
 
   let id = promotionId;
   if (id) {

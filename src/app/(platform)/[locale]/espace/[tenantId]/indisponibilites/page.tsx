@@ -29,7 +29,7 @@ export default async function UnavailabilityPage({
   const { staff, upcoming } = await page.db(async (tx) => {
     const all = {
       staff: (await loadBookingContext(tx, page.tenantId)).staff,
-      upcoming: await listUpcomingTimeOff(tx, page.tenantId),
+      upcoming: await listUpcomingTimeOff(tx, page.tenantId, new Date(), ownStaff),
     };
     return ownStaff
       ? {

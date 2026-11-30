@@ -77,6 +77,7 @@ import {
 import {
   MANAGER_PAGE_KEYS,
   PAGE_TEXT_FIELDS,
+  pagePhotoId,
   replaceHomeCover,
   updatePageTexts,
   ensureSitePage,
@@ -100,7 +101,7 @@ import {
   uploadLogo,
 } from "@/modules/media/assets";
 import { parseInterval } from "@/modules/billing/yearly";
-import { AppError } from "@/modules/errors";
+import { AppError, type AppErrorCode } from "@/modules/errors";
 import {
   assertAppointmentInScope,
   assertStaffInScope,
@@ -121,12 +122,12 @@ import { replaceStaffSchedules } from "@/modules/team/schedules";
 import { setBrandPalette } from "@/modules/tenants/update";
 import { deleteStaff, saveStaff, setStaffPhoto } from "@/modules/team/staff";
 import type { Transaction } from "@/db/client";
-import { tenants } from "@/db/schema";
+import { businesses, staffMembers, tenants } from "@/db/schema";
 import { resolveDataRequest } from "@/modules/customer-space/space";
 import { adjustLoyalty, setLoyaltySettings, redeemReward } from "@/modules/loyalty/loyalty";
 import { setChatbotEnabled } from "@/modules/chatbot/settings";
 import { parseMoney } from "@/modules/money";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 /**
  * Actions de l'espace gérante. Chacune revérifie que la personne connectée gère
@@ -303,6 +304,8 @@ export async function createManualAction(
     );
     return {
       appointmentId: series.appointmentId,
+      // Premier rendez-vous réellement ajouté (la première date demandée était peut-être prise).
+      date: utcToLocal(series.created[0].start, timezone).date,
       created: series.created.length,
       skipped: series.skipped.map((value) => utcToLocal(value, timezone).date),
     };
@@ -310,7 +313,8 @@ export async function createManualAction(
   if (!result.ok) return result;
   // Retour à l'agenda, sur le jour du (premier) rendez-vous : on le voit tout de suite à sa place.
   const { appointmentId, created, skipped } = result.data!;
-  const search = new URLSearchParams({ date: form.text(data, "date"), ajoute: appointmentId });
+  const date = ("date" in result.data! && result.data.date) || form.text(data, "date");
+  const search = new URLSearchParams({ date, ajoute: appointmentId });
   if (repeated) search.set("serie", String(created));
   if (skipped.length > 0) search.set("pris", skipped.join(","));
   redirect({
@@ -624,6 +628,7 @@ export async function uploadHomeCoverAction(_previous: Previous, data: FormData)
       kind: "cover",
       uploadedByUserId: context.userId,
       alt: form.optional(data, "alt"),
+      replaces: await pagePhotoId(tx, tenantId, "home"),
     });
     await replaceHomeCover(tx, tenantId, assetId);
     return { assetId };
@@ -634,13 +639,15 @@ export async function uploadHomeCoverAction(_previous: Previous, data: FormData)
  * Page « À propos » créée si besoin (sites créés avant elle) : droits vérifiés d'abord
  * (rubrique « Mon site »), puis création avec le rôle plateforme.
  */
-async function ensureStoryPage(tenantId: string) {
+async function ensureStoryPage(tenantId: string): Promise<AppErrorCode | null> {
   try {
     await managerQuery(tenantId, "site", async () => null);
     await withPlatform((tx) => ensureSitePage(tx, tenantId, "story"));
-    return true;
-  } catch {
-    return false;
+    return null;
+  } catch (error) {
+    // Seule une session perdue se dit « session expirée » ; sinon, la vraie raison.
+    if (!(error instanceof AppError)) throw error;
+    return error.code === "not_found" ? "session_expired" : error.code;
   }
 }
 
@@ -648,7 +655,8 @@ async function ensureStoryPage(tenantId: string) {
 export async function uploadStoryPhotoAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
   const bytes = (await form.file(data, "file")) ?? new Uint8Array();
-  if (!(await ensureStoryPage(tenantId))) return { ok: false as const, error: "session_expired" as const };
+  const storyError = await ensureStoryPage(tenantId);
+  if (storyError) return { ok: false as const, error: storyError };
   return managerMutation(tenantId, "site", "page.story_photo_updated", async (tx, context) => {
     await assertPrimaryBusiness(tx, tenantId, context.businessId, "site_content_primary_only");
     const { id: assetId } = await uploadAsset(tx, storage(), tenantId, {
@@ -656,6 +664,7 @@ export async function uploadStoryPhotoAction(_previous: Previous, data: FormData
       kind: "cover",
       uploadedByUserId: context.userId,
       alt: form.optional(data, "alt"),
+      replaces: await pagePhotoId(tx, tenantId, "story"),
     });
     await replacePagePhoto(tx, tenantId, "story", assetId);
     return { assetId };
@@ -683,6 +692,7 @@ export async function uploadHomeSecondPhotoAction(_previous: Previous, data: For
       kind: "cover",
       uploadedByUserId: context.userId,
       alt: form.optional(data, "alt"),
+      replaces: await pagePhotoId(tx, tenantId, "home", "secondPhotoAssetId"),
     });
     await replacePagePhoto(tx, tenantId, "home", assetId, "secondPhotoAssetId");
     return { assetId };
@@ -819,10 +829,15 @@ export async function staffPhotoAction(_previous: Previous, data: FormData) {
     remove ? "staff.photo_removed" : "staff.photo",
     async (tx, context) => {
       if (!bytes) return setStaffPhoto(tx, tenantId, staffId, null);
+      const [current] = await tx
+        .select({ photo: staffMembers.photoAssetId })
+        .from(staffMembers)
+        .where(and(eq(staffMembers.id, staffId), eq(staffMembers.tenantId, tenantId)));
       const asset = await uploadAsset(tx, storage(), tenantId, {
         bytes,
         kind: "staff",
         uploadedByUserId: context.userId,
+        replaces: current?.photo ?? null,
       });
       return setStaffPhoto(tx, tenantId, staffId, asset.id);
     },
@@ -842,10 +857,15 @@ export async function businessPhotoAction(_previous: Previous, data: FormData) {
     remove ? "business.photo_removed" : "business.photo",
     async (tx, { businessId, userId }) => {
       if (!bytes) return setBusinessPhoto(tx, tenantId, businessId, null);
+      const [current] = await tx
+        .select({ profile: businesses.profile })
+        .from(businesses)
+        .where(and(eq(businesses.id, businessId), eq(businesses.tenantId, tenantId)));
       const asset = await uploadAsset(tx, storage(), tenantId, {
         bytes,
         kind: "staff",
         uploadedByUserId: userId,
+        replaces: current?.profile?.photoAssetId ?? null,
       });
       return setBusinessPhoto(tx, tenantId, businessId, asset.id);
     },
@@ -855,16 +875,18 @@ export async function businessPhotoAction(_previous: Previous, data: FormData) {
 /** « Mon site » → Menu du site : nom de sa page, catégories et pages affichées dans le menu. */
 export async function saveSiteMenuAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
-  return managerPlatformMutation(tenantId, "site.menu", (tx, { businessId }) =>
-    saveSiteMenu(tx, tenantId, businessId, {
+  return managerPlatformMutation(tenantId, "site.menu", async (tx, { businessId }) => {
+    // Menu à plusieurs pages : seulement avec le site complet (pack).
+    await assertFeature(tx, tenantId, "fullSite");
+    return saveSiteMenu(tx, tenantId, businessId, {
       businessTitle: data.has("businessTitle") ? form.text(data, "businessTitle") : undefined,
       categoryIds: form.all(data, "categoryIds"),
       inMenu: form.all(data, "inMenu"),
       pageKeys: form.all(data, "pageKeys") as MenuPageKey[],
       published: form.all(data, "published") as MenuPageKey[],
       ...menuFields(data),
-    }),
-  );
+    });
+  });
 }
 
 /** Métier, présentation, phrase et disponibilités de la gérante sur sa carte et sa page du site. */
@@ -918,8 +940,13 @@ export async function updateSettingsAction(_previous: Previous, data: FormData) 
       depositType: form.text(data, "depositType") as "percent",
       depositValue: form.text(data, "depositValue"),
       dailySummaryEnabled: form.bool(data, "dailySummaryEnabled"),
-      monthlySummaryEnabled: form.bool(data, "monthlySummaryEnabled"),
-      reviewRequestEnabled: form.bool(data, "reviewRequestEnabled"),
+      // Réglages affichés seulement selon le pack : absents du formulaire, ils ne changent pas.
+      monthlySummaryEnabled: data.has("monthlySummaryShown")
+        ? form.bool(data, "monthlySummaryEnabled")
+        : undefined,
+      reviewRequestEnabled: data.has("reviewRequestShown")
+        ? form.bool(data, "reviewRequestEnabled")
+        : undefined,
       smsConfirmationEnabled: form.bool(data, "smsConfirmationEnabled"),
     } as never);
   });

@@ -69,7 +69,13 @@ export async function setAttendance(
   // Venue ou absente : seulement une fois le rendez-vous commencé (sinon point de fidélité et
   // demande d'avis envoyés trop tôt).
   if (status !== "confirmed" && appointment.startsAt > now) throw new AppError("booking_not_modifiable");
-  await tx.update(appointments).set({ status }).where(eq(appointments.id, appointment.id));
+  // Une absente libère son créneau : s'il a été repris entre-temps, la corriger en « venue »
+  // ou « confirmée » chevaucherait l'autre rendez-vous (message clair plutôt qu'une erreur).
+  try {
+    await tx.update(appointments).set({ status }).where(eq(appointments.id, appointment.id));
+  } catch (error) {
+    slotTaken(error);
+  }
   // Fidélité : un point par rendez-vous honoré (retiré si la gérante corrige). Réservation à
   // plusieurs collaboratrices : une seule visite, comptée sur sa première partie.
   if (isLead(appointment)) await trackAttendance(tx, tenantId, appointment, appointment.status, status);
@@ -475,6 +481,16 @@ export async function cancelSeriesFrom(
 ) {
   const appointment = await loadAppointment(tx, tenantId, appointmentId, true);
   if (!appointment.seriesId) throw new AppError("not_found");
+  // Ouvert depuis une autre partie d'une réservation à plusieurs membres : on part de la
+  // première partie (elle commence plus tôt), pour annuler aussi la date affichée.
+  const from = isLead(appointment)
+    ? appointment.startsAt
+    : ((
+        await tx
+          .select({ startsAt: appointments.startsAt })
+          .from(appointments)
+          .where(and(eq(appointments.tenantId, tenantId), eq(appointments.id, appointment.groupId!)))
+      )[0]?.startsAt ?? appointment.startsAt);
   const following = await tx
     .select({ id: appointments.id, groupId: appointments.groupId })
     .from(appointments)
@@ -482,7 +498,7 @@ export async function cancelSeriesFrom(
       and(
         eq(appointments.tenantId, tenantId),
         eq(appointments.seriesId, appointment.seriesId),
-        gte(appointments.startsAt, appointment.startsAt),
+        gte(appointments.startsAt, from),
         inArray(appointments.status, ["confirmed", "pending_payment"]),
       ),
     )
@@ -522,6 +538,8 @@ export async function updateAppointmentTotal(
 ) {
   const appointment = await loadAppointment(tx, tenantId, appointmentId, true);
   if (appointment.status === "expired") throw new AppError("not_found");
+  // Réservation à plusieurs membres : tout le montant est porté par la première partie.
+  if (!isLead(appointment)) throw new AppError("booking_not_modifiable");
   const totalCents = parseMoney(amount);
   if (!Number.isInteger(totalCents) || totalCents < 0 || totalCents > MAX_TOTAL_CENTS)
     throw new AppError("invalid", "total");
