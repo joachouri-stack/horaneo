@@ -3870,6 +3870,19 @@
         "hint": "Elle s'affiche sur votre carte et votre page du site, et ici dans votre espace.",
         "hintTeam": "Elle s'affiche ici dans votre espace. Sur votre site, la photo de chaque personne de l'équipe se règle dans sa fiche :",
         "teamLink": "Équipe"
+      },
+      "texts": {
+        "title": "Votre présentation sur le site",
+        "hint": "Ces textes s'affichent sur votre carte (réservation) et sur votre page du site.",
+        "role": "Métier",
+        "roleHint": "Sous votre nom, ex. « Esthéticienne, spécialiste du regard ».",
+        "bio": "Présentation",
+        "quote": "Votre phrase (citation sur l'accueil)",
+        "quoteHint": "Une ou deux phrases à la première personne. Laissez vide pour ne rien afficher.",
+        "availability": "Disponibilités",
+        "availabilityHint": "Ex. « Du lundi au samedi ».",
+        "save": "Enregistrer",
+        "saved": "Enregistré : votre site affiche déjà les nouveaux textes."
       }
     },
     "stats": {

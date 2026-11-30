@@ -24,6 +24,7 @@ import {
   setBusinessLogo,
   updateBusinessProfile,
   updateBusinessShop,
+  updateBusinessTexts,
 } from "@/modules/businesses/businesses";
 import { loadSiteData } from "@/modules/site/data";
 import { createUpdateRequest, listTenantRequests } from "@/modules/requests/update-requests";
@@ -346,6 +347,37 @@ describe.skipIf(!hasTestDatabase)("plusieurs entreprises sur un même site", () 
       role: "Esthéticienne, spécialiste du regard",
       availability: "Du lundi au samedi",
     });
+  });
+
+  it("la professionnelle modifie son métier et sa présentation : le reste de sa page ne bouge pas", async () => {
+    await platform((tx) =>
+      updateBusinessProfile(tx, site.tenantId, site.laila.id, {
+        slug: "laila",
+        title: "Esthétique",
+        role: "Esthéticienne",
+        availability: "Du lundi au samedi",
+      }),
+    );
+    await platform((tx) =>
+      updateBusinessTexts(tx, site.tenantId, site.laila.id, {
+        role: "Esthéticienne, spécialiste du regard et des sourcils",
+        bio: "Formée aux techniques récentes.",
+        quote: "",
+        availability: "Du mardi au samedi",
+      }),
+    );
+    const data = await asBusiness(null, (tx) => loadSiteData(tx, site.tenantId));
+    expect(data?.businesses.find((business) => business.id === site.laila.id)).toMatchObject({
+      slug: "laila",
+      title: "Esthétique",
+      role: "Esthéticienne, spécialiste du regard et des sourcils",
+      bio: "Formée aux techniques récentes.",
+      quote: "",
+      availability: "Du mardi au samedi",
+    });
+    await expect(
+      platform((tx) => updateBusinessTexts(tx, site.tenantId, site.laila.id, { role: "x".repeat(200) })),
+    ).rejects.toThrow();
   });
 
   it("nom de boutique enregistré seul : le reste de sa page ne bouge pas", async () => {

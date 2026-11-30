@@ -365,6 +365,48 @@ export async function setBusinessPhoto(
   return updated;
 }
 
+/** Textes de sa page que la professionnelle tient à jour elle-même (métier, présentation…). */
+export const businessTextsInput = businessProfileInput.pick({
+  role: true,
+  bio: true,
+  quote: true,
+  availability: true,
+});
+
+/**
+ * Métier, présentation, phrase et disponibilités de la professionnelle, modifiés depuis
+ * son espace : rangés sous la langue principale du site, traductions et reste de sa
+ * page inchangés.
+ */
+export async function updateBusinessTexts(
+  tx: Transaction,
+  tenantId: string,
+  businessId: string,
+  raw: z.input<typeof businessTextsInput>,
+) {
+  const input = businessTextsInput.parse(raw);
+  const business = await getBusiness(tx, tenantId, businessId);
+  const [tenant] = await tx
+    .select({ locale: tenants.defaultLocale })
+    .from(tenants)
+    .where(eq(tenants.id, tenantId));
+  const locale = tenant?.locale ?? "fr";
+  const previous = business.profile ?? {};
+  const profile: BusinessProfile = {
+    ...previous,
+    role: setLocalized(previous.role, locale, input.role),
+    bio: setLocalized(previous.bio, locale, input.bio),
+    quote: setLocalized(previous.quote, locale, input.quote),
+    availability: setLocalized(previous.availability, locale, input.availability),
+  };
+  const [updated] = await tx
+    .update(businesses)
+    .set({ profile })
+    .where(and(eq(businesses.tenantId, tenantId), eq(businesses.id, businessId)))
+    .returning();
+  return updated;
+}
+
 export async function updateBusinessProfile(
   tx: Transaction,
   tenantId: string,
