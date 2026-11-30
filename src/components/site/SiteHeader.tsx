@@ -25,6 +25,7 @@ export async function SiteHeader({
   const links = (
     [
       ["services", SITE_PATHS.services],
+      ["story", SITE_PATHS.story],
       ["about", SITE_PATHS.about],
       ["gallery", SITE_PATHS.gallery],
       ["testimonials", SITE_PATHS.testimonials],

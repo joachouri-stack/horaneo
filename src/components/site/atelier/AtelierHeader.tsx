@@ -45,6 +45,7 @@ export async function atelierLinks(site: Site) {
       }),
     // Boutique ouverte (produits en vente, paiement prêt).
     ...(site.shopBusinessIds.length > 0 ? [{ href: SITE_PATHS.shop, label: await shopLabel() }] : []),
+    ...(sections.story ? [{ href: SITE_PATHS.story, label: t("story") }] : []),
     ...(sections.about ? [{ href: SITE_PATHS.about, label: t("about") }] : []),
     ...(sections.testimonials ? [{ href: SITE_PATHS.testimonials, label: t("testimonials") }] : []),
     { href: SITE_PATHS.practical, label: t("practical") },

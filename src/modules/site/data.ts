@@ -487,10 +487,19 @@ export function mergeHours(ranges: HourRange[]): HourRange[] {
 /** Pages du menu d'un site complet : seules celles qui ont du contenu (et ne sont pas masquées). */
 export function visibleSections(site: NonNullable<SiteData>) {
   if (!site.features.fullSite)
-    return { services: false, about: false, gallery: false, testimonials: false, practical: false };
+    return {
+      services: false,
+      story: false,
+      about: false,
+      gallery: false,
+      testimonials: false,
+      practical: false,
+    };
   const published = (key: SitePageKey) => site.pages[key]?.isPublished !== false;
   return {
     services: site.services.length > 0,
+    // « À propos » : dès que la gérante a écrit son texte.
+    story: published("story") && Boolean(site.pages.story?.texts.body),
     about: published("about") && (Boolean(site.pages.about?.texts.body) || site.staff.length > 0),
     gallery: published("gallery") && site.gallery.length > 0,
     // Page des avis : témoignages saisis, ou avis Google de l'établissement.

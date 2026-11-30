@@ -90,6 +90,7 @@ export function sitemapPaths(
     // Page de chaque professionnelle (modèle Atelier).
     if (site.tenant.templateKey === "atelier")
       list.push(...site.businesses.filter((b) => b.slug).map((b) => `/avec/${b.slug}`));
+    if (sections.story && paths.story) list.push(paths.story);
     if (sections.about) list.push(paths.about);
     if (sections.gallery) list.push(paths.gallery);
     if (sections.testimonials) list.push(paths.testimonials);

@@ -25,7 +25,7 @@ import {
   listServices,
   deleteService,
 } from "@/modules/catalog/services";
-import { updatePage } from "@/modules/content/pages";
+import { SITE_PAGE_KEYS, updatePage } from "@/modules/content/pages";
 import { saveTestimonial } from "@/modules/content/testimonials";
 import { updatePlatformSettings } from "@/modules/billing/admin";
 import { settingsFromForm } from "@/modules/billing/settings-form";
@@ -133,7 +133,9 @@ describe.skipIf(!hasTestDatabase)("espace admin : modules", () => {
       expect(
         await owner.select().from(businessSettings).where(eq(businessSettings.tenantId, tenant.id)),
       ).toHaveLength(1);
-      expect(await owner.select().from(sitePages).where(eq(sitePages.tenantId, tenant.id))).toHaveLength(7);
+      expect(await owner.select().from(sitePages).where(eq(sitePages.tenantId, tenant.id))).toHaveLength(
+        SITE_PAGE_KEYS.length,
+      );
       const [membership] = await owner.select().from(memberships).where(eq(memberships.tenantId, tenant.id));
       const [manager] = await owner.select().from(users).where(eq(users.id, membership.userId));
       expect(manager.email).toBe(`gerante-${tenant.slug}@example.com`);

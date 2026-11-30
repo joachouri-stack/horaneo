@@ -1,0 +1,1 @@
+ALTER TYPE "public"."site_page_key" ADD VALUE 'story';

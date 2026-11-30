@@ -98,6 +98,7 @@ describe.skipIf(!hasTestDatabase)("site d'un client : données affichées", () =
     // Pas encore de galerie, d'équipe ni d'avis : ces pages sont masquées.
     expect(visibleSections(site)).toEqual({
       services: true,
+      story: false,
       about: false,
       gallery: false,
       testimonials: false,

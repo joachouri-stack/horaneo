@@ -6,6 +6,7 @@ export const SITE_PATHS = {
   home: "/",
   services: "/prestations",
   about: "/etablissement",
+  story: "/a-propos",
   gallery: "/galerie",
   testimonials: "/avis",
   practical: "/infos-pratiques",
