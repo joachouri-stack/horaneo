@@ -4413,7 +4413,8 @@
     "shop": {
       "title": "Boutique",
       "intro": "Les produits que vous vendez sur votre site. Vos clients les commandent en ligne et les paient d'avance.",
-      "unavailable": "{plan, select, none {La boutique n'est pas comprise dans votre pack.} other {La boutique est comprise dès le pack {plan}. Voyez « Abonnement » pour changer de pack.}}",
+      "unavailable": "{plan, select, none {La boutique n'est pas comprise dans votre pack.} other {La boutique est comprise dès le pack {plan}.}}",
+      "unavailableCta": "Voir les packs",
       "empty": "Aucun produit pour l'instant.",
       "new": "Ajouter un produit",
       "newHint": "La photo s'ajoute une fois le produit enregistré.",
@@ -4795,7 +4796,8 @@
     "orders": {
       "title": "Commandes",
       "intro": "Les commandes payées en ligne sur votre boutique, à préparer pour un retrait sur place ou à expédier. « Commande prête » (ou « Commande expédiée ») prévient le client par e-mail.",
-      "unavailable": "{plan, select, none {La boutique n'est pas comprise dans votre pack.} other {La boutique est comprise dès le pack {plan}. Voyez « Abonnement » pour changer de pack.}}",
+      "unavailable": "{plan, select, none {La boutique n'est pas comprise dans votre pack.} other {La boutique est comprise dès le pack {plan}.}}",
+      "unavailableCta": "Voir les packs",
       "open": "{count, plural, =0 {À traiter} one {À traiter (#)} other {À traiter (#)}}",
       "noneOpen": "Aucune commande à préparer pour le moment.",
       "done": "{count, plural, one {Commande terminée (#)} other {Commandes terminées (#)}}",

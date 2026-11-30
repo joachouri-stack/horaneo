@@ -1,7 +1,9 @@
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { CheckboxField, Hidden, TextArea, TextField } from "@/components/admin/fields";
+import { CheckboxField, Hidden, TextArea, TextField, ToggleField } from "@/components/admin/fields";
+import { MoreOptions } from "@/components/admin/MoreOptions";
 import { StaffPhotoUpload } from "@/components/manager/StaffPhotoUpload";
+import { canAccess } from "@/modules/team/access";
 import { ui } from "@/components/ui/styles";
 import { pickLocalized } from "@/i18n/locales";
 import { centsToInput } from "@/lib/format";
@@ -68,30 +70,32 @@ export default async function ShopPage({ params }: PageProps<"/[locale]/espace/[
           defaultValue={product ? pickLocalized(product.name, locale) : undefined}
           required
         />
-        <TextArea
-          id={`description-${key}`}
-          name="description"
-          label={t("description")}
-          hint={t("descriptionHint")}
-          rows={3}
-          defaultValue={product?.description ? pickLocalized(product.description, locale) : undefined}
-        />
         <TextField
-          id={`category-${key}`}
-          name="category"
-          label={t("category")}
-          hint={t("categoryHint")}
-          list="shop-categories"
-          defaultValue={product?.category ?? undefined}
+          id={`price-${key}`}
+          name="price"
+          inputMode="decimal"
+          label={t("price", { currency: page.fmt.currency })}
+          defaultValue={product ? centsToInput(product.priceCents) : undefined}
+          required
         />
-        <div className="grid grid-cols-2 gap-3">
+        <ToggleField name="isActive" label={t("active")} defaultChecked={product ? product.isActive : true} />
+        {/* Le reste est facultatif : replié pour garder la fiche courte. */}
+        <MoreOptions>
+          <TextArea
+            id={`description-${key}`}
+            name="description"
+            label={t("description")}
+            hint={t("descriptionHint")}
+            rows={3}
+            defaultValue={product?.description ? pickLocalized(product.description, locale) : undefined}
+          />
           <TextField
-            id={`price-${key}`}
-            name="price"
-            inputMode="decimal"
-            label={t("price", { currency: page.fmt.currency })}
-            defaultValue={product ? centsToInput(product.priceCents) : undefined}
-            required
+            id={`category-${key}`}
+            name="category"
+            label={t("category")}
+            hint={t("categoryHint")}
+            list="shop-categories"
+            defaultValue={product?.category ?? undefined}
           />
           <TextField
             id={`compare-${key}`}
@@ -103,28 +107,23 @@ export default async function ShopPage({ params }: PageProps<"/[locale]/espace/[
               product?.compareAtPriceCents == null ? undefined : centsToInput(product.compareAtPriceCents)
             }
           />
-        </div>
-        <TextField
-          id={`cost-${key}`}
-          name="cost"
-          inputMode="decimal"
-          label={t("cost", { currency: page.fmt.currency })}
-          hint={t("costHint")}
-          defaultValue={product?.costCents == null ? undefined : centsToInput(product.costCents)}
-        />
-        <TextField
-          id={`stock-${key}`}
-          name="stock"
-          inputMode="numeric"
-          label={t("stock")}
-          hint={t("stockHint")}
-          defaultValue={product?.stockQuantity == null ? undefined : String(product.stockQuantity)}
-        />
-        <CheckboxField
-          name="isActive"
-          label={t("active")}
-          defaultChecked={product ? product.isActive : true}
-        />
+          <TextField
+            id={`cost-${key}`}
+            name="cost"
+            inputMode="decimal"
+            label={t("cost", { currency: page.fmt.currency })}
+            hint={t("costHint")}
+            defaultValue={product?.costCents == null ? undefined : centsToInput(product.costCents)}
+          />
+          <TextField
+            id={`stock-${key}`}
+            name="stock"
+            inputMode="numeric"
+            label={t("stock")}
+            hint={t("stockHint")}
+            defaultValue={product?.stockQuantity == null ? undefined : String(product.stockQuantity)}
+          />
+        </MoreOptions>
       </>
     );
   };
@@ -160,11 +159,7 @@ export default async function ShopPage({ params }: PageProps<"/[locale]/espace/[
             defaultValue={variant?.stockQuantity == null ? undefined : String(variant.stockQuantity)}
           />
         </div>
-        <CheckboxField
-          name="isActive"
-          label={t("active")}
-          defaultChecked={variant ? variant.isActive : true}
-        />
+        <ToggleField name="isActive" label={t("active")} defaultChecked={variant ? variant.isActive : true} />
       </>
     );
   };
@@ -182,11 +177,18 @@ export default async function ShopPage({ params }: PageProps<"/[locale]/espace/[
         {t("title")}
       </h1>
       {!available ? (
-        <p className={ui.card}>
-          {t("unavailable", {
-            plan: (await page.db((tx) => firstPlanWith(tx, "commerce", page.locale))) ?? "none",
-          })}
-        </p>
+        <div className={`${ui.card} space-y-3`}>
+          <p>
+            {t("unavailable", {
+              plan: (await page.db((tx) => firstPlanWith(tx, "commerce", page.locale))) ?? "none",
+            })}
+          </p>
+          {canAccess(page.space, "owner") && (
+            <Link href={`${page.base}/plus/abonnement`} className={`${ui.primaryButton} sm:w-auto`}>
+              {t("unavailableCta")}
+            </Link>
+          )}
+        </div>
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
