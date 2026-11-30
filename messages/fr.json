@@ -3887,7 +3887,14 @@
         "remaining": "Encore {value} pour l'atteindre",
         "reached": "Objectif atteint, bravo !",
         "previousTitle": "Les 3 mois précédents",
-        "previousHint": "Comparés à votre objectif actuel."
+        "previousHint": "Le pourcentage de votre objectif actuel atteint chaque mois.",
+        "pace": "Repère : rythme attendu aujourd'hui ({percent} % du mois écoulé)",
+        "status": {
+          "ahead": "En bonne voie",
+          "behind": "En retard sur le rythme",
+          "reached": "Atteint",
+          "missed": "Non atteint"
+        }
       },
       "dailyTitle": "Rendez-vous par jour",
       "dailySummary": "Rendez-vous par jour du mois, en ligne et ajoutés par vous.",

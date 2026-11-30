@@ -215,20 +215,24 @@ export function Donut({
 export function SplitBar({
   left,
   right,
+  rightColor = "#c3c9d8",
 }: {
   left: { label: string; value: number };
   right: { label: string; value: number };
+  /** Couleur de la part de droite (gris par défaut ; celle de la série quand elle en a une). */
+  rightColor?: string;
 }) {
   const total = left.value + right.value;
   const share = total ? Math.round((left.value / total) * 100) : 0;
   return (
     <div className="mt-4 space-y-3">
       {/* Fond de la couleur de droite dès qu'il y a des données : la barre n'a jamais l'air vide. */}
-      <div
-        className={`flex h-3 overflow-hidden rounded-full ${total ? "bg-[#c3c9d8]" : "bg-[#eef1f6]"}`}
-        aria-hidden="true"
-      >
-        <span className="h-full rounded-full bg-accent" style={{ width: `${share}%` }} />
+      <div className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-[#eef1f6]" aria-hidden="true">
+        {/* Deux parts séparées par un fin espace blanc. */}
+        {share > 0 && <span className="h-full rounded-full bg-accent" style={{ width: `${share}%` }} />}
+        {total > 0 && share < 100 && (
+          <span className="h-full flex-1 rounded-full" style={{ backgroundColor: rightColor }} />
+        )}
       </div>
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <div>
@@ -242,7 +246,11 @@ export function SplitBar({
         </div>
         <div>
           <dt className="flex items-center gap-2 text-ink-soft">
-            <span aria-hidden="true" className="size-2.5 rounded-full bg-[#c3c9d8]" />
+            <span
+              aria-hidden="true"
+              className="size-2.5 rounded-full"
+              style={{ backgroundColor: rightColor }}
+            />
             {right.label}
           </dt>
           <dd className="mt-0.5 font-display text-xl font-semibold text-night tabular-nums">

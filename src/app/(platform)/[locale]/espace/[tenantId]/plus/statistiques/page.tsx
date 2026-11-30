@@ -11,7 +11,14 @@ import {
   StatCard,
   Trend,
 } from "@/components/manager/DashboardWidgets";
-import { BarChart, GoalRing, HourHeat, LineChart, MiniGoalRing } from "@/components/manager/StatsCharts";
+import {
+  BarChart,
+  GoalBar,
+  GoalHistory,
+  HourHeat,
+  StackedBarChart,
+  type GoalStatus,
+} from "@/components/manager/StatsCharts";
 import { ui } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
 import { centsToInput } from "@/lib/format";
@@ -32,9 +39,11 @@ const shift = (period: string, delta: number) => {
 };
 
 // Couleurs de la charte (dégradé violet → bleu, bleu nuit), pas de rose ni de vert d'eau.
-const ONLINE = "#2f80ff";
-const SALON = "#7b3fe4";
-const REVENUE = "#0b1033";
+// Couleurs des graphiques (validées pour les daltoniens) : l'indigo de la marque, et une
+// sarcelle bien distincte pour la seconde série. Le chiffre d'affaires garde l'indigo.
+const ONLINE = "#5046e5";
+const SALON = "#0f9a92";
+const REVENUE = "#5046e5";
 const MONDAY = "2024-01-01"; // un lundi, pour nommer les jours de la semaine
 
 /**
@@ -172,7 +181,7 @@ export default async function StatsPage({
       label: t("goals.newCustomers"),
       value: stats.newCustomers,
       goal: goals.newCustomers,
-      color: "#8a7be0",
+      color: REVENUE,
       valueText: String(stats.newCustomers),
       goalText: String(goals.newCustomers),
       remaining: String(Math.max(goals.newCustomers - stats.newCustomers, 0)),
@@ -188,6 +197,10 @@ export default async function StatsPage({
     ...item,
     label: monthShort.format(new Date(`${item.period}-15T12:00:00Z`)),
   }));
+  // Rythme attendu : part du mois déjà écoulée (mois en cours), tout le mois (mois passé).
+  const [periodYear, periodMonth] = period.split("-").map(Number);
+  const daysInPeriod = new Date(Date.UTC(periodYear, periodMonth, 0)).getUTCDate();
+  const pace = period === current ? Number(today.slice(8)) / daysInPeriod : period > current ? 0 : null;
   // Les 6 derniers mois (le mois affiché en dernier) : chiffre d'affaires de chacun.
   const monthAbbr = new Intl.DateTimeFormat(page.locale, { month: "short", timeZone: "UTC" });
   const sixMonths = [...older, previous, stats].map((month, index) => ({
@@ -430,107 +443,6 @@ export default async function StatsPage({
         />
       </div>
 
-      {/* Consulter le chiffre d'affaires d'un jour ou d'un mois précis. */}
-      <section aria-labelledby="consulter-ca" className={panel}>
-        <h2 id="consulter-ca" className="font-display text-[1.2rem] font-semibold text-night">
-          {t("lookup.title")}
-        </h2>
-        <p className="text-sm text-ink-soft">{t("lookup.intro")}</p>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <form method="get" className="rounded-2xl border border-hairline p-4">
-            <input type="hidden" name="mois" value={period} />
-            {tab === "rdv" && <input type="hidden" name="vue" value="rdv" />}
-            <label htmlFor="ca-jour-choix" className={ui.label}>
-              {t("lookup.dayLabel")}
-            </label>
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-              <input
-                id="ca-jour-choix"
-                type="date"
-                name="jour"
-                max={today}
-                defaultValue={lookupDay ?? today}
-                required
-                className={ui.input}
-              />
-              <button type="submit" className={`${ui.primaryButton} px-5`}>
-                {t("lookup.show")}
-              </button>
-            </div>
-            {lookupDay && (
-              <div className="mt-4 rounded-xl bg-accent-soft px-4 py-3" role="status">
-                <p className="text-sm text-ink-soft">
-                  {capitalize(t("lookup.dayResult", { date: lookupDayLabel }))}
-                </p>
-                <p className="font-display text-[1.75rem] font-semibold leading-tight text-night tabular-nums">
-                  {money(dayLookup?.revenueCents ?? 0)}
-                </p>
-                <p className="text-sm text-ink-soft">
-                  {t("lookup.appointments", { count: (dayLookup?.online ?? 0) + (dayLookup?.manual ?? 0) })}
-                </p>
-              </div>
-            )}
-          </form>
-          <form method="get" className="rounded-2xl border border-hairline p-4">
-            <input type="hidden" name="mois" value={period} />
-            {tab === "rdv" && <input type="hidden" name="vue" value="rdv" />}
-            <p className={ui.label}>{t("lookup.monthLabel")}</p>
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,7rem)] gap-2">
-              <label className="sr-only" htmlFor="ca-mois-m">
-                {t("lookup.month")}
-              </label>
-              <select
-                id="ca-mois-m"
-                name="caMoisM"
-                defaultValue={(lookupMonth ?? current).slice(5)}
-                className={ui.input}
-              >
-                {monthNames.map((name, index) => (
-                  <option key={name} value={String(index + 1).padStart(2, "0")}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-              <label className="sr-only" htmlFor="ca-mois-a">
-                {t("lookup.year")}
-              </label>
-              <select
-                id="ca-mois-a"
-                name="caMoisA"
-                defaultValue={(lookupMonth ?? current).slice(0, 4)}
-                className={ui.input}
-              >
-                {lookupYears.map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-              </select>
-              <button type="submit" className={`${ui.primaryButton} col-span-2`}>
-                {t("lookup.show")}
-              </button>
-            </div>
-            {lookupMonth && (
-              <div className="mt-4 rounded-xl bg-accent-soft px-4 py-3" role="status">
-                <p className="text-sm text-ink-soft">
-                  {t("lookup.monthResult", { month: lookupMonthLabel })}
-                </p>
-                <p className="font-display text-[1.75rem] font-semibold leading-tight text-night tabular-nums">
-                  {money(monthLookup?.revenueCents ?? 0)}
-                </p>
-                <p className="text-sm text-ink-soft">
-                  {t("lookup.appointments", { count: monthLookup?.appointments ?? 0 })}
-                  {" · "}
-                  <Link href={statsLink(lookupMonth)} className="font-medium text-accent underline">
-                    {t("lookup.monthStats")}
-                  </Link>
-                </p>
-              </div>
-            )}
-          </form>
-        </div>
-      </section>
-
       {/* Onglets : une seule partie des statistiques à la fois. */}
       {detailed && (
         <nav aria-label={t("tabsLabel")} className="flex rounded-xl bg-[#eceff5] p-1">
@@ -570,54 +482,55 @@ export default async function StatsPage({
                   <p className="text-sm text-ink-soft">{t("goals.intro")}</p>
                 </div>
               </div>
-              {goalRings.length > 0 ? (
-                <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-6">
-                  {goalRings.map((ring) => (
-                    <GoalRing
-                      key={ring.key}
-                      label={ring.label}
-                      value={ring.value}
-                      goal={ring.goal}
-                      color={ring.color}
-                      valueText={ring.valueText}
-                      goalText={ring.goalText}
-                      remainingText={
-                        ring.value >= ring.goal
-                          ? t("goals.reached")
-                          : t("goals.remaining", { value: ring.remaining })
-                      }
-                    />
-                  ))}
-                </div>
-              ) : null}
               {goalRings.length > 0 && (
-                <div className="mt-6 border-t border-hairline pt-5">
+                <div className="mt-5 grid gap-3 md:grid-cols-3">
+                  {goalRings.map((ring) => {
+                    const ratio = ring.goal > 0 ? ring.value / ring.goal : 0;
+                    const status: GoalStatus =
+                      ratio >= 1
+                        ? "reached"
+                        : pace === null
+                          ? "missed"
+                          : ratio >= pace * 0.95
+                            ? "ahead"
+                            : "behind";
+                    return (
+                      <GoalBar
+                        key={ring.key}
+                        label={ring.label}
+                        value={ring.value}
+                        goal={ring.goal}
+                        valueText={ring.valueText}
+                        goalText={ring.goalText}
+                        detailText={
+                          ratio >= 1 ? t("goals.reached") : t("goals.remaining", { value: ring.remaining })
+                        }
+                        pace={pace}
+                        paceLabel={t("goals.pace", { percent: Math.round((pace ?? 0) * 100) })}
+                        status={status}
+                        statusLabel={t(`goals.status.${status}`)}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+              {goalRings.length > 0 && (
+                <div className="mt-6">
                   <h3 className="font-medium text-night">{t("goals.previousTitle")}</h3>
                   <p className="text-sm text-ink-soft">{t("goals.previousHint")}</p>
-                  <div className="mt-4 space-y-5">
-                    {goalRings.map((ring) => (
-                      <div key={ring.key}>
-                        {goalRings.length > 1 && (
-                          <p className="mb-2 text-sm font-medium text-ink-soft">{ring.label}</p>
-                        )}
-                        <div className="grid grid-cols-3 gap-3 sm:gap-6">
-                          {pastMonths.map((month) => {
-                            const value = pastValue(ring.key, month.stats);
-                            return (
-                              <MiniGoalRing
-                                key={month.period}
-                                monthLabel={month.label}
-                                value={value}
-                                goal={ring.goal}
-                                color={ring.color}
-                                valueText={ring.key === "revenue" ? shortMoney(value) : String(value)}
-                              />
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  <GoalHistory
+                    months={pastMonths.map((month) => month.label)}
+                    rows={goalRings.map((ring) => ({
+                      label: ring.label,
+                      cells: pastMonths.map((month) => {
+                        const value = pastValue(ring.key, month.stats);
+                        return {
+                          value: ring.key === "revenue" ? shortMoney(value) : String(value),
+                          ratio: ring.goal > 0 ? value / ring.goal : 0,
+                        };
+                      }),
+                    }))}
+                  />
                 </div>
               )}
               <details
@@ -666,8 +579,7 @@ export default async function StatsPage({
                 <h2 id="par-jour" className="font-display text-[1.1rem] font-semibold text-night">
                   {t("dailyTitle")}
                 </h2>
-                <LineChart
-                  id="rdv"
+                <StackedBarChart
                   summary={t("dailySummary")}
                   labels={details.days.map((day) => String(Number(day.date.slice(8))))}
                   series={[
@@ -679,14 +591,9 @@ export default async function StatsPage({
             )}
             {tab === "ca" && (
               <section aria-labelledby="ca-6-mois" className={`${panel} min-w-0`}>
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 id="ca-6-mois" className="font-display text-[1.1rem] font-semibold text-night">
-                    {t("sixMonthsTitle")}
-                  </h2>
-                  <p className="text-sm text-ink-soft">
-                    {t("sixMonthsAverage", { value: shortMoney(sixMonthsAverage) })}
-                  </p>
-                </div>
+                <h2 id="ca-6-mois" className="font-display text-[1.1rem] font-semibold text-night">
+                  {t("sixMonthsTitle")}
+                </h2>
                 <BarChart
                   summary={t("sixMonthsSummary")}
                   labels={sixMonths.map((month) => month.label)}
@@ -695,6 +602,10 @@ export default async function StatsPage({
                   color={REVENUE}
                   highlight={5}
                   valueLabels
+                  average={{
+                    value: sixMonthsAverage,
+                    label: t("sixMonthsAverage", { value: shortMoney(sixMonthsAverage) }),
+                  }}
                 />
               </section>
             )}
@@ -760,6 +671,7 @@ export default async function StatsPage({
                   <SplitBar
                     left={{ label: t("online"), value: stats.online }}
                     right={{ label: t("salon"), value: stats.manual }}
+                    rightColor={SALON}
                   />
                 </section>
                 <section aria-labelledby="clientes-mois" className={`${panel} min-w-0`}>
@@ -944,6 +856,113 @@ export default async function StatsPage({
               )}
             </>
           )}
+        </>
+      )}
+      {/* Consulter un jour ou un mois précis : en bas, après les graphiques (onglet chiffre d'affaires). */}
+      {(!detailed || tab === "ca") && (
+        <>
+          {/* Consulter le chiffre d'affaires d'un jour ou d'un mois précis. */}
+          <section aria-labelledby="consulter-ca" className={panel}>
+            <h2 id="consulter-ca" className="font-display text-[1.2rem] font-semibold text-night">
+              {t("lookup.title")}
+            </h2>
+            <p className="text-sm text-ink-soft">{t("lookup.intro")}</p>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              <form method="get" className="rounded-2xl border border-hairline p-4">
+                <input type="hidden" name="mois" value={period} />
+                {tab === "rdv" && <input type="hidden" name="vue" value="rdv" />}
+                <label htmlFor="ca-jour-choix" className={ui.label}>
+                  {t("lookup.dayLabel")}
+                </label>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                  <input
+                    id="ca-jour-choix"
+                    type="date"
+                    name="jour"
+                    max={today}
+                    defaultValue={lookupDay ?? today}
+                    required
+                    className={ui.input}
+                  />
+                  <button type="submit" className={`${ui.primaryButton} px-5`}>
+                    {t("lookup.show")}
+                  </button>
+                </div>
+                {lookupDay && (
+                  <div className="mt-4 rounded-xl bg-accent-soft px-4 py-3" role="status">
+                    <p className="text-sm text-ink-soft">
+                      {capitalize(t("lookup.dayResult", { date: lookupDayLabel }))}
+                    </p>
+                    <p className="font-display text-[1.75rem] font-semibold leading-tight text-night tabular-nums">
+                      {money(dayLookup?.revenueCents ?? 0)}
+                    </p>
+                    <p className="text-sm text-ink-soft">
+                      {t("lookup.appointments", {
+                        count: (dayLookup?.online ?? 0) + (dayLookup?.manual ?? 0),
+                      })}
+                    </p>
+                  </div>
+                )}
+              </form>
+              <form method="get" className="rounded-2xl border border-hairline p-4">
+                <input type="hidden" name="mois" value={period} />
+                {tab === "rdv" && <input type="hidden" name="vue" value="rdv" />}
+                <p className={ui.label}>{t("lookup.monthLabel")}</p>
+                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,7rem)] gap-2">
+                  <label className="sr-only" htmlFor="ca-mois-m">
+                    {t("lookup.month")}
+                  </label>
+                  <select
+                    id="ca-mois-m"
+                    name="caMoisM"
+                    defaultValue={(lookupMonth ?? current).slice(5)}
+                    className={ui.input}
+                  >
+                    {monthNames.map((name, index) => (
+                      <option key={name} value={String(index + 1).padStart(2, "0")}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                  <label className="sr-only" htmlFor="ca-mois-a">
+                    {t("lookup.year")}
+                  </label>
+                  <select
+                    id="ca-mois-a"
+                    name="caMoisA"
+                    defaultValue={(lookupMonth ?? current).slice(0, 4)}
+                    className={ui.input}
+                  >
+                    {lookupYears.map((year) => (
+                      <option key={year} value={year}>
+                        {year}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="submit" className={`${ui.primaryButton} col-span-2`}>
+                    {t("lookup.show")}
+                  </button>
+                </div>
+                {lookupMonth && (
+                  <div className="mt-4 rounded-xl bg-accent-soft px-4 py-3" role="status">
+                    <p className="text-sm text-ink-soft">
+                      {t("lookup.monthResult", { month: lookupMonthLabel })}
+                    </p>
+                    <p className="font-display text-[1.75rem] font-semibold leading-tight text-night tabular-nums">
+                      {money(monthLookup?.revenueCents ?? 0)}
+                    </p>
+                    <p className="text-sm text-ink-soft">
+                      {t("lookup.appointments", { count: monthLookup?.appointments ?? 0 })}
+                      {" · "}
+                      <Link href={statsLink(lookupMonth)} className="font-medium text-accent underline">
+                        {t("lookup.monthStats")}
+                      </Link>
+                    </p>
+                  </div>
+                )}
+              </form>
+            </div>
+          </section>
         </>
       )}
     </div>
