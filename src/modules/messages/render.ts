@@ -284,6 +284,16 @@ async function managerEmails(tx: Transaction, tenantId: string, row: MessageRow)
   return [...new Set(rows.map((row) => row.email).filter(Boolean))];
 }
 
+/** E-mails envoyés aussi sur le site de démonstration (ceux du rendez-vous de la personne qui l'essaie). */
+const DEMO_EMAILS: MessageTemplate[] = [
+  "customer.confirmation",
+  "customer.reminder_email",
+  "customer.cancelled",
+  "customer.rescheduled",
+  "customer.moved",
+  "customer.login_link",
+];
+
 /** Téléphones et ordinateurs abonnés des gérantes concernées (mêmes personnes que pour l'e-mail). */
 async function managerDevices(tx: Transaction, tenantId: string, row: MessageRow) {
   return tx
@@ -315,8 +325,10 @@ export async function renderMessage(
   if (template.startsWith("account.") || template.startsWith("admin."))
     return renderAccount(tx, row, template, options);
   if (!row.tenantId) return { kind: "skip", reason: "no_tenant" };
-  // Site de démonstration : réservations fictives, aucun e-mail ni SMS envoyé.
-  if (await isDemoTenant(tx, row.tenantId)) return { kind: "skip", reason: "demo" };
+  // Site de démonstration : réservations fictives. La personne qui l'essaie reçoit, comme une
+  // vraie cliente, les e-mails de son rendez-vous ; ni SMS, ni message à la gérante, ni relance.
+  if (!DEMO_EMAILS.includes(template) && (await isDemoTenant(tx, row.tenantId)))
+    return { kind: "skip", reason: "demo" };
   // Message d'une entreprise : seules ses données (agenda, réglages…) sont lues.
   await declareBusiness(tx, row.businessId);
   const tenant = await loadTenant(tx, row.tenantId);
