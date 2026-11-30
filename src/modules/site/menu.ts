@@ -169,6 +169,10 @@ export type MenuCandidate = {
   /** Mes rendez-vous, Espace professionnel : toujours en fin de menu (téléphone). */
   last?: boolean;
   plain?: boolean;
+  /** Où mène le lien (affiché dans l'éditeur du menu, pour ne pas confondre les liens). */
+  kind?: "business" | "category" | "training" | "page" | "link";
+  /** Page encore vide (« À propos » sans texte) : proposée dans l'éditeur, absente du site. */
+  empty?: boolean;
 };
 
 export type SiteMenuConfig = NonNullable<TenantBrand["menu"]>;

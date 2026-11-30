@@ -16,13 +16,30 @@ export async function menuCandidates(site: Site): Promise<MenuCandidate[]> {
   const sections = visibleSections(site);
   const shop: MenuCandidate[] =
     site.shopBusinessIds.length > 0
-      ? [{ key: "shop", href: SITE_PATHS.shop, label: t("shop.title"), visible: true }]
+      ? [{ key: "shop", href: SITE_PATHS.shop, label: t("shop.title"), visible: true, kind: "page" as const }]
       : [];
   const end: MenuCandidate[] = [
     ...(site.features.customerSpace
-      ? [{ key: "account", href: SITE_PATHS.account, label: t("account.navLink"), visible: true, last: true }]
+      ? [
+          {
+            key: "account",
+            href: SITE_PATHS.account,
+            label: t("account.navLink"),
+            visible: true,
+            last: true,
+            kind: "link" as const,
+          },
+        ]
       : []),
-    { key: "pro", href: SITE_PATHS.pro, label: t("footer.pro"), visible: true, last: true, plain: true },
+    {
+      key: "pro",
+      href: SITE_PATHS.pro,
+      label: t("footer.pro"),
+      visible: true,
+      last: true,
+      plain: true,
+      kind: "link",
+    },
   ];
 
   if (site.tenant.templateKey === "atelier") {
@@ -37,6 +54,7 @@ export async function menuCandidates(site: Site): Promise<MenuCandidate[]> {
           href: businessPath(business.slug!),
           label: business.title || business.name,
           visible: Boolean(business.title),
+          kind: "business" as const,
         })),
       ...site.categories.map((category) => {
         const slug = slugOf(category.businessId);
@@ -51,14 +69,29 @@ export async function menuCandidates(site: Site): Promise<MenuCandidate[]> {
           label: category.name,
           visible: category.inMenu,
           category: true,
+          kind: category.isTraining ? ("training" as const) : ("category" as const),
         };
       }),
       ...shop,
-      ...(sections.story
-        ? [{ key: "story", href: SITE_PATHS.story, label: t("atelier.nav.story"), visible: true }]
-        : []),
+      // « À propos » : toujours proposée (une page vide n'apparaît pas sur le site).
+      {
+        key: "story",
+        href: SITE_PATHS.story,
+        label: t("atelier.nav.story"),
+        visible: sections.story,
+        kind: "page",
+        empty: !sections.story,
+      },
       ...(sections.about
-        ? [{ key: "about", href: SITE_PATHS.about, label: t("atelier.nav.about"), visible: true }]
+        ? [
+            {
+              key: "about",
+              href: SITE_PATHS.about,
+              label: t("atelier.nav.about"),
+              visible: true,
+              kind: "page" as const,
+            },
+          ]
         : []),
       ...(sections.testimonials
         ? [
@@ -67,18 +100,33 @@ export async function menuCandidates(site: Site): Promise<MenuCandidate[]> {
               href: SITE_PATHS.testimonials,
               label: t("atelier.nav.testimonials"),
               visible: true,
+              kind: "page" as const,
             },
           ]
         : []),
-      { key: "practical", href: SITE_PATHS.practical, label: t("atelier.nav.practical"), visible: true },
+      {
+        key: "practical",
+        href: SITE_PATHS.practical,
+        label: t("atelier.nav.practical"),
+        visible: true,
+        kind: "page",
+      },
       ...end,
     ];
   }
 
   return [
     ...(["services", "story", "about", "gallery", "testimonials", "practical"] as const)
-      .filter((key) => sections[key])
-      .map((key) => ({ key, href: SITE_PATHS[key], label: t(`nav.${key}`), visible: true })),
+      // « À propos » : toujours proposée (une page vide n'apparaît pas sur le site).
+      .filter((key) => sections[key] || key === "story")
+      .map((key) => ({
+        key,
+        href: SITE_PATHS[key],
+        label: t(`nav.${key}`),
+        visible: sections[key],
+        kind: "page" as const,
+        empty: !sections[key],
+      })),
     ...shop,
     ...end,
   ];
@@ -87,7 +135,7 @@ export async function menuCandidates(site: Site): Promise<MenuCandidate[]> {
 /** Menu du site tel que la gérante l'a réglé : `main` en haut sur ordinateur, `mobile` dans ☰. */
 export async function siteMenu(site: Site) {
   const items = arrangeMenu(await menuCandidates(site), site.tenant.menu, site.locale).filter(
-    (item) => item.visible,
+    (item) => item.visible && !item.empty,
   );
   const links = items.map((item) => ({
     href: item.href,

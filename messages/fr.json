@@ -3850,6 +3850,16 @@
           "inMenu": "Dans le menu",
           "emptyMenu": "Le menu est vide : ajoutez des liens ci-dessous.",
           "addTitle": "Ajouter au menu",
+          "kind": {
+            "business": "Page de la professionnelle",
+            "category": "Catégorie de prestations",
+            "training": "Page formation",
+            "page": "Page du site",
+            "link": "Lien"
+          },
+          "emptyPage": "Page à écrire",
+          "writePage": "Écrire la page",
+          "editPage": "Modifier la page",
           "remove": "Retirer « {name} » du menu",
           "moveUp": "Monter « {name} »",
           "moveDown": "Descendre « {name} »",
