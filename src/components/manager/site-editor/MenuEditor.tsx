@@ -14,6 +14,12 @@ export type MenuEditorItem = {
   categoryId?: string;
   /** Mes rendez-vous, Espace professionnel : toujours en fin de menu. */
   last?: boolean;
+  /** Où mène le lien, affiché sous son nom. */
+  kind?: "business" | "category" | "training" | "page" | "link";
+  /** Page encore vide : pas visible sur le site tant qu'elle n'est pas écrite. */
+  empty?: boolean;
+  /** Bloc de « Mon site » où se modifie la page (ex. « À propos »). */
+  editHref?: string;
 };
 
 function Arrow({ d }: { d: string }) {
@@ -30,6 +36,32 @@ function Arrow({ d }: { d: string }) {
     >
       <path d={d} />
     </svg>
+  );
+}
+
+/** Sous le nom d'un lien : où il mène, et pour « À propos », le lien pour écrire la page. */
+function Destination({ item }: { item: MenuEditorItem }) {
+  const t = useTranslations("manager.site.editor.menu");
+  if (!item.kind && !item.editHref) return null;
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 px-2 pb-1 text-[0.8125rem] text-ink-soft">
+      {item.kind && (
+        <span>
+          {t(`kind.${item.kind}`)}
+          {item.label && item.label !== item.defaultLabel ? ` · ${item.defaultLabel}` : ""}
+        </span>
+      )}
+      {item.empty && (
+        <span className="rounded-full bg-[#fdf3e2] px-2 py-px font-medium text-[#8a5212]">
+          {t("emptyPage")}
+        </span>
+      )}
+      {item.editHref && (
+        <a href={item.editHref} className="font-medium text-accent underline">
+          {item.empty ? t("writePage") : t("editPage")}
+        </a>
+      )}
+    </span>
   );
 }
 
@@ -133,16 +165,19 @@ export function MenuEditor({ items: initial }: { items: MenuEditorItem[] }) {
                       </button>
                     </span>
                   )}
-                  {/* Nom du lien : vide, le nom par défaut s'affiche sur le site. */}
-                  <input
-                    type="text"
-                    value={item.label}
-                    placeholder={item.defaultLabel}
-                    maxLength={40}
-                    aria-label={t("rename", { name: item.defaultLabel })}
-                    onChange={(event) => patch(item.key, { label: event.target.value })}
-                    className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-2 text-[1rem] font-medium text-night outline-none transition placeholder:text-night hover:border-hairline focus:border-accent focus:bg-white focus:placeholder:text-ink/40"
-                  />
+                  <span className="min-w-0 flex-1">
+                    {/* Nom du lien : vide, le nom par défaut s'affiche sur le site. */}
+                    <input
+                      type="text"
+                      value={item.label}
+                      placeholder={item.defaultLabel}
+                      maxLength={40}
+                      aria-label={t("rename", { name: item.defaultLabel })}
+                      onChange={(event) => patch(item.key, { label: event.target.value })}
+                      className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-[1rem] font-medium text-night outline-none transition placeholder:text-night hover:border-hairline focus:border-accent focus:bg-white focus:placeholder:text-ink/40"
+                    />
+                    <Destination item={item} />
+                  </span>
                   <button
                     type="button"
                     onClick={() => patch(item.key, { visible: false })}
@@ -176,6 +211,9 @@ export function MenuEditor({ items: initial }: { items: MenuEditorItem[] }) {
                     +
                   </span>
                   {item.label || item.defaultLabel}
+                  {item.kind && (
+                    <span className="text-[0.8125rem] text-ink-soft">· {t(`kind.${item.kind}`)}</span>
+                  )}
                 </button>
               </li>
             ))}

@@ -17,6 +17,7 @@ import { LogoUpload } from "@/components/manager/LogoUpload";
 import { PhotoCropUpload } from "@/components/manager/PhotoCropUpload";
 import { PaletteChooser, type PaletteOption } from "@/components/manager/site-editor/PaletteChooser";
 import { SiteBlock, SiteBlockLink } from "@/components/manager/site-editor/SiteBlock";
+import { STORY_ANCHOR } from "@/components/manager/site-editor/anchors";
 import { SiteEditorShell } from "@/components/manager/site-editor/SiteEditorShell";
 import { SiteGallery } from "@/components/manager/site-editor/SiteGallery";
 import { ui } from "@/components/ui/styles";
@@ -442,6 +443,7 @@ export async function SiteEditor({
         <SiteBlock
           title={t("story.title")}
           previewPath={SITE_PATHS.story}
+          anchorId={STORY_ANCHOR}
           icon={<UserLine className={ICON} />}
           summary={
             [text("story", "title"), excerpt(text("story", "body"), 50)].filter(Boolean).join(" · ") ||

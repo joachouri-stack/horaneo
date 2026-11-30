@@ -10,6 +10,7 @@ import { arrangeMenu, siteMenuState, type MenuPageKey } from "@/modules/site/men
 import { loadSiteData } from "@/modules/site/data";
 import { menuCandidates } from "@/components/site/menuLinks";
 import { MenuEditor, type MenuEditorItem } from "./MenuEditor";
+import { STORY_ANCHOR } from "./anchors";
 
 type Action = (previous: ActionResult<unknown> | null, data: FormData) => Promise<ActionResult<unknown>>;
 
@@ -87,6 +88,10 @@ export async function SiteMenuBlock({
           visible: item.visible,
           categoryId: item.category ? item.key.slice("category:".length) : undefined,
           last: item.last,
+          kind: item.kind,
+          empty: item.empty,
+          // « À propos » : sa page s'écrit dans le bloc du même nom, juste en dessous.
+          editHref: item.key === "story" ? `#${STORY_ANCHOR}` : undefined,
         }))
       : null;
   const summary = editor

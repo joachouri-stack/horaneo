@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { useShowInPreview } from "./preview-context";
 
@@ -37,12 +37,15 @@ export function SiteBlock({
   icon,
   defaultOpen = false,
   previewPath,
+  anchorId,
   children,
 }: {
   title: string;
   summary?: ReactNode;
   icon: ReactNode;
   defaultOpen?: boolean;
+  /** Ancre du bloc : un lien « #ancre » (ex. depuis le menu) l'ouvre et l'amène à l'écran. */
+  anchorId?: string;
   /** Page du site à montrer dans l'aperçu quand le bloc s'ouvre (ex. « /galerie »). */
   previewPath?: string;
   children: ReactNode;
@@ -50,9 +53,24 @@ export function SiteBlock({
   const [open, setOpen] = useState(defaultOpen);
   const showInPreview = useShowInPreview();
   const panelId = useId();
+
+  useEffect(() => {
+    if (!anchorId) return;
+    const reveal = () => {
+      if (window.location.hash !== `#${anchorId}`) return;
+      setOpen(true);
+      if (previewPath) showInPreview(previewPath);
+      document.getElementById(anchorId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
+  }, [anchorId, previewPath, showInPreview]);
+
   return (
     <section
-      className={`${CARD} ${open ? "border-accent/30 shadow-[0_10px_28px_-18px_rgba(59,91,246,.55)]" : ""}`}
+      id={anchorId}
+      className={`scroll-mt-4 ${CARD} ${open ? "border-accent/30 shadow-[0_10px_28px_-18px_rgba(59,91,246,.55)]" : ""}`}
     >
       <h2>
         <button
