@@ -16,7 +16,10 @@ const ICONS = {
   payments: "M3 6h18v12H3zM3 10h18M7 15h3",
   subscription: "M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 15.5h5",
   settings: "M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4",
-  documents: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h4",
+  documents:
+    "M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z",
+  forms: "M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M8 11h8M8 15h8M8 19h5",
+  pdf: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 18l2.5-.5 5-5a1.4 1.4 0 0 0-2-2l-5 5z",
   billing: "M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4",
 } as const;
 
@@ -34,6 +37,8 @@ const SECONDARY = [
   { key: "stats", path: "/plus/statistiques", area: "stats" },
   { key: "billing", path: "/documents/factures", area: "documents" },
   { key: "documents", path: "/documents", area: "documents" },
+  { key: "forms", path: "/documents/formulaires", area: "documents" },
+  { key: "pdf", path: "/documents/pdf", area: "documents" },
   { key: "team", path: "/plus/equipe", area: "owner" },
   { key: "payments", path: "/plus/paiements", area: "owner" },
   { key: "subscription", path: "/plus/abonnement", area: "owner" },
@@ -83,20 +88,24 @@ export function ManagerTabs({
   const tMore = useTranslations("manager.more");
   const pathname = usePathname();
   const base = `/espace/${tenantId}`;
-  // Devis et factures : leur propre rubrique, même si leurs pages vivent sous /documents.
-  const inBilling = ["/documents/factures", "/documents/devis"].some((path) =>
-    pathname.startsWith(`${base}${path}`),
-  );
+  // Les pages de /documents forment quatre rubriques du menu : Devis & factures, Formulaires,
+  // PDF Pro (avec signatures et tampons) et le Drive (tout le reste).
+  const documentsSection = (() => {
+    if (!pathname.startsWith(`${base}/documents`)) return null;
+    const segment = pathname.slice(`${base}/documents/`.length).split("/")[0];
+    if (segment === "factures" || segment === "devis") return "/documents/factures";
+    if (segment === "formulaires") return "/documents/formulaires";
+    if (segment === "pdf" || segment === "signatures" || segment === "tampons") return "/documents/pdf";
+    return "/documents";
+  })();
   const isActive = (path: string) =>
     path === ""
       ? pathname === base
       : path === "/plus"
         ? pathname === `${base}/plus`
-        : path === "/documents/factures"
-          ? inBilling
-          : path === "/documents"
-            ? pathname.startsWith(`${base}/documents`) && !inBilling
-            : pathname.startsWith(`${base}${path}`);
+        : path.startsWith("/documents")
+          ? documentsSection === path
+          : pathname.startsWith(`${base}${path}`);
   const sideLink =
     "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] font-medium text-ink-soft transition hover:bg-white hover:text-night aria-[current=page]:bg-white aria-[current=page]:text-accent aria-[current=page]:shadow-[0_1px_2px_rgba(15,24,48,.06)]";
 

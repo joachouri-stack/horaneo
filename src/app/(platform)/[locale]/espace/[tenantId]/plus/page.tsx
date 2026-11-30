@@ -36,7 +36,10 @@ const ICONS = {
   customerData: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10",
   export: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",
   help: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01",
-  documents: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h4",
+  documents:
+    "M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z",
+  forms: "M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M8 11h8M8 15h8M8 19h5",
+  pdf: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 18l2.5-.5 5-5a1.4 1.4 0 0 0-2-2l-5 5z",
   billing: "M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4",
 } as const;
 
@@ -59,6 +62,8 @@ const GROUPS: { key: "activity" | "sell" | "account" | "support"; items: Item[] 
       { key: "team", href: "/plus/equipe", area: "owner" },
       { key: "billing", href: "/documents/factures", area: "documents", feature: "documents" },
       { key: "documents", href: "/documents", area: "documents", feature: "documents" },
+      { key: "forms", href: "/documents/formulaires", area: "documents", feature: "documents" },
+      { key: "pdf", href: "/documents/pdf", area: "documents", feature: "documents" },
       { key: "unavailability", href: "/indisponibilites", area: "agenda" },
       { key: "calendar", href: "/plus/agenda-telephone", area: "owner" },
     ],

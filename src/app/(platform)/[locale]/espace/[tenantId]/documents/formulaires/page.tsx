@@ -1,4 +1,3 @@
-import { DocumentsTabs } from "@/components/manager/documents/DocumentsTabs";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { panel } from "@/components/manager/DashboardWidgets";
@@ -17,7 +16,6 @@ export default async function FormsPage({
   const t = await getTranslations("manager.documents.forms");
   const heading = (
     <div className="space-y-4">
-      <DocumentsTabs base={page.base} current="forms" stamps={Boolean(page.tenant.features.documentStamps)} />
       <div>
         <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
           {t("title")}

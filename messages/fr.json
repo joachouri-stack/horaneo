@@ -3834,8 +3834,10 @@
         "customerData": "Copies et suppressions demandées par vos clients.",
         "help": "Questions fréquentes et contact du support.",
         "export": "Clients, rendez-vous et paiements en tableaux.",
-        "documents": "Contrats, décharges, formulaires et signatures, rangés par client.",
-        "billing": "Créez vos devis et factures en quelques clics."
+        "documents": "Tous vos fichiers, classés automatiquement par dossier.",
+        "billing": "Créez vos devis et factures en quelques clics.",
+        "forms": "Fiches et décharges à faire remplir avant le rendez-vous.",
+        "pdf": "Modifiez, signez, tamponnez et exportez vos PDF."
       },
       "badge": {
         "orders": "{count, plural, =0 {Aucune en cours} one {# en cours} other {# en cours}}",
@@ -3848,8 +3850,10 @@
         "customerData": "{count, plural, =0 {Aucune à traiter} one {# à traiter} other {# à traiter}}"
       },
       "export": "Exporter mes données",
-      "documents": "Documents",
-      "billing": "Devis & factures"
+      "documents": "Drive",
+      "billing": "Devis & factures",
+      "forms": "Formulaires",
+      "pdf": "PDF Pro"
     },
     "stats": {
       "title": "Statistiques",
@@ -5672,6 +5676,43 @@
         "label": "Devis et factures",
         "invoices": "Factures",
         "quotes": "Devis"
+      },
+      "driveTitle": "Drive",
+      "drag": {
+        "hint": "Astuce : faites glisser un document sur un dossier pour le ranger.",
+        "moved": "Rangé dans « {folder} ».",
+        "moveFailed": "Le document n'a pas pu être déplacé. Réessayez."
+      },
+      "pdfPro": {
+        "title": "PDF Pro",
+        "subtitle": "Modifiez, signez, tamponnez et exportez vos PDF.",
+        "tabs": {
+          "label": "Rubriques de PDF Pro",
+          "tools": "Outils",
+          "signatures": "Mes signatures",
+          "stamps": "Tampons"
+        },
+        "step1": "Que voulez-vous faire ?",
+        "step2": "Choisissez le PDF",
+        "change": "Changer d'outil",
+        "tool": {
+          "edit": { "title": "Modifier", "desc": "Remplacer ou ajouter du texte, masquer une zone." },
+          "sign": { "title": "Signer", "desc": "Poser votre signature électronique." },
+          "stamp": { "title": "Tamponner", "desc": "Ajouter le tampon électronique de l'entreprise." },
+          "request": { "title": "Faire signer", "desc": "Envoyer le PDF à signer en ligne à un client." },
+          "pages": { "title": "Organiser les pages", "desc": "Réordonner, pivoter, supprimer ou extraire." },
+          "export": { "title": "Exporter", "desc": "Télécharger, protéger par mot de passe, partager." }
+        },
+        "search": "Nom du PDF ou du client",
+        "searchButton": "Rechercher",
+        "importHint": "Ou importez un nouveau PDF : il sera rangé dans votre Drive.",
+        "empty": "Aucun PDF pour l'instant. Importez-en un ci-dessus.",
+        "emptySearch": "Aucun PDF ne correspond à cette recherche.",
+        "noSignature": "Vous n'avez pas encore de signature enregistrée.",
+        "createSignature": "Créer ma signature",
+        "noStamp": "Aucun tampon d'entreprise enregistré pour l'instant.",
+        "createStamp": "Ajouter un tampon",
+        "upsell": "Les tampons électroniques sont inclus dans un pack supérieur."
       },
       "scanShort": "Scanner",
       "sortCurrent": "Trier : {sort}"

@@ -552,6 +552,31 @@ export async function updateDocument(
   if (input.customerId !== current.customerId) await log(input.customerId ? "linked" : "unlinked");
 }
 
+export const moveInput = z.object({ documentId: UUID, categoryId: UUID.nullable() });
+
+/**
+ * Ranger un document dans un dossier (glisser-déposer du Drive) : seul le dossier change,
+ * le nom et le client restent tels quels. Retourne le nom du dossier.
+ */
+export async function moveDocument(
+  tx: Transaction,
+  tenantId: string,
+  raw: z.input<typeof moveInput> & { userId: string | null },
+) {
+  const input = moveInput.parse(raw);
+  const current = await activeDocument(tx, tenantId, input.documentId);
+  if (current.deletedAt) throw new AppError("not_found");
+  if (input.categoryId) await assertCategory(tx, tenantId, input.categoryId);
+  if (input.categoryId === current.categoryId) return;
+  await tx.update(documents).set({ categoryId: input.categoryId }).where(eq(documents.id, current.id));
+  await logDocumentEvent(tx, tenantId, {
+    documentId: current.id,
+    title: current.title,
+    action: "categorized",
+    userId: raw.userId,
+  });
+}
+
 /** Corbeille : le document disparaît des listes et sera supprimé après le délai prévu. */
 export async function trashDocument(
   tx: Transaction,

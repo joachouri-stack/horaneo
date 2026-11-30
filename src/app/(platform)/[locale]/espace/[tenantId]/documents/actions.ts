@@ -27,6 +27,7 @@ import {
   restoreDocumentVersion,
   importDocument,
   importScannedDocument,
+  moveDocument,
   restoreDocument,
   trashDocument,
   updateDocument,
@@ -137,6 +138,14 @@ export async function updateDocumentAction(_previous: Previous, data: FormData) 
       customerId: optionalId(data, "customerId"),
       userId,
     }),
+  );
+}
+
+/** Glisser-déposer du Drive : ranger un document dans un dossier (ou « Sans dossier »). */
+export async function moveDocumentAction(tenantId: string, documentId: string, categoryId: string | null) {
+  const id = uuid.parse(tenantId);
+  return managerMutation(id, "documents", "document.updated", (tx, { userId }) =>
+    moveDocument(tx, id, { documentId, categoryId, userId }),
   );
 }
 

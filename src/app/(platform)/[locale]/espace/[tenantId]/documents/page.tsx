@@ -2,7 +2,7 @@ import { LiveSearch } from "@/components/manager/LiveSearch";
 import { and, eq } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
 import { DocumentImport } from "@/components/manager/documents/DocumentImport";
-import { DocumentsTabs } from "@/components/manager/documents/DocumentsTabs";
+import { DriveDragDrop } from "@/components/manager/documents/DriveDragDrop";
 import { DocumentIcon } from "@/components/manager/documents/DocumentIcon";
 import { ZipDownload } from "@/components/manager/documents/ZipDownload";
 import { panel } from "@/components/manager/DashboardWidgets";
@@ -73,7 +73,7 @@ export default async function DocumentsPage({
     return (
       <div className="space-y-6">
         <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
-          {t("title")}
+          {t("driveTitle")}
         </h1>
         <section className={`${panel} space-y-3`}>
           <p className="font-medium text-night">{t("upsell.title")}</p>
@@ -140,8 +140,9 @@ export default async function DocumentsPage({
     "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.95rem] font-medium transition";
   const chipOn = "border-accent bg-accent text-white";
   const chipOff = "border-hairline bg-white text-night hover:border-accent-line";
+  // Dossier : s'illumine quand on y fait glisser un document (glisser-déposer du Drive).
   const folder =
-    "inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 text-[0.95rem] font-medium transition";
+    "inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 text-[0.95rem] font-medium transition data-[drop-target]:scale-105 data-[drop-target]:border-accent data-[drop-target]:bg-accent-soft data-[drop-target]:text-accent";
 
   const openFolder = categories.find((item) => item.id === category);
 
@@ -150,7 +151,7 @@ export default async function DocumentsPage({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
-            {t("title")}
+            {t("driveTitle")}
           </h1>
           <p className="mt-1 text-sm text-ink-soft">
             {usage.maxDocuments === null
@@ -185,11 +186,7 @@ export default async function DocumentsPage({
         </div>
       </div>
 
-      <DocumentsTabs
-        base={page.base}
-        current="documents"
-        stamps={Boolean(page.tenant.features.documentStamps)}
-      />
+      <DriveDragDrop tenantId={page.tenantId} />
 
       {customer && (
         <p role="status" className={`${ui.warning} flex flex-wrap items-center justify-between gap-2`}>
@@ -217,6 +214,8 @@ export default async function DocumentsPage({
             <li key={item.id}>
               <Link
                 href={listHref({ categorie: item.id })}
+                data-drive-folder={item.id}
+                data-drive-folder-name={item.name}
                 aria-current={category === item.id ? "true" : undefined}
                 className={`${folder} ${category === item.id ? chipOn : chipOff} ${item.documents === 0 && category !== item.id ? "text-ink-soft" : ""}`}
               >
@@ -230,6 +229,8 @@ export default async function DocumentsPage({
             <li>
               <Link
                 href={listHref({ categorie: "none" })}
+                data-drive-folder="none"
+                data-drive-folder-name={t("noCategory")}
                 aria-current={category === "none" ? "true" : undefined}
                 className={`${folder} ${category === "none" ? chipOn : chipOff}`}
               >
@@ -245,7 +246,8 @@ export default async function DocumentsPage({
             />
           </li>
         </ul>
-        <p className="mt-1 flex flex-wrap gap-x-4">
+        <p className="mt-1 flex flex-wrap items-center gap-x-4">
+          <span className="hidden text-sm text-ink-soft sm:inline">{t("drag.hint")}</span>
           <Link
             href={`${page.base}/documents/categories`}
             className="inline-flex min-h-11 items-center text-sm font-medium text-ink-soft underline"
@@ -344,7 +346,7 @@ export default async function DocumentsPage({
               tenantId={page.tenantId}
               filter={{ q, category, sort, page: pageNumber, customerId: customer?.id }}
               count={result.items.length}
-              zipName={t("title")}
+              zipName={t("driveTitle")}
             />
           </div>
           <ul
@@ -367,11 +369,12 @@ export default async function DocumentsPage({
                 <li key={item.id} className="min-w-0">
                   <Link
                     href={`${page.base}/documents/${item.id}`}
-                    className={
+                    data-drive-doc={item.id}
+                    className={`cursor-grab active:cursor-grabbing data-[dragging]:opacity-40 ${
                       asList
                         ? "flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-mist-50"
                         : `${panel} flex h-full flex-col gap-3 !p-4 transition hover:border-accent-line`
-                    }
+                    }`}
                   >
                     <DocumentIcon />
                     <span className="min-w-0 flex-1">
