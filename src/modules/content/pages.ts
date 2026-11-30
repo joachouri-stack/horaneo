@@ -20,6 +20,8 @@ export const SITE_PAGE_KEYS = [
   "testimonials",
   "practical",
   "legal",
+  /** « À propos » : page à part (histoire, parcours), en plus de L'établissement. */
+  "story",
 ] as const;
 export type SitePageKey = (typeof SITE_PAGE_KEYS)[number];
 
@@ -38,12 +40,14 @@ export const PAGE_TEXT_FIELDS = {
   testimonials: ["intro"],
   practical: ["access"],
   legal: ["extra", "credit"],
+  story: ["title", "body"],
 } as const satisfies Record<SitePageKey, readonly string[]>;
 
 /** Photo associée à certaines pages. */
 export const PAGE_PHOTO_FIELD: Partial<Record<SitePageKey, string>> = {
   home: "coverAssetId",
   about: "photoAssetId",
+  story: "photoAssetId",
 };
 
 export type PageContent = Record<string, LocalizedText | string | null | undefined>;
@@ -53,7 +57,7 @@ export type PageContent = Record<string, LocalizedText | string | null | undefin
  * « Textes de présentation ») ; les mentions légales et le référencement
  * restent à l'administratrice.
  */
-export const MANAGER_PAGE_KEYS = ["home", "about", "practical"] as const;
+export const MANAGER_PAGE_KEYS = ["home", "about", "practical", "story"] as const;
 
 export const pageTextsInput = z.object({
   pageKey: z.enum(MANAGER_PAGE_KEYS),
@@ -74,6 +78,14 @@ function mergeTexts(
     }
   }
   return content;
+}
+
+/**
+ * Page ajoutée après la création du site (ex. « À propos ») : créée vide au premier
+ * enregistrement. Rôle plateforme (la gérante ne crée pas de page elle-même).
+ */
+export async function ensureSitePage(tx: Transaction, tenantId: string, pageKey: SitePageKey) {
+  await tx.insert(sitePages).values({ tenantId, pageKey, content: {} }).onConflictDoNothing();
 }
 
 async function loadPage(tx: Transaction, tenantId: string, pageKey: SitePageKey) {

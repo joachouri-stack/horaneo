@@ -26,7 +26,8 @@ import {
   updateBusinessShop,
   updateBusinessTexts,
 } from "@/modules/businesses/businesses";
-import { loadSiteData } from "@/modules/site/data";
+import { loadSiteData, visibleSections } from "@/modules/site/data";
+import { ensureSitePage, updatePageTexts } from "@/modules/content/pages";
 import { createUpdateRequest, listTenantRequests } from "@/modules/requests/update-requests";
 import {
   anonymizeCustomer,
@@ -429,9 +430,28 @@ describe.skipIf(!hasTestDatabase)("plusieurs entreprises sur un même site", () 
     expect(state.categories.find((category) => category.id === theirs.id)?.inMenu).toBe(true);
     expect(data?.pages.about?.isPublished).toBe(false);
     expect(data?.pages.testimonials?.isPublished).not.toBe(false);
+    // « À propos » : page créée au premier texte, dans le menu dès qu'elle a un texte.
+    await platform(async (tx) => {
+      await ensureSitePage(tx, site.tenantId, "story");
+      await updatePageTexts(tx, site.tenantId, {
+        pageKey: "story",
+        texts: { title: "Mon parcours", body: "13 ans de passion." },
+      });
+    });
+    let withStory = await asBusiness(null, (tx) => loadSiteData(tx, site.tenantId));
+    expect(withStory?.pages.story?.texts.title).toBe("Mon parcours");
+    expect(visibleSections(withStory!).story).toBe(true);
+    await platform((tx) =>
+      saveSiteMenu(tx, site.tenantId, site.laila.id, { pageKeys: ["story"], published: [] }),
+    );
+    withStory = await asBusiness(null, (tx) => loadSiteData(tx, site.tenantId));
+    expect(visibleSections(withStory!).story).toBe(false);
     // Remise en place.
     await platform((tx) =>
-      saveSiteMenu(tx, site.tenantId, site.laila.id, { pageKeys: ["about"], published: ["about"] }),
+      saveSiteMenu(tx, site.tenantId, site.laila.id, {
+        pageKeys: ["about", "story"],
+        published: ["about", "story"],
+      }),
     );
   });
 

@@ -81,6 +81,7 @@ export const sitePageKeyEnum = pgEnum("site_page_key", [
   "testimonials",
   "practical",
   "legal",
+  "story",
 ]);
 
 /** Pages du site : contenu sous forme de blocs JSON aux textes traduisibles. */

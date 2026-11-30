@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Transaction } from "@/db/client";
 import { businesses, serviceCategories, sitePages, tenants } from "@/db/schema";
 import { setLocalized } from "@/modules/content/localized";
+import { ensureSitePage } from "@/modules/content/pages";
 import { AppError } from "@/modules/errors";
 
 /**
@@ -12,7 +13,7 @@ import { AppError } from "@/modules/errors";
  */
 
 /** Pages du site qui peuvent être retirées du menu (et du site). */
-export const MENU_PAGE_KEYS = ["about", "gallery", "testimonials"] as const;
+export const MENU_PAGE_KEYS = ["story", "about", "gallery", "testimonials"] as const;
 export type MenuPageKey = (typeof MENU_PAGE_KEYS)[number];
 
 /** Ce que montre le bloc « Menu du site » (lecture avec le rôle de la gérante). */
@@ -105,6 +106,7 @@ export async function saveSiteMenu(
   if (business.isPrimary) {
     const visible = new Set(input.published);
     for (const pageKey of input.pageKeys) {
+      await ensureSitePage(tx, tenantId, pageKey);
       await tx
         .update(sitePages)
         .set({ isPublished: visible.has(pageKey) })

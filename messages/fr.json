@@ -1286,6 +1286,7 @@
     "previewBanner": "Aperçu : ce site n'est pas encore en ligne. Aperçu privé, invisible du public.",
     "nav": {
       "services": "Prestations et tarifs",
+      "story": "À propos",
       "about": "L'établissement",
       "gallery": "Galerie",
       "testimonials": "Avis",
@@ -1310,6 +1311,9 @@
       "title": "L'établissement",
       "team": "L'équipe",
       "teamTitle": "Notre équipe"
+    },
+    "story": {
+      "title": "À propos"
     },
     "gallery": {
       "title": "Galerie"
@@ -1396,6 +1400,7 @@
     },
     "atelier": {
       "nav": {
+        "story": "À propos",
         "about": "L'établissement",
         "testimonials": "Témoignages",
         "practical": "Infos pratiques"
@@ -2112,7 +2117,8 @@
           "gallery": "Galerie",
           "testimonials": "Témoignages",
           "practical": "Infos pratiques",
-          "legal": "Mentions légales"
+          "legal": "Mentions légales",
+          "story": "À propos"
         },
         "fields": {
           "tagline": "Phrase d'accroche (titre de l'accueil)",
@@ -3785,6 +3791,10 @@
           "title": "Votre établissement",
           "summary": "Présentez votre lieu et votre façon de travailler"
         },
+        "story": {
+          "title": "À propos",
+          "summary": "Votre histoire, votre parcours : une page à part dans le menu"
+        },
         "gallery": {
           "title": "Photos",
           "summaryEmpty": "Ajoutez des photos de votre lieu et de vos réalisations",
@@ -3823,6 +3833,7 @@
           "pagesTitle": "Pages",
           "pagesHint": "Désactivée : la page disparaît du menu et du site. Une page sans contenu n'apparaît pas, même activée.",
           "pages": {
+            "story": "À propos",
             "about": "L'établissement",
             "gallery": "Galerie",
             "testimonials": "Avis"
@@ -3846,6 +3857,10 @@
             "title": "Titre",
             "body": "Texte"
           },
+          "story": {
+            "title": "Titre de la page",
+            "body": "Texte"
+          },
           "practical": {
             "access": "Accès, parking, transports"
           }
@@ -3854,7 +3869,9 @@
           "badge": "Ex. : Institut de beauté à Lyon",
           "tagline": "Ex. : Une parenthèse de calme au cœur de la ville",
           "taglineAccent": "Ex. : rien que pour vous",
-          "aboutTitle": "Ex. : Notre institut"
+          "aboutTitle": "Ex. : Notre institut",
+          "storyTitle": "Ex. : À propos de moi",
+          "storyBody": "Votre parcours, vos formations, ce qui vous anime… Les retours à la ligne sont gardés."
         }
       }
     },
