@@ -191,6 +191,20 @@ export default async function InvoicePage({
         </section>
 
         {!credit && !related && (
+          <section aria-labelledby="invoice-edit" className={panel}>
+            <h2 id="invoice-edit" className="mb-2 font-display text-[1.1rem] font-semibold text-night">
+              {t("editTitle")}
+            </h2>
+            <p className="mb-4 text-sm text-ink-soft">{t("editIntro")}</p>
+            <Link
+              href={`${page.base}/documents/factures/nouvelle?corrige=${invoice.id}`}
+              className={`${button} w-full border border-hairline bg-white text-night hover:border-accent-line sm:w-auto`}
+            >
+              {t("editLink")}
+            </Link>
+          </section>
+        )}
+        {!credit && !related && (
           <section className={panel} aria-labelledby="invoice-credit">
             <h2 id="invoice-credit" className="mb-2 font-display text-[1.1rem] font-semibold text-night">
               {t("creditTitle")}

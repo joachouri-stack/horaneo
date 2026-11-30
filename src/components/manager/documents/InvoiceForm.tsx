@@ -54,6 +54,7 @@ export function InvoiceForm({
   mode = "invoice",
   catalog = [],
   validityDays: initialValidity = 30,
+  correctsInvoiceId = null,
 }: {
   tenantId: string;
   draft: InvoiceDraft;
@@ -67,6 +68,8 @@ export function InvoiceForm({
   catalog?: CatalogItem[];
   /** Devis : durée de validité proposée, en jours. */
   validityDays?: number;
+  /** Modification d'une facture émise : elle sera annulée par un avoir et remplacée. */
+  correctsInvoiceId?: string | null;
 }) {
   const tInvoice = useTranslations("manager.documents.invoices.form");
   const tQuote = useTranslations("manager.documents.quotes.form");
@@ -130,6 +133,7 @@ export function InvoiceForm({
   const submit = async () => {
     setError("");
     const payload = {
+      correctsInvoiceId,
       customerId,
       customerName: name,
       customerEmail: email.trim() || null,
@@ -148,7 +152,7 @@ export function InvoiceForm({
       setError(t("amountError"));
       return;
     }
-    if (!window.confirm(t("confirm"))) return;
+    if (!window.confirm(correctsInvoiceId ? tInvoice("confirmCorrection") : t("confirm"))) return;
     setBusy(true);
     try {
       const result = quote
@@ -388,7 +392,7 @@ export function InvoiceForm({
           </p>
         )}
         <button type="submit" disabled={busy} className={`${ui.primaryButton} sm:w-auto`}>
-          {busy ? t("issuing") : t("issue")}
+          {busy ? t("issuing") : correctsInvoiceId ? tInvoice("issueCorrection") : t("issue")}
         </button>
         <p className="text-sm text-ink-soft">{t("finalHint")}</p>
       </section>

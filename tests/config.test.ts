@@ -98,6 +98,10 @@ describe("valeurs de départ des packs", () => {
     expect(grid["pro-v2"].limits).toMatchObject({ members: 2, smsPerMonth: 0, aiChatConversations: 100 });
     expect(grid["pro-v2"].features).toMatchObject({ onlinePayment: true, documents: true });
     expect(grid["pro-v2"].features.documentInvoicing).toBeFalsy();
+    expect(grid["pro-v2"].features.documentQuotes).toBeFalsy();
+    // Devis : dans tous les packs qui ont les factures.
+    for (const plan of DEFAULT_GRID_PLANS)
+      if (plan.features.documentInvoicing) expect(plan.features.documentQuotes, plan.code).toBe(true);
   });
 
   it("Business : 5 collaborateurs, aucun SMS inclus, factures numérotées et devis préremplis", () => {

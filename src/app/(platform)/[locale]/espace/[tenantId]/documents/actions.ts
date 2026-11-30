@@ -35,6 +35,7 @@ import {
 import { assertFeature } from "@/modules/quotas";
 import { createShare, revokeShare, unlockDocument, zipCandidates } from "@/modules/documents/sharing";
 import {
+  correctInvoice,
   creditInvoice,
   issueInvoice,
   sendInvoice,
@@ -410,10 +411,22 @@ export async function saveInvoicingSettingsAction(_previous: Previous, data: For
   );
 }
 
-/** Émission d'une facture (formulaire de la gérante). */
+/**
+ * Émission d'une facture (formulaire de la gérante). Avec `correctsInvoiceId` : modification
+ * d'une facture émise (avoir sur l'ancienne, puis la nouvelle facture, en une seule fois).
+ */
 export async function issueInvoiceAction(tenantId: string, payload: unknown) {
   const tenant = uuid.parse(tenantId);
-  const body = (payload ?? {}) as Parameters<typeof issueInvoice>[3];
+  const { correctsInvoiceId, ...body } = (payload ?? {}) as Parameters<typeof issueInvoice>[3] & {
+    correctsInvoiceId?: string | null;
+  };
+  if (correctsInvoiceId) {
+    const invoiceId = uuid.parse(correctsInvoiceId);
+    return managerMutation(tenant, "documents", "invoice.corrected", async (tx, { userId }) => {
+      const { invoice } = await correctInvoice(tx, documentStorage(), tenant, { ...body, invoiceId, userId });
+      return { id: invoice.id, number: invoice.number };
+    });
+  }
   return managerMutation(tenant, "documents", "invoice.issued", async (tx, { userId }) => {
     const invoice = await issueInvoice(tx, documentStorage(), tenant, { ...body, userId });
     return { id: invoice.id, number: invoice.number };
