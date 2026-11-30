@@ -91,9 +91,9 @@ export async function monthStats(
   return {
     period,
     appointments: bookings(active),
-    online: active.filter((row) => row.source === "online").length,
-    manual: active.filter((row) => row.source === "manual").length,
-    cancelled: rows.filter((row) => row.status === "cancelled").length,
+    online: bookings(active.filter((row) => row.source === "online")),
+    manual: bookings(active.filter((row) => row.source === "manual")),
+    cancelled: bookings(rows.filter((row) => row.status === "cancelled")),
     noShows,
     noShowRate: bookings(active) ? noShows / bookings(active) : 0,
     revenueCents: active
@@ -124,6 +124,8 @@ export async function monthDetails(tx: Transaction, tenantId: string, period: st
   const to = localToUtc(next, "00:00", timezone);
   const rows = await tx
     .select({
+      id: appointments.id,
+      groupId: appointments.groupId,
       startsAt: appointments.startsAt,
       status: appointments.status,
       source: appointments.source,
@@ -162,13 +164,50 @@ export async function monthDetails(tx: Transaction, tenantId: string, period: st
   const returning = new Set<string>();
   let revenueCents = 0;
   let paid = 0;
+  // Réservation à plusieurs membres : tout le montant est sur la première partie. Pour le
+  // chiffre de chaque membre, il est réparti selon le prix des prestations de chaque partie.
+  const grouped = rows.filter((row) => row.groupId);
+  const itemTotals = new Map<string, number>();
+  if (grouped.length > 0) {
+    const sums = await tx
+      .select({
+        appointmentId: appointmentItems.appointmentId,
+        cents: sql<number>`coalesce(sum(${appointmentItems.priceCents}), 0)::int`,
+      })
+      .from(appointmentItems)
+      .where(
+        inArray(
+          appointmentItems.appointmentId,
+          grouped.map((row) => row.id),
+        ),
+      )
+      .groupBy(appointmentItems.appointmentId);
+    for (const sum of sums) itemTotals.set(sum.appointmentId, sum.cents);
+  }
+  const groupTotal = new Map<string, { total: number; items: number }>();
+  for (const row of grouped) {
+    const entry = groupTotal.get(row.groupId!) ?? { total: 0, items: 0 };
+    entry.total += row.totalCents;
+    entry.items += itemTotals.get(row.id) ?? 0;
+    groupTotal.set(row.groupId!, entry);
+  }
+  const memberShare = (row: (typeof rows)[number]) => {
+    if (!row.groupId) return row.totalCents;
+    const group = groupTotal.get(row.groupId)!;
+    const part = itemTotals.get(row.id) ?? 0;
+    return group.items > 0 ? Math.round((group.total * part) / group.items) : row.totalCents;
+  };
   for (const row of rows) {
     const local = utcToLocal(row.startsAt, timezone);
     const day = days[Number(local.date.slice(8)) - 1];
     const counts = row.status !== "no_show";
+    // Une réservation (même à plusieurs membres) compte une fois : sur sa première partie.
+    const lead = !row.groupId || row.groupId === row.id;
     if (day) {
-      if (row.source === "online") day.online += 1;
-      else day.manual += 1;
+      if (lead) {
+        if (row.source === "online") day.online += 1;
+        else day.manual += 1;
+      }
       if (counts) day.revenueCents += row.totalCents;
     }
     const member = staff.get(row.staffId) ?? {
@@ -178,15 +217,17 @@ export async function monthDetails(tx: Transaction, tenantId: string, period: st
       revenueCents: 0,
     };
     member.count += 1;
-    if (counts) member.revenueCents += row.totalCents;
+    if (counts) member.revenueCents += memberShare(row);
     staff.set(row.staffId, member);
-    weekdays[isoWeekday(local.date) - 1] += 1;
-    hours[Math.floor(local.minutes / 60)] += 1;
+    if (lead) {
+      weekdays[isoWeekday(local.date) - 1] += 1;
+      hours[Math.floor(local.minutes / 60)] += 1;
+    }
     customersSeen.add(row.customerId);
     if (row.customerCreatedAt < from) returning.add(row.customerId);
     if (counts) {
       revenueCents += row.totalCents;
-      paid += 1;
+      if (lead) paid += 1;
     }
   }
   return {

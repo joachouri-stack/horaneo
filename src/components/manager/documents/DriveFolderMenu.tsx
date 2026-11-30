@@ -68,7 +68,7 @@ export function DriveFolderMenu({
         aria-label={t("open", { name })}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex size-8 items-center justify-center rounded-full text-ink-soft transition hover:bg-mist-50 hover:text-night"
+        className="flex size-11 items-center justify-center rounded-full text-ink-soft transition hover:bg-mist-50 hover:text-night"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="currentColor">
           <circle cx="12" cy="5" r="1.8" />

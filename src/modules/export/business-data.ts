@@ -1,4 +1,4 @@
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { Transaction } from "@/db/client";
 import type { PlanFeatures } from "@/db/schema";
 import {
@@ -6,10 +6,14 @@ import {
   appointments,
   customers,
   giftCards,
+  loyaltyEvents,
   payments,
+  products,
   promoCodes,
   serviceCategories,
   services,
+  shopOrderItems,
+  shopOrders,
   staffMembers,
   subscriptions,
 } from "@/db/schema";
@@ -174,6 +178,72 @@ export async function businessDataExport(tx: Transaction, tenantId: string) {
     .where(eq(promoCodes.tenantId, tenantId))
     .orderBy(asc(promoCodes.createdAt));
 
+  // Boutique : commandes payées (ou terminées, annulées, remboursées), avec leurs articles.
+  const orderRows = await tx
+    .select({
+      id: shopOrders.id,
+      createdAt: shopOrders.createdAt,
+      paidAt: shopOrders.paidAt,
+      status: shopOrders.status,
+      fulfillment: shopOrders.fulfillment,
+      customerName: shopOrders.customerName,
+      customerEmail: shopOrders.customerEmail,
+      customerPhone: shopOrders.customerPhone,
+      totalCents: shopOrders.totalCents,
+      deliveryFeeCents: shopOrders.deliveryFeeCents,
+      currency: shopOrders.currency,
+    })
+    .from(shopOrders)
+    .where(
+      and(eq(shopOrders.tenantId, tenantId), notInArray(shopOrders.status, ["pending_payment", "expired"])),
+    )
+    .orderBy(asc(shopOrders.createdAt));
+  const orderItems = orderRows.length
+    ? await tx
+        .select({
+          orderId: shopOrderItems.orderId,
+          name: shopOrderItems.name,
+          quantity: shopOrderItems.quantity,
+        })
+        .from(shopOrderItems)
+        .where(
+          inArray(
+            shopOrderItems.orderId,
+            orderRows.map((row) => row.id),
+          ),
+        )
+        .orderBy(asc(shopOrderItems.createdAt))
+    : [];
+
+  const productRows = await tx
+    .select({
+      name: products.name,
+      category: products.category,
+      priceCents: products.priceCents,
+      costCents: products.costCents,
+      stockQuantity: products.stockQuantity,
+      currency: products.currency,
+      isActive: products.isActive,
+    })
+    .from(products)
+    .where(eq(products.tenantId, tenantId))
+    .orderBy(asc(products.sortOrder));
+
+  // Fidélité : chaque mouvement du compteur (visite, correction, bon utilisé).
+  const loyaltyRows = await tx
+    .select({
+      createdAt: loyaltyEvents.createdAt,
+      kind: loyaltyEvents.kind,
+      points: loyaltyEvents.points,
+      reason: loyaltyEvents.reason,
+      customerFirstName: customers.firstName,
+      customerLastName: customers.lastName,
+    })
+    .from(loyaltyEvents)
+    .innerJoin(customers, eq(customers.id, loyaltyEvents.customerId))
+    .where(eq(loyaltyEvents.tenantId, tenantId))
+    .orderBy(asc(loyaltyEvents.createdAt));
+
   return {
     customers: customerRows,
     appointments: appointmentRows.map((row) => ({ ...row, services: itemsByAppointment.get(row.id) ?? [] })),
@@ -181,6 +251,12 @@ export async function businessDataExport(tx: Transaction, tenantId: string) {
     payments: paymentRows,
     giftCards: giftCardRows,
     promoCodes: promoRows,
+    shopOrders: orderRows.map((row) => ({
+      ...row,
+      items: orderItems.filter((item) => item.orderId === row.id),
+    })),
+    products: productRows,
+    loyalty: loyaltyRows,
   };
 }
 
