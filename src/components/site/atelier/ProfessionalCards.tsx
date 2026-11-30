@@ -10,9 +10,68 @@ import { PillLink, Tag } from "./ui";
 
 type Site = NonNullable<SiteData>;
 
+/**
+ * Le membre de l'équipe qui est cette professionnelle : même entreprise et même prénom, ou seul
+ * membre de son entreprise. Sa présentation (écrite par la gérante dans Équipe) passe en premier.
+ */
+function memberOf(site: Site, business: Site["businesses"][number]) {
+  const team = site.staff.filter((member) => member.businessId === business.id);
+  const name = business.name.trim().toLowerCase();
+  return (
+    team.find((member) => member.name.trim().toLowerCase() === name) ?? (team.length === 1 ? team[0] : null)
+  );
+}
+
+/** Présentation affichée pour une professionnelle : celle de sa fiche Équipe, sinon celle de l'entreprise. */
+export function businessBio(site: Site, business: Site["businesses"][number]) {
+  return memberOf(site, business)?.bio || business.bio;
+}
+
 /** Les entreprises d'un site qui ont une page (photo, métier, présentation, soins phares). */
 export function presentedBusinesses(site: Site) {
-  return site.businesses.filter((business) => business.slug && (business.role || business.bio));
+  return site.businesses.filter(
+    (business) => business.slug && (business.role || businessBio(site, business)),
+  );
+}
+
+/**
+ * Membres de l'équipe à présenter sur le site : ceux qui ont écrit une présentation, sauf une
+ * professionnelle déjà présentée par sa propre carte.
+ */
+export function presentedStaff(site: Site, shownBusinesses: Site["businesses"] = []) {
+  const shown = new Set(shownBusinesses.map((business) => memberOf(site, business)?.id));
+  return site.staff.filter((member) => member.bio && !shown.has(member.id));
+}
+
+/** Cartes de l'équipe : photo (ou initiales), prénom et présentation complète. */
+export function StaffCards({ members }: { members: ReturnType<typeof presentedStaff> }) {
+  return (
+    <ul
+      className={`mt-10 grid gap-6 ${members.length > 1 ? "md:grid-cols-2" : ""} ${members.length > 2 ? "lg:grid-cols-3" : ""}`}
+    >
+      {members.map((member) => (
+        <li
+          key={member.id}
+          className="overflow-hidden rounded-[1.75rem] border border-site-border bg-site-bg"
+        >
+          {member.photo && (
+            <SiteImage
+              image={member.photo}
+              alt={member.name}
+              sizes="(min-width: 1024px) 30vw, (min-width: 768px) 45vw, 100vw"
+              className="aspect-[4/3] w-full object-cover"
+            />
+          )}
+          <div className="p-6 sm:p-8">
+            <h3 className="font-site-display text-3xl font-medium">{member.name}</h3>
+            {member.bio && (
+              <p className="mt-3 whitespace-pre-line leading-relaxed text-site-muted">{member.bio}</p>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /**
@@ -58,7 +117,9 @@ export async function ProfessionalCards({
                 </Link>
               </h3>
               {business.role && <p className="mt-1 font-semibold text-site-accent">{business.role}</p>}
-              {business.bio && <p className="mt-3 whitespace-pre-line text-site-muted">{business.bio}</p>}
+              {businessBio(site, business) && (
+                <p className="mt-3 whitespace-pre-line text-site-muted">{businessBio(site, business)}</p>
+              )}
               {business.quote && (
                 <figure className="relative mt-6 rounded-[1.25rem] bg-site-card px-5 pb-5 pt-7">
                   <span

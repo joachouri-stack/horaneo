@@ -9,7 +9,7 @@ import { GoogleReviewCards, ReviewsSummary, Stars } from "../GoogleReviews";
 import { SiteImage } from "../SiteImage";
 import { CategoryGrid } from "./CategoryGrid";
 import { InstitutePhotos } from "./InstitutePhotos";
-import { presentedBusinesses, ProfessionalCards } from "./ProfessionalCards";
+import { presentedBusinesses, presentedStaff, ProfessionalCards, StaffCards } from "./ProfessionalCards";
 import { PillLink, SectionTitle } from "./ui";
 
 type Site = NonNullable<SiteData>;
@@ -27,6 +27,8 @@ export async function AtelierHome({ site }: { site: Site }) {
   const span = openDaysSpan(site.openingHours);
   const pageOf = (businessId: string) => site.businesses.find((business) => business.id === businessId)?.slug;
   const presented = presentedBusinesses(site);
+  // Membres de l'équipe avec une présentation (ou une photo) : affichés sous les professionnelles.
+  const staff = presentedStaff(site, presented);
 
   // Réservation coupée : « Appeler » ou « Nous écrire » à la place de « Réserver ».
   const cta = siteCta(site);
@@ -244,6 +246,21 @@ export async function AtelierHome({ site }: { site: Site }) {
               breakLine
             />
             <ProfessionalCards site={site} businesses={presented} />
+          </div>
+        </section>
+      )}
+
+      {/* ─── L'équipe : présentation de chaque membre ─── */}
+      {staff.length > 0 && (
+        <section aria-labelledby="titre-membres" className="reveal bg-site-bg py-12 lg:py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-8">
+            <SectionTitle
+              id="titre-membres"
+              start={t("teamTitle", { count: staff.length })}
+              accent={t("teamTitleAccent")}
+              breakLine
+            />
+            <StaffCards members={staff} />
           </div>
         </section>
       )}
