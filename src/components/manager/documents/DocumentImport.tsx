@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { ui } from "@/components/ui/styles";
 import { DOCUMENT_ACCEPT, DOCUMENT_MAX_BYTES } from "@/config/documents";
-import { useRouter } from "@/i18n/navigation";
+import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { importDocumentAction } from "@/app/(platform)/[locale]/espace/[tenantId]/documents/actions";
 
 type Status = { name: string; state: "waiting" | "sending" | "done" | "error"; message?: string };
@@ -35,6 +36,8 @@ export function DocumentImport({
   const t = useTranslations("manager.documents.import");
   const tErrors = useTranslations("errors");
   const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
   const input = useRef<HTMLInputElement>(null);
   const [statuses, setStatuses] = useState<Status[]>([]);
   const [busy, setBusy] = useState(false);
@@ -76,7 +79,14 @@ export function DocumentImport({
     }
     setBusy(false);
     if (input.current) input.current.value = "";
-    router.refresh();
+    // Une recherche en cours cacherait les fichiers importés : on l'efface pour les montrer.
+    if (params.get("q")) {
+      const next = new URLSearchParams(params.toString());
+      next.delete("q");
+      next.delete("page");
+      const query = next.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    } else router.refresh();
   };
   const sendRef = useRef(send);
   useEffect(() => {
