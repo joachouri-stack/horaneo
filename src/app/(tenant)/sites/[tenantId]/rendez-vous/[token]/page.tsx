@@ -14,7 +14,6 @@ import { canModify, findByManageToken } from "@/modules/booking/manage";
 import { AppError } from "@/modules/errors";
 import { depositCheckout, syncDeposit } from "@/modules/payments/deposits";
 import { depositSummary } from "@/modules/payments/refunds";
-import { formatPhone } from "@/modules/phone";
 import { formatDuration } from "@/modules/site/format";
 import { appointmentCalendarPath, SITE_PATHS } from "@/modules/site/paths";
 import { appointmentEvent, googleCalendarUrl } from "@/lib/calendar/appointment";
@@ -235,16 +234,20 @@ export default async function ManageAppointmentPage({
         </div>
       )}
 
-      {/* Délai dépassé (rendez-vous encore à venir) : on appelle l'établissement. */}
+      {/* Délai dépassé (rendez-vous encore à venir) : un SMS à l'établissement, déjà rédigé
+          (pas d'appel : l'établissement répond quand il est disponible). */}
       {!modifiable && status === "confirmed" && appointment.startsAt > now && (
         <div className="space-y-3">
           <p className="text-lg">{t("tooLate")}</p>
           {phone && (
             <a
-              href={`tel:${phone}`}
+              // « ?&body= » : compris par l'iPhone comme par Android.
+              href={`sms:${phone}?&body=${encodeURIComponent(
+                t("smsBody", { date: date(appointment.startsAt), time: time(appointment.startsAt) }),
+              )}`}
               className="inline-flex min-h-12 items-center justify-center rounded-site border border-site-border px-6 font-semibold text-site-text"
             >
-              {t("callPhone", { phone: formatPhone(phone) })}
+              {t("smsPhone")}
             </a>
           )}
         </div>
