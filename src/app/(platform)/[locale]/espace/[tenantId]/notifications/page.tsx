@@ -12,6 +12,7 @@ import {
   type NotificationKind,
 } from "@/modules/notifications/feed";
 import { capitalize } from "@/lib/text";
+import { env } from "@/config/env";
 
 /** Pictogramme et couleur de chaque type de notification. */
 const STYLE: Record<NotificationKind, { icon: string; tone: string }> = {
@@ -106,7 +107,7 @@ export default async function NotificationsPage({
             iosTitle: t("push.iosTitle"),
             iosStep1: t("push.iosStep1"),
             iosStep2: t("push.iosStep2"),
-            iosStep3: t("push.iosStep3"),
+            iosStep3: t("push.iosStep3", { product: env().PRODUCT_NAME }),
             working: t("push.working"),
             error: t("push.error"),
           }}

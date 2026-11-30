@@ -4598,8 +4598,8 @@
         "unsupported": "Ce navigateur ne permet pas les notifications. Essayez avec Chrome, Edge, Firefox ou Safari à jour.",
         "iosTitle": "Sur iPhone, une étape avant :",
         "iosStep1": "Ouvrez cette page dans Safari (pas depuis WhatsApp, Gmail ou Instagram), puis touchez le bouton Partager (le carré avec une flèche vers le haut).",
-        "iosStep2": "Choisissez « Sur l'écran d'accueil », puis « Ajouter ».",
-        "iosStep3": "Ouvrez l'espace depuis la nouvelle icône sur l'écran d'accueil, revenez sur cette page et touchez « Activer les notifications ».",
+        "iosStep2": "Faites défiler la liste et choisissez « Sur l'écran d'accueil ». Si l'option « Ouvrir en tant qu'app web » apparaît, laissez-la activée. Touchez « Ajouter ».",
+        "iosStep3": "Quittez Safari : sur l'écran d'accueil de l'iPhone, une nouvelle icône « {product} » est apparue (glissez vers la gauche si elle est sur une autre page). Touchez-la : l'espace s'ouvre en plein écran, sans barre d'adresse. Allez dans Notifications et touchez « Activer les notifications ».",
         "working": "Un instant…",
         "error": "L'activation n'a pas abouti. Réessayez dans un instant."
       }
