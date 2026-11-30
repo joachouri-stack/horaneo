@@ -21,6 +21,7 @@ import { saveService } from "@/modules/catalog/services";
 import { readDocumentFile, trashDocument } from "@/modules/documents/documents";
 import {
   appointmentInvoiceDraft,
+  correctInvoice,
   creditInvoice,
   getInvoice,
   issueInvoice,
@@ -185,6 +186,68 @@ describe.skipIf(!hasTestDatabase)("factures et avoirs", () => {
     const list = await as(s.tenantId, (tx) => listInvoices(tx, s.tenantId, {}));
     expect(list.items.map((item) => item.number)).toEqual([credit.number, second.number, first.number]);
     expect(list.items.find((item) => item.id === first.id)?.creditedBy).toBe(credit.number);
+  });
+
+  it("modification : l'ancienne facture est annulée par un avoir et remplacée, en une seule fois", async () => {
+    const s = await setup();
+    const original = await as(s.tenantId, (tx) =>
+      issueInvoice(tx, store, s.tenantId, {
+        customerName: "Léa Dupont",
+        lines: [line("Soin du visage", 6500)],
+        userId: null,
+      }),
+    );
+    const { invoice, credit } = await as(s.tenantId, (tx) =>
+      correctInvoice(tx, store, s.tenantId, {
+        invoiceId: original.id,
+        customerName: "Léa Dupont-Martin",
+        lines: [line("Soin du visage", 6000), line("Crème", 1990)],
+        userId: null,
+      }),
+    );
+    const year = original.year;
+    expect(credit).toMatchObject({ kind: "credit_note", creditOfId: original.id, totalCents: -6500 });
+    expect(credit.reason).toContain("remplacée");
+    expect(invoice).toMatchObject({
+      number: `F${year}-0002`,
+      customerName: "Léa Dupont-Martin",
+      totalCents: 7990,
+    });
+    // Déjà modifiée (annulée) : on ne peut plus la modifier une seconde fois.
+    expect(
+      await errorCode(
+        as(s.tenantId, (tx) =>
+          correctInvoice(tx, store, s.tenantId, {
+            invoiceId: original.id,
+            customerName: "Léa",
+            lines: [line("Soin", 5000)],
+            userId: null,
+          }),
+        ),
+      ),
+    ).toBe("invoice_already_credited");
+    // Nouvelle facture invalide : rien n'est émis, pas même l'avoir.
+    const other = await as(s.tenantId, (tx) =>
+      issueInvoice(tx, store, s.tenantId, {
+        customerName: "Inès",
+        lines: [line("Massage", 7000)],
+        userId: null,
+      }),
+    );
+    expect(
+      await errorCode(
+        as(s.tenantId, (tx) =>
+          correctInvoice(tx, store, s.tenantId, {
+            invoiceId: other.id,
+            customerName: "Inès",
+            lines: [line("Remise", -500)],
+            userId: null,
+          }),
+        ),
+      ),
+    ).toBe("invoice_total_invalid");
+    const detail = await as(s.tenantId, (tx) => getInvoice(tx, s.tenantId, other.id));
+    expect(detail?.related).toBeNull();
   });
 
   it("réglages incomplets, pack sans factures, lignes invalides : refusés", async () => {

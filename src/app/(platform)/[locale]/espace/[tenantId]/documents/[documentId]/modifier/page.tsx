@@ -14,9 +14,12 @@ import { documentStorage } from "@/lib/storage";
 /** « Modifier » un document : remplacer un texte, en ajouter, masquer une zone (nouvelle version). */
 export default async function EditDocumentPage({
   params,
+  searchParams,
 }: PageProps<"/[locale]/espace/[tenantId]/documents/[documentId]/modifier">) {
   const page = await managerPage(params, "documents");
   const { documentId } = await params;
+  // Ouvert depuis PDF Pro (« Signer », « Tamponner ») : l'outil de signature est déjà choisi.
+  const { outil } = await searchParams;
   if (!page.tenant.features.documents) notFound();
   const t = await getTranslations("manager.documents");
   const found = await page.db((tx) => getDocument(tx, page.tenantId, documentId));
@@ -67,6 +70,7 @@ export default async function EditDocumentPage({
         invoiceWarning={invoiceWarning}
         assets={assets}
         signaturesHref={`${page.base}/documents/signatures`}
+        initialTool={outil === "signer" ? "sign" : "replace"}
       />
     </div>
   );

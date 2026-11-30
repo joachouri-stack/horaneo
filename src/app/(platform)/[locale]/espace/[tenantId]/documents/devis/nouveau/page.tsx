@@ -98,7 +98,7 @@ export default async function NewQuotePage({
           />
           <InvoiceForm
             mode="quote"
-            editOf={edit ? { id: edit.id, number: edit.number } : null}
+            revisesQuote={edit ? { id: edit.id, number: edit.number } : null}
             tenantId={page.tenantId}
             draft={draft}
             catalog={catalog}

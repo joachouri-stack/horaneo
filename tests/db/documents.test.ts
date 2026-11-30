@@ -35,6 +35,7 @@ import {
   restoreDocumentVersion,
   importScannedDocument,
   listDocuments,
+  moveDocument,
   purgeExpiredTrash,
   readDocumentFile,
   recordDocumentView,
@@ -253,6 +254,32 @@ describe.skipIf(!hasTestDatabase)("documents", () => {
         ),
       ),
     ).toBe("not_found");
+  });
+
+  it("glisser-déposer du Drive : seul le dossier change ; dossier d'un autre site refusé", async () => {
+    const tenant = await newTenant("pro");
+    const as = <T>(fn: (tx: Transaction) => Promise<T>) => asManager(tenant.id, fn);
+    const folder = await as((tx) => createCategory(tx, tenant.id, { name: "Contrats" }));
+    const doc = await importPdf(tenant.id, { fileName: "contrat-camille.pdf" });
+    await as((tx) =>
+      moveDocument(tx, tenant.id, { documentId: doc.id, categoryId: folder.id, userId: null }),
+    );
+    let found = await as((tx) => getDocument(tx, tenant.id, doc.id));
+    expect(found?.document.categoryId).toBe(folder.id);
+    expect(found?.document.title).toBe(doc.title);
+    expect(found?.events.map((event) => event.action)).toContain("categorized");
+    // Retour dans « Sans dossier ».
+    await as((tx) => moveDocument(tx, tenant.id, { documentId: doc.id, categoryId: null, userId: null }));
+    found = await as((tx) => getDocument(tx, tenant.id, doc.id));
+    expect(found?.document.categoryId).toBeNull();
+    // Dossier d'un autre site : refusé.
+    const other = await newTenant("pro");
+    const foreign = await asManager(other.id, (tx) => createCategory(tx, other.id, { name: "Autre" }));
+    expect(
+      await errorCode(
+        as((tx) => moveDocument(tx, tenant.id, { documentId: doc.id, categoryId: foreign.id, userId: null })),
+      ),
+    ).not.toBeNull();
   });
 
   it("fusion de fiches : les documents suivent ; fiche supprimée : document gardé, sans fiche", async () => {

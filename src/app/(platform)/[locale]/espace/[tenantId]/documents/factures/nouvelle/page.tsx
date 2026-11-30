@@ -18,8 +18,9 @@ import { canAccess } from "@/modules/team/access";
 const UUID = /^[0-9a-f-]{36}$/i;
 
 /**
- * Nouvelle facture : vide, reprise d'un rendez-vous (?rdv=) ou d'une commande (?commande=),
- * ou facture corrigée (?modifier=) : préremplie avec la facture qu'elle remplace.
+ * Nouvelle facture : vide, ou reprise d'un rendez-vous (?rdv=) ou d'une commande (?commande=).
+ * Modification d'une facture émise (?corrige=) : le formulaire reprend son contenu ; à
+ * l'émission, elle est annulée par un avoir et remplacée par la nouvelle.
  */
 export default async function NewInvoicePage({
   params,
@@ -31,27 +32,25 @@ export default async function NewInvoicePage({
   const query = await searchParams;
   const appointmentId = typeof query.rdv === "string" && UUID.test(query.rdv) ? query.rdv : null;
   const orderId = typeof query.commande === "string" && UUID.test(query.commande) ? query.commande : null;
-  const editId = typeof query.modifier === "string" && UUID.test(query.modifier) ? query.modifier : null;
+  const correctsId = typeof query.corrige === "string" && UUID.test(query.corrige) ? query.corrige : null;
   const data = await page
     .db(async (tx) => {
       const settings = await invoicingSettings(tx, page.tenantId);
-      if (editId) {
-        const found = await getInvoice(tx, page.tenantId, editId);
-        if (!found || found.invoice.kind !== "invoice") return null;
+      if (correctsId) {
+        // Seule une facture (pas un avoir) encore valable peut être modifiée.
+        const found = await getInvoice(tx, page.tenantId, correctsId);
+        if (!found || found.invoice.kind !== "invoice" || found.related) return null;
         const { invoice } = found;
         const draft: InvoiceDraft = {
+          appointmentId: invoice.appointmentId,
+          shopOrderId: invoice.shopOrderId,
           customerId: invoice.customerId,
           customerName: invoice.customerName,
           customerEmail: invoice.customerEmail,
           customerAddress: invoice.customerAddress ?? "",
           lines: invoice.lines,
         };
-        return {
-          settings,
-          existing: null,
-          draft,
-          edit: { id: invoice.id, number: invoice.number, credited: Boolean(found.related) },
-        };
+        return { settings, existing: null, draft, corrects: { id: invoice.id, number: invoice.number } };
       }
       const existing = appointmentId
         ? await invoiceFor(tx, page.tenantId, { appointmentId })
@@ -63,11 +62,11 @@ export default async function NewInvoicePage({
         : orderId
           ? await shopOrderInvoiceDraft(tx, page.tenantId, orderId)
           : { customerId: null, customerName: "", customerEmail: null, customerAddress: "", lines: [] };
-      return { settings, existing, draft, edit: null };
+      return { settings, existing, draft, corrects: null };
     })
     .catch(() => null);
   if (!data) notFound();
-  const { settings, existing, draft, edit } = data;
+  const { settings, existing, draft, corrects } = data;
   const back = `${page.base}/documents/factures`;
   const logo = await invoiceLogoDataUrl(settings.seller.logoKey);
 
@@ -75,15 +74,23 @@ export default async function NewInvoicePage({
     <div className="space-y-6">
       <div>
         <Link
-          href={edit ? `${back}/${edit.id}` : back}
+          href={corrects ? `${back}/${corrects.id}` : back}
           className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
         >
           {t("backList")}
         </Link>
         <h1 className="font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.025em] text-night">
-          {edit ? t("editTitle", { number: edit.number }) : t("newTitle")}
+          {corrects ? t("correctTitle", { number: corrects.number }) : t("newTitle")}
         </h1>
       </div>
+      {corrects && (
+        <p className={`${ui.warning} max-w-2xl`}>
+          {t.rich("correctNotice", {
+            number: corrects.number,
+            nowrap: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
+          })}
+        </p>
+      )}
       {settings.missing.length > 0 ? (
         <p className={ui.warning}>
           {t("notReady")}{" "}
@@ -95,8 +102,6 @@ export default async function NewInvoicePage({
             t("notReadyOwner")
           )}
         </p>
-      ) : edit?.credited ? (
-        <p className={ui.warning}>{t("editCredited")}</p>
       ) : existing ? (
         <p className={ui.warning}>
           {t.rich("alreadyInvoiced", {
@@ -116,7 +121,6 @@ export default async function NewInvoicePage({
             showVat={settings.vatRegime === "standard"}
           />
           <InvoiceForm
-            editOf={edit ? { id: edit.id, number: edit.number } : null}
             tenantId={page.tenantId}
             draft={draft}
             vatRegime={settings.vatRegime === "standard" ? "standard" : "franchise"}
@@ -124,6 +128,7 @@ export default async function NewInvoicePage({
             currency={settings.currency}
             locale={page.locale}
             customerLabel={draft.customerId ? draft.customerName : null}
+            correctsInvoiceId={corrects?.id ?? null}
           />
         </div>
       )}

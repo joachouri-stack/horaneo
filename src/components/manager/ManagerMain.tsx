@@ -22,8 +22,11 @@ function parentOf(
   if (segments.length < 2) return null;
   if (first === "clientes") return { path: "/clientes", label: "customers" };
   if (first === "documents") {
-    // Devis et factures : rubrique à part, ouverte depuis « Plus ».
-    if (segments.length === 2 && (segments[1] === "factures" || segments[1] === "devis"))
+    // Devis & factures, Formulaires et PDF Pro : rubriques à part, ouvertes depuis « Plus ».
+    if (
+      segments.length === 2 &&
+      ["factures", "devis", "formulaires", "pdf", "signatures", "tampons"].includes(segments[1])
+    )
       return { path: "/plus", label: "more" };
     // Factures, devis, formulaires, signatures, tampons (onglets), dossiers, et les pages d'un document (modifier, exporter, signer) ont
     // leur propre lien de retour, plus précis : pas de second lien empilé.

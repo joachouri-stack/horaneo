@@ -30,6 +30,7 @@ export const CLIENT_MESSAGE_PATHS = [
   "manager.documents.assets",
   "manager.documents.categories",
   "manager.documents.customer",
+  "manager.documents.drag",
   "manager.documents.editor",
   "manager.documents.export",
   "manager.documents.forms.appointment",

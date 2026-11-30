@@ -3835,8 +3835,10 @@
         "customerData": "Copies et suppressions demandées par vos clients.",
         "help": "Questions fréquentes et contact du support.",
         "export": "Clients, rendez-vous et paiements en tableaux.",
-        "documents": "Contrats, décharges, formulaires et signatures, rangés par client.",
-        "billing": "Créez vos devis et factures en quelques clics."
+        "documents": "Tous vos fichiers, classés automatiquement par dossier.",
+        "billing": "Créez vos devis et factures en quelques clics.",
+        "forms": "Fiches et décharges à faire remplir avant le rendez-vous.",
+        "pdf": "Modifiez, signez, tamponnez et exportez vos PDF."
       },
       "badge": {
         "orders": "{count, plural, =0 {Aucune en cours} one {# en cours} other {# en cours}}",
@@ -3849,8 +3851,10 @@
         "customerData": "{count, plural, =0 {Aucune à traiter} one {# à traiter} other {# à traiter}}"
       },
       "export": "Exporter mes données",
-      "documents": "Documents",
-      "billing": "Devis & factures"
+      "documents": "Drive",
+      "billing": "Devis & factures",
+      "forms": "Formulaires",
+      "pdf": "PDF Pro"
     },
     "stats": {
       "title": "Statistiques",
@@ -5375,6 +5379,8 @@
         "previous": "← Précédentes",
         "next": "Suivantes →",
         "newTitle": "Nouvelle facture",
+        "correctTitle": "Modifier la facture {number}",
+        "correctNotice": "Une facture émise ne se modifie pas directement (obligation légale). À l'émission, la facture <nowrap>{number}</nowrap> sera annulée par un avoir et remplacée par cette nouvelle facture, avec un nouveau numéro.",
         "alreadyInvoiced": "Une facture existe déjà : <nowrap>{number}</nowrap>.",
         "openInvoice": "Voir la facture",
         "creditOf": "Cet avoir annule la facture <nowrap>{number}</nowrap>.",
@@ -5398,6 +5404,9 @@
         "sendDone": "E-mail en cours d'envoi.",
         "noEmail": "Aucune adresse e-mail sur cette facture : téléchargez le PDF pour le remettre à la cliente.",
         "creditTitle": "Annuler par un avoir",
+        "editTitle": "Modifier la facture",
+        "editIntro": "Corrigez la cliente, les lignes ou les montants : l'ancienne facture est annulée par un avoir et la facture corrigée reçoit un nouveau numéro, en une seule fois.",
+        "editLink": "Modifier",
         "creditIntro": "Une facture émise ne se modifie ni ne se supprime. En cas d'erreur, un avoir du même montant l'annule ; vous pourrez ensuite en faire une nouvelle.",
         "reason": "Motif",
         "reasonPlaceholder": "Ex. : erreur de prix",
@@ -5433,13 +5442,12 @@
           "sendNoEmail": "Ajoutez un e-mail pour pouvoir l'envoyer",
           "amountError": "Vérifiez les montants et les quantités (ex. : 45,50).",
           "confirm": "Émettre cette facture ? Elle reçoit un numéro et est rangée dans vos documents. Pour la changer ensuite, utilisez « Modifier » : la loi impose de l'annuler par un avoir.",
+          "confirmCorrection": "Émettre la facture corrigée ? L'ancienne sera annulée par un avoir ; la nouvelle reçoit un numéro et ne pourra plus être modifiée directement.",
           "issue": "Émettre la facture",
+          "issueCorrection": "Émettre la facture corrigée",
           "issuing": "Émission…",
           "finalHint": "Une fois émise, la facture est numérotée et rangée dans vos documents. « Modifier » permet ensuite de la corriger.",
-          "networkError": "La facture n'a pas pu être émise. Vérifiez la connexion et réessayez.",
-          "confirmEdit": "Enregistrer la facture corrigée ? La facture {number} sera annulée par un avoir, puis une nouvelle facture (nouveau numéro) sera émise.",
-          "issueEdit": "Enregistrer la facture corrigée",
-          "editHint": "La loi interdit de changer une facture émise : la facture {number} est annulée par un avoir, et la facture corrigée reçoit un nouveau numéro."
+          "networkError": "La facture n'a pas pu être émise. Vérifiez la connexion et réessayez."
         },
         "settings": {
           "back": "← Factures",
@@ -5520,10 +5528,7 @@
           "vatNumber": "TVA {value}",
           "logoAlt": "Logo de l'entreprise",
           "noLogo": "Pas de logo"
-        },
-        "edit": "Modifier la facture",
-        "editTitle": "Modifier la facture {number}",
-        "editCredited": "Cette facture est déjà annulée par un avoir : elle ne peut plus être modifiée."
+        }
       },
       "quotes": {
         "backList": "← Devis",
@@ -5715,6 +5720,61 @@
         "label": "Devis et factures",
         "invoices": "Factures",
         "quotes": "Devis"
+      },
+      "driveTitle": "Drive",
+      "drag": {
+        "hint": "Astuce : faites glisser un document sur un dossier pour le ranger.",
+        "moved": "Rangé dans « {folder} ».",
+        "moveFailed": "Le document n'a pas pu être déplacé. Réessayez."
+      },
+      "pdfPro": {
+        "title": "PDF Pro",
+        "subtitle": "Modifiez, signez, tamponnez et exportez vos PDF.",
+        "tabs": {
+          "label": "Rubriques de PDF Pro",
+          "tools": "Outils",
+          "signatures": "Mes signatures",
+          "stamps": "Tampons"
+        },
+        "step1": "Que voulez-vous faire ?",
+        "step2": "Choisissez le PDF",
+        "change": "Changer d'outil",
+        "tool": {
+          "edit": {
+            "title": "Modifier",
+            "desc": "Remplacer ou ajouter du texte, masquer une zone."
+          },
+          "sign": {
+            "title": "Signer",
+            "desc": "Poser votre signature électronique."
+          },
+          "stamp": {
+            "title": "Tamponner",
+            "desc": "Ajouter le tampon électronique de l'entreprise."
+          },
+          "request": {
+            "title": "Faire signer",
+            "desc": "Envoyer le PDF à signer en ligne à un client."
+          },
+          "pages": {
+            "title": "Organiser les pages",
+            "desc": "Réordonner, pivoter, supprimer ou extraire."
+          },
+          "export": {
+            "title": "Exporter",
+            "desc": "Télécharger, protéger par mot de passe, partager."
+          }
+        },
+        "search": "Nom du PDF ou du client",
+        "searchButton": "Rechercher",
+        "importHint": "Ou importez un nouveau PDF : il sera rangé dans votre Drive.",
+        "empty": "Aucun PDF pour l'instant. Importez-en un ci-dessus.",
+        "emptySearch": "Aucun PDF ne correspond à cette recherche.",
+        "noSignature": "Vous n'avez pas encore de signature enregistrée.",
+        "createSignature": "Créer ma signature",
+        "noStamp": "Aucun tampon d'entreprise enregistré pour l'instant.",
+        "createStamp": "Ajouter un tampon",
+        "upsell": "Les tampons électroniques sont inclus dans un pack supérieur."
       },
       "scanShort": "Scanner",
       "sortCurrent": "Trier : {sort}"
@@ -6735,7 +6795,7 @@
       "reason": "Motif : {reason}"
     },
     "adjustmentLine": "Ajustement du prix",
-    "correctedReason": "Facture corrigée : remplacée par une nouvelle facture."
+    "correctionReason": "Facture modifiée : remplacée par une nouvelle facture."
   },
   "quotes": {
     "documentTitle": "Devis {number} – {name}",

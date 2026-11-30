@@ -740,8 +740,15 @@
     {
       "idx": 105,
       "version": "7",
-      "when": 1796001933296,
-      "tag": "0105_invoice_template",
+      "when": 1795968720102,
+      "tag": "0105_quotes_with_invoices",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796002849374,
+      "tag": "0106_invoice_template",
       "breakpoints": true
     }
   ]

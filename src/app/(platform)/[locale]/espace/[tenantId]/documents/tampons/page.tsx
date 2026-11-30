@@ -1,4 +1,4 @@
-import { DocumentsTabs } from "@/components/manager/documents/DocumentsTabs";
+import { PdfProTabs } from "@/components/manager/documents/DocumentsTabs";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { panel } from "@/components/manager/DashboardWidgets";
@@ -21,11 +21,7 @@ export default async function StampsPage({
   const isOwner = canAccess(page.space, "owner");
   const heading = (
     <>
-      <DocumentsTabs
-        base={page.base}
-        current="stamps"
-        stamps={Boolean(page.tenant.features.documentStamps)}
-      />
+      <PdfProTabs base={page.base} current="stamps" stamps={Boolean(page.tenant.features.documentStamps)} />
       <div>
         <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
           {t("stampsTitle")}

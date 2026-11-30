@@ -960,56 +960,33 @@ export async function creditInvoice(
   return credit;
 }
 
-export const correctionInput = invoiceInput.extend({ invoiceId: UUID });
-
 /**
- * « Modifier » une facture émise : la loi interdit d'en changer le contenu. La
- * facture est donc annulée par un avoir, puis une nouvelle facture (nouveau
- * numéro) est émise avec le contenu corrigé. Les deux sont envoyées si demandé.
+ * Modification d'une facture : une facture émise ne se modifie pas (obligation légale).
+ * On l'annule donc par un avoir, puis on émet la facture corrigée sous un nouveau numéro,
+ * en une seule fois. Rien n'est émis si l'une des deux étapes échoue.
  */
 export async function correctInvoice(
   tx: Transaction,
   store: FileStorage,
   tenantId: string,
-  raw: z.input<typeof correctionInput> & { userId: string | null },
+  raw: z.input<typeof invoiceInput> & { invoiceId: string; userId: string | null },
   now = new Date(),
 ) {
-  const input = correctionInput.parse(raw);
-  await assertFeature(tx, tenantId, "documentInvoicing");
   const [original] = await tx
-    .select()
+    .select({ locale: tenants.defaultLocale })
     .from(invoices)
-    .where(
-      and(eq(invoices.id, input.invoiceId), eq(invoices.tenantId, tenantId), eq(invoices.kind, "invoice")),
-    );
+    .innerJoin(tenants, eq(tenants.id, invoices.tenantId))
+    .where(and(eq(invoices.id, raw.invoiceId), eq(invoices.tenantId, tenantId)));
   if (!original) throw new AppError("not_found");
-  const settings = await invoicingSettings(tx, tenantId, original.businessId);
-  const t = await getTranslator(resolveLocale(settings.locale));
-  // L'avoir d'abord : le rendez-vous ou la commande redevient facturable.
+  const t = await getTranslator(resolveLocale(original.locale));
   const credit = await creditInvoice(
     tx,
     store,
     tenantId,
-    {
-      invoiceId: original.id,
-      reason: t("invoices.correctedReason"),
-      send: input.send && Boolean(original.customerEmail),
-      userId: raw.userId,
-    },
+    { invoiceId: raw.invoiceId, reason: t("invoices.correctionReason"), userId: raw.userId },
     now,
   );
-  const invoice = await issueInvoice(
-    tx,
-    store,
-    tenantId,
-    {
-      ...input,
-      appointmentId: original.appointmentId,
-      shopOrderId: original.shopOrderId,
-      userId: raw.userId,
-    },
-    now,
-  );
+  const invoice = await issueInvoice(tx, store, tenantId, raw, now);
   return { invoice, credit };
 }
 

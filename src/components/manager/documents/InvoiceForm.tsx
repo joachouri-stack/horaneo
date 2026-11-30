@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import {
-  correctInvoiceAction,
   issueInvoiceAction,
   issueQuoteAction,
   reviseQuoteAction,
@@ -56,7 +55,8 @@ export function InvoiceForm({
   mode = "invoice",
   catalog = [],
   validityDays: initialValidity = 30,
-  editOf = null,
+  correctsInvoiceId = null,
+  revisesQuote = null,
 }: {
   tenantId: string;
   draft: InvoiceDraft;
@@ -70,8 +70,10 @@ export function InvoiceForm({
   catalog?: CatalogItem[];
   /** Devis : durée de validité proposée, en jours. */
   validityDays?: number;
-  /** Modification : la pièce remplacée (facture annulée par un avoir, ou devis remplacé). */
-  editOf?: { id: string; number: string } | null;
+  /** Modification d'une facture émise : elle sera annulée par un avoir et remplacée. */
+  correctsInvoiceId?: string | null;
+  /** Modification d'un devis : une nouvelle version remplace celui-ci. */
+  revisesQuote?: { id: string; number: string } | null;
 }) {
   const tInvoice = useTranslations("manager.documents.invoices.form");
   const tQuote = useTranslations("manager.documents.quotes.form");
@@ -135,6 +137,7 @@ export function InvoiceForm({
   const submit = async () => {
     setError("");
     const payload = {
+      correctsInvoiceId,
       customerId,
       customerName: name,
       customerEmail: email.trim() || null,
@@ -153,17 +156,20 @@ export function InvoiceForm({
       setError(t("amountError"));
       return;
     }
-    if (!window.confirm(editOf ? t("confirmEdit", { number: editOf.number }) : t("confirm"))) return;
+    const confirmText = revisesQuote
+      ? tQuote("confirmEdit", { number: revisesQuote.number })
+      : correctsInvoiceId
+        ? tInvoice("confirmCorrection")
+        : t("confirm");
+    if (!window.confirm(confirmText)) return;
     setBusy(true);
     try {
       const quotePayload = { ...payload, validityDays: Number(validity) };
-      const result = editOf
-        ? quote
-          ? await reviseQuoteAction(tenantId, editOf.id, quotePayload)
-          : await correctInvoiceAction(tenantId, editOf.id, payload)
-        : quote
-          ? await issueQuoteAction(tenantId, quotePayload)
-          : await issueInvoiceAction(tenantId, payload);
+      const result = quote
+        ? revisesQuote
+          ? await reviseQuoteAction(tenantId, revisesQuote.id, quotePayload)
+          : await issueQuoteAction(tenantId, quotePayload)
+        : await issueInvoiceAction(tenantId, payload);
       if (!result.ok) {
         setError(tErrors(result.error));
         setBusy(false);
@@ -398,10 +404,16 @@ export function InvoiceForm({
           </p>
         )}
         <button type="submit" disabled={busy} className={`${ui.primaryButton} sm:w-auto`}>
-          {busy ? t("issuing") : editOf ? t("issueEdit") : t("issue")}
+          {busy
+            ? t("issuing")
+            : revisesQuote
+              ? tQuote("issueEdit")
+              : correctsInvoiceId
+                ? tInvoice("issueCorrection")
+                : t("issue")}
         </button>
         <p className="text-sm text-ink-soft">
-          {editOf ? t("editHint", { number: editOf.number }) : t("finalHint")}
+          {revisesQuote ? tQuote("editHint", { number: revisesQuote.number }) : t("finalHint")}
         </p>
       </section>
     </form>

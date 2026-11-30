@@ -27,6 +27,7 @@ import {
   restoreDocumentVersion,
   importDocument,
   importScannedDocument,
+  moveDocument,
   restoreDocument,
   trashDocument,
   updateDocument,
@@ -141,6 +142,14 @@ export async function updateDocumentAction(_previous: Previous, data: FormData) 
       customerId: optionalId(data, "customerId"),
       userId,
     }),
+  );
+}
+
+/** Glisser-déposer du Drive : ranger un document dans un dossier (ou « Sans dossier »). */
+export async function moveDocumentAction(tenantId: string, documentId: string, categoryId: string | null) {
+  const id = uuid.parse(tenantId);
+  return managerMutation(id, "documents", "document.updated", (tx, { userId }) =>
+    moveDocument(tx, id, { documentId, categoryId, userId }),
   );
 }
 
@@ -438,22 +447,6 @@ export async function removeInvoiceLogoAction(_previous: Previous, data: FormDat
   );
 }
 
-/** « Modifier » une facture : avoir sur l'ancienne, puis facture corrigée. */
-export async function correctInvoiceAction(tenantId: string, invoiceId: string, payload: unknown) {
-  const tenant = uuid.parse(tenantId);
-  const body = (payload ?? {}) as Parameters<typeof issueInvoice>[3];
-  const result = await managerMutation(tenant, "documents", "invoice.corrected", async (tx, { userId }) => {
-    const { invoice } = await correctInvoice(tx, documentStorage(), tenant, {
-      ...body,
-      invoiceId: uuid.parse(invoiceId),
-      userId,
-    });
-    return { id: invoice.id, number: invoice.number };
-  });
-  if (result.ok) sendQueuedSoon();
-  return result;
-}
-
 /** « Modifier » un devis : nouvelle version, l'ancienne passe à « remplacé ». */
 export async function reviseQuoteAction(tenantId: string, quoteId: string, payload: unknown) {
   const tenant = uuid.parse(tenantId);
@@ -470,10 +463,22 @@ export async function reviseQuoteAction(tenantId: string, quoteId: string, paylo
   return result;
 }
 
-/** Émission d'une facture (formulaire de la gérante). */
+/**
+ * Émission d'une facture (formulaire de la gérante). Avec `correctsInvoiceId` : modification
+ * d'une facture émise (avoir sur l'ancienne, puis la nouvelle facture, en une seule fois).
+ */
 export async function issueInvoiceAction(tenantId: string, payload: unknown) {
   const tenant = uuid.parse(tenantId);
-  const body = (payload ?? {}) as Parameters<typeof issueInvoice>[3];
+  const { correctsInvoiceId, ...body } = (payload ?? {}) as Parameters<typeof issueInvoice>[3] & {
+    correctsInvoiceId?: string | null;
+  };
+  if (correctsInvoiceId) {
+    const invoiceId = uuid.parse(correctsInvoiceId);
+    return managerMutation(tenant, "documents", "invoice.corrected", async (tx, { userId }) => {
+      const { invoice } = await correctInvoice(tx, documentStorage(), tenant, { ...body, invoiceId, userId });
+      return { id: invoice.id, number: invoice.number };
+    });
+  }
   return managerMutation(tenant, "documents", "invoice.issued", async (tx, { userId }) => {
     const invoice = await issueInvoice(tx, documentStorage(), tenant, { ...body, userId });
     return { id: invoice.id, number: invoice.number };
