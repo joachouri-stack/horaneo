@@ -65,6 +65,15 @@ export default async function TenantHomePage({ params }: PageProps<"/sites/[tena
               popularIds={site.popularServiceIds}
             />
           </section>
+          {/* L'équipe, dès qu'un membre a écrit sa présentation. */}
+          {site.staff.some((member) => member.bio) && (
+            <section aria-labelledby="equipe">
+              <h2 id="equipe" className="mb-6 font-site-display text-3xl font-semibold text-site-heading">
+                {t("home.teamTitle")}
+              </h2>
+              <TeamCards site={site} />
+            </section>
+          )}
           {hoursAndAddress}
         </div>
       </main>

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ClockIcon, FacebookIcon, InstagramIcon, PhoneIcon } from "@/components/site/atelier/icons";
 import { BusinessShop } from "@/components/site/atelier/BusinessShop";
+import { businessBio } from "@/components/site/atelier/ProfessionalCards";
 import { OpenFromHash } from "@/components/site/atelier/OpenFromHash";
 import { ServiceAccordion } from "@/components/site/atelier/ServiceAccordion";
 import { PillLink, Tag } from "@/components/site/atelier/ui";
@@ -19,7 +20,9 @@ async function load(params: PageProps<"/sites/[tenantId]/avec/[slug]">["params"]
   const site = await getSite(tenantId);
   const index = site.businesses.findIndex((business) => business.slug === slug);
   if (index < 0 || !site.features.fullSite) notFound();
-  return { site, business: site.businesses[index], index };
+  const found = site.businesses[index];
+  // Présentation : celle de sa fiche Équipe (écrite dans l'espace pro), sinon celle de l'entreprise.
+  return { site, business: { ...found, bio: businessBio(site, found) }, index };
 }
 
 export async function generateMetadata({
