@@ -90,13 +90,16 @@ describe("présentation des packs sur le site commercial", () => {
     }
   });
 
-  it("range la liste complète en six groupes pour Signature et Sérénité seulement", () => {
+  it("range la liste complète en groupes pour Signature et Sérénité seulement", () => {
     const grouped = ALL.filter((plan) => planFullList(plan, ALL, NOTHING_SOON).grouped).map(
       (plan) => plan.code,
     );
     expect(grouped).toEqual(["serenite", "signature"]);
     const signature = planFullList(DEFAULT_SITE_ONLY_PLANS[2], ALL, NOTHING_SOON);
-    expect(signature.groups.map((group) => group.group)).toEqual([...SHOWCASE_GROUPS]);
+    // Tous les groupes sauf « langues » (site multilingue pas encore réalisable).
+    expect(signature.groups.map((group) => group.group)).toEqual(
+      SHOWCASE_GROUPS.filter((group) => group !== "languages"),
+    );
     // Dernier pack de sa famille : rien ne lui manque.
     expect(signature.missing).toEqual([]);
     // Express : ce que Vitrine ajoute, en gris à la fin (3 au plus).
