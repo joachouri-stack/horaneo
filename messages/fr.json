@@ -3529,7 +3529,7 @@
     },
     "customers": {
       "title": "Clients",
-      "search": "Rechercher (nom, téléphone, e-mail)",
+      "search": "Nom, téléphone, e-mail",
       "empty": "Aucun client trouvé.",
       "new": "Nouveau client",
       "lastVisit": "Dernière visite : {date}",
@@ -4782,7 +4782,8 @@
         "Rendez-vous : date, client, prestations, membre de l'équipe, statut et montant",
         "Prestations : catégorie, durée et prix",
         "Paiements en ligne et acomptes",
-        "Cartes cadeaux et codes promo"
+        "Cartes cadeaux et codes promo",
+        "Boutique : commandes et produits ; fidélité : points de chaque client"
       ],
       "download": "Télécharger mes données (.zip)",
       "note": "Vos données vous appartiennent : téléchargez-les aussi souvent que vous le souhaitez, y compris avant de résilier.",
@@ -4793,7 +4794,10 @@
         "services": "prestations",
         "payments": "paiements",
         "giftCards": "cartes-cadeaux",
-        "promoCodes": "codes-promo"
+        "promoCodes": "codes-promo",
+        "shopOrders": "boutique-commandes",
+        "products": "boutique-produits",
+        "loyalty": "fidelite"
       },
       "columns": {
         "customers": [
@@ -4858,7 +4862,21 @@
           "Utilisations maximum",
           "Utilisations",
           "Actif"
-        ]
+        ],
+        "shopOrders": [
+          "Date",
+          "Client",
+          "E-mail",
+          "Téléphone",
+          "Articles",
+          "Retrait ou livraison",
+          "Frais de livraison",
+          "Total",
+          "Devise",
+          "Statut"
+        ],
+        "products": ["Produit", "Catégorie", "Prix", "Coût", "Stock", "Devise", "En vente"],
+        "loyalty": ["Date", "Client", "Mouvement", "Points", "Motif"]
       },
       "yes": "Oui",
       "no": "Non",
@@ -4884,7 +4902,26 @@
         "fixed": "Montant"
       },
       "locked": "L'export de vos données est inclus dans les packs {plans}.",
-      "lockedLink": "Voir les packs"
+      "lockedLink": "Voir les packs",
+      "shopFulfillment": {
+        "pickup": "Retrait sur place",
+        "delivery": "Livraison"
+      },
+      "shopStatus": {
+        "pending_payment": "Paiement en attente",
+        "paid": "Payée",
+        "ready": "Prête",
+        "collected": "Remise",
+        "cancelled": "Annulée",
+        "expired": "Expirée",
+        "refunded": "Remboursée"
+      },
+      "loyaltyKind": {
+        "visit": "Visite",
+        "visit_reverted": "Visite retirée",
+        "manual_adjustment": "Correction",
+        "reward_used": "Bon utilisé"
+      }
     },
     "orders": {
       "title": "Commandes",
@@ -5039,7 +5076,7 @@
       "categoriesNav": "Dossiers",
       "allCategories": "Tous les documents",
       "noCategory": "Sans dossier",
-      "search": "Nom du document ou cliente",
+      "search": "Nom ou client",
       "searchButton": "Rechercher",
       "searchActive": "pour « {q} »",
       "clearSearch": "Effacer la recherche",
@@ -5575,7 +5612,7 @@
         "new": "Nouvelle facture",
         "settingsLink": "Modèle et réglages",
         "export": "Fichier pour mon comptable",
-        "search": "Numéro ou nom de la cliente",
+        "search": "Numéro ou client",
         "searchButton": "Rechercher",
         "empty": "Aucune facture pour l'instant.",
         "emptyHint": "Créez-en une avec « Nouvelle facture », ou depuis un rendez-vous (« Faire la facture »).",
@@ -5752,7 +5789,7 @@
         "notReadyLink": "Ouvrir les réglages",
         "notReadyOwner": "Demandez à la gérante de compléter les réglages de facturation.",
         "new": "Nouveau devis",
-        "search": "Numéro ou nom de la cliente",
+        "search": "Numéro ou client",
         "searchButton": "Rechercher",
         "empty": "Aucun devis pour l'instant.",
         "emptyHint": "Créez-en un avec « Nouveau devis », ou depuis un rendez-vous (« Faire un devis »).",

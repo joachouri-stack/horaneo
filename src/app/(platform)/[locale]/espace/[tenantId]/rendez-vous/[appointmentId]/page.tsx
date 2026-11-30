@@ -323,7 +323,7 @@ export default async function AppointmentPage({
           </p>
           {/* Montant réellement réglé (geste commercial, prestation ajoutée…) : compte dans « Dépensé ». */}
           {/* Le montant d'une réservation à plusieurs membres se corrige sur sa première partie. */}
-          {item.status !== "expired" && item.isLead && (
+          {item.status !== "expired" && item.isLead && canAccess(page.space, "owner") && (
             <details className="mt-2">
               <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-accent underline underline-offset-4">
                 {t("appointment.editTotal")}
@@ -568,7 +568,7 @@ export default async function AppointmentPage({
         )}
 
         {/* Rendez-vous terminé ou passé : suppression définitive (saisie par erreur, essai). */}
-        {isDeletable(item) && (
+        {isDeletable(item) && canAccess(page.space, "owner") && (
           <ActionRow group="appointment-actions" title={t("appointment.delete")} danger>
             <p className="mb-3 text-sm text-ink/70">{t("appointment.deleteHint")}</p>
             <ActionForm

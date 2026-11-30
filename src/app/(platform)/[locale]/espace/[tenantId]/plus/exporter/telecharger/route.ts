@@ -137,6 +137,43 @@ export async function GET(
         yesNo(row.isActive),
       ]),
     ),
+    shopOrders: toCsv(
+      columns("shopOrders"),
+      data.shopOrders.map((row) => [
+        date(row.paidAt ?? row.createdAt),
+        row.customerName,
+        row.customerEmail,
+        row.customerPhone,
+        row.items.map((item) => `${item.quantity} × ${item.name}`).join(", "),
+        t(`shopFulfillment.${row.fulfillment}`),
+        money(row.deliveryFeeCents),
+        money(row.totalCents),
+        row.currency,
+        t(`shopStatus.${row.status}`),
+      ]),
+    ),
+    products: toCsv(
+      columns("products"),
+      data.products.map((row) => [
+        text(row.name),
+        row.category,
+        money(row.priceCents),
+        row.costCents === null ? "" : money(row.costCents),
+        row.stockQuantity ?? "",
+        row.currency,
+        yesNo(row.isActive),
+      ]),
+    ),
+    loyalty: toCsv(
+      columns("loyalty"),
+      data.loyalty.map((row) => [
+        date(row.createdAt),
+        name(row.customerFirstName, row.customerLastName),
+        t(`loyaltyKind.${row.kind}`),
+        row.points,
+        row.reason,
+      ]),
+    ),
   };
   const zip = toZip(
     Object.fromEntries(

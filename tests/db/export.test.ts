@@ -2,7 +2,15 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withPlatform, withTenant } from "@/db/access";
 import type { Transaction } from "@/db/client";
-import { customers, plans, subscriptions } from "@/db/schema";
+import {
+  customers,
+  loyaltyEvents,
+  plans,
+  products,
+  shopOrderItems,
+  shopOrders,
+  subscriptions,
+} from "@/db/schema";
 import { createBooking } from "@/modules/booking/create";
 import { localToUtc } from "@/modules/booking/time";
 import { createBusiness } from "@/modules/businesses/businesses";
@@ -80,7 +88,50 @@ describe.skipIf(!hasTestDatabase)("export des données", () => {
       business.id,
     );
 
+    // Boutique et fidélité de la première entreprise.
+    const [product] = await owner
+      .insert(products)
+      .values({ tenantId: tenant.id, businessId: business.id, name: { fr: "Sérum" }, priceCents: 2990 })
+      .returning();
+    const [order] = await owner
+      .insert(shopOrders)
+      .values({
+        tenantId: tenant.id,
+        businessId: business.id,
+        status: "paid",
+        customerName: "Camille",
+        customerEmail: `camille-${slug}@example.com`,
+        totalCents: 5980,
+        paidAt: new Date(),
+      })
+      .returning();
+    await owner.insert(shopOrderItems).values({
+      tenantId: tenant.id,
+      businessId: business.id,
+      orderId: order.id,
+      productId: product.id,
+      name: "Sérum",
+      unitPriceCents: 2990,
+      quantity: 2,
+    });
+    const [camille] = await owner
+      .select()
+      .from(customers)
+      .where(eq(customers.email, `camille-${slug}@example.com`));
+    await owner.insert(loyaltyEvents).values({
+      tenantId: tenant.id,
+      businessId: business.id,
+      customerId: camille.id,
+      kind: "manual_adjustment",
+      points: 2,
+    });
+
     const data = await withTenant(tenant.id, (tx) => businessDataExport(tx, tenant.id), app, business.id);
+    expect(data.shopOrders).toHaveLength(1);
+    expect(data.shopOrders[0]).toMatchObject({ customerName: "Camille", totalCents: 5980 });
+    expect(data.shopOrders[0].items).toEqual([expect.objectContaining({ name: "Sérum", quantity: 2 })]);
+    expect(data.products.map((row) => row.name.fr)).toEqual(["Sérum"]);
+    expect(data.loyalty).toEqual([expect.objectContaining({ points: 2, customerFirstName: "Camille" })]);
     expect(data.customers.map((row) => row.firstName)).toEqual(["Camille"]);
     expect(data.services.map((row) => row.name.fr)).toEqual(["Massage"]);
     expect(data.appointments).toHaveLength(1);
@@ -90,6 +141,9 @@ describe.skipIf(!hasTestDatabase)("export des données", () => {
     const theirs = await withTenant(tenant.id, (tx) => businessDataExport(tx, tenant.id), app, other.id);
     expect(theirs.customers.map((row) => row.firstName)).toEqual(["Autre"]);
     expect(theirs.appointments).toHaveLength(0);
+    expect(theirs.shopOrders).toHaveLength(0);
+    expect(theirs.products).toHaveLength(0);
+    expect(theirs.loyalty).toHaveLength(0);
   });
 
   it("export : packs Pro et Business, ou n'importe quel pack en cours de résiliation", async () => {

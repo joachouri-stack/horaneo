@@ -199,10 +199,10 @@ export async function cancelSeriesAction(_previous: Previous, data: FormData) {
 /** Suppression d'un rendez-vous terminé, puis retour à l'agenda (la page du rendez-vous n'existe plus). */
 export async function deleteAppointmentAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
-  const result = await managerMutation(tenantId, "agenda", "appointment.deleted", async (tx, { space }) => {
-    await assertAppointmentInScope(tx, tenantId, space, idOf(data)!);
-    return deleteAppointment(tx, tenantId, idOf(data)!);
-  });
+  // Suppression définitive (statistiques et fidélité comprises) : réservée à la gérante.
+  const result = await managerMutation(tenantId, "owner", "appointment.deleted", (tx) =>
+    deleteAppointment(tx, tenantId, idOf(data)!),
+  );
   if (!result.ok) return result;
   redirect({ href: `/espace/${tenantId}/agenda`, locale: resolveLocale(await getLocale()) });
   return result;
@@ -241,10 +241,10 @@ export async function updateNoteAction(_previous: Previous, data: FormData) {
 /** Montant réellement réglé pour un rendez-vous. */
 export async function updateTotalAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
-  return managerMutation(tenantId, "agenda", "appointment.total_updated", async (tx, { space }) => {
-    await assertAppointmentInScope(tx, tenantId, space, idOf(data)!);
-    return updateAppointmentTotal(tx, tenantId, idOf(data)!, form.text(data, "total"));
-  });
+  // Montant réellement réglé (chiffre d'affaires, « Dépensé » du client) : réservé à la gérante.
+  return managerMutation(tenantId, "owner", "appointment.total_updated", (tx) =>
+    updateAppointmentTotal(tx, tenantId, idOf(data)!, form.text(data, "total")),
+  );
 }
 
 export async function createManualAction(
@@ -463,7 +463,8 @@ export async function importCustomersAction(tenantId: string, input: z.input<typ
 export async function blockCustomerAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
   const blocked = form.text(data, "blocked") === "1";
-  return managerMutation(tenantId, "customers", blocked ? "customer.blocked" : "customer.unblocked", (tx) =>
+  // Comme sur la fiche client : bloquer ou débloquer est réservé à la gérante.
+  return managerMutation(tenantId, "owner", blocked ? "customer.blocked" : "customer.unblocked", (tx) =>
     setCustomerBlocked(tx, tenantId, idOf(data)!, { blocked, reason: form.optional(data, "reason") }),
   );
 }
