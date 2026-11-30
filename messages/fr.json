@@ -2640,6 +2640,13 @@
           "manager_cancelled": "Annulation (gérante)",
           "manager_daily_summary": "Résumé du jour (gérante)"
         }
+      },
+      "demoWarning": {
+        "title": "Attention : « {name} » est choisi comme site de démonstration, mais il semble être celui d'un vrai salon.",
+        "domain": "Il a son propre nom de domaine ({domain}).",
+        "paying": "Il a un abonnement payant en cours.",
+        "effects": "Sur le site de démonstration, ses clientes ne reçoivent aucun SMS, la gérante n'est pas prévenue des réservations, le paiement en ligne est coupé, et les réservations sont effacées au bout d'un jour. Choisissez un site qui ne sert qu'à la démonstration, ou « Aucun ».",
+        "fix": "Changer le site de démonstration"
       }
     },
     "billing": {

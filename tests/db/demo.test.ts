@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withPlatform, withTenant } from "@/db/access";
 import type { Transaction } from "@/db/client";
-import { appointments, customers, messageLog } from "@/db/schema";
+import { appointments, customers, messageLog, plans, subscriptions, tenantDomains } from "@/db/schema";
 import { createBooking } from "@/modules/booking/create";
 import { loadBookingContext } from "@/modules/booking/availability";
 import { localToUtc } from "@/modules/booking/time";
@@ -11,7 +11,7 @@ import { dispatchMessages } from "@/modules/messages/dispatch";
 import { recentEmails } from "@/modules/messages/health";
 import { replaceOpeningHours } from "@/modules/schedule/opening-hours";
 import { setPlatformSetting } from "@/modules/settings";
-import { cleanDemoBookings } from "@/modules/site/demo";
+import { cleanDemoBookings, demoTenantWarning } from "@/modules/site/demo";
 import { saveStaff } from "@/modules/team/staff";
 import { createTenant } from "@/modules/tenants/create";
 import { changeStatus } from "@/modules/tenants/update";
@@ -105,5 +105,37 @@ describe.skipIf(!hasTestDatabase)("site de démonstration", () => {
     const later = new Date(NOW.getTime() + 25 * 60 * 60_000);
     expect(await platform((tx) => cleanDemoBookings(tx, later))).toEqual({ appointments: 1, customers: 1 });
     expect(await owner.select().from(customers).where(eq(customers.tenantId, id))).toHaveLength(0);
+  });
+  it("garde-fou : alerte si le site de démonstration est celui d'un vrai salon", async () => {
+    const slug = `demo-garde-${Date.now()}`;
+    const { tenant } = await platform((tx) =>
+      createTenant(tx, { name: `Salon ${slug}`, slug, planCode: "pro", managerEmail: `${slug}@example.com` }),
+    );
+    await platform((tx) => setPlatformSetting(tx, "demo_tenant_id", tenant.id));
+    // Sous-domaine de la plateforme, sans abonnement payant : rien d'inquiétant.
+    expect(await platform((tx) => demoTenantWarning(tx))).toBeNull();
+    // Son propre nom de domaine : alerte.
+    await owner
+      .insert(tenantDomains)
+      .values({ tenantId: tenant.id, hostname: `${slug}.fr`, type: "custom", status: "active" });
+    expect(await platform((tx) => demoTenantWarning(tx))).toEqual({
+      name: `Salon ${slug}`,
+      ownDomain: `${slug}.fr`,
+      paying: false,
+    });
+    // Abonnement payant en cours : alerte aussi.
+    await owner.delete(tenantDomains).where(eq(tenantDomains.hostname, `${slug}.fr`));
+    const [plan] = await owner.select().from(plans).where(eq(plans.code, "pro"));
+    await owner
+      .insert(subscriptions)
+      .values({ tenantId: tenant.id, planId: plan.id, stripeSubscriptionId: `sub_${slug}`, status: "active" })
+      .onConflictDoUpdate({
+        target: subscriptions.tenantId,
+        set: { stripeSubscriptionId: `sub_${slug}`, status: "active" },
+      });
+    expect(await platform((tx) => demoTenantWarning(tx))).toMatchObject({ ownDomain: null, paying: true });
+    // Pas de site de démonstration : rien.
+    await platform((tx) => setPlatformSetting(tx, "demo_tenant_id", ""));
+    expect(await platform((tx) => demoTenantWarning(tx))).toBeNull();
   });
 });
