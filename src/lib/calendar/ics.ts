@@ -16,6 +16,9 @@ export type IcsEvent = {
   updatedAt?: Date;
 };
 
+/** Numéro de version d'un événement : augmente à chaque modification (secondes). */
+const sequence = (date: Date) => Math.floor(date.getTime() / 1000) - 1_700_000_000;
+
 const stamp = (date: Date) =>
   date
     .toISOString()
@@ -63,7 +66,9 @@ export function buildIcs(input: { name: string; productId: string; events: IcsEv
       "BEGIN:VEVENT",
       `UID:${event.uid}`,
       `DTSTAMP:${now}`,
-      ...(event.updatedAt ? [`LAST-MODIFIED:${stamp(event.updatedAt)}`] : []),
+      ...(event.updatedAt
+        ? [`LAST-MODIFIED:${stamp(event.updatedAt)}`, `SEQUENCE:${Math.max(0, sequence(event.updatedAt))}`]
+        : []),
       `DTSTART:${stamp(event.start)}`,
       `DTEND:${stamp(event.end)}`,
       `SUMMARY:${escapeIcsText(event.summary)}`,

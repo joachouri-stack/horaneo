@@ -46,6 +46,7 @@ export async function listAgenda(
       customerNote: appointments.customerNote,
       internalNote: appointments.internalNote,
       createdAt: appointments.createdAt,
+      updatedAt: appointments.updatedAt,
       staffId: appointments.staffId,
       staffName: staffMembers.name,
       staffColor: staffMembers.color,

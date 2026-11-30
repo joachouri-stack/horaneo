@@ -6,7 +6,7 @@ import { getTranslator, resolveLocale } from "@/i18n/translator";
 import { readCalendarFeedToken } from "@/lib/calendar/feed-token";
 import { buildIcs } from "@/lib/calendar/ics";
 import { calendarFeedAppointments } from "@/modules/agenda/calendar-feed";
-import { formatPhone } from "@/modules/phone";
+import { appointmentIcsEvent } from "@/lib/calendar/appointment-event";
 
 /**
  * Agenda d'une entreprise au format iCalendar, relu automatiquement par le
@@ -48,29 +48,14 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/cale
   const ics = buildIcs({
     name: t("manager.calendarFeed.ics.name", { product: config.PRODUCT_NAME, business: row.businessName }),
     productId: config.PRODUCT_NAME,
-    events: feed.appointments.map((a) => {
-      const state =
-        a.status === "pending_payment"
-          ? ` (${t("manager.calendarFeed.ics.pending")})`
-          : a.status === "no_show"
-            ? ` (${t("manager.calendarFeed.ics.noShow")})`
-            : "";
-      const services = a.services.join(" + ");
-      return {
-        uid: `${a.id}@${config.MAIN_DOMAIN}`,
-        start: a.startsAt,
-        end: a.endsAt,
-        summary: `${a.customerName}${services ? ` · ${services}` : ""}${state}`,
-        description: [
-          t("manager.calendarFeed.ics.with", { name: a.staffName }),
-          ...(a.customerPhone ? [formatPhone(a.customerPhone, row.tenant.country)] : []),
-          ...(a.customerNote ? [a.customerNote] : []),
-          `${base}/${a.id}`,
-        ].join("\n"),
-        url: `${base}/${a.id}`,
-        status: a.status === "pending_payment" ? ("TENTATIVE" as const) : ("CONFIRMED" as const),
-      };
-    }),
+    events: feed.appointments.map((a) =>
+      appointmentIcsEvent(a, {
+        t: (key, values) => t(`manager.calendarFeed.ics.${key}`, values),
+        link: `${base}/${a.id}`,
+        domain: config.MAIN_DOMAIN,
+        country: row.tenant.country,
+      }),
+    ),
   });
   return new Response(ics, {
     headers: {

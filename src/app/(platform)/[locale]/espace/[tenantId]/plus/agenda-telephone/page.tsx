@@ -48,6 +48,7 @@ export default async function PhoneCalendarPage({
             <a href={webcal} className={ui.primaryButton}>
               {t("iphoneButton")}
             </a>
+            <p className="mt-3 text-sm text-ink/70">{t("iphoneTip")}</p>
           </Section>
           <Section title={t("googleTitle")}>
             <ol className="mb-4 list-decimal space-y-1 pl-5 text-ink/80">
