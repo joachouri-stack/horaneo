@@ -168,11 +168,14 @@ export function ToggleField({
   label,
   hint,
   defaultChecked,
+  value,
 }: {
   name: string;
   label: string;
   hint?: string;
   defaultChecked?: boolean;
+  /** Valeur envoyée si coché (plusieurs interrupteurs du même nom : la liste des cochés). */
+  value?: string;
 }) {
   return (
     <label className="flex min-h-12 cursor-pointer items-center justify-between gap-4 py-1 text-ink">
@@ -185,6 +188,7 @@ export function ToggleField({
           type="checkbox"
           role="switch"
           name={name}
+          value={value}
           defaultChecked={defaultChecked}
           className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
         />

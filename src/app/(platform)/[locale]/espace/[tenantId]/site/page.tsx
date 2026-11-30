@@ -1,9 +1,12 @@
 import { SiteEditor } from "@/components/manager/site-editor/SiteEditor";
+import { SiteMenuBlock } from "@/components/manager/site-editor/SiteMenuBlock";
 import { managerPage } from "@/lib/manager/page";
+import { canAccess } from "@/modules/team/access";
 import {
   photoAction,
   savePageTextsAction,
   savePaletteAction,
+  saveSiteMenuAction,
   uploadHomeCoverAction,
   uploadLogoAction,
   uploadPhotoAction,
@@ -36,6 +39,20 @@ export default async function MySitePage({ params }: PageProps<"/[locale]/espace
       }}
       // Établissement secondaire : le contenu du site se gère depuis l'établissement principal.
       sharedContent={!page.business.isPrimary}
+      // Menu du site (site complet ; réglé par la gérante).
+      extraBlocks={
+        page.tenant.features.fullSite && canAccess(page.space, "owner") ? (
+          <SiteMenuBlock
+            tenantId={page.tenantId}
+            businessId={page.businessId}
+            templateKey={page.tenant.templateKey}
+            contentLocale={page.tenant.defaultLocale}
+            db={page.db}
+            action={saveSiteMenuAction}
+            servicesHref={`${page.base}/site/prestations`}
+          />
+        ) : undefined
+      }
     />
   );
 }

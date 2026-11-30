@@ -62,6 +62,7 @@ import { getPlanSlotsForRange, getSlotsForRange, loadBookingContext } from "@/mo
 import { setOnlineBooking, updateBookingSettings } from "@/modules/booking/settings";
 import { calendarFeedState, disableCalendarFeed, renewCalendarFeed } from "@/modules/agenda/calendar-feed";
 import { calendarFeedToken } from "@/lib/calendar/feed-token";
+import { saveSiteMenu, type MenuPageKey } from "@/modules/site/menu";
 import { DATE_PATTERN, localToUtc, utcToLocal } from "@/modules/booking/time";
 import { REPEAT_MONTHS, REPEAT_WEEKS, seriesDates } from "@/modules/agenda/series";
 import {
@@ -763,6 +764,20 @@ export async function businessPhotoAction(_previous: Previous, data: FormData) {
       });
       return setBusinessPhoto(tx, tenantId, businessId, asset.id);
     },
+  );
+}
+
+/** « Mon site » → Menu du site : nom de sa page, catégories et pages affichées dans le menu. */
+export async function saveSiteMenuAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerPlatformMutation(tenantId, "site.menu", (tx, { businessId }) =>
+    saveSiteMenu(tx, tenantId, businessId, {
+      businessTitle: data.has("businessTitle") ? form.text(data, "businessTitle") : undefined,
+      categoryIds: form.all(data, "categoryIds"),
+      inMenu: form.all(data, "inMenu"),
+      pageKeys: form.all(data, "pageKeys") as MenuPageKey[],
+      published: form.all(data, "published") as MenuPageKey[],
+    }),
   );
 }
 
