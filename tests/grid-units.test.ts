@@ -43,12 +43,13 @@ describe("grille à deux packs", () => {
     expect(gridCard(ON_SALE[0], ON_SALE, SOON).included.map((line) => line.key)).toContain("smsOption");
   });
 
-  it("cartes : le plus important d'abord (site complet et collaborateurs ; collaborateurs et multilingue)", () => {
+  it("cartes : le plus important d'abord (site complet et collaborateurs ; collaborateurs)", () => {
     const pro = gridCard(ON_SALE[0], ON_SALE, SOON).included.map((line) => line.key);
     expect(pro.slice(0, 2)).toEqual(["fullSite", "members"]);
     const business = gridCard(ON_SALE[1], ON_SALE, SOON).included;
-    expect(business.slice(0, 2).map((line) => line.key)).toEqual(["members", "multilingual"]);
-    expect(business[1].soon).toBe(false);
+    expect(business[0].key).toBe("members");
+    // Site multilingue : pas encore réalisable, jamais annoncé.
+    expect(business.map((line) => line.key)).not.toContain("multilingual");
   });
 });
 
@@ -129,10 +130,9 @@ describe("grille des packs : une seule source pour les cartes et le comparatif",
     const card = gridCard(business, GRID, SOON);
     expect(card.previous).toBe("pro");
     expect(card.included.every((line) => !line.soon)).toBe(true);
-    // Chatbot et site multilingue (sur demande) : inclus dans le Business, sans « Bientôt ».
-    expect(card.included.map((line) => line.key)).toEqual(
-      expect.arrayContaining(["aiChatbot", "multilingual"]),
-    );
+    // Chatbot : inclus dans le Business, sans « Bientôt ». Site multilingue : pas annoncé.
+    expect(card.included.map((line) => line.key)).toContain("aiChatbot");
+    expect(card.included.map((line) => line.key)).not.toContain("multilingual");
     expect(card.upcoming.map((line) => line.key)).not.toContain("aiChatbot");
     // Business : mêmes 100 SMS que le Pro, donc pas répétés sur sa carte.
     expect(card.included.map((line) => line.key)).not.toContain("sms");
