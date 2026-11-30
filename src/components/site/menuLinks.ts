@@ -54,6 +54,9 @@ export async function menuCandidates(site: Site): Promise<MenuCandidate[]> {
         };
       }),
       ...shop,
+      ...(sections.story
+        ? [{ key: "story", href: SITE_PATHS.story, label: t("atelier.nav.story"), visible: true }]
+        : []),
       ...(sections.about
         ? [{ key: "about", href: SITE_PATHS.about, label: t("atelier.nav.about"), visible: true }]
         : []),
@@ -73,7 +76,7 @@ export async function menuCandidates(site: Site): Promise<MenuCandidate[]> {
   }
 
   return [
-    ...(["services", "about", "gallery", "testimonials", "practical"] as const)
+    ...(["services", "story", "about", "gallery", "testimonials", "practical"] as const)
       .filter((key) => sections[key])
       .map((key) => ({ key, href: SITE_PATHS[key], label: t(`nav.${key}`), visible: true })),
     ...shop,

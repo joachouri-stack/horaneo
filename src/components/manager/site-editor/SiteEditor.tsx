@@ -88,6 +88,24 @@ export type SiteEditorProps = {
 const ICON = "size-5";
 
 /** Texte court pour un résumé : la première ligne, coupée proprement. */
+/** Pictogramme d'une personne (bloc « À propos »). */
+function UserLine({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0" />
+    </svg>
+  );
+}
+
 function excerpt(value: string, max = 70) {
   const line =
     value
@@ -210,7 +228,7 @@ export async function SiteEditor({
   const saved = t("saved");
 
   const textForm = (
-    pageKey: "home" | "about" | "practical",
+    pageKey: "home" | "about" | "practical" | "story",
     fields: { name: string; long?: boolean; placeholder?: string; hint?: string }[],
   ) => (
     <ActionForm action={actions.pageTexts} submitLabel={tCommon("save")} successMessage={saved}>
@@ -413,6 +431,21 @@ export async function SiteEditor({
               { name: "intro", long: true },
             ])}
           </div>
+        </SiteBlock>
+
+        <SiteBlock
+          title={t("story.title")}
+          previewPath={SITE_PATHS.story}
+          icon={<UserLine className={ICON} />}
+          summary={
+            [text("story", "title"), excerpt(text("story", "body"), 50)].filter(Boolean).join(" · ") ||
+            t("story.summary")
+          }
+        >
+          {textForm("story", [
+            { name: "title", placeholder: t("placeholders.storyTitle") },
+            { name: "body", long: true, hint: t("placeholders.storyBody") },
+          ])}
         </SiteBlock>
 
         <SiteBlock

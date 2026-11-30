@@ -5,6 +5,7 @@ import { businesses, serviceCategories, sitePages, tenants } from "@/db/schema";
 import type { TenantBrand } from "@/db/schema";
 import { pickLocalized, type Locale, type LocalizedText } from "@/i18n/locales";
 import { setLocalized } from "@/modules/content/localized";
+import { ensureSitePage } from "@/modules/content/pages";
 import { AppError } from "@/modules/errors";
 
 /**
@@ -14,12 +15,12 @@ import { AppError } from "@/modules/errors";
  */
 
 /** Pages du site qui peuvent être retirées du menu (et du site). */
-export const MENU_PAGE_KEYS = ["about", "gallery", "testimonials"] as const;
+export const MENU_PAGE_KEYS = ["story", "about", "gallery", "testimonials"] as const;
 export type MenuPageKey = (typeof MENU_PAGE_KEYS)[number];
 
 /** Clés possibles d'un lien du menu. */
 export const MENU_KEY =
-  /^(?:(?:business|category):[0-9a-f-]{36}|shop|services|about|gallery|testimonials|practical|account|pro)$/;
+  /^(?:(?:business|category):[0-9a-f-]{36}|shop|services|story|about|gallery|testimonials|practical|account|pro)$/;
 
 /** Ce que montre le bloc « Menu du site » (lecture avec le rôle de la gérante). */
 export async function siteMenuState(tx: Transaction, tenantId: string) {
@@ -147,6 +148,7 @@ export async function saveSiteMenu(
   if (business.isPrimary) {
     const visible = new Set(input.published);
     for (const pageKey of input.pageKeys) {
+      await ensureSitePage(tx, tenantId, pageKey);
       await tx
         .update(sitePages)
         .set({ isPublished: visible.has(pageKey) })

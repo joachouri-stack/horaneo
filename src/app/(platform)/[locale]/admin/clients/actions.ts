@@ -30,6 +30,7 @@ import {
   SITE_PAGE_KEYS,
   updatePage,
   updatePageTexts,
+  ensureSitePage,
 } from "@/modules/content/pages";
 import { deleteTestimonial, saveTestimonial } from "@/modules/content/testimonials";
 import { moveAsset, restoreAsset, retireAsset, uploadAsset, uploadLogo } from "@/modules/media/assets";
@@ -545,16 +546,18 @@ export async function savePageAction(_previous: Previous, data: FormData) {
     PAGE_TEXT_FIELDS[pageKey].map((field) => [field, form.text(data, `text.${field}`)]),
   );
   const photo = data.has("photoAssetId") ? (form.optional(data, "photoAssetId") ?? null) : undefined;
-  return adminMutation({ action: "page.updated", tenantId, details: { pageKey } }, (tx) =>
-    updatePage(tx, tenantId, {
+  return adminMutation({ action: "page.updated", tenantId, details: { pageKey } }, async (tx) => {
+    // Page ajoutée après la création du site (« À propos ») : créée au premier enregistrement.
+    await ensureSitePage(tx, tenantId, pageKey);
+    return updatePage(tx, tenantId, {
       pageKey,
       texts,
       seoTitle: form.text(data, "seoTitle"),
       seoDescription: form.text(data, "seoDescription"),
       photoAssetId: photo,
       isPublished: form.bool(data, "isPublished"),
-    }),
-  );
+    });
+  });
 }
 
 // ─── Photos ───────────────────────────────────────────────────────────────────
@@ -636,9 +639,10 @@ export async function savePageTextsAction(_previous: Previous, data: FormData) {
       .filter((field) => data.has(`text.${field}`))
       .map((field) => [field, form.text(data, `text.${field}`)]),
   );
-  return adminMutation({ action: "page.texts_updated", tenantId, details: { pageKey } }, (tx) =>
-    updatePageTexts(tx, tenantId, { pageKey, texts }),
-  );
+  return adminMutation({ action: "page.texts_updated", tenantId, details: { pageKey } }, async (tx) => {
+    await ensureSitePage(tx, tenantId, pageKey);
+    return updatePageTexts(tx, tenantId, { pageKey, texts });
+  });
 }
 
 // ─── Témoignages ──────────────────────────────────────────────────────────────

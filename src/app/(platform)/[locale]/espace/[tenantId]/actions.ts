@@ -19,6 +19,7 @@ import { headers } from "next/headers";
 import { redirect as redirectTo } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { publicAppUrl } from "@/config/env";
+import { withPlatform } from "@/db/access";
 import { z } from "zod";
 import { canAccess } from "@/modules/team/access";
 import { setWinback } from "@/modules/promo/winback";
@@ -78,6 +79,7 @@ import {
   PAGE_TEXT_FIELDS,
   replaceHomeCover,
   updatePageTexts,
+  ensureSitePage,
 } from "@/modules/content/pages";
 import { deleteTestimonial, saveTestimonial } from "@/modules/content/testimonials";
 import {
@@ -645,6 +647,16 @@ export async function savePageTextsAction(_previous: Previous, data: FormData) {
       .filter((field) => data.has(`text.${field}`))
       .map((field) => [field, form.text(data, `text.${field}`)]),
   );
+  // Page ajoutée après la création du site (« À propos ») : créée au premier enregistrement.
+  if (pageKey === "story") {
+    try {
+      // Droits vérifiés d'abord (rubrique « Mon site »), puis création avec le rôle plateforme.
+      await managerQuery(tenantId, "site", async () => null);
+      await withPlatform((tx) => ensureSitePage(tx, tenantId, pageKey));
+    } catch {
+      return { ok: false as const, error: "session_expired" as const };
+    }
+  }
   return managerMutation(tenantId, "site", "page.texts_updated", async (tx, context) => {
     await assertPrimaryBusiness(tx, tenantId, context.businessId, "site_content_primary_only");
     await updatePageTexts(tx, tenantId, { pageKey, texts });

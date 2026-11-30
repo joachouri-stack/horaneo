@@ -67,7 +67,9 @@ export async function SiteMenuBlock({
   // Liens directs vers une catégorie : menu du modèle Atelier seulement.
   const categories = atelier ? state.categories.filter((category) => category.businessId === businessId) : [];
   // Modèle Atelier : pas de page Galerie dans le menu.
-  const pageKeys: MenuPageKey[] = atelier ? ["about", "testimonials"] : ["about", "gallery", "testimonials"];
+  const pageKeys: MenuPageKey[] = atelier
+    ? ["story", "about", "testimonials"]
+    : ["story", "about", "gallery", "testimonials"];
   const published = (key: MenuPageKey) => state.pages.find((page) => page.key === key)?.isPublished !== false;
   const shown = [
     ...(atelier && own?.slug && text(own.profile?.title ?? null) ? [text(own.profile?.title ?? null)] : []),
