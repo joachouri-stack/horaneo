@@ -17,6 +17,7 @@ const ICONS = {
   subscription: "M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 15.5h5",
   settings: "M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4",
   documents: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h4",
+  billing: "M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4",
 } as const;
 
 /** `area` : partie de l'espace ; un onglet que la gérante n'a pas ouvert au collaborateur est masqué. */
@@ -31,6 +32,7 @@ const MAIN = [
 /** Raccourcis de la barre latérale (ordinateur) vers les pages de « Plus ». */
 const SECONDARY = [
   { key: "stats", path: "/plus/statistiques", area: "stats" },
+  { key: "billing", path: "/documents/factures", area: "documents" },
   { key: "documents", path: "/documents", area: "documents" },
   { key: "team", path: "/plus/equipe", area: "owner" },
   { key: "payments", path: "/plus/paiements", area: "owner" },
@@ -81,12 +83,20 @@ export function ManagerTabs({
   const tMore = useTranslations("manager.more");
   const pathname = usePathname();
   const base = `/espace/${tenantId}`;
+  // Devis et factures : leur propre rubrique, même si leurs pages vivent sous /documents.
+  const inBilling = ["/documents/factures", "/documents/devis"].some((path) =>
+    pathname.startsWith(`${base}${path}`),
+  );
   const isActive = (path: string) =>
     path === ""
       ? pathname === base
       : path === "/plus"
         ? pathname === `${base}/plus`
-        : pathname.startsWith(`${base}${path}`);
+        : path === "/documents/factures"
+          ? inBilling
+          : path === "/documents"
+            ? pathname.startsWith(`${base}/documents`) && !inBilling
+            : pathname.startsWith(`${base}${path}`);
   const sideLink =
     "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] font-medium text-ink-soft transition hover:bg-white hover:text-night aria-[current=page]:bg-white aria-[current=page]:text-accent aria-[current=page]:shadow-[0_1px_2px_rgba(15,24,48,.06)]";
 
