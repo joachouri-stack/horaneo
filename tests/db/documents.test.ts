@@ -195,7 +195,7 @@ describe.skipIf(!hasTestDatabase)("documents", () => {
       .returning();
     const category = await as((tx) => createCategory(tx, tenant.id, { name: "Décharges" }));
     const one = await importPdf(tenant.id, { fileName: "decharge.pdf" });
-    await importPdf(tenant.id, { fileName: "devis.pdf" });
+    const two = await importPdf(tenant.id, { fileName: "devis.pdf" });
     await as((tx) =>
       updateDocument(tx, tenant.id, {
         documentId: one.id,
@@ -209,6 +209,20 @@ describe.skipIf(!hasTestDatabase)("documents", () => {
     expect(byText.items.map((item) => item.id)).toEqual([one.id]);
     const byCustomerName = await as((tx) => listDocuments(tx, tenant.id, { q: "durand" }));
     expect(byCustomerName.items.map((item) => item.id)).toEqual([one.id]);
+    // Sans tenir compte des accents, des majuscules ni des apostrophes courbes.
+    const withoutAccents = await as((tx) => listDocuments(tx, tenant.id, { q: "DECHARGE EPIL" }));
+    expect(withoutAccents.items.map((item) => item.id)).toEqual([one.id]);
+    // Le nom passe avant le texte trouvé dans le document ; apostrophe courbe ou droite, peu importe.
+    await owner
+      .update(documents)
+      .set({ title: "Attestation sur l’honneur", ocrText: null })
+      .where(eq(documents.id, two.id));
+    await owner
+      .update(documents)
+      .set({ ocrText: "… attestation sur l'honneur …" })
+      .where(eq(documents.id, one.id));
+    const apostrophe = await as((tx) => listDocuments(tx, tenant.id, { q: "attestation sur l'honneur" }));
+    expect(apostrophe.items.map((item) => item.id)).toEqual([two.id, one.id]);
     const byCategory = await as((tx) => listDocuments(tx, tenant.id, { category: category.id }));
     expect(byCategory.total).toBe(1);
     const none = await as((tx) => listDocuments(tx, tenant.id, { category: "none" }));

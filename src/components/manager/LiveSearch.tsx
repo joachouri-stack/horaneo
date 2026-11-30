@@ -14,10 +14,15 @@ export function LiveSearch({
   defaultValue,
   placeholder,
   buttonLabel,
+  pageParam = "n",
+  className = "flex gap-2 lg:w-96",
 }: {
   defaultValue: string;
   placeholder: string;
   buttonLabel: string;
+  /** Paramètre de page de la liste, remis à zéro à chaque nouvelle recherche. */
+  pageParam?: string;
+  className?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -32,7 +37,7 @@ export function LiveSearch({
     if (q) next.set("q", q);
     else next.delete("q");
     // Nouvelle recherche : on repart du début de la liste.
-    next.delete("n");
+    next.delete(pageParam);
     const query = next.toString();
     startTransition(() => router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false }));
   };
@@ -47,7 +52,7 @@ export function LiveSearch({
   return (
     <form
       role="search"
-      className="flex gap-2 lg:w-96"
+      className={className}
       onSubmit={(event) => {
         event.preventDefault();
         if (timer.current) clearTimeout(timer.current);

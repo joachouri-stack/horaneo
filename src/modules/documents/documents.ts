@@ -6,13 +6,13 @@ import {
   desc,
   eq,
   gt,
-  ilike,
   inArray,
   isNotNull,
   isNull,
   lt,
   or,
   sql,
+  type AnyColumn,
   type SQL,
 } from "drizzle-orm";
 import { z } from "zod";
@@ -367,6 +367,30 @@ export async function storeGeneratedDocument(
   return created;
 }
 
+/** Lettres accentuées et apostrophes typographiques ramenées à leur forme simple, pour la recherche. */
+const FOLD_FROM = "àáâãäåçèéêëìíîïñòóôõöùúûüýÿ’‘`´";
+const FOLD_TO = "aaaaaaceeeeiiiinooooouuuuyy''''";
+
+/** Texte de recherche sans majuscules, accents ni apostrophes courbes (« L’Écrin » → « l'ecrin »). */
+export function foldSearch(text: string) {
+  return Array.from(text.toLowerCase().trim().replace(/\s+/g, " "))
+    .map((char) => {
+      const index = Array.from(FOLD_FROM).indexOf(char);
+      return index === -1 ? char : FOLD_TO[index];
+    })
+    .join("");
+}
+
+/** Même transformation côté base, sans extension Postgres. */
+function foldSql(value: SQL | AnyColumn) {
+  return sql`translate(lower(coalesce(${value}, '')), ${FOLD_FROM}, ${FOLD_TO})`;
+}
+
+/** Motif « contient » pour LIKE, caractères spéciaux neutralisés. */
+function containsPattern(text: string) {
+  return `%${foldSearch(text).replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+}
+
 export const listInput = z.object({
   q: z.string().trim().max(100).default(""),
   /** Une catégorie, « none » (sans catégorie) ou vide (toutes). */
@@ -386,20 +410,22 @@ export async function listDocuments(tx: Transaction, tenantId: string, raw: z.in
   else if (input.category) filters.push(eq(documents.categoryId, input.category));
   if (input.customerId) filters.push(eq(documents.customerId, input.customerId));
   if (input.q) {
-    const pattern = `%${input.q.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+    const pattern = containsPattern(input.q);
+    const customerName = sql`coalesce(${customers.firstName}, '') || ' ' || coalesce(${customers.lastName}, '')`;
     filters.push(
       or(
-        ilike(documents.title, pattern),
-        ilike(documents.originalName, pattern),
-        ilike(documents.ocrText, pattern),
-        ilike(
-          sql`coalesce(${customers.firstName}, '') || ' ' || coalesce(${customers.lastName}, '')`,
-          pattern,
-        ),
+        sql`${foldSql(documents.title)} like ${pattern}`,
+        sql`${foldSql(documents.originalName)} like ${pattern}`,
+        sql`${foldSql(documents.ocrText)} like ${pattern}`,
+        sql`${foldSql(customerName)} like ${pattern}`,
       )!,
     );
   }
   const where = and(...filters);
+  // Recherche : les documents dont le nom correspond passent avant ceux trouvés dans le texte.
+  const titleFirst = input.q
+    ? [asc(sql`case when ${foldSql(documents.title)} like ${containsPattern(input.q)} then 0 else 1 end`)]
+    : [];
   const order =
     input.sort === "title"
       ? [asc(sql`lower(${documents.title})`)]
@@ -425,7 +451,7 @@ export async function listDocuments(tx: Transaction, tenantId: string, raw: z.in
     .leftJoin(documentCategories, eq(documentCategories.id, documents.categoryId))
     .leftJoin(customers, eq(customers.id, documents.customerId))
     .where(where)
-    .orderBy(...order, desc(documents.id))
+    .orderBy(...titleFirst, ...order, desc(documents.id))
     .limit(DOCUMENT_PAGE_SIZE + 1)
     .offset((input.page - 1) * DOCUMENT_PAGE_SIZE);
   const [total] = await tx

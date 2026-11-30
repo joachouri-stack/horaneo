@@ -1,3 +1,4 @@
+import { LiveSearch } from "@/components/manager/LiveSearch";
 import { and, eq } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
 import { DocumentImport } from "@/components/manager/documents/DocumentImport";
@@ -262,29 +263,13 @@ export default async function DocumentsPage({
 
       {/* Recherche, tri et affichage sur une seule ligne. */}
       <div className="flex flex-wrap items-center gap-2">
-        <form method="get" role="search" className="flex min-w-0 flex-1 basis-72 gap-2">
-          {category && <input type="hidden" name="categorie" value={category} />}
-          {sort !== "recent" && <input type="hidden" name="tri" value={sort} />}
-          {asList && <input type="hidden" name="vue" value="liste" />}
-          {customer && <input type="hidden" name="cliente" value={customer.id} />}
-          <label htmlFor="q" className="sr-only">
-            {t("search")}
-          </label>
-          <input
-            id="q"
-            name="q"
-            type="search"
-            defaultValue={q}
-            placeholder={t("search")}
-            className={`${ui.input} min-w-0 flex-1`}
-          />
-          <button
-            type="submit"
-            className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl border border-hairline bg-white px-4 font-medium text-night transition hover:border-accent-line hover:text-accent"
-          >
-            {t("searchButton")}
-          </button>
-        </form>
+        <LiveSearch
+          defaultValue={q}
+          placeholder={t("search")}
+          buttonLabel={t("searchButton")}
+          pageParam="page"
+          className="flex min-w-0 flex-1 basis-72 gap-2"
+        />
         <details className="relative">
           <summary
             className={`${chip} ${chipOff} min-h-12 cursor-pointer list-none rounded-xl [&::-webkit-details-marker]:hidden`}
