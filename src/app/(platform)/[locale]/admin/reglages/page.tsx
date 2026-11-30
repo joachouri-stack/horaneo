@@ -117,7 +117,8 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   const tEmail = await getTranslations("admin.settings.emailCheck");
   /** Libellé d'un modèle ou d'une raison connus ; sinon le code tel quel. */
   const known = (group: "templates" | "reasons", code: string) => {
-    const key = `${group}.${code}` as Parameters<typeof tEmail>[0];
+    // Un point sépare les niveaux des traductions : « customer.confirmation » y est « customer_confirmation ».
+    const key = `${group}.${code.replaceAll(".", "_")}` as Parameters<typeof tEmail>[0];
     return tEmail.has(key) ? tEmail(key) : code;
   };
   const config = env();

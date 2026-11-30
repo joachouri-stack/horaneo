@@ -2627,15 +2627,15 @@
           "no_appointment": "Rendez-vous introuvable (supprimé)."
         },
         "templates": {
-          "customer.confirmation": "Confirmation de rendez-vous",
-          "customer.reminder_email": "Rappel de rendez-vous",
-          "customer.cancelled": "Annulation de rendez-vous",
-          "customer.rescheduled": "Rendez-vous déplacé",
-          "customer.moved": "Rendez-vous modifié",
-          "customer.login_link": "Lien de connexion à l'espace cliente",
-          "manager.new_booking": "Nouvelle réservation (gérante)",
-          "manager.cancelled": "Annulation (gérante)",
-          "manager.daily_summary": "Résumé du jour (gérante)"
+          "customer_confirmation": "Confirmation de rendez-vous",
+          "customer_reminder_email": "Rappel de rendez-vous",
+          "customer_cancelled": "Annulation de rendez-vous",
+          "customer_rescheduled": "Rendez-vous déplacé",
+          "customer_moved": "Rendez-vous modifié",
+          "customer_login_link": "Lien de connexion à l'espace cliente",
+          "manager_new_booking": "Nouvelle réservation (gérante)",
+          "manager_cancelled": "Annulation (gérante)",
+          "manager_daily_summary": "Résumé du jour (gérante)"
         }
       }
     },
