@@ -1,6 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden } from "@/components/admin/fields";
+import { canAccess } from "@/modules/team/access";
+import { Link } from "@/i18n/navigation";
 import { ui } from "@/components/ui/styles";
 import { managerPage } from "@/lib/manager/page";
 import { firstPlanWith } from "@/modules/billing/plans";
@@ -146,11 +148,18 @@ export default async function ShopOrdersPage({
         {t("title")}
       </h1>
       {!available ? (
-        <p className={ui.card}>
-          {t("unavailable", {
-            plan: (await page.db((tx) => firstPlanWith(tx, "commerce", page.locale))) ?? "none",
-          })}
-        </p>
+        <div className={`${ui.card} space-y-3`}>
+          <p>
+            {t("unavailable", {
+              plan: (await page.db((tx) => firstPlanWith(tx, "commerce", page.locale))) ?? "none",
+            })}
+          </p>
+          {canAccess(page.space, "owner") && (
+            <Link href={`${page.base}/plus/abonnement`} className={`${ui.primaryButton} sm:w-auto`}>
+              {t("unavailableCta")}
+            </Link>
+          )}
+        </div>
       ) : (
         <>
           <p className="text-ink/80">{t("intro")}</p>

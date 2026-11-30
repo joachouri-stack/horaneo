@@ -264,15 +264,9 @@ export function FormBuilder({
             {t("addField")}
           </button>
         )}
-        <label className="flex min-h-11 items-start gap-3 border-t border-hairline pt-4 text-night">
-          <input
-            type="checkbox"
-            checked={requireSignature}
-            onChange={(event) => setRequireSignature(event.target.checked)}
-            className="mt-1 size-5 shrink-0 accent-[var(--color-accent)]"
-          />
-          <span>{t("requireSignature")}</span>
-        </label>
+        <div className="border-t border-hairline pt-3">
+          <Switch checked={requireSignature} onChange={setRequireSignature} label={t("requireSignature")} />
+        </div>
       </section>
 
       <section className={`${ui.card} space-y-3`} aria-labelledby="builder-services">
@@ -283,10 +277,11 @@ export function FormBuilder({
         {services.length === 0 ? (
           <p className="text-sm text-ink-soft">{t("noServices")}</p>
         ) : (
-          <ul className="grid gap-1 sm:grid-cols-2">
+          // Prestations en pastilles : on touche celles qui déclenchent l'envoi.
+          <ul className="flex flex-wrap gap-2">
             {services.map((service) => (
               <li key={service.id}>
-                <label className="flex min-h-11 items-center gap-3 text-night">
+                <label className="cursor-pointer">
                   <input
                     type="checkbox"
                     checked={serviceIds.includes(service.id)}
@@ -295,23 +290,19 @@ export function FormBuilder({
                         event.target.checked ? [...list, service.id] : list.filter((id) => id !== service.id),
                       )
                     }
-                    className="size-5 shrink-0 accent-[var(--color-accent)]"
+                    className="peer sr-only"
                   />
-                  {service.name}
+                  <span className="inline-flex min-h-11 items-center rounded-full border border-hairline bg-white px-4 text-[0.9375rem] text-night transition peer-checked:border-accent peer-checked:bg-accent peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2">
+                    {service.name}
+                  </span>
                 </label>
               </li>
             ))}
           </ul>
         )}
-        <label className="flex min-h-11 items-start gap-3 border-t border-hairline pt-3 text-night">
-          <input
-            type="checkbox"
-            checked={isActive}
-            onChange={(event) => setIsActive(event.target.checked)}
-            className="mt-1 size-5 shrink-0 accent-[var(--color-accent)]"
-          />
-          <span>{t("active")}</span>
-        </label>
+        <div className="border-t border-hairline pt-3">
+          <Switch checked={isActive} onChange={setIsActive} label={t("active")} />
+        </div>
       </section>
 
       {message && (
@@ -326,5 +317,39 @@ export function FormBuilder({
         {busy ? t("saving") : t("save")}
       </button>
     </form>
+  );
+}
+
+/** Interrupteur (même apparence que les réglages de l'espace). */
+function Switch({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  label: string;
+}) {
+  return (
+    <label className="flex min-h-12 cursor-pointer items-center justify-between gap-4 py-1 text-night">
+      <span className="min-w-0">{label}</span>
+      <span className="relative inline-flex shrink-0">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={checked}
+          onChange={(event) => onChange(event.target.checked)}
+          className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+        />
+        <span
+          aria-hidden="true"
+          className="h-7 w-12 rounded-full bg-navy/20 transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0.5 top-0.5 size-6 rounded-full bg-white shadow transition peer-checked:translate-x-5"
+        />
+      </span>
+    </label>
   );
 }

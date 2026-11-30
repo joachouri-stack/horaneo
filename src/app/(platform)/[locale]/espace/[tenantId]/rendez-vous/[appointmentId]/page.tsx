@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/manager/ActionRow";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
@@ -436,6 +437,7 @@ export default async function AppointmentPage({
       {/* Les autres actions, rangées dans une seule liste : une seule s'ouvre à la fois. */}
       <div className={`${ui.card} divide-y divide-hairline !p-0`}>
         <ActionRow
+          group="appointment-actions"
           title={t("appointment.internalNoteShort")}
           hint={item.internalNote || t("appointment.internalNoteEmpty")}
         >
@@ -456,7 +458,10 @@ export default async function AppointmentPage({
         </ActionRow>
 
         {messages.length > 0 && (
-          <ActionRow title={t("appointment.messagesCount", { count: messages.length })}>
+          <ActionRow
+            group="appointment-actions"
+            title={t("appointment.messagesCount", { count: messages.length })}
+          >
             <ul className="divide-y divide-navy/10">
               {messages.map((message) => (
                 <li key={message.id} className="flex flex-wrap justify-between gap-x-3 py-2">
@@ -477,7 +482,7 @@ export default async function AppointmentPage({
         )}
 
         {item.status === "confirmed" && (
-          <ActionRow title={t("appointment.move")}>
+          <ActionRow group="appointment-actions" title={t("appointment.move")}>
             <ActionForm
               action={moveAppointmentAction}
               submitLabel={t("appointment.move")}
@@ -518,7 +523,7 @@ export default async function AppointmentPage({
         )}
 
         {active && (
-          <ActionRow title={t("appointment.cancel")} danger>
+          <ActionRow group="appointment-actions" title={t("appointment.cancel")} danger>
             <div className="space-y-6">
               {/* Rendez-vous répété : annuler aussi tous les suivants, d'un coup. */}
               {followingInSeries > 0 && (
@@ -560,7 +565,7 @@ export default async function AppointmentPage({
 
         {/* Rendez-vous terminé ou passé : suppression définitive (saisie par erreur, essai). */}
         {isDeletable(item) && (
-          <ActionRow title={t("appointment.delete")} danger>
+          <ActionRow group="appointment-actions" title={t("appointment.delete")} danger>
             <p className="mb-3 text-sm text-ink/70">{t("appointment.deleteHint")}</p>
             <ActionForm
               action={deleteAppointmentAction}
@@ -576,34 +581,6 @@ export default async function AppointmentPage({
         )}
       </div>
     </div>
-  );
-}
-
-/** Une ligne de la liste d'actions : se déplie au toucher ; une seule ouverte à la fois. */
-function ActionRow({
-  title,
-  hint,
-  danger,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  danger?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <details name="appointment-actions" className="group">
-      <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0">
-          <span className={`block font-semibold ${danger ? "text-danger" : "text-night"}`}>{title}</span>
-          {hint && <span className="block truncate text-sm text-ink/70 group-open:hidden">{hint}</span>}
-        </span>
-        <span aria-hidden="true" className="shrink-0 text-ink-soft transition group-open:rotate-180">
-          ▾
-        </span>
-      </summary>
-      <div className="px-5 pb-5 sm:px-6 sm:pb-6">{children}</div>
-    </details>
   );
 }
 

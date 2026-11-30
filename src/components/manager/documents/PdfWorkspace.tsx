@@ -736,7 +736,7 @@ export function PdfWorkspace({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -773,9 +773,26 @@ export function PdfWorkspace({
             type="button"
             onClick={() => setZoom(null)}
             aria-pressed={zoom === null}
-            className={`${chip} ${chipOff} aria-pressed:border-accent-line aria-pressed:text-accent`}
+            aria-label={t("fit")}
+            title={t("fit")}
+            className={`${chip} ${chipOff} w-11 px-0 aria-pressed:border-accent-line aria-pressed:text-accent sm:w-auto sm:px-4`}
           >
-            {t("fit")}
+            {/* Téléphone : une icône, pour que pages et zoom tiennent sur une seule ligne. */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-[18px] sm:hidden"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+            </svg>
+            <span aria-hidden="true" className="hidden sm:inline">
+              {t("fit")}
+            </span>
           </button>
           <button
             type="button"

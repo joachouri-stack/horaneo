@@ -35,12 +35,6 @@ export default async function FormTemplatePage({
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
       <div className="min-w-0 space-y-6">
         <div>
-          <Link
-            href={`${page.base}/documents/formulaires`}
-            className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
-          >
-            {t("backList")}
-          </Link>
           <h1 className="break-words font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.025em] text-night">
             {template.title}
           </h1>

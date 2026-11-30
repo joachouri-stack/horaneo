@@ -2087,11 +2087,13 @@
       "hours": {
         "title": "Horaires d'ouverture",
         "closed": "Fermé",
+        "open": "Ouvert",
+        "copyToOpenDays": "Copier ces horaires sur les autres jours ouverts",
         "addRange": "Ajouter une plage",
         "removeRange": "Retirer",
         "opens": "Ouverture",
         "closes": "Fermeture",
-        "hint": "Ajoutez deux plages pour une pause déjeuner (ex. 9:00–12:00 et 14:00–19:00)."
+        "hint": "Touchez l'interrupteur pour ouvrir ou fermer un jour. Pour une pause déjeuner, ajoutez une deuxième plage."
       },
       "pages": {
         "title": "Textes du site",
@@ -4426,7 +4428,8 @@
     "shop": {
       "title": "Boutique",
       "intro": "Les produits que vous vendez sur votre site. Vos clients les commandent en ligne et les paient d'avance.",
-      "unavailable": "{plan, select, none {La boutique n'est pas comprise dans votre pack.} other {La boutique est comprise dès le pack {plan}. Voyez « Abonnement » pour changer de pack.}}",
+      "unavailable": "{plan, select, none {La boutique n'est pas comprise dans votre pack.} other {La boutique est comprise dès le pack {plan}.}}",
+      "unavailableCta": "Voir les packs",
       "empty": "Aucun produit pour l'instant.",
       "new": "Ajouter un produit",
       "newHint": "La photo s'ajoute une fois le produit enregistré.",
@@ -4808,7 +4811,8 @@
     "orders": {
       "title": "Commandes",
       "intro": "Les commandes payées en ligne sur votre boutique, à préparer pour un retrait sur place ou à expédier. « Commande prête » (ou « Commande expédiée ») prévient le client par e-mail.",
-      "unavailable": "{plan, select, none {La boutique n'est pas comprise dans votre pack.} other {La boutique est comprise dès le pack {plan}. Voyez « Abonnement » pour changer de pack.}}",
+      "unavailable": "{plan, select, none {La boutique n'est pas comprise dans votre pack.} other {La boutique est comprise dès le pack {plan}.}}",
+      "unavailableCta": "Voir les packs",
       "open": "{count, plural, =0 {À traiter} one {À traiter (#)} other {À traiter (#)}}",
       "noneOpen": "Aucune commande à préparer pour le moment.",
       "done": "{count, plural, one {Commande terminée (#)} other {Commandes terminées (#)}}",
@@ -5035,7 +5039,8 @@
         "restore": "Revenir à cette version",
         "restoreConfirm": "Revenir à la version {number} ? Elle sera recopiée comme nouvelle version ; rien n'est effacé.",
         "current": "Actuelle",
-        "technical": "Détails techniques"
+        "technical": "Détails techniques",
+        "count": "{count, plural, one {# version} other {# versions}}"
       },
       "events": {
         "title": "Historique",
@@ -5080,6 +5085,7 @@
         "move": "Mettre à la corbeille",
         "moveConfirm": "Mettre ce document à la corbeille ? Vous pourrez le restaurer pendant {days} jours.",
         "moved": "Document mis à la corbeille.",
+        "moveHint": "Le document reste {days} jours dans la corbeille : vous pouvez le restaurer pendant ce temps.",
         "restore": "Restaurer",
         "deleteForever": "Supprimer définitivement",
         "deleteForeverConfirm": "Supprimer définitivement ce document ? Cette action est irréversible.",

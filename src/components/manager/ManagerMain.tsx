@@ -8,9 +8,10 @@ import { Link, usePathname } from "@/i18n/navigation";
  * Page parente d'une page de détail (lien « ‹ Agenda », « ‹ Clientes »…) : indispensable
  * dans l'application installée, qui n'a pas de bouton retour sur iPhone.
  */
-function parentOf(
-  segments: string[],
-): { path: string; label: "today" | "agenda" | "customers" | "site" | "more" | "team" | "documents" } | null {
+function parentOf(segments: string[]): {
+  path: string;
+  label: "today" | "agenda" | "customers" | "site" | "more" | "team" | "documents" | "forms";
+} | null {
   const [first] = segments;
   if (first === "rendez-vous") return { path: "/agenda", label: "agenda" };
   if (first === "notifications") return { path: "", label: "today" };
@@ -28,6 +29,8 @@ function parentOf(
       ["factures", "devis", "formulaires", "pdf", "signatures", "tampons"].includes(segments[1])
     )
       return { path: "/plus", label: "more" };
+    // Un formulaire (nouveau ou existant) : retour à la liste des formulaires.
+    if (segments[1] === "formulaires") return { path: "/documents/formulaires", label: "forms" };
     // Factures, devis, formulaires, signatures, tampons (onglets), dossiers, et les pages d'un document (modifier, exporter, signer) ont
     // leur propre lien de retour, plus précis : pas de second lien empilé.
     const own = ["factures", "devis", "formulaires", "categories", "signatures", "tampons"].includes(
@@ -52,7 +55,7 @@ export function ManagerMain({ tenantId, children }: { tenantId: string; children
   const base = `/espace/${tenantId}`;
   const parent = parentOf(pathname.slice(base.length).split("/").filter(Boolean));
   const parentLabel = parent
-    ? parent.label === "team" || parent.label === "documents"
+    ? parent.label === "team" || parent.label === "documents" || parent.label === "forms"
       ? t(`more.${parent.label}`)
       : t(`tabs.${parent.label}`)
     : "";
