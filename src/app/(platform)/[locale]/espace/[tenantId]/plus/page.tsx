@@ -9,6 +9,11 @@ import type { PlanFeatures } from "@/db/schema";
 import { dataExportAllowed } from "@/modules/export/business-data";
 import { referralRewardMonths } from "@/modules/billing/referrals";
 import { toolsOverview } from "@/modules/stats/tools";
+import { and, eq } from "drizzle-orm";
+import { assets } from "@/db/schema";
+import { storage } from "@/lib/storage";
+import { StaffPhotoUpload } from "@/components/manager/StaffPhotoUpload";
+import { businessPhotoAction } from "../actions";
 
 /** Pictogrammes des rubriques (traits, même style que les onglets du bas). */
 const ICONS = {
@@ -135,6 +140,21 @@ export default async function MorePage({ params }: PageProps<"/[locale]/espace/[
   const canExport = await page.db((tx) => dataExportAllowed(tx, page.tenantId, page.tenant.features));
   // Parrainage : rubrique affichée seulement s'il est activé (mois offerts réglés dans l'admin).
   const referralOn = (await page.db((tx) => referralRewardMonths(tx))) > 0;
+  // Photo de profil de la gérante : sa carte et sa page sur le site.
+  const owner = canAccess(page.space, "owner");
+  const photoId = page.business.profile?.photoAssetId ?? null;
+  const [photo] =
+    owner && photoId
+      ? await page.db((tx) =>
+          tx
+            .select({ storageKey: assets.storageKey })
+            .from(assets)
+            .where(
+              and(eq(assets.tenantId, page.tenantId), eq(assets.id, photoId), eq(assets.status, "active")),
+            ),
+        )
+      : [];
+  const profileName = page.multiBusiness ? page.business.name : page.tenant.name;
   return (
     <div className="space-y-8">
       <div>
@@ -143,6 +163,44 @@ export default async function MorePage({ params }: PageProps<"/[locale]/espace/[
         </h1>
         <p className="mt-1 text-ink-soft">{t("subtitle")}</p>
       </div>
+      {owner && (
+        <section aria-labelledby="more-profile" className={`${panel} flex items-center gap-4 !p-4 sm:!p-5`}>
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={storage().publicUrl(photo.storageKey)}
+              alt=""
+              className="size-16 shrink-0 rounded-full object-cover ring-1 ring-hairline"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="flex size-16 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xl font-semibold text-accent-strong"
+            >
+              {profileName.trim().charAt(0).toUpperCase()}
+            </span>
+          )}
+          <div className="min-w-0 space-y-1.5">
+            <h2 id="more-profile" className="font-medium text-night">
+              {t("profile.title")}
+            </h2>
+            <p className="text-sm text-ink-soft">
+              {t(page.tenant.templateKey === "atelier" ? "profile.hint" : "profile.hintTeam")}{" "}
+              {page.tenant.templateKey !== "atelier" && (
+                <Link href={`${page.base}/plus/equipe`} className="font-medium text-accent underline">
+                  {t("profile.teamLink")}
+                </Link>
+              )}
+            </p>
+            <StaffPhotoUpload
+              tenantId={page.tenantId}
+              staffId={page.business.id}
+              hasPhoto={Boolean(photo)}
+              action={businessPhotoAction}
+            />
+          </div>
+        </section>
+      )}
       {GROUPS.map((group) => ({
         ...group,
         // Pas de rubrique pour une fonction que le pack ne comprend pas : le menu reste court.

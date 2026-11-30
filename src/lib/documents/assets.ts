@@ -1,4 +1,5 @@
 import sharp, { type Metadata } from "sharp";
+import { decodableImage } from "@/lib/images/heic";
 
 /**
  * Images posées dans les documents (tampons, signatures, images importées) :
@@ -33,7 +34,9 @@ export async function prepareAssetImage(
   if (!metadata.format || !ACCEPTED.has(metadata.format)) throw new AssetImageError("unsupported");
   // 800 px : net à l'impression pour un tampon ou une signature de quelques centimètres.
   const maxSide = options.maxSide ?? 800;
-  const { data, info } = await sharp(bytes, { limitInputPixels: 50_000_000 })
+  const source = await decodableImage(bytes, metadata);
+  if (!source) throw new AssetImageError("unsupported");
+  const { data, info } = await sharp(source, { limitInputPixels: 50_000_000 })
     .rotate()
     .resize({ width: maxSide, height: maxSide, fit: "inside", withoutEnlargement: true })
     .ensureAlpha()

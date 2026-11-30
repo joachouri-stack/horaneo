@@ -40,7 +40,7 @@ import { billingGateway } from "@/lib/payments/stripe-billing";
 import { startSmsPackPurchase } from "@/modules/billing/sms-packs";
 import { setSmsOption } from "@/modules/billing/sms-option";
 import { openBillingPortal, requestPlanChange } from "@/modules/billing/subscriptions";
-import { assertPrimaryBusiness } from "@/modules/businesses/businesses";
+import { assertPrimaryBusiness, setBusinessPhoto } from "@/modules/businesses/businesses";
 import { storage } from "@/lib/storage";
 import {
   cancelByManager,
@@ -733,6 +733,29 @@ export async function staffPhotoAction(_previous: Previous, data: FormData) {
         uploadedByUserId: context.userId,
       });
       return setStaffPhoto(tx, tenantId, staffId, asset.id);
+    },
+  );
+}
+
+/**
+ * Photo de profil de la gérante (sa carte et sa page sur le site) : envoi ou retrait.
+ * La fiche de l'entreprise s'écrit avec le rôle plateforme, après revérification des droits.
+ */
+export async function businessPhotoAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const remove = form.text(data, "operation") === "remove";
+  const bytes = remove ? null : ((await form.file(data, "file")) ?? new Uint8Array());
+  return managerPlatformMutation(
+    tenantId,
+    remove ? "business.photo_removed" : "business.photo",
+    async (tx, { businessId, userId }) => {
+      if (!bytes) return setBusinessPhoto(tx, tenantId, businessId, null);
+      const asset = await uploadAsset(tx, storage(), tenantId, {
+        bytes,
+        kind: "staff",
+        uploadedByUserId: userId,
+      });
+      return setBusinessPhoto(tx, tenantId, businessId, asset.id);
     },
   );
 }
