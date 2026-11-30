@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { managerPage } from "@/lib/manager/page";
 import { canAccess, type ManagerArea } from "@/modules/team/access";
 import type { PlanFeatures } from "@/db/schema";
+import type { LocalizedText } from "@/i18n/locales";
 import { dataExportAllowed } from "@/modules/export/business-data";
 import { referralRewardMonths } from "@/modules/billing/referrals";
 import { toolsOverview } from "@/modules/stats/tools";
@@ -13,7 +14,9 @@ import { and, eq } from "drizzle-orm";
 import { assets } from "@/db/schema";
 import { storage } from "@/lib/storage";
 import { StaffPhotoUpload } from "@/components/manager/StaffPhotoUpload";
-import { businessPhotoAction } from "../actions";
+import { ActionForm } from "@/components/admin/ActionForm";
+import { Hidden, TextArea, TextField } from "@/components/admin/fields";
+import { businessPhotoAction, businessTextsAction } from "../actions";
 
 /** Pictogrammes des rubriques (traits, même style que les onglets du bas). */
 const ICONS = {
@@ -155,6 +158,10 @@ export default async function MorePage({ params }: PageProps<"/[locale]/espace/[
         )
       : [];
   const profileName = page.multiBusiness ? page.business.name : page.tenant.name;
+  // Textes de sa page, dans la langue principale du site (là où ils sont modifiés).
+  const profile = page.business.profile;
+  const profileText = (value: LocalizedText | null | undefined) =>
+    value?.[page.tenant.defaultLocale as keyof typeof value] ?? "";
   return (
     <div className="space-y-8">
       <div>
@@ -199,6 +206,42 @@ export default async function MorePage({ params }: PageProps<"/[locale]/espace/[
               action={businessPhotoAction}
             />
           </div>
+        </section>
+      )}
+      {owner && (page.tenant.templateKey === "atelier" || page.multiBusiness) && (
+        <section aria-labelledby="more-texts" className={panel}>
+          <h2 id="more-texts" className="font-medium text-night">
+            {t("texts.title")}
+          </h2>
+          <p className="mt-1 mb-4 text-sm text-ink-soft">{t("texts.hint")}</p>
+          <ActionForm
+            action={businessTextsAction}
+            submitLabel={t("texts.save")}
+            successMessage={t("texts.saved")}
+            className="space-y-4"
+          >
+            <Hidden values={{ tenantId: page.tenantId }} />
+            <TextField
+              name="role"
+              label={t("texts.role")}
+              hint={t("texts.roleHint")}
+              defaultValue={profileText(profile?.role)}
+            />
+            <TextArea name="bio" label={t("texts.bio")} defaultValue={profileText(profile?.bio)} rows={4} />
+            <TextArea
+              name="quote"
+              label={t("texts.quote")}
+              hint={t("texts.quoteHint")}
+              defaultValue={profileText(profile?.quote)}
+              rows={2}
+            />
+            <TextField
+              name="availability"
+              label={t("texts.availability")}
+              hint={t("texts.availabilityHint")}
+              defaultValue={profileText(profile?.availability)}
+            />
+          </ActionForm>
         </section>
       )}
       {GROUPS.map((group) => ({

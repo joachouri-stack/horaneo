@@ -40,7 +40,11 @@ import { billingGateway } from "@/lib/payments/stripe-billing";
 import { startSmsPackPurchase } from "@/modules/billing/sms-packs";
 import { setSmsOption } from "@/modules/billing/sms-option";
 import { openBillingPortal, requestPlanChange } from "@/modules/billing/subscriptions";
-import { assertPrimaryBusiness, setBusinessPhoto } from "@/modules/businesses/businesses";
+import {
+  assertPrimaryBusiness,
+  setBusinessPhoto,
+  updateBusinessTexts,
+} from "@/modules/businesses/businesses";
 import { storage } from "@/lib/storage";
 import {
   cancelByManager,
@@ -758,6 +762,19 @@ export async function businessPhotoAction(_previous: Previous, data: FormData) {
       });
       return setBusinessPhoto(tx, tenantId, businessId, asset.id);
     },
+  );
+}
+
+/** Métier, présentation, phrase et disponibilités de la gérante sur sa carte et sa page du site. */
+export async function businessTextsAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerPlatformMutation(tenantId, "business.texts", (tx, { businessId }) =>
+    updateBusinessTexts(tx, tenantId, businessId, {
+      role: form.text(data, "role"),
+      bio: form.text(data, "bio"),
+      quote: form.text(data, "quote"),
+      availability: form.text(data, "availability"),
+    }),
   );
 }
 
