@@ -3071,7 +3071,8 @@
         "note": "+ Ajouter un message pour l'établissement"
       },
       "birthdayDay": "Jour",
-      "birthdayMonth": "Mois"
+      "birthdayMonth": "Mois",
+      "phoneHintSmsReminder": "Pour vous envoyer un rappel par SMS la veille du rendez-vous."
     },
     "payment": {
       "title": "Acompte à régler",
@@ -4301,7 +4302,11 @@
       "depositPercentHint": "Part du prix de la réservation demandée en acompte (30 = 30 % du prix).",
       "depositAmountLabel": "Montant ({currency})",
       "depositAmountHint": "Même montant demandé à chaque réservation, quel que soit le prix.",
-      "summariesTo": "Envoyés aux gérantes de l'établissement, dont vous ({email})."
+      "summariesTo": "Envoyés aux gérantes de l'établissement, dont vous ({email}).",
+      "smsTitle": "SMS aux clientes",
+      "smsConfirmation": "Confirmation par SMS à chaque réservation",
+      "smsConfirmationHelp": "En plus de l'e-mail. Chaque confirmation utilise 1 SMS de votre option ou de vos recharges. Le rappel SMS de la veille n'est pas concerné.",
+      "smsNone": "Vous n'avez pas de SMS en ce moment : aucun SMS ne part. <link>Activer l'option SMS</link>"
     },
     "requests": {
       "title": "Demandes de modification",

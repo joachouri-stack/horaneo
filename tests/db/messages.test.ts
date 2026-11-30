@@ -198,6 +198,18 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
       expect(counter.emailsSent).toBe(2);
     });
 
+    it("confirmation par SMS coupée par la gérante : seulement l'e-mail", async () => {
+      const s = await setup();
+      await owner
+        .update(businessSettings)
+        .set({ smsConfirmationEnabled: false })
+        .where(eq(businessSettings.tenantId, s.id));
+      await book(s);
+      const rows = await logOf(s.id);
+      expect(rows.map((row) => row.templateKey)).toContain("customer.confirmation");
+      expect(rows.filter((row) => row.channel === "sms")).toHaveLength(0);
+    });
+
     it("le lien de gestion est le même dans chaque message, et différent pour chaque rendez-vous", async () => {
       expect(manageTokenFor("a")).toBe(manageTokenFor("a"));
       expect(manageTokenFor("a")).not.toBe(manageTokenFor("b"));

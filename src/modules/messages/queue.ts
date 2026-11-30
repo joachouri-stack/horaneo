@@ -1,6 +1,6 @@
 import { and, desc, eq, like, sql } from "drizzle-orm";
 import type { Transaction } from "@/db/client";
-import { appointments, messageLog } from "@/db/schema";
+import { appointments, businessSettings, messageLog } from "@/db/schema";
 import { smsAvailable } from "./sms-usage";
 
 /**
@@ -161,7 +161,7 @@ export async function queueBookingConfirmed(
     appointmentId: appointment.id,
     locale: appointment.locale,
   });
-  if (await smsAvailable(tx, tenantId)) {
+  if ((await smsConfirmationOn(tx, tenantId, appointment.id)) && (await smsAvailable(tx, tenantId))) {
     await queueMessage(tx, {
       tenantId,
       template: "customer.confirmation_sms",
@@ -173,6 +173,16 @@ export async function queueBookingConfirmed(
   if (appointment.source === "online") {
     await queueMessage(tx, { tenantId, template: "manager.new_booking", appointmentId: appointment.id });
   }
+}
+
+/** La gérante a-t-elle gardé la confirmation par SMS (réglage de l'entreprise du rendez-vous) ? */
+async function smsConfirmationOn(tx: Transaction, tenantId: string, appointmentId: string) {
+  const [row] = await tx
+    .select({ enabled: businessSettings.smsConfirmationEnabled })
+    .from(appointments)
+    .innerJoin(businessSettings, eq(businessSettings.businessId, appointments.businessId))
+    .where(and(eq(appointments.tenantId, tenantId), eq(appointments.id, appointmentId)));
+  return row?.enabled ?? false;
 }
 
 /** Messages envoyés (ou prévus) à la cliente pour un rendez-vous, du plus récent au plus ancien. */

@@ -37,6 +37,8 @@ export const bookingSettingsInput = z.object({
   monthlySummaryEnabled: z.boolean(),
   /** Demande d'avis Google après un rendez-vous (pack avec les avis Google). */
   reviewRequestEnabled: z.boolean().default(false),
+  /** Confirmation par SMS à chaque réservation (si l'établissement a des SMS). */
+  smsConfirmationEnabled: z.boolean().default(true),
 });
 
 /** Réglages de l'entreprise donnée, ou de celle déclarée pour la transaction. */
@@ -107,6 +109,7 @@ export async function updateBookingSettings(
       dailySummaryEnabled: input.dailySummaryEnabled,
       monthlySummaryEnabled: input.monthlySummaryEnabled,
       reviewRequestEnabled: input.reviewRequestEnabled,
+      smsConfirmationEnabled: input.smsConfirmationEnabled,
     })
     .where(and(eq(businessSettings.tenantId, tenantId), eq(businessSettings.businessId, id)))
     .returning();

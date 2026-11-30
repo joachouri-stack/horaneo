@@ -10,6 +10,7 @@ import { BREAK_MINUTES, getBookingSettings, SLOT_INTERVALS } from "@/modules/boo
 import { planAllowsBooking } from "@/modules/billing/features";
 import { centsToInput } from "@/lib/format";
 import { getPlatformSetting } from "@/modules/settings";
+import { smsAvailable } from "@/modules/messages/sms-usage";
 import { updateSettingsAction } from "../../actions";
 
 /** Durées proposées pour réserver à l'avance, plus la valeur actuelle si elle n'en fait pas partie. */
@@ -30,12 +31,13 @@ export default async function SettingsPage({
 }: PageProps<"/[locale]/espace/[tenantId]/plus/reglages">) {
   const page = await managerPage(params, "owner");
   const [t, tCommon] = await Promise.all([getTranslations("manager.settings"), getTranslations("common")]);
-  const [settings, reviewCooldownDays, dailyTime, monthlyTime] = await page.db((tx) =>
+  const [settings, reviewCooldownDays, dailyTime, monthlyTime, hasSms] = await page.db((tx) =>
     Promise.all([
       getBookingSettings(tx, page.tenantId),
       getPlatformSetting(tx, "review_request_cooldown_days"),
       getPlatformSetting(tx, "daily_summary_time"),
       getPlatformSetting(tx, "monthly_summary_time"),
+      smsAvailable(tx, page.tenantId),
     ]),
   );
   // Heures d'envoi des résumés (réglages de la plateforme), écrites à la française : « 19 h ».
@@ -209,6 +211,26 @@ export default async function SettingsPage({
               label={t("monthly", { time: hourLabel(String(monthlyTime)) })}
               defaultChecked={settings.monthlySummaryEnabled}
             />
+          )}
+        </Section>
+        {/* Confirmation par SMS à chaque réservation (toujours affichée : la case est envoyée avec le formulaire). */}
+        <Section title={t("smsTitle")}>
+          <ToggleField
+            name="smsConfirmationEnabled"
+            label={t("smsConfirmation")}
+            hint={t("smsConfirmationHelp")}
+            defaultChecked={settings.smsConfirmationEnabled}
+          />
+          {!hasSms && (
+            <p className="mt-2 text-sm text-ink/70">
+              {t.rich("smsNone", {
+                link: (chunks) => (
+                  <Link href={`${page.base}/plus/abonnement`} className="font-medium underline">
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
           )}
         </Section>
         {/* Demande d'avis Google : seulement si le pack inclut les avis Google. */}

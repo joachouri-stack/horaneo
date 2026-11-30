@@ -242,6 +242,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
         giftCardsEnabled={giftCardsEnabled}
         // SMS de confirmation et de rappel : seulement s'ils partent vraiment (comme leur envoi).
         smsReminders={smsSent}
+        smsConfirmation={smsSent && context.settings.smsConfirmationEnabled}
         holdMinutes={context.settings.holdMinutes}
         maxAdvanceDays={context.settings.maxAdvanceDays}
         cancellationHours={context.settings.cancellationDeadlineHours}

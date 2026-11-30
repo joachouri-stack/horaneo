@@ -65,6 +65,8 @@ type Props = {
   giftCardsEnabled?: boolean;
   /** Rappel par SMS la veille (pack avec SMS) : mentionné sous le téléphone. */
   smsReminders?: boolean;
+  /** Confirmation par SMS à la réservation (la gérante peut la couper). */
+  smsConfirmation?: boolean;
   holdMinutes: number;
   cancellationHours: number;
   /** Réservation possible jusqu'à N jours à l'avance. */
@@ -875,7 +877,11 @@ export function BookingFlow(props: Props) {
                 name="phone"
                 type="tel"
                 label={fieldLabels.phone}
-                hint={props.smsReminders ? t("details.phoneHintSms") : t("details.phoneHint")}
+                hint={
+                  props.smsReminders
+                    ? t(props.smsConfirmation ? "details.phoneHintSms" : "details.phoneHintSmsReminder")
+                    : t("details.phoneHint")
+                }
                 autoComplete="tel"
                 inputMode="tel"
                 required
