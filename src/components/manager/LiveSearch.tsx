@@ -28,12 +28,26 @@ export function LiveSearch({
   const pathname = usePathname();
   const params = useSearchParams();
   const [value, setValue] = useState(defaultValue);
+  // Recherche effacée ailleurs (lien « Effacer la recherche », import…) : la case se vide aussi.
+  const urlQuery = params.get("q") ?? "";
+  const [seenQuery, setSeenQuery] = useState(urlQuery);
+  const [pushedQuery, setPushedQuery] = useState(urlQuery);
+  if (urlQuery !== seenQuery) {
+    setSeenQuery(urlQuery);
+    // Recherche effacée ailleurs. Une adresse changée par la frappe ne touche pas à la case :
+    // la personne tape peut-être encore.
+    if (!urlQuery && pushedQuery) {
+      setPushedQuery("");
+      setValue("");
+    }
+  }
   const [pending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const go = (text: string) => {
     const next = new URLSearchParams(params.toString());
     const q = text.trim();
+    setPushedQuery(q);
     if (q) next.set("q", q);
     else next.delete("q");
     // Nouvelle recherche : on repart du début de la liste.

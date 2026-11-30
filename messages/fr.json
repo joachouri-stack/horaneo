@@ -4827,6 +4827,8 @@
       "noCategory": "Sans dossier",
       "search": "Nom du document ou cliente",
       "searchButton": "Rechercher",
+      "searchActive": "pour « {q} »",
+      "clearSearch": "Effacer la recherche",
       "sort": {
         "recent": "Plus récents",
         "oldest": "Plus anciens",

@@ -316,11 +316,30 @@ export default async function DocumentsPage({
           <p className="mt-1 text-sm text-ink-soft">
             {q || category ? t("emptySearchHint") : t("emptyHint")}
           </p>
+          {q && (
+            <Link
+              href={listHref({ q: undefined })}
+              className="mt-3 inline-flex min-h-11 items-center font-medium text-accent underline"
+            >
+              {t("clearSearch")}
+            </Link>
+          )}
         </div>
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-x-4">
-            <p className="text-sm text-ink-soft">{t("count", { count: result.total })}</p>
+            <p className="text-sm text-ink-soft">
+              {t("count", { count: result.total })}
+              {q && (
+                <>
+                  {" "}
+                  {t("searchActive", { q })} ·{" "}
+                  <Link href={listHref({ q: undefined })} className="font-medium text-accent underline">
+                    {t("clearSearch")}
+                  </Link>
+                </>
+              )}
+            </p>
             <ZipDownload
               tenantId={page.tenantId}
               filter={{ q, category, sort, page: pageNumber, customerId: customer?.id }}
