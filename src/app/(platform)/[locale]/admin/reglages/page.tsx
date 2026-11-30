@@ -22,6 +22,7 @@ import { centsToInput } from "@/lib/format";
 import { getPlatformSetting } from "@/modules/settings";
 import { env } from "@/config/env";
 import { recentEmails } from "@/modules/messages/health";
+import { demoTenantWarning } from "@/modules/site/demo";
 import { listShowcase, SHOWCASE_MAX } from "@/modules/showcase/showcase";
 import { addShowcaseAction, removeShowcaseAction, saveSettingsAction } from "./actions";
 
@@ -114,6 +115,8 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
 
   // Onglet des messages : derniers e-mails de la file, pour vérifier qu'ils partent.
   const emails = tab === "messages" ? await adminQuery((tx) => recentEmails(tx)) : [];
+  // Garde-fou : le site de démonstration ne doit pas être celui d'un vrai salon.
+  const demoWarning = await adminQuery((tx) => demoTenantWarning(tx));
   const tEmail = await getTranslations("admin.settings.emailCheck");
   /** Libellé d'un modèle ou d'une raison connus ; sinon le code tel quel. */
   const known = (group: "templates" | "reasons", code: string) => {
@@ -165,6 +168,29 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
     <main id="contenu" className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <h1 className="text-3xl font-extrabold">{t("title")}</h1>
       <AdminSubNav group="settings" current="/admin/reglages" intro={tIntro("settings")} />
+
+      {demoWarning && (
+        <div role="alert" className={ui.warning}>
+          <p className="font-medium">{t("demoWarning.title", { name: demoWarning.name })}</p>
+          <p className="mt-1">
+            {[
+              demoWarning.ownDomain && t("demoWarning.domain", { domain: demoWarning.ownDomain }),
+              demoWarning.paying && t("demoWarning.paying"),
+            ]
+              .filter(Boolean)
+              .join(" ")}{" "}
+            {t("demoWarning.effects")}
+          </p>
+          {tab !== "site" && (
+            <Link
+              href={{ pathname: "/admin/reglages", query: { onglet: "site" } }}
+              className="mt-2 inline-flex min-h-11 items-center font-medium underline"
+            >
+              {t("demoWarning.fix")}
+            </Link>
+          )}
+        </div>
+      )}
 
       {/* Onglets : une partie des réglages à la fois. */}
       <nav aria-label={t("tabsLabel")} className="flex rounded-xl bg-[#eceff5] p-1">
@@ -286,7 +312,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                   defaultValues={[...soon]}
                 />
               </Section>
-              <Section title={t("demo")} collapsible>
+              <Section title={t("demo")} collapsible open={Boolean(demoWarning)}>
                 <div className="space-y-4">
                   <SelectField
                     name="demo_tenant_id"

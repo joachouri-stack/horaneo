@@ -11,7 +11,6 @@ import { PageTitle } from "@/components/site/blocks";
 import { withTenant } from "@/db/access";
 import type { Locale } from "@/i18n/locales";
 import { formatMoney } from "@/lib/format";
-import { formatPhone } from "@/modules/phone";
 import { formatDuration } from "@/modules/site/format";
 import { customerSession } from "@/lib/site/customer-session";
 import { getSite } from "@/lib/site/load";
@@ -202,12 +201,15 @@ export default async function CustomerSpacePage({ params }: PageProps<"/sites/[t
               ) : (
                 <p className="text-sm text-site-muted">
                   {t("tooLate")}{" "}
+                  {/* Un SMS déjà rédigé plutôt qu'un appel : l'établissement répond quand il peut. */}
                   {phoneOf(item.businessId) && (
                     <a
-                      href={`tel:${phoneOf(item.businessId)}`}
+                      href={`sms:${phoneOf(item.businessId)}?&body=${encodeURIComponent(
+                        t("smsBody", { date: date(item.startsAt), time: time(item.startsAt) }),
+                      )}`}
                       className="inline-flex min-h-11 items-center font-semibold text-site-accent underline underline-offset-4"
                     >
-                      {formatPhone(phoneOf(item.businessId)!)}
+                      {t("smsPhone")}
                     </a>
                   )}
                 </p>

@@ -1,6 +1,6 @@
-import { and, eq, lt, notExists } from "drizzle-orm";
+import { and, eq, isNotNull, lt, notExists } from "drizzle-orm";
 import type { Transaction } from "@/db/client";
-import { appointments, customers, payments, tenantDomains, tenants } from "@/db/schema";
+import { appointments, customers, payments, subscriptions, tenantDomains, tenants } from "@/db/schema";
 import { getPlatformSetting } from "@/modules/settings";
 
 /**
@@ -19,6 +19,35 @@ export async function demoTenantId(tx: Transaction) {
 
 export async function isDemoTenant(tx: Transaction, tenantId: string) {
   return (await demoTenantId(tx)) === tenantId;
+}
+
+/** Abonnement payant en cours (ou en retard de paiement) : celui d'un vrai client. */
+const PAYING_STATUSES = ["active", "trialing", "past_due", "unpaid"];
+
+/**
+ * Garde-fou de l'admin : le site choisi pour la démonstration semble être celui d'un vrai
+ * salon (abonnement payant, ou nom de domaine à lui). Sur ce site, ses vraies clientes
+ * n'auraient ni SMS, ni paiement, et leurs réservations seraient effacées le lendemain.
+ * null : pas de site de démonstration, ou rien d'inquiétant.
+ */
+export async function demoTenantWarning(tx: Transaction) {
+  const tenantId = await demoTenantId(tx);
+  if (!tenantId) return null;
+  const [tenant] = await tx.select({ name: tenants.name }).from(tenants).where(eq(tenants.id, tenantId));
+  if (!tenant) return null;
+  const [domain] = await tx
+    .select({ hostname: tenantDomains.hostname })
+    .from(tenantDomains)
+    .where(and(eq(tenantDomains.tenantId, tenantId), eq(tenantDomains.type, "custom")))
+    .limit(1);
+  const ownDomain = domain?.hostname ?? null;
+  const subscription = await tx
+    .select({ status: subscriptions.status })
+    .from(subscriptions)
+    .where(and(eq(subscriptions.tenantId, tenantId), isNotNull(subscriptions.stripeSubscriptionId)));
+  const paying = subscription.some((row) => PAYING_STATUSES.includes(row.status));
+  if (!ownDomain && !paying) return null;
+  return { name: tenant.name, ownDomain, paying };
 }
 
 /** Adresse publique du site de démonstration (en ligne seulement), pour le bouton de l'accueil. */
