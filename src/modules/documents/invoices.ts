@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { declareBusiness } from "@/db/access";
 import { PDFDocument } from "pdf-lib";
@@ -30,11 +31,14 @@ import { getTranslator, resolveLocale } from "@/i18n/translator";
 import { buildInvoicePdf, invoiceTotals } from "@/lib/documents/invoice-pdf";
 import { formatMoney } from "@/lib/format";
 import type { FileStorage } from "@/lib/storage/types";
+import { prepareAssetImage } from "@/lib/documents/assets";
+import { decryptDocument, encryptDocument } from "@/lib/documents/crypto";
 import { AppError } from "@/modules/errors";
 import { queueMessage } from "@/modules/messages/queue";
 import { assertFeature, getTenantPlan } from "@/modules/quotas";
 import { logDocumentEvent, storeGeneratedDocument } from "./documents";
 import { defaultCategoryId } from "./categories";
+import { assetImageError } from "./assets";
 import { createShare } from "./sharing";
 
 /**
@@ -76,6 +80,7 @@ export async function invoicingSettings(tx: Transaction, tenantId: string, busin
       invoicePrefix: businessSettings.invoicePrefix,
       creditNotePrefix: businessSettings.creditNotePrefix,
       footer: businessSettings.invoiceFooter,
+      logoKey: businessSettings.invoiceLogoKey,
       autoAttended: businessSettings.invoiceAutoAttended,
       autoShop: businessSettings.invoiceAutoShop,
       autoSend: businessSettings.invoiceAutoSend,
@@ -109,6 +114,7 @@ export async function invoicingSettings(tx: Transaction, tenantId: string, busin
     address,
     email: row.email ?? row.tenantEmail,
     phone: row.phone ?? row.tenantPhone,
+    logoKey: row.logoKey,
   };
   const missing = [
     !row.vatRegime && "vatRegime",
@@ -204,6 +210,115 @@ export async function updateInvoicingSettings(
   if (!updated) throw new AppError("not_found");
 }
 
+// ─── Modèle (identité et logo) ────────────────────────────────────────────────
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .default("")
+    .transform((value) => value || null);
+
+/** Identité de l'entreprise reprise sur chaque facture et chaque devis (aussi ses mentions légales). */
+export const invoicingIdentityInput = z.object({
+  legalName: optionalText(160),
+  /** 14 chiffres (espaces acceptés à la saisie). */
+  siret: z
+    .string()
+    .trim()
+    .default("")
+    .transform((value) => value.replace(/\s+/g, ""))
+    .pipe(z.string().regex(/^(\d{14})?$/))
+    .transform((value) => value || null),
+  vatNumber: z
+    .string()
+    .trim()
+    .default("")
+    .transform((value) => value.replace(/\s+/g, "").toUpperCase())
+    .pipe(z.string().regex(/^([A-Z]{2}[A-Z0-9]{2,13})?$/))
+    .transform((value) => value || null),
+  addressLine1: optionalText(200),
+  postalCode: optionalText(12),
+  city: optionalText(100),
+  email: z
+    .union([z.literal(""), z.email().max(254)])
+    .default("")
+    .transform((value) => value || null),
+  phone: optionalText(30),
+});
+
+/** La gérante tient à jour l'identité de l'entreprise affichée sur ses factures et devis. */
+export async function updateInvoicingIdentity(
+  tx: Transaction,
+  tenantId: string,
+  raw: z.input<typeof invoicingIdentityInput>,
+) {
+  const input = invoicingIdentityInput.parse(raw);
+  await assertFeature(tx, tenantId, "documentInvoicing");
+  const [updated] = await tx
+    .update(businesses)
+    .set({ ...input, updatedAt: new Date() })
+    .where(and(eq(businesses.tenantId, tenantId), sql`${businesses.id} = app_current_business()`))
+    .returning({ id: businesses.id });
+  if (!updated) throw new AppError("not_found");
+}
+
+/** Logo du modèle : image contrôlée, PNG chiffré. L'ancien fichier est gardé (pièces déjà émises). */
+export async function saveInvoiceLogo(
+  tx: Transaction,
+  store: FileStorage,
+  tenantId: string,
+  input: { bytes: Uint8Array },
+) {
+  await assertFeature(tx, tenantId, "documentInvoicing");
+  const image = await prepareAssetImage(input.bytes, { removeBackground: false, maxSide: 600 }).catch(
+    assetImageError,
+  );
+  const sealed = encryptDocument(image.body);
+  // La clé de chiffrement utilisée est rappelée dans le nom du fichier.
+  const key = `documents/${tenantId}/logos/${sealed.keyId}-${randomUUID()}.bin`;
+  await store.put(key, sealed.body, "application/octet-stream");
+  const [updated] = await tx
+    .update(businessSettings)
+    .set({ invoiceLogoKey: key })
+    .where(
+      and(
+        eq(businessSettings.tenantId, tenantId),
+        sql`${businessSettings.businessId} = app_current_business()`,
+      ),
+    )
+    .returning({ businessId: businessSettings.businessId });
+  if (!updated) throw new AppError("not_found");
+  return { key };
+}
+
+/** Retire le logo des prochaines pièces (celles déjà émises le gardent). */
+export async function removeInvoiceLogo(tx: Transaction, tenantId: string) {
+  await assertFeature(tx, tenantId, "documentInvoicing");
+  await tx
+    .update(businessSettings)
+    .set({ invoiceLogoKey: null })
+    .where(
+      and(
+        eq(businessSettings.tenantId, tenantId),
+        sql`${businessSettings.businessId} = app_current_business()`,
+      ),
+    );
+}
+
+/** Image PNG du logo (déchiffrée), ou null si absente ou illisible. */
+export async function invoiceLogoBytes(store: FileStorage, key: string | null | undefined) {
+  if (!key) return null;
+  try {
+    const keyId = /\/logos\/([a-z0-9]+)-[^/]+\.bin$/.exec(key)?.[1];
+    const stored = keyId ? await store.get(key) : null;
+    return stored && keyId ? decryptDocument(stored.body, keyId) : null;
+  } catch {
+    return null;
+  }
+}
+
 // ─── Émission ─────────────────────────────────────────────────────────────────
 
 export const lineInput = z.object({
@@ -289,6 +404,8 @@ export async function renderBusinessPdf(
     notes: string[];
     /** Cadre de signature de la cliente (devis). */
     signature?: { heading: string; lines: string[] };
+    /** Logo du modèle (PNG), en haut à gauche. */
+    logo?: Uint8Array | null;
   },
 ) {
   const locale = resolveLocale(options.locale);
@@ -352,6 +469,7 @@ export async function renderBusinessPdf(
       : [[t("invoices.pdf.total"), money(totals.total)]],
     notes: [...(standard ? [] : [t("invoices.pdf.franchise")]), ...options.notes],
     signature: options.signature,
+    logo: options.logo ?? null,
     footer: [
       ...(content.footer ? [content.footer] : []),
       [
@@ -367,7 +485,13 @@ export async function renderBusinessPdf(
 /** PDF de la facture ou de l'avoir, d'après son contenu figé. */
 export async function renderInvoicePdf(
   invoice: InvoiceRow,
-  options: { locale: string; currency: string; timezone: string; creditOfNumber?: string | null },
+  options: {
+    locale: string;
+    currency: string;
+    timezone: string;
+    creditOfNumber?: string | null;
+    logo?: Uint8Array | null;
+  },
 ) {
   const t = await getTranslator(resolveLocale(options.locale));
   const credit = invoice.kind === "credit_note";
@@ -440,6 +564,7 @@ async function createInvoice(
     currency: settings.currency,
     timezone: settings.timezone,
     creditOfNumber: input.creditOf?.number ?? null,
+    logo: await invoiceLogoBytes(store, invoice.seller.logoKey),
   });
   const t = await getTranslator(resolveLocale(settings.locale));
   const document = await storeGeneratedDocument(tx, store, tenantId, {

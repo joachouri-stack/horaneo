@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 import { withPlatform, withTenant } from "@/db/access";
@@ -13,7 +14,16 @@ import { createLocalStorage } from "@/lib/storage/local";
 import type { FileStorage } from "@/lib/storage/types";
 import { saveService } from "@/modules/catalog/services";
 import { readDocumentFile, trashDocument } from "@/modules/documents/documents";
-import { updateInvoicingSettings } from "@/modules/documents/invoices";
+import {
+  correctInvoice,
+  getInvoice,
+  invoiceLogoBytes,
+  issueInvoice,
+  removeInvoiceLogo,
+  saveInvoiceLogo,
+  updateInvoicingIdentity,
+  updateInvoicingSettings,
+} from "@/modules/documents/invoices";
 import {
   getQuote,
   invoiceQuote,
@@ -21,6 +31,7 @@ import {
   listQuotes,
   quoteCatalog,
   quoteExpired,
+  reviseQuote,
   sendQuote,
   setQuoteStatus,
 } from "@/modules/documents/quotes";
@@ -301,5 +312,188 @@ describe.skipIf(!hasTestDatabase)("devis", () => {
         as(a.tenantId, (tx) => tx.update(quotes).set({ totalCents: 1 }).where(eq(quotes.id, quote.id))),
       ),
     ).toBe("42501");
+  });
+
+  it("modèle : la gérante remplit l'identité et le logo, repris sur les pièces suivantes", async () => {
+    const s = await setup();
+    expect(
+      await errorCode(as(s.tenantId, (tx) => updateInvoicingIdentity(tx, s.tenantId, { siret: "123" }))),
+    ).toBe("invalid");
+    await as(s.tenantId, (tx) =>
+      updateInvoicingIdentity(tx, s.tenantId, {
+        legalName: "Atelier Dupont EI",
+        siret: "987 654 321 00012",
+        addressLine1: "8 avenue Foch",
+        postalCode: "75016",
+        city: "Paris",
+        email: "contact@atelier.example",
+        phone: "01 23 45 67 89",
+      }),
+    );
+    const png = new Uint8Array(
+      await sharp({ create: { width: 300, height: 120, channels: 4, background: "#6d3ae0" } })
+        .png()
+        .toBuffer(),
+    );
+    const { key } = await as(s.tenantId, (tx) => saveInvoiceLogo(tx, store, s.tenantId, { bytes: png }));
+    expect(await invoiceLogoBytes(store, key)).not.toBeNull();
+    const quote = await as(s.tenantId, (tx) =>
+      issueQuote(tx, store, s.tenantId, {
+        customerName: "Léa",
+        lines: [line("Soin", 5000)],
+        validityDays: 30,
+        userId: null,
+      }),
+    );
+    expect(quote.seller).toMatchObject({
+      legalName: "Atelier Dupont EI",
+      siret: "98765432100012",
+      address: "8 avenue Foch, 75016 Paris",
+      email: "contact@atelier.example",
+      phone: "01 23 45 67 89",
+      logoKey: key,
+    });
+    const [stored] = await owner.select().from(documents).where(eq(documents.id, quote.documentId!));
+    const file = await as(s.tenantId, (tx) =>
+      readDocumentFile(tx, store, s.tenantId, stored.currentVersionId!),
+    );
+    const text = await extractPdfText(file!.body);
+    expect(text).toContain("98765432100012");
+    expect(Buffer.from(file!.body).toString("latin1")).toContain("/Subtype /Image");
+
+    // Logo retiré : absent des pièces suivantes, gardé sur celles déjà émises.
+    await as(s.tenantId, (tx) => removeInvoiceLogo(tx, s.tenantId));
+    const next = await as(s.tenantId, (tx) =>
+      issueQuote(tx, store, s.tenantId, {
+        customerName: "Zoé",
+        lines: [line("Soin", 5000)],
+        validityDays: 30,
+        userId: null,
+      }),
+    );
+    expect(next.seller.logoKey).toBeNull();
+    expect((await as(s.tenantId, (tx) => getQuote(tx, s.tenantId, quote.id)))!.quote.seller.logoKey).toBe(
+      key,
+    );
+
+    // Hors de ces informations, l'entreprise reste en lecture seule pour la gérante.
+    expect(
+      await pgErrorCode(
+        as(s.tenantId, (tx) =>
+          tx.update(businesses).set({ name: "Autre" }).where(eq(businesses.id, s.businessId)),
+        ),
+      ),
+    ).toBe("42501");
+  });
+
+  it("modifier un devis : nouvelle version numérotée, l'ancienne marquée « remplacé »", async () => {
+    const s = await setup();
+    const first = await as(s.tenantId, (tx) =>
+      issueQuote(
+        tx,
+        store,
+        s.tenantId,
+        { customerName: "Léa", lines: [line("Soin", 5000)], validityDays: 30, userId: null },
+        NOW,
+      ),
+    );
+    const revised = await as(s.tenantId, (tx) =>
+      reviseQuote(
+        tx,
+        store,
+        s.tenantId,
+        {
+          quoteId: first.id,
+          customerName: "Léa Dupont",
+          lines: [line("Soin", 5000), line("Massage", 7000)],
+          validityDays: 15,
+          userId: null,
+        },
+        NOW,
+      ),
+    );
+    expect(revised.number).not.toBe(first.number);
+    expect(revised.totalCents).toBe(12000);
+    const old = (await as(s.tenantId, (tx) => getQuote(tx, s.tenantId, first.id)))!.quote;
+    expect(old).toMatchObject({ status: "replaced", replacedById: revised.id, totalCents: 5000 });
+    // Un devis remplacé ne se modifie, ne s'accepte ni ne se facture plus.
+    expect(
+      await errorCode(
+        as(s.tenantId, (tx) =>
+          reviseQuote(tx, store, s.tenantId, {
+            quoteId: first.id,
+            customerName: "Léa",
+            lines: [line("Soin", 1000)],
+            validityDays: 30,
+            userId: null,
+          }),
+        ),
+      ),
+    ).toBe("quote_replaced");
+    expect(
+      await errorCode(
+        as(s.tenantId, (tx) => setQuoteStatus(tx, s.tenantId, { quoteId: first.id, status: "accepted" })),
+      ),
+    ).toBe("quote_replaced");
+    expect(
+      await errorCode(
+        as(s.tenantId, (tx) =>
+          invoiceQuote(tx, store, s.tenantId, { quoteId: first.id, send: false, userId: null }),
+        ),
+      ),
+    ).toBe("quote_replaced");
+    // Le lien vers la nouvelle version ne se réécrit pas.
+    expect(
+      await pgErrorCode(
+        as(s.tenantId, (tx) =>
+          tx.update(quotes).set({ replacedById: first.id }).where(eq(quotes.id, first.id)),
+        ),
+      ),
+    ).not.toBeNull();
+  });
+
+  it("modifier une facture : l'ancienne annulée par un avoir, une facture corrigée émise", async () => {
+    const s = await setup();
+    const invoice = await as(s.tenantId, (tx) =>
+      issueInvoice(
+        tx,
+        store,
+        s.tenantId,
+        { customerName: "Léa", lines: [line("Soin", 5000)], userId: null },
+        NOW,
+      ),
+    );
+    const { invoice: corrected, credit } = await as(s.tenantId, (tx) =>
+      correctInvoice(
+        tx,
+        store,
+        s.tenantId,
+        {
+          invoiceId: invoice.id,
+          customerName: "Léa Dupont",
+          lines: [line("Soin", 4500)],
+          userId: null,
+        },
+        NOW,
+      ),
+    );
+    expect(credit).toMatchObject({ kind: "credit_note", creditOfId: invoice.id, totalCents: -5000 });
+    expect(credit.reason).toBeTruthy();
+    expect(corrected).toMatchObject({ kind: "invoice", customerName: "Léa Dupont", totalCents: 4500 });
+    expect(corrected.number).not.toBe(invoice.number);
+    const original = await as(s.tenantId, (tx) => getInvoice(tx, s.tenantId, invoice.id));
+    expect(original?.related?.id).toBe(credit.id);
+    expect(
+      await errorCode(
+        as(s.tenantId, (tx) =>
+          correctInvoice(tx, store, s.tenantId, {
+            invoiceId: invoice.id,
+            customerName: "Léa",
+            lines: [line("Soin", 1000)],
+            userId: null,
+          }),
+        ),
+      ),
+    ).toBe("invoice_already_credited");
   });
 });

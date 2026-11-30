@@ -84,11 +84,21 @@ export default async function QuotesPage({
           )}
         </p>
       )}
-      {ready && (
+      {(ready || owner) && (
         <div className="flex flex-wrap gap-2">
-          <Link href={`${page.base}/documents/devis/nouveau`} className={`${ui.primaryButton} sm:w-auto`}>
-            {t("new")}
-          </Link>
+          {ready && (
+            <Link href={`${page.base}/documents/devis/nouveau`} className={`${ui.primaryButton} sm:w-auto`}>
+              {t("new")}
+            </Link>
+          )}
+          {owner && (
+            <Link
+              href={`${page.base}/documents/factures/reglages`}
+              className={`${ui.secondaryButton} sm:w-auto`}
+            >
+              {t("templateLink")}
+            </Link>
+          )}
         </div>
       )}
       <form className="flex gap-2" action={`/${page.locale}${page.base}/documents/devis`}>

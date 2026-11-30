@@ -7,8 +7,15 @@ import { ui } from "@/components/ui/styles";
 import { INVOICE_VAT_RATES } from "@/config/documents";
 import { Link } from "@/i18n/navigation";
 import { managerPage } from "@/lib/manager/page";
+import { TemplateHeader } from "@/components/manager/documents/TemplateHeader";
+import { invoiceLogoDataUrl } from "@/lib/documents/logo";
 import { invoicingSettings } from "@/modules/documents/invoices";
-import { saveInvoicingSettingsAction } from "../../actions";
+import {
+  removeInvoiceLogoAction,
+  saveInvoiceLogoAction,
+  saveInvoicingIdentityAction,
+  saveInvoicingSettingsAction,
+} from "../../actions";
 
 /** Réglages de facturation : identité (lue), régime de TVA, numérotation, mentions, automatismes. */
 export default async function InvoicingSettingsPage({
@@ -21,15 +28,8 @@ export default async function InvoicingSettingsPage({
   const { seller } = settings;
   const percent = (rate: number) =>
     `${new Intl.NumberFormat(page.locale, { maximumFractionDigits: 2 }).format(rate / 100)} %`;
-  const identity: [string, string | null][] = [
-    [t("identity.name"), seller.legalName ?? seller.name],
-    [t("identity.siret"), seller.siret],
-    [t("identity.address"), seller.address],
-    // Numéro de TVA : demandé seulement si l'entreprise facture la TVA.
-    ...(settings.vatRegime === "standard" || seller.vatNumber
-      ? [[t("identity.vatNumber"), seller.vatNumber] as [string, string | null]]
-      : []),
-  ];
+  const logo = await invoiceLogoDataUrl(seller.logoKey);
+  const missing = new Set(settings.missing);
 
   return (
     <div className="space-y-6">
@@ -46,9 +46,137 @@ export default async function InvoicingSettingsPage({
         <p className="mt-1 text-ink-soft">{t("subtitle")}</p>
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
+        <section className={panel} aria-labelledby="invoicing-identity">
+          <h2 id="invoicing-identity" className="font-display text-[1.1rem] font-semibold text-night">
+            {t("identity.title")}
+          </h2>
+          <p className="mt-1 mb-4 text-sm text-ink-soft">{t("identity.intro", { name: seller.name })}</p>
+          <ActionForm
+            action={saveInvoicingIdentityAction}
+            submitLabel={t("identity.save")}
+            successMessage={t("identity.saved")}
+            className="space-y-4"
+          >
+            <Hidden values={{ tenantId: page.tenantId }} />
+            <TextField
+              name="legalName"
+              label={t("identity.legalName")}
+              hint={t("identity.legalNameHint")}
+              defaultValue={settings.legalName}
+              autoComplete="organization"
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                name="siret"
+                label={t("identity.siret")}
+                hint={missing.has("siret") ? t("identity.required") : t("identity.siretHint")}
+                defaultValue={settings.siret}
+                inputMode="numeric"
+              />
+              <TextField
+                name="vatNumber"
+                label={t("identity.vatNumber")}
+                hint={missing.has("vatNumber") ? t("identity.required") : t("identity.vatNumberHint")}
+                defaultValue={settings.vatNumber}
+              />
+            </div>
+            <TextField
+              name="addressLine1"
+              label={t("identity.address")}
+              hint={missing.has("address") ? t("identity.required") : undefined}
+              defaultValue={settings.addressLine1}
+              placeholder={settings.addressLine1 ? undefined : (seller.address ?? undefined)}
+              autoComplete="street-address"
+            />
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
+              <TextField
+                name="postalCode"
+                label={t("identity.postalCode")}
+                defaultValue={settings.postalCode}
+                inputMode="numeric"
+                autoComplete="postal-code"
+              />
+              <TextField
+                name="city"
+                label={t("identity.city")}
+                defaultValue={settings.city}
+                autoComplete="address-level2"
+              />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                name="email"
+                type="email"
+                label={t("identity.email")}
+                defaultValue={settings.email}
+                placeholder={settings.tenantEmail ?? undefined}
+                inputMode="email"
+                autoComplete="email"
+              />
+              <TextField
+                name="phone"
+                type="tel"
+                label={t("identity.phone")}
+                defaultValue={settings.phone}
+                placeholder={settings.tenantPhone ?? undefined}
+                autoComplete="tel"
+              />
+            </div>
+            <p className="text-sm text-ink-soft">{t("identity.fallback")}</p>
+          </ActionForm>
+        </section>
+
+        <div className="space-y-4">
+          <TemplateHeader
+            seller={seller}
+            logo={logo}
+            editHref={null}
+            showVat={settings.vatRegime === "standard"}
+          />
+          <section className={panel} aria-labelledby="invoicing-logo">
+            <h2 id="invoicing-logo" className="font-display text-[1.1rem] font-semibold text-night">
+              {t("identity.logoTitle")}
+            </h2>
+            <p className="mt-1 mb-3 text-sm text-ink-soft">{t("identity.logoHint")}</p>
+            <ActionForm
+              action={saveInvoiceLogoAction}
+              submitLabel={t("identity.logoSave")}
+              variant="secondary"
+              resetOnSuccess
+              className="space-y-3"
+            >
+              <Hidden values={{ tenantId: page.tenantId }} />
+              <label htmlFor="invoice-logo" className={ui.label}>
+                {logo ? t("identity.logoReplace") : t("identity.logoChoose")}
+              </label>
+              <input
+                id="invoice-logo"
+                name="logo"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                required
+                className={ui.fileInput}
+              />
+            </ActionForm>
+            {logo && (
+              <ActionForm
+                action={removeInvoiceLogoAction}
+                submitLabel={t("identity.logoRemove")}
+                variant="secondary"
+                confirm={t("identity.logoRemoveConfirm")}
+                className="mt-3"
+              >
+                <Hidden values={{ tenantId: page.tenantId }} />
+              </ActionForm>
+            )}
+          </section>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
         <section className={panel} aria-labelledby="invoicing-form">
-          <h2 id="invoicing-form" className="sr-only">
-            {t("title")}
+          <h2 id="invoicing-form" className="mb-4 font-display text-[1.1rem] font-semibold text-night">
+            {t("settingsTitle")}
           </h2>
           <ActionForm action={saveInvoicingSettingsAction} submitLabel={t("save")} className="space-y-5">
             <Hidden values={{ tenantId: page.tenantId }} />
@@ -142,22 +270,6 @@ export default async function InvoicingSettingsPage({
         </section>
 
         <div className="space-y-4">
-          <section className={panel} aria-labelledby="invoicing-identity">
-            <h2 id="invoicing-identity" className="mb-3 font-display text-[1.1rem] font-semibold text-night">
-              {t("identity.title")}
-            </h2>
-            <dl className="space-y-2 text-sm">
-              {identity.map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-ink-soft">{label}</dt>
-                  <dd className={value ? "text-night" : "text-danger-ink"}>
-                    {value ?? t("identity.missing")}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-3 text-sm text-ink-soft">{t("identity.change")}</p>
-          </section>
           <p className="text-sm text-ink-soft">{t("legal")}</p>
         </div>
       </div>

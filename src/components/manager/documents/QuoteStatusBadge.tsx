@@ -5,6 +5,7 @@ const STYLES: Record<string, string> = {
   accepted: "bg-success-soft text-success-ink",
   declined: "bg-danger-soft text-danger-ink",
   invoiced: "bg-accent-soft text-accent-strong",
+  replaced: "bg-mist-50 text-ink-soft line-through decoration-1",
 };
 
 export function QuoteStatusBadge({ status, label }: { status: string; label: string }) {

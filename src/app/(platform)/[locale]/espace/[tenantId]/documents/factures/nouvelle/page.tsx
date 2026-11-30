@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { InvoiceForm, type InvoiceDraft } from "@/components/manager/documents/InvoiceForm";
+import { TemplateHeader } from "@/components/manager/documents/TemplateHeader";
 import { ui } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
+import { invoiceLogoDataUrl } from "@/lib/documents/logo";
 import { managerPage } from "@/lib/manager/page";
 import {
   appointmentInvoiceDraft,
@@ -11,6 +13,7 @@ import {
   invoicingSettings,
   shopOrderInvoiceDraft,
 } from "@/modules/documents/invoices";
+import { canAccess } from "@/modules/team/access";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -65,12 +68,13 @@ export default async function NewInvoicePage({
   if (!data) notFound();
   const { settings, existing, draft, corrects } = data;
   const back = `${page.base}/documents/factures`;
+  const logo = await invoiceLogoDataUrl(settings.seller.logoKey);
 
   return (
     <div className="space-y-6">
       <div>
         <Link
-          href={back}
+          href={corrects ? `${back}/${corrects.id}` : back}
           className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
         >
           {t("backList")}
@@ -90,9 +94,13 @@ export default async function NewInvoicePage({
       {settings.missing.length > 0 ? (
         <p className={ui.warning}>
           {t("notReady")}{" "}
-          <Link href={`${back}/reglages`} className="font-medium underline">
-            {t("notReadyLink")}
-          </Link>
+          {canAccess(page.space, "owner") ? (
+            <Link href={`${back}/reglages`} className="font-medium underline">
+              {t("notReadyLink")}
+            </Link>
+          ) : (
+            t("notReadyOwner")
+          )}
         </p>
       ) : existing ? (
         <p className={ui.warning}>
@@ -105,7 +113,13 @@ export default async function NewInvoicePage({
           </Link>
         </p>
       ) : (
-        <div className="max-w-2xl">
+        <div className="max-w-2xl space-y-6">
+          <TemplateHeader
+            seller={settings.seller}
+            logo={logo}
+            editHref={canAccess(page.space, "owner") ? `${back}/reglages` : null}
+            showVat={settings.vatRegime === "standard"}
+          />
           <InvoiceForm
             tenantId={page.tenantId}
             draft={draft}

@@ -2896,6 +2896,7 @@
     "invoice_no_email": "Aucune adresse e-mail n'est indiquée sur cette facture.",
     "quote_invoiced": "Ce devis est déjà transformé en facture : il ne peut plus changer.",
     "quote_declined": "Ce devis est refusé : remettez-le en attente avant d'en faire une facture.",
+    "quote_replaced": "Ce devis a été remplacé par une version modifiée : ouvrez la nouvelle version.",
     "form_empty": "Ajoutez au moins une question, ou demandez une signature.",
     "form_no_email": "Cette cliente n'a pas d'adresse e-mail : remplissez le formulaire avec elle, sur place.",
     "form_already_completed": "Ce formulaire est déjà rempli.",
@@ -5363,7 +5364,7 @@
         "notReadyLink": "Ouvrir les réglages",
         "notReadyOwner": "Demandez à la gérante de compléter les réglages de facturation.",
         "new": "Nouvelle facture",
-        "settingsLink": "Réglages",
+        "settingsLink": "Modèle et réglages",
         "export": "Fichier pour mon comptable",
         "search": "Numéro ou nom de la cliente",
         "searchButton": "Rechercher",
@@ -5440,18 +5441,18 @@
           "send": "Envoyer la facture à {email} par e-mail",
           "sendNoEmail": "Ajoutez un e-mail pour pouvoir l'envoyer",
           "amountError": "Vérifiez les montants et les quantités (ex. : 45,50).",
-          "confirm": "Émettre cette facture ? Elle reçoit un numéro et ne pourra plus être modifiée (seulement annulée par un avoir).",
+          "confirm": "Émettre cette facture ? Elle reçoit un numéro et est rangée dans vos documents. Pour la changer ensuite, utilisez « Modifier » : la loi impose de l'annuler par un avoir.",
           "confirmCorrection": "Émettre la facture corrigée ? L'ancienne sera annulée par un avoir ; la nouvelle reçoit un numéro et ne pourra plus être modifiée directement.",
           "issue": "Émettre la facture",
           "issueCorrection": "Émettre la facture corrigée",
           "issuing": "Émission…",
-          "finalHint": "Une fois émise, la facture est numérotée, rangée dans vos documents et verrouillée.",
+          "finalHint": "Une fois émise, la facture est numérotée et rangée dans vos documents. « Modifier » permet ensuite de la corriger.",
           "networkError": "La facture n'a pas pu être émise. Vérifiez la connexion et réessayez."
         },
         "settings": {
           "back": "← Factures",
-          "title": "Réglages de facturation",
-          "subtitle": "Ces informations figurent sur chaque facture. Elles s'appliquent aux factures suivantes, jamais à celles déjà émises.",
+          "title": "Modèle de facture et de devis",
+          "subtitle": "Rempli une fois, repris sur chaque facture et chaque devis, aussi par vos collaborateurs. Les changements valent pour les pièces suivantes, jamais pour celles déjà émises.",
           "save": "Enregistrer",
           "choose": "À choisir",
           "vatRegime": "TVA",
@@ -5475,15 +5476,33 @@
           "autoSend": "Envoyer ces factures automatiques à la cliente par e-mail",
           "autoSendHint": "Si son adresse e-mail est connue.",
           "identity": {
-            "title": "Votre entreprise sur les factures",
-            "name": "Nom",
+            "title": "Votre entreprise",
+            "intro": "Le nom affiché, « {name} », est celui de votre site. Ces informations servent aussi aux mentions légales de votre site.",
+            "legalName": "Raison sociale (si différente du nom)",
+            "legalNameHint": "Ex. : « Dupont Marie EI » ou « Beauté SARL ».",
             "siret": "SIRET",
-            "address": "Adresse",
+            "siretHint": "14 chiffres.",
             "vatNumber": "N° de TVA intracommunautaire",
-            "missing": "À compléter",
-            "change": "Pour corriger ces informations, écrivez à l'assistance : elles servent aussi à vos mentions légales."
+            "vatNumberHint": "Seulement si vous facturez la TVA.",
+            "required": "À compléter pour émettre des factures et des devis.",
+            "address": "Adresse",
+            "postalCode": "Code postal",
+            "city": "Ville",
+            "email": "E-mail",
+            "phone": "Téléphone",
+            "fallback": "Laissés vides, l'adresse, l'e-mail et le téléphone de votre site sont utilisés.",
+            "save": "Enregistrer le modèle",
+            "saved": "Modèle enregistré : il sera repris sur les prochaines factures et les prochains devis.",
+            "logoTitle": "Logo",
+            "logoHint": "PNG ou JPG, 5 Mo au plus. Il apparaît en haut à gauche de vos factures et devis.",
+            "logoChoose": "Choisir un logo",
+            "logoReplace": "Remplacer le logo",
+            "logoSave": "Enregistrer le logo",
+            "logoRemove": "Retirer le logo",
+            "logoRemoveConfirm": "Retirer le logo des prochaines factures et des prochains devis ? Ceux déjà émis le gardent."
           },
-          "legal": "Les factures n'enregistrent pas les encaissements : elles ne remplacent pas un logiciel de caisse."
+          "legal": "Les factures n'enregistrent pas les encaissements : elles ne remplacent pas un logiciel de caisse.",
+          "settingsTitle": "Réglages de facturation"
         },
         "csv": {
           "invoice": "Facture",
@@ -5501,6 +5520,14 @@
             "Motif"
           ],
           "fileName": "factures-{year}"
+        },
+        "template": {
+          "title": "En-tête de vos factures et devis",
+          "edit": "Modifier le modèle",
+          "siret": "SIRET {value}",
+          "vatNumber": "TVA {value}",
+          "logoAlt": "Logo de l'entreprise",
+          "noLogo": "Pas de logo"
         }
       },
       "quotes": {
@@ -5527,7 +5554,8 @@
           "expired": "Expiré",
           "accepted": "Accepté",
           "declined": "Refusé",
-          "invoiced": "Facturé"
+          "invoiced": "Facturé",
+          "replaced": "Remplacé"
         },
         "validUntil": "Valable jusqu'au {date}",
         "pagination": "Pages",
@@ -5564,18 +5592,27 @@
         "invoiceNeedsPlan": "La transformation en facture demande les factures numérotées, comprises dans le pack {plans}.",
         "invoicedBy": "Ce devis a été transformé en facture <nowrap>{number}</nowrap>.",
         "openInvoice": "Voir la facture",
-        "redoHint": "Pour corriger un devis, refaites-en un nouveau (le contenu d'un devis émis ne change plus).",
+        "redoHint": "Pour changer ce devis, utilisez « Modifier » : une nouvelle version le remplace.",
         "form": {
           "name": "Nom sur le devis",
           "linesIntro": "Indiquez les prix proposés à la cliente.",
           "linesIntroVat": "Indiquez les prix TTC proposés à la cliente : le HT et la TVA sont calculés.",
           "send": "Envoyer le devis à {email} par e-mail",
-          "confirm": "Émettre ce devis ? Il reçoit un numéro et son contenu ne pourra plus être modifié.",
+          "confirm": "Émettre ce devis ? Il reçoit un numéro et est rangé dans vos documents. Vous pourrez le modifier ensuite.",
           "issue": "Émettre le devis",
           "issuing": "Émission…",
-          "finalHint": "Une fois émis, le devis est numéroté et rangé dans vos documents.",
-          "networkError": "Le devis n'a pas pu être émis. Vérifiez la connexion et réessayez."
-        }
+          "finalHint": "Une fois émis, le devis est numéroté et rangé dans vos documents. « Modifier » permet ensuite d'en faire une nouvelle version.",
+          "networkError": "Le devis n'a pas pu être émis. Vérifiez la connexion et réessayez.",
+          "confirmEdit": "Enregistrer le devis modifié ? Le devis {number} sera marqué « remplacé », et la nouvelle version recevra un nouveau numéro.",
+          "issueEdit": "Enregistrer le devis modifié",
+          "editHint": "Le devis {number} reste dans vos documents, marqué « remplacé » ; la version modifiée reçoit un nouveau numéro."
+        },
+        "edit": "Modifier le devis",
+        "editTitle": "Modifier le devis {number}",
+        "replacedBy": "Ce devis a été remplacé par le devis {number}.",
+        "openReplacement": "Ouvrir la nouvelle version",
+        "redoLocked": "Ce devis est déjà facturé ou remplacé : il ne peut plus être modifié.",
+        "templateLink": "Modèle et réglages"
       },
       "forms": {
         "back": "← Documents",
@@ -5703,12 +5740,30 @@
         "step2": "Choisissez le PDF",
         "change": "Changer d'outil",
         "tool": {
-          "edit": { "title": "Modifier", "desc": "Remplacer ou ajouter du texte, masquer une zone." },
-          "sign": { "title": "Signer", "desc": "Poser votre signature électronique." },
-          "stamp": { "title": "Tamponner", "desc": "Ajouter le tampon électronique de l'entreprise." },
-          "request": { "title": "Faire signer", "desc": "Envoyer le PDF à signer en ligne à un client." },
-          "pages": { "title": "Organiser les pages", "desc": "Réordonner, pivoter, supprimer ou extraire." },
-          "export": { "title": "Exporter", "desc": "Télécharger, protéger par mot de passe, partager." }
+          "edit": {
+            "title": "Modifier",
+            "desc": "Remplacer ou ajouter du texte, masquer une zone."
+          },
+          "sign": {
+            "title": "Signer",
+            "desc": "Poser votre signature électronique."
+          },
+          "stamp": {
+            "title": "Tamponner",
+            "desc": "Ajouter le tampon électronique de l'entreprise."
+          },
+          "request": {
+            "title": "Faire signer",
+            "desc": "Envoyer le PDF à signer en ligne à un client."
+          },
+          "pages": {
+            "title": "Organiser les pages",
+            "desc": "Réordonner, pivoter, supprimer ou extraire."
+          },
+          "export": {
+            "title": "Exporter",
+            "desc": "Télécharger, protéger par mot de passe, partager."
+          }
         },
         "search": "Nom du PDF ou du client",
         "searchButton": "Rechercher",

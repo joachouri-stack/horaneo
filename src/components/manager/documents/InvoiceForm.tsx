@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import {
   issueInvoiceAction,
   issueQuoteAction,
+  reviseQuoteAction,
 } from "@/app/(platform)/[locale]/espace/[tenantId]/documents/actions";
 import { ui } from "@/components/ui/styles";
 import {
@@ -55,6 +56,7 @@ export function InvoiceForm({
   catalog = [],
   validityDays: initialValidity = 30,
   correctsInvoiceId = null,
+  revisesQuote = null,
 }: {
   tenantId: string;
   draft: InvoiceDraft;
@@ -70,6 +72,8 @@ export function InvoiceForm({
   validityDays?: number;
   /** Modification d'une facture émise : elle sera annulée par un avoir et remplacée. */
   correctsInvoiceId?: string | null;
+  /** Modification d'un devis : une nouvelle version remplace celui-ci. */
+  revisesQuote?: { id: string; number: string } | null;
 }) {
   const tInvoice = useTranslations("manager.documents.invoices.form");
   const tQuote = useTranslations("manager.documents.quotes.form");
@@ -152,11 +156,19 @@ export function InvoiceForm({
       setError(t("amountError"));
       return;
     }
-    if (!window.confirm(correctsInvoiceId ? tInvoice("confirmCorrection") : t("confirm"))) return;
+    const confirmText = revisesQuote
+      ? tQuote("confirmEdit", { number: revisesQuote.number })
+      : correctsInvoiceId
+        ? tInvoice("confirmCorrection")
+        : t("confirm");
+    if (!window.confirm(confirmText)) return;
     setBusy(true);
     try {
+      const quotePayload = { ...payload, validityDays: Number(validity) };
       const result = quote
-        ? await issueQuoteAction(tenantId, { ...payload, validityDays: Number(validity) })
+        ? revisesQuote
+          ? await reviseQuoteAction(tenantId, revisesQuote.id, quotePayload)
+          : await issueQuoteAction(tenantId, quotePayload)
         : await issueInvoiceAction(tenantId, payload);
       if (!result.ok) {
         setError(tErrors(result.error));
@@ -392,9 +404,17 @@ export function InvoiceForm({
           </p>
         )}
         <button type="submit" disabled={busy} className={`${ui.primaryButton} sm:w-auto`}>
-          {busy ? t("issuing") : correctsInvoiceId ? tInvoice("issueCorrection") : t("issue")}
+          {busy
+            ? t("issuing")
+            : revisesQuote
+              ? tQuote("issueEdit")
+              : correctsInvoiceId
+                ? tInvoice("issueCorrection")
+                : t("issue")}
         </button>
-        <p className="text-sm text-ink-soft">{t("finalHint")}</p>
+        <p className="text-sm text-ink-soft">
+          {revisesQuote ? tQuote("editHint", { number: revisesQuote.number }) : t("finalHint")}
+        </p>
       </section>
     </form>
   );

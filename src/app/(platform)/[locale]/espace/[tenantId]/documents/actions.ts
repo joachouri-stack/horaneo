@@ -38,10 +38,13 @@ import {
   correctInvoice,
   creditInvoice,
   issueInvoice,
+  removeInvoiceLogo,
+  saveInvoiceLogo,
   sendInvoice,
+  updateInvoicingIdentity,
   updateInvoicingSettings,
 } from "@/modules/documents/invoices";
-import { invoiceQuote, issueQuote, sendQuote, setQuoteStatus } from "@/modules/documents/quotes";
+import { invoiceQuote, issueQuote, reviseQuote, sendQuote, setQuoteStatus } from "@/modules/documents/quotes";
 import { sendQueuedSoon } from "@/lib/jobs/tick";
 import { formLinkToken } from "@/lib/documents/form-link";
 import { cancelForm, deleteTemplate, requestForm, saveTemplate } from "@/modules/documents/forms";
@@ -409,6 +412,55 @@ export async function saveInvoicingSettingsAction(_previous: Previous, data: For
         : undefined,
     }),
   );
+}
+
+/** Modèle des factures et devis : identité de l'entreprise (gérante seulement). */
+export async function saveInvoicingIdentityAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "owner", "invoicing.identity_updated", (tx) =>
+    updateInvoicingIdentity(tx, tenantId, {
+      legalName: form.text(data, "legalName"),
+      siret: form.text(data, "siret"),
+      vatNumber: form.text(data, "vatNumber"),
+      addressLine1: form.text(data, "addressLine1"),
+      postalCode: form.text(data, "postalCode"),
+      city: form.text(data, "city"),
+      email: form.text(data, "email"),
+      phone: form.text(data, "phone"),
+    }),
+  );
+}
+
+/** Logo du modèle : nouvelle image (gérante seulement). */
+export async function saveInvoiceLogoAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const bytes = (await form.file(data, "logo")) ?? new Uint8Array();
+  return managerMutation(tenantId, "owner", "invoicing.logo_updated", async (tx) => {
+    await saveInvoiceLogo(tx, documentStorage(), tenantId, { bytes });
+  });
+}
+
+export async function removeInvoiceLogoAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "owner", "invoicing.logo_removed", (tx) =>
+    removeInvoiceLogo(tx, tenantId),
+  );
+}
+
+/** « Modifier » un devis : nouvelle version, l'ancienne passe à « remplacé ». */
+export async function reviseQuoteAction(tenantId: string, quoteId: string, payload: unknown) {
+  const tenant = uuid.parse(tenantId);
+  const body = (payload ?? {}) as Parameters<typeof issueQuote>[3];
+  const result = await managerMutation(tenant, "documents", "quote.revised", async (tx, { userId }) => {
+    const quote = await reviseQuote(tx, documentStorage(), tenant, {
+      ...body,
+      quoteId: uuid.parse(quoteId),
+      userId,
+    });
+    return { id: quote.id, number: quote.number };
+  });
+  if (result.ok) sendQueuedSoon();
+  return result;
 }
 
 /**
