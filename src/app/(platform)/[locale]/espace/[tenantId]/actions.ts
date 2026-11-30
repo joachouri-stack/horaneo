@@ -56,7 +56,8 @@ import {
 } from "@/modules/agenda/actions";
 import { getPlanSlotsForRange, getSlotsForRange, loadBookingContext } from "@/modules/booking/availability";
 import { setOnlineBooking, updateBookingSettings } from "@/modules/booking/settings";
-import { disableCalendarFeed, renewCalendarFeed } from "@/modules/agenda/calendar-feed";
+import { calendarFeedState, disableCalendarFeed, renewCalendarFeed } from "@/modules/agenda/calendar-feed";
+import { calendarFeedToken } from "@/lib/calendar/feed-token";
 import { DATE_PATTERN, localToUtc, utcToLocal } from "@/modules/booking/time";
 import { REPEAT_MONTHS, REPEAT_WEEKS, seriesDates } from "@/modules/agenda/series";
 import {
@@ -1236,6 +1237,25 @@ export async function testPushAction(tenantId: string) {
 export async function renewCalendarFeedAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
   return managerMutation(tenantId, "owner", "calendar_feed.renewed", (tx) => renewCalendarFeed(tx, tenantId));
+}
+
+/**
+ * Relier l'agenda du téléphone en une touche (bandeau de l'agenda) : crée le lien d'abonnement
+ * s'il n'existe pas encore, et le renvoie pour l'ouvrir aussitôt dans le Calendrier.
+ */
+export async function connectPhoneCalendarAction(tenantId: string) {
+  const id = uuid.parse(tenantId);
+  return managerMutation(id, "owner", "calendar_feed.connected", async (tx) => {
+    const current = await calendarFeedState(tx, id);
+    const state = current.version > 0 ? current : await renewCalendarFeed(tx, id);
+    return {
+      url: `${publicAppUrl()}/api/calendar/${calendarFeedToken({
+        tenantId: id,
+        businessId: state.businessId,
+        version: state.version,
+      })}.ics`,
+    };
+  });
 }
 
 export async function disableCalendarFeedAction(_previous: Previous, data: FormData) {

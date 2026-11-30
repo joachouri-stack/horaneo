@@ -3430,7 +3430,9 @@
       "addedToCalendar": "Ajouter à mon agenda",
       "phoneCalendar": {
         "title": "Vos rendez-vous dans l'agenda de votre téléphone ?",
-        "text": "Reliez-le une fois (iPhone ou Android) : les nouveaux rendez-vous s'y ajoutent tout seuls."
+        "text": "Reliez-le une fois : les nouveaux rendez-vous s'y ajouteront tout seuls.",
+        "connect": "Relier",
+        "failed": "Le lien n'a pas pu être créé. Réessayez dans un instant."
       },
       "addedSeries": "{count, plural, one {# rendez-vous ajouté à l'agenda.} other {# rendez-vous ajoutés à l'agenda.}}",
       "addedSkipped": "Déjà pris, non ajoutés : {dates}.",
