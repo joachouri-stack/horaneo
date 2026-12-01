@@ -9,6 +9,7 @@ import { PriceTag } from "../PriceTag";
 import { ArrowIcon, CheckIcon } from "./icons";
 import { PillLink, Tag } from "./ui";
 import { OpenFromHash } from "./OpenFromHash";
+import { ScrollSpotlight } from "./ScrollSpotlight";
 
 type Site = NonNullable<SiteData>;
 
@@ -66,6 +67,7 @@ export async function ServiceAccordion({
   return (
     <div className="space-y-3">
       <OpenFromHash />
+      <ScrollSpotlight />
       {groups.map((group, position) => (
         <details
           key={group.id}
@@ -113,12 +115,14 @@ export async function ServiceAccordion({
               return (
                 <li
                   key={service.id}
-                  className="relative overflow-hidden rounded-[1.15rem] border border-site-border/70 bg-site-bg p-4 shadow-[0_2px_10px_-6px_rgba(0,0,0,0.12)] transition hover:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.22)] sm:p-5"
+                  data-spot
+                  className="group/svc relative overflow-hidden rounded-[1.15rem] border border-site-border/70 bg-site-bg p-4 shadow-[0_2px_10px_-6px_rgba(0,0,0,0.12)] transition duration-300 ease-out hover:-translate-y-0.5 hover:border-site-accent/60 hover:shadow-[0_16px_32px_-16px_rgba(0,0,0,0.3)] data-[spotlight=true]:-translate-y-0.5 data-[spotlight=true]:border-site-accent/60 data-[spotlight=true]:shadow-[0_16px_32px_-16px_rgba(0,0,0,0.3)] sm:p-5"
                 >
-                  {/* Filet de la couleur du site, à gauche de chaque carte. */}
+                  {/* Filet de la couleur du site, à gauche : il se remplit au survol, ou quand la carte
+                      passe au milieu de l'écran sur téléphone (comme les cartes de l'accueil). */}
                   <span
                     aria-hidden="true"
-                    className="absolute inset-y-4 left-0 w-1 rounded-r-full bg-site-accent/70"
+                    className="absolute inset-y-0 left-0 w-1 origin-top scale-y-[0.3] bg-site-accent transition-transform duration-500 ease-out group-hover/svc:scale-y-100 group-data-[spotlight=true]/svc:scale-y-100"
                   />
                   {/* Nom et prix sur la même ligne, comme une carte de soins. */}
                   <div className="flex items-start justify-between gap-3">
