@@ -250,32 +250,57 @@ export const planInput = z.object({
  * prochaines souscriptions ; les abonnements en cours gardent leur ancien prix.
  */
 /**
+ * Ce qui retient encore un pack : pack gratuit de repli (où passent les clients dont
+ * l'abonnement payant se termine), clients qui l'ont (avec le pack qu'ils prendront à la
+ * prochaine échéance s'ils en ont changé), abonnements qui doivent y passer, offres de
+ * lancement actives. Les clients supprimés (effacement en cours) ne comptent pas.
+ */
+export async function planUsage(tx: Transaction, planId: string) {
+  const nextPlan = alias(plans, "next_plan");
+  const clients = await tx
+    .select({
+      id: tenants.id,
+      name: tenants.name,
+      nextPlanName: nextPlan.name,
+      switchAt: subscriptions.currentPeriodEnd,
+    })
+    .from(tenants)
+    .leftJoin(subscriptions, eq(subscriptions.tenantId, tenants.id))
+    .leftJoin(nextPlan, eq(nextPlan.id, subscriptions.scheduledPlanId))
+    .where(and(eq(tenants.planId, planId), ne(tenants.status, "deleted")))
+    .orderBy(asc(tenants.name));
+  const incoming = await tx
+    .select({ id: tenants.id, name: tenants.name })
+    .from(subscriptions)
+    .innerJoin(tenants, eq(tenants.id, subscriptions.tenantId))
+    .where(eq(subscriptions.scheduledPlanId, planId))
+    .orderBy(asc(tenants.name));
+  const offers = await tx
+    .select({ id: launchOffers.id, title: launchOffers.title })
+    .from(launchOffers)
+    .where(and(eq(launchOffers.planId, planId), eq(launchOffers.isActive, true)));
+  const fallback = (await freePlan(tx)).id === planId;
+  return {
+    fallback,
+    clients,
+    incoming,
+    offers,
+    deletable: !fallback && clients.length === 0 && incoming.length === 0 && offers.length === 0,
+  };
+}
+
+/**
  * Supprime un ancien pack (plus en vente) qui n'est plus utilisé : il disparaît de l'admin
  * mais reste en base, car d'anciennes commandes et abonnements y renvoient. Refusé s'il est
- * en vente, si c'est le pack gratuit (repli en fin d'abonnement), si un client l'a encore,
- * si un abonnement doit y passer, ou si une offre de lancement active le propose.
+ * en vente, si c'est le pack gratuit de repli, ou s'il est encore utilisé (planUsage).
  */
 export async function archivePlan(tx: Transaction, planId: string, now = new Date()) {
   const [plan] = await tx.select().from(plans).where(eq(plans.id, planId));
   if (!plan || plan.archivedAt) throw new AppError("not_found");
   if (plan.isPublic) throw new AppError("plan_on_sale");
-  if ((await freePlan(tx)).id === plan.id) throw new AppError("plan_in_use");
-  const [client] = await tx
-    .select({ id: tenants.id })
-    .from(tenants)
-    .where(eq(tenants.planId, plan.id))
-    .limit(1);
-  const [scheduled] = await tx
-    .select({ id: subscriptions.id })
-    .from(subscriptions)
-    .where(eq(subscriptions.scheduledPlanId, plan.id))
-    .limit(1);
-  const [offer] = await tx
-    .select({ id: launchOffers.id })
-    .from(launchOffers)
-    .where(and(eq(launchOffers.planId, plan.id), eq(launchOffers.isActive, true)))
-    .limit(1);
-  if (client || scheduled || offer) throw new AppError("plan_in_use");
+  const usage = await planUsage(tx, plan.id);
+  if (usage.fallback) throw new AppError("plan_is_fallback");
+  if (!usage.deletable) throw new AppError("plan_in_use");
   await tx.update(plans).set({ archivedAt: now }).where(eq(plans.id, plan.id));
   return { code: plan.code };
 }

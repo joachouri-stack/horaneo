@@ -2511,7 +2511,14 @@
       "signatureRequestsPerMonth": "Demandes de signature par mois",
       "delete": "Supprimer ce pack",
       "deleteConfirm": "Supprimer définitivement ce pack ? Il disparaîtra de l'admin (les anciennes commandes le gardent dans leur historique).",
-      "deleteHint": "Possible quand plus aucun client n'a ce pack."
+      "deleteHint": "Possible quand plus aucun client n'a ce pack.",
+      "fallbackNote": "Pack gratuit de repli : un client dont l'abonnement payant se termine (résiliation ou impayé) passe automatiquement sur ce pack. Il ne peut donc pas être supprimé.",
+      "usedBy": "Encore utilisé par :",
+      "switching": "passe sur {plan} le {date}",
+      "switchingNoDate": "passe sur {plan} à sa prochaine échéance",
+      "incoming": "Doivent y passer à leur prochaine échéance :",
+      "offers": "Offre de lancement active :",
+      "usedHint": "Le bouton « Supprimer ce pack » apparaîtra quand plus personne ne l'utilise : un changement de pack prévu s'applique à la prochaine échéance du client, ou changez son pack depuis sa fiche s'il ne paie pas par carte."
     },
     "settings": {
       "title": "Réglages",
@@ -2972,6 +2979,7 @@
     "form_signature_missing": "Signez dans le cadre prévu.",
     "manual_time_missing": "Choisissez une heure : touchez un créneau libre, ou tapez-la dans le champ « Heure ».",
     "staff_lacks_service": "Ce membre ne fait pas cette prestation : ajoutez-la dans sa fiche (Équipe), ou choisissez un autre membre.",
+    "plan_is_fallback": "C'est le pack gratuit de repli : un client dont l'abonnement payant se termine passe sur ce pack. Il ne peut pas être supprimé.",
     "plan_in_use": "Ce pack est encore utilisé (un client l'a, un changement de pack ou une offre de lancement y renvoie) : passez d'abord ces clients sur un pack en vente.",
     "plan_on_sale": "Ce pack est en vente : retirez-le d'abord de la vente."
   },

@@ -69,6 +69,7 @@ export type AppErrorCode =
   | "payment_provider_error"
   | "subscription_active"
   | "plan_in_use"
+  | "plan_is_fallback"
   | "plan_on_sale"
   | "already_customer"
   | "order_in_progress"

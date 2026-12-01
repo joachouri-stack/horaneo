@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withPlatform } from "@/db/access";
 import type { Transaction } from "@/db/client";
 import { plans, subscriptions, tenants } from "@/db/schema";
-import { archivePlan } from "@/modules/billing/admin";
+import { archivePlan, planUsage } from "@/modules/billing/admin";
 import { AppError } from "@/modules/errors";
 import { getDashboardStats, listPlans } from "@/modules/tenants/queries";
 import { createTenant } from "@/modules/tenants/create";
@@ -46,8 +46,30 @@ describe.skipIf(!hasTestDatabase)("suppression d'un ancien pack", () => {
       createTenant(tx, { name: "Salon", slug, planCode: code, managerEmail: `${slug}@example.com` }),
     );
     expect(await errorCode(platform((tx) => archivePlan(tx, plan.id)))).toBe("plan_in_use");
-    // Client passé sur un pack en vente : supprimé, et caché de l'admin.
+    // Changement de pack prévu à l'échéance : l'admin voit qui retient le pack, et vers quoi il part.
     const [onSale] = await owner.select().from(plans).where(eq(plans.isPublic, true)).limit(1);
+    const switchAt = new Date("2027-01-05T00:00:00Z");
+    await owner.insert(subscriptions).values({
+      tenantId: tenant.id,
+      planId: plan.id,
+      status: "active",
+      scheduledPlanId: onSale.id,
+      currentPeriodEnd: switchAt,
+    });
+    const usage = await platform((tx) => planUsage(tx, plan.id));
+    expect(usage).toMatchObject({ fallback: false, deletable: false });
+    expect(usage.clients).toEqual([
+      expect.objectContaining({ id: tenant.id, name: "Salon", nextPlanName: onSale.name, switchAt }),
+    ]);
+    // Client supprimé (effacement en cours) : ne retient plus le pack.
+    await owner.update(tenants).set({ status: "deleted" }).where(eq(tenants.id, tenant.id));
+    expect((await platform((tx) => planUsage(tx, plan.id))).clients).toEqual([]);
+    await owner.update(tenants).set({ status: "active" }).where(eq(tenants.id, tenant.id));
+    await owner
+      .update(subscriptions)
+      .set({ scheduledPlanId: null })
+      .where(eq(subscriptions.tenantId, tenant.id));
+    // Client passé sur un pack en vente : supprimé, et caché de l'admin.
     await owner.update(tenants).set({ planId: onSale.id }).where(eq(tenants.id, tenant.id));
     expect(await platform((tx) => archivePlan(tx, plan.id))).toEqual({ code });
     expect((await platform((tx) => listPlans(tx))).map((item) => item.code)).not.toContain(code);
@@ -65,6 +87,10 @@ describe.skipIf(!hasTestDatabase)("suppression d'un ancien pack", () => {
 
   it("le pack gratuit (repli en fin d'abonnement) ne se supprime jamais", async () => {
     const [basic] = await owner.select().from(plans).where(eq(plans.priceCents, 0)).limit(1);
-    expect(await errorCode(platform((tx) => archivePlan(tx, basic.id)))).toBe("plan_in_use");
+    expect(await errorCode(platform((tx) => archivePlan(tx, basic.id)))).toBe("plan_is_fallback");
+    expect(await platform((tx) => planUsage(tx, basic.id))).toMatchObject({
+      fallback: true,
+      deletable: false,
+    });
   });
 });
