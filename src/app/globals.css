@@ -848,3 +848,14 @@ body {
   top: 0;
   left: 0;
 }
+
+/* Site client : avec la bulle « Une question ? », un peu d'espace sous le pied de page
+   (ordinateur et tablette ; sur téléphone, le pied de page en prévoit déjà) pour qu'elle
+   ne cache aucun lien une fois tout en bas. */
+@media (min-width: 40rem) {
+  body:has([data-chat-widget]) footer::after {
+    content: "";
+    display: block;
+    height: 4.5rem;
+  }
+}

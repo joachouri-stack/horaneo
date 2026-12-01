@@ -196,7 +196,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
       : null;
 
   return (
-    <main id="contenu" className="mx-auto max-w-3xl px-4 py-10">
+    <main id="contenu" className="mx-auto max-w-3xl px-4 py-10 lg:max-w-4xl">
       <h1 className={multi ? "sr-only" : "mb-6 font-site-display text-4xl font-semibold text-site-heading"}>
         {t("title")}
       </h1>
