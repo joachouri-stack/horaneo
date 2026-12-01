@@ -85,6 +85,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
       "monthly_summary_time",
       "birthday_message_time",
       "winback_message_time",
+      "attendance_reminder_time",
       "legal_infrastructure",
       "social_youtube",
       "social_tiktok",
@@ -510,6 +511,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
               <div className="grid gap-4 sm:grid-cols-2">
                 {field("daily_summary_time", "time")}
                 {field("monthly_summary_time", "time")}
+                {field("attendance_reminder_time", "time")}
                 {field("sms_warning_percent", "number", t("smsWarningHint"))}
               </div>
             </Section>

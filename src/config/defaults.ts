@@ -126,6 +126,8 @@ export const DEFAULT_PLATFORM_SETTINGS = {
   email_reminder_hours_before: 24,
   /** Heure locale du résumé du lendemain envoyé à la gérante. */
   daily_summary_time: "19:00",
+  /** Heure locale du rappel à la gérante : rendez-vous du jour encore à pointer (venu ou absent). */
+  attendance_reminder_time: "20:00",
   /** Heure locale du résumé mensuel, le 1er du mois. */
   monthly_summary_time: "08:00",
   /** Heure locale de l'e-mail d'anniversaire envoyé aux clientes (offre de l'entreprise). */

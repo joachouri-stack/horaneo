@@ -45,6 +45,7 @@ export const MESSAGE_TEMPLATES = [
   "manager.shop_order",
   "manager.data_request",
   "manager.push_test",
+  "manager.attendance_reminder",
   "manager.stripe_invite",
   "manager.refund_failed",
   "manager.site_review",
@@ -81,6 +82,7 @@ export type MessageTemplate = (typeof MESSAGE_TEMPLATES)[number];
 export function channelOf(template: MessageTemplate) {
   if (
     template === "manager.push_test" ||
+    template === "manager.attendance_reminder" ||
     template === "admin.update_request" ||
     template === "admin.push_test"
   )
