@@ -7,7 +7,7 @@ import { visibleSections } from "@/modules/site/data";
 import { addressParts, directionsUrl, formatClock, summarizeHours } from "@/modules/site/format";
 import { businessPath, SITE_PATHS } from "@/modules/site/paths";
 import { SiteImage } from "../SiteImage";
-import { AtelierBrand, logoFit } from "./AtelierHeader";
+import { AtelierBrand, isWideLogo, logoFit } from "./AtelierHeader";
 import { FacebookIcon, InstagramIcon } from "./icons";
 import { PillLink } from "./ui";
 
@@ -278,9 +278,21 @@ export async function AtelierFooter({ site }: { site: Site }) {
         {/* Le logo en grand, centré au-dessus du trait orné et du nom. */}
         {site.logo && (
           <div className="mb-6 flex justify-center px-4">
-            <span className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-white shadow-[0_14px_34px_rgba(0,0,0,.3)] ring-4 ring-site-bg/15 sm:h-40 sm:w-40">
-              <SiteImage image={site.logo} alt="" sizes="160px" className={logoFit(site.logo)} />
-            </span>
+            {isWideLogo(site.logo) ? (
+              // Logo en largeur : sur une carte claire (fond foncé), sans le rogner en rond.
+              <span className="flex rounded-3xl bg-white px-6 py-4 shadow-[0_14px_34px_rgba(0,0,0,.3)] ring-4 ring-site-bg/15">
+                <SiteImage
+                  image={site.logo}
+                  alt=""
+                  sizes="320px"
+                  className="h-20 w-auto max-w-[18rem] object-contain sm:h-24"
+                />
+              </span>
+            ) : (
+              <span className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-white shadow-[0_14px_34px_rgba(0,0,0,.3)] ring-4 ring-site-bg/15 sm:h-40 sm:w-40">
+                <SiteImage image={site.logo} alt="" sizes="160px" className={logoFit(site.logo)} />
+              </span>
+            )}
           </div>
         )}
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 sm:px-8">
