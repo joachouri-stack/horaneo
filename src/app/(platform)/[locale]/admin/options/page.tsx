@@ -1,7 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, TextField, ToggleField } from "@/components/admin/fields";
-import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/manager/BackLink";
 import { ui } from "@/components/ui/styles";
 import { pickLocalized } from "@/i18n/locales";
 import { resolveLocale } from "@/i18n/translator";
@@ -27,14 +27,9 @@ export default async function OptionsPage({ params }: PageProps<"/[locale]/admin
   };
   return (
     <main id="contenu" className="mx-auto max-w-4xl space-y-6 px-4 py-8">
-      <h1 className="text-3xl font-extrabold">{t("title")}</h1>
       {/* Page hors menu : on y arrive depuis Réglages → Prix (options payantes à la carte). */}
-      <Link
-        href="/admin/reglages"
-        className="inline-flex min-h-11 items-center font-semibold text-night underline"
-      >
-        {t("backToSettings")}
-      </Link>
+      <BackLink href="/admin/reglages">{t("backToSettings")}</BackLink>
+      <h1 className="text-3xl font-extrabold">{t("title")}</h1>
       <p className="text-ink/80">{t("intro")}</p>
       {options.map((option) => (
         // Une option repliée : son nom, son tarif et sa disponibilité ; on l'ouvre pour la modifier.

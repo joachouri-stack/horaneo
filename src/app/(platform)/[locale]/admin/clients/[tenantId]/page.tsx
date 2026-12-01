@@ -233,7 +233,7 @@ export default async function TenantOverviewPage({
           {tenant.phone && <p className="mt-4 text-sm text-ink/70">{formatPhone(tenant.phone)}</p>}
           {/* Pays, fuseau horaire et devise : rarement utiles, repliés. */}
           <details className="mt-2 text-sm text-ink/70">
-            <summary className="hn-summary cursor-pointer py-2 font-medium text-night">
+            <summary className="hn-summary flex min-h-11 cursor-pointer items-center font-medium text-night">
               {t("moreInfo")}
             </summary>
             <p className="pb-1">

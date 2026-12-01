@@ -69,7 +69,7 @@ export default async function BillingAdminPage({ params }: PageProps<"/[locale]/
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <Link
                   href={`/admin/clients/${sub.tenantId}`}
-                  className="text-lg font-bold text-night underline"
+                  className="inline-flex min-h-11 items-center text-lg font-bold text-night underline"
                 >
                   {tenantName}
                 </Link>
