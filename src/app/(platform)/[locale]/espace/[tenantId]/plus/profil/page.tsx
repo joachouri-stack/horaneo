@@ -10,7 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { managerPage } from "@/lib/manager/page";
 import { storage } from "@/lib/storage";
 import { ownerCardMember } from "@/modules/team/staff";
-import { businessPhotoAction, businessTextsAction } from "../../actions";
+import { businessLogoAction, businessPhotoAction, businessTextsAction } from "../../actions";
 
 /** « Plus » → Mon profil : la photo de la gérante et sa présentation sur le site. */
 export default async function ProfilePage({ params }: PageProps<"/[locale]/espace/[tenantId]/plus/profil">) {
@@ -27,6 +27,19 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/espac
           ),
       )
     : [];
+  // Son logo (modèle Atelier : rond à côté de son nom sur sa carte du site).
+  const logoId = page.business.profile?.logoAssetId ?? null;
+  const [logo] =
+    page.tenant.templateKey === "atelier" && logoId
+      ? await page.db((tx) =>
+          tx
+            .select({ storageKey: assets.storageKey })
+            .from(assets)
+            .where(
+              and(eq(assets.tenantId, page.tenantId), eq(assets.id, logoId), eq(assets.status, "active")),
+            ),
+        )
+      : [];
   const profileName = page.multiBusiness ? page.business.name : page.tenant.name;
   // Textes de sa page, dans la langue principale du site (là où ils sont modifiés).
   const profile = page.business.profile;
@@ -83,6 +96,39 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/espac
           />
         </div>
       </section>
+
+      {page.tenant.templateKey === "atelier" && (
+        <section aria-labelledby="profile-logo" className={`${panel} flex items-center gap-4 !p-4 sm:!p-5`}>
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={storage().publicUrl(logo.storageKey)}
+              alt=""
+              className="size-20 shrink-0 rounded-full bg-white object-contain p-1.5 ring-1 ring-hairline"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="flex size-20 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-hairline text-xs text-ink-soft"
+            >
+              {t("logo.none")}
+            </span>
+          )}
+          <div className="min-w-0 space-y-1.5">
+            <h2 id="profile-logo" className="font-medium text-night">
+              {t("logo.title")}
+            </h2>
+            <p className="text-sm text-ink-soft">{t("logo.hint")}</p>
+            <StaffPhotoUpload
+              tenantId={page.tenantId}
+              staffId={page.business.id}
+              hasPhoto={Boolean(logo)}
+              action={businessLogoAction}
+              labels={{ add: t("logo.add"), change: t("logo.change"), remove: t("logo.remove") }}
+            />
+          </div>
+        </section>
+      )}
 
       {withTexts && (
         <section aria-labelledby="profile-texts" className={panel}>

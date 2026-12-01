@@ -43,6 +43,7 @@ import { setSmsOption } from "@/modules/billing/sms-option";
 import { openBillingPortal, requestPlanChange } from "@/modules/billing/subscriptions";
 import {
   assertPrimaryBusiness,
+  setBusinessLogo,
   setBusinessPhoto,
   updateBusinessTexts,
 } from "@/modules/businesses/businesses";
@@ -880,6 +881,28 @@ export async function businessPhotoAction(_previous: Previous, data: FormData) {
         replaces: current?.profile?.photoAssetId ?? null,
       });
       return setBusinessPhoto(tx, tenantId, businessId, asset.id);
+    },
+  );
+}
+
+/** Son logo (rond à côté de son nom sur sa carte du site) : ajouté, changé ou retiré par la gérante. */
+export async function businessLogoAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const remove = form.text(data, "operation") === "remove";
+  const bytes = remove ? null : ((await form.file(data, "file")) ?? new Uint8Array());
+  return managerPlatformMutation(
+    tenantId,
+    remove ? "business.logo_removed" : "business.logo_updated",
+    async (tx, { businessId, userId }) => {
+      if (!bytes) return setBusinessLogo(tx, tenantId, businessId, null);
+      // Type « logo » : transparence gardée, et pas compté dans les photos du pack. L'ancien
+      // logo est mis de côté par setBusinessLogo.
+      const asset = await uploadAsset(tx, storage(), tenantId, {
+        bytes,
+        kind: "logo",
+        uploadedByUserId: userId,
+      });
+      return setBusinessLogo(tx, tenantId, businessId, asset.id);
     },
   );
 }
