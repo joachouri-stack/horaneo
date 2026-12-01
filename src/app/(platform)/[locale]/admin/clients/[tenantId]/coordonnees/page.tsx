@@ -76,7 +76,7 @@ export default async function IdentityPage({
         <ActionForm
           action={updateContactBarAction}
           submitLabel={tCommon("save")}
-          className="grid gap-4 sm:grid-cols-2"
+          className="grid gap-4 sm:grid-cols-2 [&>button]:w-auto [&>button]:justify-self-start"
         >
           <Hidden values={{ tenantId }} />
           <SelectField
@@ -101,7 +101,7 @@ export default async function IdentityPage({
         <ActionForm
           action={updateSocialAction}
           submitLabel={tCommon("save")}
-          className="grid gap-4 sm:grid-cols-2"
+          className="grid gap-4 sm:grid-cols-2 [&>button]:w-auto [&>button]:justify-self-start"
         >
           <Hidden values={{ tenantId }} />
           <TextField
