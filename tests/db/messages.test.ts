@@ -36,6 +36,7 @@ import {
 } from "@/modules/notifications/feed";
 import { saveDevice } from "@/modules/notifications/devices";
 import { createUpdateRequest } from "@/modules/requests/update-requests";
+import { queueDiskAlert } from "@/modules/system/disk-alert";
 import { queueStripeInvite } from "@/modules/payments/connect";
 import { queueEmailReminders, queueSmsReminders, queueSummaries } from "@/modules/messages/schedule";
 import { smsSenderName } from "@/modules/messages/senders";
@@ -430,6 +431,42 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
         .where(eq(users.email, s.managerEmail));
       const feed = await asTenant(s.id, (tx) => listNotifications(tx, s.id, { userId: manager.id }));
       expect(feed).toEqual([]);
+      await owner.delete(users).where(eq(users.id, admin.id));
+    });
+
+    it("disque du serveur presque plein : une alerte par jour au plus, rien sous le seuil", async () => {
+      const day = new Date("2031-03-04T10:00:00Z");
+      const [admin] = await owner
+        .insert(users)
+        .values({ email: `admin-disk-${Date.now()}@example.com`, isPlatformAdmin: true })
+        .returning();
+      const queued = () =>
+        owner.select().from(messageLog).where(eq(messageLog.dedupeKey, "admin.disk_alert:2031-03-04"));
+      expect(await platform((tx) => queueDiskAlert(tx, { percent: 70, freeBytes: 30e9 }, 85, day))).toBe(
+        false,
+      );
+      expect(await queued()).toHaveLength(0);
+      expect(await platform((tx) => queueDiskAlert(tx, { percent: 91, freeBytes: 8.6e9 }, 85, day))).toBe(
+        true,
+      );
+      await platform((tx) => queueDiskAlert(tx, { percent: 93, freeBytes: 6e9 }, 85, day));
+      const rows = await queued();
+      expect(rows).toHaveLength(1);
+      fake.clear();
+      await dispatchMessages(platform, fake.senders, {
+        productName: "Horaneo",
+        appUrl: "http://localhost:3000",
+        now: day,
+        ids: rows.map((row) => row.id),
+      });
+      const mail = fake.emails.find((email) => email.to.includes(admin.email));
+      expect(mail?.subject).toBe("Disque du serveur plein à 91 %");
+      expect(mail?.text).toContain("il reste 8 Go");
+      await owner
+        .delete(messageLog)
+        .where(
+          inArray(messageLog.dedupeKey, ["admin.disk_alert:2031-03-04", "push:admin.disk_alert:2031-03-04"]),
+        );
       await owner.delete(users).where(eq(users.id, admin.id));
     });
 

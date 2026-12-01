@@ -18,6 +18,8 @@ import { processSignatureRequests } from "@/modules/documents/signatures";
 import { processAutoInvoices } from "@/modules/documents/invoices";
 import { processFormRequests } from "@/modules/documents/forms";
 import { dispatchMessages } from "@/modules/messages/dispatch";
+import { diskUsage } from "@/lib/system/disk";
+import { queueDiskAlert } from "@/modules/system/disk-alert";
 import {
   expireAllHolds,
   queueBirthdayOffers,
@@ -85,6 +87,11 @@ export async function runTick(now = new Date()) {
     const reviews = await platform((tx) => refreshGoogleReviews(tx, googlePlacesProvider(), now));
     // Nouveaux prix des packs : préavis puis application, abonné par abonné.
     const prices = await platform((tx) => applyPriceChanges(tx, billingGateway(), now));
+    // Disque du serveur presque plein : alerte aux administratrices (une fois par jour au plus).
+    const disk = await diskUsage();
+    const diskAlert = disk
+      ? await platform((tx) => queueDiskAlert(tx, disk, env().DISK_ALERT_PERCENT, now))
+      : false;
     const sent = { sent: 0, skipped: 0, blocked: 0, retried: 0, failed: 0 };
     // Jusqu'à 5 lots de 50 messages par passage.
     for (let round = 0; round < 5; round += 1) {
@@ -110,6 +117,8 @@ export async function runTick(now = new Date()) {
       forms,
       reviews,
       prices,
+      disk: disk?.percent ?? null,
+      diskAlert,
       messages: sent,
     };
   } finally {

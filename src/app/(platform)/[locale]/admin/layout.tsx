@@ -6,7 +6,8 @@ import { spaceClientMessages } from "@/i18n/client-messages";
 import { getMessages, getTranslations } from "next-intl/server";
 import { resolveLocale } from "@/i18n/translator";
 import { AppHeader } from "@/components/layout/AppHeader";
-import { publicAppUrl } from "@/config/env";
+import { env, publicAppUrl } from "@/config/env";
+import { diskUsage } from "@/lib/system/disk";
 import { adminQuery } from "@/lib/admin/mutation";
 import { countWaitingOrders } from "@/modules/orders/orders";
 import { countNewRequests } from "@/modules/requests/update-requests";
@@ -24,6 +25,11 @@ export default async function AdminLayout({ children }: LayoutProps<"/[locale]/a
   const waiting = await adminQuery(
     async (tx) => (await countWaitingOrders(tx)) + (await countNewRequests(tx)),
   ).catch(() => 0);
+  // Disque du serveur presque plein : bandeau en haut de chaque page (administratrice vérifiée).
+  const verified = await adminQuery(async () => true).catch(() => false);
+  const disk = verified ? await diskUsage() : null;
+  const diskFull = disk !== null && disk.percent >= env().DISK_ALERT_PERCENT;
+  const t = await getTranslations("admin");
   return (
     // Textes des composants du navigateur seulement (pas tout le fichier) : pages et réponses légères.
     <NextIntlClientProvider messages={spaceClientMessages(await getMessages())}>
@@ -32,7 +38,20 @@ export default async function AdminLayout({ children }: LayoutProps<"/[locale]/a
           (place réservée en bas des pages pour qu'elle ne cache rien). */}
       <div className="min-h-dvh bg-mist-50 lg:flex">
         <AdminNav badges={{ todo: waiting }} siteUrl={publicAppUrl()} />
-        <div className="min-w-0 flex-1 pb-24 lg:pb-0">{children}</div>
+        <div className="min-w-0 flex-1 pb-24 lg:pb-0">
+          {diskFull && (
+            <p
+              role="alert"
+              className="mx-4 mt-4 rounded-2xl bg-danger px-4 py-3 text-sm font-medium text-white sm:mx-6"
+            >
+              {t("diskBanner", {
+                percent: disk.percent,
+                free: Math.round((disk.freeBytes / 1024 ** 3) * 10) / 10,
+              })}
+            </p>
+          )}
+          {children}
+        </div>
       </div>
       <NotificationSound />
     </NextIntlClientProvider>
