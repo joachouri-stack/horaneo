@@ -79,6 +79,7 @@ import {
   PAGE_TEXT_FIELDS,
   pagePhotoId,
   replaceHomeCover,
+  restoreHomeCover,
   updatePageTexts,
   ensureSitePage,
   replacePagePhoto,
@@ -679,6 +680,16 @@ export async function restorePageVersionAction(_previous: Previous, data: FormDa
   return managerMutation(tenantId, "site", "page.version_restored", async (tx, context) => {
     await assertPrimaryBusiness(tx, tenantId, context.businessId, "site_content_primary_only");
     await restorePreviousVersion(tx, tenantId, pageKey);
+  });
+}
+
+/** Accueil : une grande photo retirée récemment, remise en place par la gérante. */
+export async function restoreHomeCoverAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const assetId = z.uuid().parse(form.text(data, "id"));
+  return managerMutation(tenantId, "site", "page.cover_restored", async (tx, context) => {
+    await assertPrimaryBusiness(tx, tenantId, context.businessId, "site_content_primary_only");
+    await restoreHomeCover(tx, tenantId, assetId);
   });
 }
 

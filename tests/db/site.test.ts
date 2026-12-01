@@ -12,6 +12,7 @@ import type { FileStorage } from "@/lib/storage/types";
 import { saveCategory, saveService } from "@/modules/catalog/services";
 import {
   replaceHomeCover,
+  restoreHomeCover,
   replacePagePhoto,
   restorePreviousVersion,
   updatePage,
@@ -217,6 +218,31 @@ describe.skipIf(!hasTestDatabase)("site d'un client : données affichées", () =
     const other = await newTenant("serenite");
     await expect(
       withTenant(other.id, (tx) => replaceHomeCover(tx, other.id, second.id), app),
+    ).rejects.toThrow();
+  });
+
+  it("grande photo retirée récemment : remise en place d'un geste, l'actuelle mise de côté", async () => {
+    const tenant = await newTenant("serenite");
+    const asManager = <T>(fn: (tx: Transaction) => Promise<T>) => withTenant(tenant.id, fn, app);
+    const upload = () =>
+      asManager(async (tx) =>
+        uploadAsset(tx, store, tenant.id, { bytes: await png(), kind: "cover", uploadedByUserId: null }),
+      );
+    const first = await upload();
+    await asManager((tx) => replaceHomeCover(tx, tenant.id, first.id));
+    const second = await upload();
+    await asManager((tx) => replaceHomeCover(tx, tenant.id, second.id));
+    // La première, mise de côté, revient sur l'accueil ; la deuxième part à son tour.
+    await asManager((tx) => restoreHomeCover(tx, tenant.id, first.id));
+    expect((await load(tenant.id))!.pages.home?.photo?.key).toBe(first.storageKey);
+    const [now] = await owner.select().from(assets).where(eq(assets.id, first.id));
+    expect(now.status).toBe("active");
+    const [previous] = await owner.select().from(assets).where(eq(assets.id, second.id));
+    expect(previous.status).toBe("replaced");
+    // Photo d'un autre site : refusée.
+    const other = await newTenant("serenite");
+    await expect(
+      withTenant(other.id, (tx) => restoreHomeCover(tx, other.id, second.id), app),
     ).rejects.toThrow();
   });
 

@@ -235,6 +235,20 @@ export async function replacePagePhoto(
   await retireIfUnused(tx, tenantId, previous, assetId);
 }
 
+/**
+ * Grande photo de l'accueil mise de côté (remplacée ou retirée), remise en place tant qu'elle
+ * est encore gardée ; la photo actuelle, s'il y en a une, est mise de côté à son tour.
+ */
+export async function restoreHomeCover(tx: Transaction, tenantId: string, assetId: string) {
+  const [asset] = await tx
+    .select({ kind: assets.kind, status: assets.status })
+    .from(assets)
+    .where(and(eq(assets.id, assetId), eq(assets.tenantId, tenantId)));
+  if (!asset || asset.kind !== "cover") throw new AppError("not_found");
+  if (asset.status === "replaced") await restoreAsset(tx, tenantId, assetId);
+  await replacePagePhoto(tx, tenantId, "home", assetId);
+}
+
 /** Photo qui ne sert plus sur aucune page : mise de côté (restaurable quelques jours). */
 async function retireIfUnused(
   tx: Transaction,
