@@ -40,3 +40,28 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  # Mise en ligne automatique : après des vérifications réussies sur main, Coolify redéploie.
+  # Sans les secrets COOLIFY_DEPLOY_URL et COOLIFY_TOKEN (GitHub → Settings → Secrets and
+  # variables → Actions), l'étape est sautée : déploiement à la main, comme avant.
+  deploy:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Une seule mise en ligne à la fois ; une plus récente remplace celle en attente.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      COOLIFY_DEPLOY_URL: ${{ secrets.COOLIFY_DEPLOY_URL }}
+      COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+    steps:
+      - name: Demander le déploiement à Coolify
+        run: |
+          if [ -z "$COOLIFY_DEPLOY_URL" ] || [ -z "$COOLIFY_TOKEN" ]; then
+            echo "Secrets Coolify absents : déploiement automatique non configuré, rien à faire."
+            exit 0
+          fi
+          curl -fsS --retry 3 --retry-delay 10 --max-time 60 \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" \
+            "$COOLIFY_DEPLOY_URL"

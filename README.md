@@ -462,3 +462,14 @@ Coolify construit l'application avec Nixpacks : `nixpacks.toml` y ajoute **qpdf*
 9. **Sauvegardes** (compartiment Cloudflare R2 `horaneo-sauvegardes`, clé R2 « Object Read & Write » limitée à ce compartiment) :
    - **Base de données** : Coolify → Storages S3 → ajouter le compartiment (région `auto`). Puis base PostgreSQL → onglet **Backups** → **+ Add**, fréquence `0 * * * *`, « S3 » coché. Restauration : base PostgreSQL → Configuration → **Import Backup** → « Restore from S3 » (remplace toutes les données).
    - **Logos et photos** (dossier `/app/storage`, volume persistant) : variables `BACKUP_S3_*` de `.env.example` dans l'application, puis Scheduled Task chaque nuit (`17 3 * * *`) avec la commande `pnpm files:backup`. Seuls les fichiers nouveaux ou modifiés partent, dans `fichiers/` ; rien n'est supprimé de la sauvegarde. Restauration : recopier `fichiers/` dans `/app/storage`.
+
+### Mise en ligne automatique
+
+Après chaque fusion sur `main`, le workflow GitHub « Vérifications » lance le déploiement dans Coolify, seulement si toutes les vérifications passent (étape `deploy`). À faire une seule fois :
+
+1. Coolify → application → **Webhooks** : copier l'adresse « Deploy Webhook ».
+2. Coolify → **Keys & Tokens** → **API tokens** : créer un jeton avec le droit « deploy ».
+3. GitHub → dépôt → Settings → Secrets and variables → Actions → **New repository secret** : `COOLIFY_DEPLOY_URL` (l'adresse du webhook) et `COOLIFY_TOKEN` (le jeton).
+4. Dans Coolify, laisser **Auto Deploy** désactivé : sinon chaque fusion déploie deux fois, et même quand les vérifications échouent.
+
+Sans ces secrets, l'étape `deploy` est simplement sautée : on déploie à la main, comme avant.
