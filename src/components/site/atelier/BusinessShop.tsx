@@ -13,12 +13,13 @@ export function BusinessShop({
   return (
     <div className={`flex items-center gap-4 ${className}`}>
       {business.logo && (
-        <span className="h-20 w-20 shrink-0 overflow-hidden rounded-full border border-site-border bg-white p-1.5 shadow-sm sm:h-24 sm:w-24">
+        // L'image remplit tout le cercle (recadrée au centre), sans marge blanche autour.
+        <span className="h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-white bg-white shadow-sm ring-1 ring-site-border sm:h-24 sm:w-24">
           <SiteImage
             image={business.logo}
             alt={business.shopName ? "" : business.logo.alt}
             sizes="96px"
-            className="h-full w-full object-contain"
+            className="h-full w-full object-cover"
           />
         </span>
       )}
