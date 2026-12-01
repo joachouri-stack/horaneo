@@ -201,7 +201,10 @@ export function ChatWidget({ businessName, contact }: { businessName: string; co
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="flex min-h-12 items-center gap-2 rounded-full bg-site-button px-4 font-semibold text-site-on-button shadow-[0_12px_30px_-12px_rgba(0,0,0,.45)]"
+        aria-label={open ? t("close") : t("open")}
+        // Téléphone, bulle fermée : un rond de 48 px (pictogramme seul) pour cacher le moins
+        // possible le texte de la page ; « Une question ? » reste lu par les lecteurs d'écran.
+        className={`flex min-h-12 items-center gap-2 rounded-full bg-site-button px-4 font-semibold text-site-on-button shadow-[0_12px_30px_-12px_rgba(0,0,0,.45)] ${open ? "" : "max-sm:size-12 max-sm:justify-center max-sm:px-0"}`}
       >
         <svg
           aria-hidden="true"
@@ -215,7 +218,9 @@ export function ChatWidget({ businessName, contact }: { businessName: string; co
         >
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
-        {open ? t("close") : t("open")}
+        <span aria-hidden="true" className={open ? "" : "max-sm:hidden"}>
+          {open ? t("close") : t("open")}
+        </span>
       </button>
     </div>
   );
