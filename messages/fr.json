@@ -3962,7 +3962,7 @@
       "referral": "Parrainage",
       "assistant": "Assistant IA",
       "settings": "Réglages",
-      "requests": "Demander une modification du site",
+      "requests": "Besoin d'aide ?",
       "help": "Aide",
       "payments": "Paiements en ligne",
       "shop": "Boutique",
@@ -3996,7 +3996,7 @@
         "referral": "Recommandez-nous et gagnez des mois offerts.",
         "assistant": "Il répond à vos clients sur votre site, 24 h/24.",
         "settings": "Réservation en ligne, horaires et informations.",
-        "requests": "Mise en page sur mesure : demandez un changement.",
+        "requests": "Une question, un changement sur votre site : écrivez-nous.",
         "customerData": "Copies et suppressions demandées par vos clients.",
         "help": "Questions fréquentes et contact du support.",
         "export": "Clients, rendez-vous et paiements en tableaux.",
@@ -4349,7 +4349,7 @@
       "withoutCommitment": "Sans engagement : frais de création de {fee}, payés maintenant",
       "options": "Vos options",
       "optionsNone": "Aucune option active pour le moment.",
-      "optionsHint": "Les rappels par SMS s'activent et s'arrêtent directement ci-dessus. Pour une autre option, écrivez-nous depuis Plus → « Demander une modification du site » : nous l'activons et elle s'ajoute à votre abonnement.",
+      "optionsHint": "Les rappels par SMS s'activent et s'arrêtent directement ci-dessus. Pour une autre option, écrivez-nous depuis Plus → « Besoin d'aide ? » : nous l'activons et elle s'ajoute à votre abonnement.",
       "billing": "Paiement",
       "billingMonthly": "Chaque mois : {amount} {display} par mois",
       "billingYearly": "À l'année : {amount} {display} par an{months, plural, =0 {} one { (# mois offert)} other { (# mois offerts)}}",
@@ -4418,11 +4418,11 @@
       "smsNone": "Vous n'avez pas de SMS en ce moment : aucun SMS ne part. <link>Activer l'option SMS</link>"
     },
     "requests": {
-      "title": "Demandes de modification",
-      "intro": "Mise en page ou demande particulière : décrivez ce que vous souhaitez changer. Vous êtes prévenue à chaque étape : en cours, puis faite.",
+      "title": "Besoin d'aide ?",
+      "intro": "Une question, un changement sur votre site (mise en page, demande particulière) : écrivez-nous. Vous êtes prévenue à chaque étape : en cours, puis faite.",
       "subject": "Sujet",
       "message": "Votre demande",
-      "send": "Envoyer la demande",
+      "send": "Nous écrire",
       "sent": "Demande envoyée. Nous revenons vers vous rapidement.",
       "history": "Vos demandes",
       "none": "Aucune demande pour le moment.",
@@ -4434,7 +4434,10 @@
       },
       "whatsapp": "Nous écrire sur WhatsApp",
       "whatsappHint": "Une question sur votre demande ? Écrivez-nous directement.",
-      "whatsappMessage": "Bonjour, c'est {name}. J'ai une question à propos de mon site."
+      "whatsappMessage": "Bonjour, c'est {name}. J'ai une question à propos de mon site.",
+      "homeText": "Une question ou un changement sur votre site ? Notre équipe vous répond.",
+      "homeAsk": "Nous écrire",
+      "whatsappShort": "WhatsApp"
     },
     "assistant": {
       "title": "Assistant IA",

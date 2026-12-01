@@ -15,6 +15,8 @@ import { dashboardStats, trendPercent } from "@/modules/stats/dashboard";
 import { openShopOrdersCount } from "@/modules/shop/orders";
 import { agendaStaffFilter, canAccess } from "@/modules/team/access";
 import { capitalize } from "@/lib/text";
+import { supportWhatsappHref } from "@/lib/support/whatsapp";
+import { WhatsAppButton } from "@/components/manager/WhatsAppButton";
 import { addDays, utcToLocal } from "@/modules/booking/time";
 
 /**
@@ -41,6 +43,12 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
         // Option « Rappels par SMS » : réglée par la gérante de l'entreprise principale.
         isOwner && page.business.isPrimary ? await smsOptionState(tx, page.tenantId) : null,
       ] as const,
+  );
+  // « Besoin d'aide ? » : demande à l'équipe (pour qui a accès au site) et WhatsApp.
+  const tHelp = await getTranslations("manager.requests");
+  const canAsk = canAccess(page.space, "site");
+  const whatsappHref = await page.db((tx) =>
+    supportWhatsappHref(tx, tHelp("whatsappMessage", { name: page.tenant.name })),
   );
   // Aucun SMS (ni inclus, ni option, ni recharge) : invitation à activer l'option.
   const offerSmsOption =
@@ -254,6 +262,48 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
           </aside>
         )}
       </div>
+
+      {/* Besoin d'aide ? Toujours à portée de main, en bas de l'accueil. */}
+      {(canAsk || whatsappHref) && (
+        <section
+          aria-labelledby="aide"
+          className={`${panel} flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between`}
+        >
+          <div className="flex items-start gap-3">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#fdf1e0] text-[#8a5212]">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="size-[22px]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </span>
+            <div>
+              <h2 id="aide" className="font-medium text-night">
+                {tHelp("title")}
+              </h2>
+              <p className="mt-0.5 text-sm text-ink-soft">{tHelp("homeText")}</p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {canAsk && (
+              <Link
+                href={`${page.base}/plus/demandes`}
+                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-hairline bg-white px-5 font-medium text-night transition hover:border-accent-line hover:text-accent"
+              >
+                {tHelp("homeAsk")}
+              </Link>
+            )}
+            {whatsappHref && <WhatsAppButton href={whatsappHref} label={tHelp("whatsappShort")} />}
+          </div>
+        </section>
+      )}
 
       {/* Rappels tant que l'application ou les notifications ne sont pas activées (gérante seulement). */}
       {page.role !== "admin" && (
