@@ -7,6 +7,7 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { ManagerMain } from "@/components/manager/ManagerMain";
 import { ManagerTabs } from "@/components/manager/ManagerTabs";
 import { NotificationBell } from "@/components/manager/NotificationBell";
+import { NotificationSound } from "@/components/manager/NotificationSound";
 import { Link } from "@/i18n/navigation";
 import { resolveLocale } from "@/i18n/translator";
 import { env } from "@/config/env";
@@ -138,6 +139,7 @@ export default async function ManagerLayout({
             </div>
           </div>
           <ManagerMain tenantId={tenantId}>{children}</ManagerMain>
+          <NotificationSound />
         </div>
       </div>
     </NextIntlClientProvider>
