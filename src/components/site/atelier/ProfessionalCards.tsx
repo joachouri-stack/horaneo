@@ -125,22 +125,26 @@ export async function ProfessionalCards({
               {businessRole(site, business) && (
                 <p className="mt-1 font-semibold text-site-accent">{businessRole(site, business)}</p>
               )}
+              {/* Présentation : un aperçu de quelques lignes (tout le texte est sur sa page). */}
               {businessBio(site, business) && (
-                <p className="mt-3 whitespace-pre-line text-site-muted">{businessBio(site, business)}</p>
+                <p className="mt-3 line-clamp-4 whitespace-pre-line text-site-muted">
+                  {businessBio(site, business)}
+                </p>
               )}
+              {/* Sa phrase : grande, droite et foncée, avec un filet de couleur, pour se lire d'un coup d'œil. */}
               {business.quote && (
-                <figure className="relative mt-6 rounded-[1.25rem] bg-site-card px-5 pb-5 pt-7">
+                <figure className="mt-6 rounded-r-[1.25rem] rounded-l-md border-l-4 border-site-accent bg-site-card px-6 py-5">
                   <span
                     aria-hidden="true"
-                    className="absolute -top-3 left-5 flex h-8 w-8 items-center justify-center rounded-full bg-site-button font-site-display text-2xl leading-none text-site-on-button"
+                    className="block h-5 font-site-display text-5xl leading-none text-site-accent"
                   >
                     “
                   </span>
-                  <blockquote className="font-site-display text-lg italic leading-snug text-site-text">
+                  <blockquote className="font-site-display text-xl font-medium leading-snug text-site-heading sm:text-2xl">
                     {business.quote}
                   </blockquote>
-                  <figcaption className="mt-3 text-sm font-semibold text-site-accent">
-                    — {business.name}
+                  <figcaption className="mt-3 text-sm font-semibold uppercase tracking-[0.12em] text-site-accent">
+                    {business.name}
                   </figcaption>
                 </figure>
               )}
