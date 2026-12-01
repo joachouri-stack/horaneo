@@ -1633,6 +1633,14 @@ async function renderManager(
       label: t("notifications.manager.data_request.open"),
       url: `${space}/plus/donnees-clientes`,
     };
+  } else if (template === "manager.request_status") {
+    const info = row.data as { subject?: string; status?: string };
+    const step = info.status === "done" ? "done" : info.status === "rejected" ? "rejected" : "in_progress";
+    const request = info.subject ?? "";
+    subject = t(`notifications.manager.request_status.subject_${step}`, { subject: request });
+    title = t(`notifications.manager.request_status.title_${step}`);
+    paragraphs = [t(`notifications.manager.request_status.intro_${step}`, { subject: request })];
+    action = { label: t("notifications.manager.request_status.open"), url: `${space}/plus/demandes` };
   } else if (template === "manager.refund_failed") {
     const info = row.data as { amountCents?: number; currency?: string; kind?: string; customer?: string };
     const amount = fmt.money(info.amountCents ?? 0, info.currency ?? tenant.currency);

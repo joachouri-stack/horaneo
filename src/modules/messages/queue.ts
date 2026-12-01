@@ -48,6 +48,8 @@ export const MESSAGE_TEMPLATES = [
   "manager.stripe_invite",
   "manager.refund_failed",
   "manager.site_review",
+  // Demande de modification du site : prise en charge, faite ou refusée par l'administratrice.
+  "manager.request_status",
   "manager.signature_completed",
   "manager.signature_declined",
   // Facture ou avoir envoyé à la cliente
@@ -103,6 +105,7 @@ export const PUSH_TEMPLATES: readonly MessageTemplate[] = [
   "manager.refund_failed",
   "manager.signature_completed",
   "manager.signature_declined",
+  "manager.request_status",
 ];
 
 /** Demandes à traiter par l'administratrice : l'e-mail est doublé d'une notification sur ses appareils. */

@@ -5,6 +5,7 @@ import type { Transaction } from "@/db/client";
 import { queueMessage } from "@/modules/messages/queue";
 import { plans, tenants, updateRequests, users } from "@/db/schema";
 import { AppError } from "@/modules/errors";
+import { queueMessage } from "@/modules/messages/queue";
 
 /**
  * Demandes de mise à jour : logo, couleurs et textes de présentation se modifient
@@ -90,12 +91,26 @@ export async function setRequestStatus(
   status: (typeof REQUEST_STATUSES)[number],
 ) {
   const done = status === "done" || status === "rejected";
+  const [before] = await tx
+    .select({ status: updateRequests.status })
+    .from(updateRequests)
+    .where(eq(updateRequests.id, requestId));
   const [updated] = await tx
     .update(updateRequests)
     .set({ status, resolvedAt: done ? new Date() : null })
     .where(eq(updateRequests.id, requestId))
     .returning();
   if (!updated) throw new AppError("not_found");
+  // La gérante est prévenue à chaque étape : prise en charge, faite ou refusée (une fois par étape).
+  if (status !== "new" && before?.status !== status) {
+    await queueMessage(tx, {
+      tenantId: updated.tenantId,
+      businessId: updated.businessId,
+      template: "manager.request_status",
+      data: { requestId: updated.id, subject: updated.subject, status },
+      dedupeKey: `manager.request_status:${updated.id}:${status}`,
+    });
+  }
   return updated;
 }
 
