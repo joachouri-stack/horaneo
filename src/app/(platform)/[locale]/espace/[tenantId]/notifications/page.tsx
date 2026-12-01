@@ -16,6 +16,10 @@ import { env } from "@/config/env";
 
 /** Pictogramme et couleur de chaque type de notification. */
 const STYLE: Record<NotificationKind, { icon: string; tone: string }> = {
+  request_status: {
+    icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM8 10l2.5 2.5L16 7",
+    tone: "bg-accent-soft text-accent-strong",
+  },
   new_booking: {
     icon: "M8 3v4M16 3v4M3 10h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M9 15l2 2 4-4",
     tone: "bg-success/10 text-success",
@@ -67,6 +71,11 @@ export default async function NotificationsPage({
           title: t("dataRequest", { customer: item.customer }),
           detail: t(item.requestKind === "deletion" ? "dataDeletion" : "dataExport"),
         };
+      case "request_status":
+        return {
+          title: t(`requestStatus.${item.updateRequest?.status ?? "in_progress"}`),
+          detail: item.updateRequest?.subject ?? "",
+        };
     }
   };
   const hrefOf = (item: ManagerNotification) =>
@@ -76,7 +85,9 @@ export default async function NotificationsPage({
         ? `${page.base}/plus/cartes-cadeaux`
         : item.kind === "data_request"
           ? `${page.base}/plus/donnees-clientes`
-          : null;
+          : item.kind === "request_status"
+            ? `${page.base}/plus/demandes`
+            : null;
   const received = (date: Date) => `${page.fmt.short(date)} · ${page.fmt.time(date)}`;
 
   return (

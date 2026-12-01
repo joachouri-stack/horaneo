@@ -4407,7 +4407,7 @@
     },
     "requests": {
       "title": "Demandes de modification",
-      "intro": "Mise en page ou demande particulière : décrivez ce que vous souhaitez changer.",
+      "intro": "Mise en page ou demande particulière : décrivez ce que vous souhaitez changer. Vous êtes prévenue à chaque étape : en cours, puis faite.",
       "subject": "Sujet",
       "message": "Votre demande",
       "send": "Envoyer la demande",
@@ -4419,7 +4419,10 @@
         "in_progress": "En cours",
         "done": "Faite",
         "rejected": "Refusée"
-      }
+      },
+      "whatsapp": "Nous écrire sur WhatsApp",
+      "whatsappHint": "Une question sur votre demande ? Écrivez-nous directement.",
+      "whatsappMessage": "Bonjour, c'est {name}. J'ai une question à propos de mon site."
     },
     "assistant": {
       "title": "Assistant IA",
@@ -4753,6 +4756,11 @@
         "iosStep3": "Quittez Safari : sur l'écran d'accueil de l'iPhone, une nouvelle icône « {product} » est apparue (glissez vers la gauche si elle est sur une autre page). Touchez-la : l'espace s'ouvre en plein écran, sans barre d'adresse. Allez dans Notifications et touchez « Activer les notifications ».",
         "working": "Un instant…",
         "error": "L'activation n'a pas abouti. Réessayez dans un instant."
+      },
+      "requestStatus": {
+        "in_progress": "Votre demande est en cours",
+        "done": "Votre demande est faite",
+        "rejected": "Votre demande n'a pas pu être faite"
       }
     },
     "app": {
@@ -6304,6 +6312,18 @@
           "reason": "Raison donnée : {reason}"
         },
         "open": "Voir le document"
+      },
+      "request_status": {
+        "subject_in_progress": "Votre demande est en cours : {subject}",
+        "subject_done": "Votre demande est faite : {subject}",
+        "subject_rejected": "Votre demande n'a pas pu être faite : {subject}",
+        "title_in_progress": "Nous nous occupons de votre demande",
+        "title_done": "Votre demande est faite",
+        "title_rejected": "Votre demande n'a pas pu être faite",
+        "intro_in_progress": "Votre demande « {subject} » est prise en charge : nous travaillons dessus et vous prévenons dès qu'elle est faite.",
+        "intro_done": "Votre demande « {subject} » est faite. Vous pouvez voir le résultat sur votre site.",
+        "intro_rejected": "Votre demande « {subject} » n'a pas pu être faite. Contactez-nous pour en parler.",
+        "open": "Voir mes demandes"
       }
     },
     "account": {

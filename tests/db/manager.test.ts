@@ -1089,9 +1089,25 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       const listed = await platform((tx) => listAllRequests(tx, { tenantId: s.id }));
       expect(listed.map((item) => item.subject)).toEqual(["Nouveau logo"]);
       expect((await platform((tx) => monthlyRequestCounts(tx))).get(s.id)).toBe(1);
+      await platform((tx) => setRequestStatus(tx, created.id, "in_progress"));
+      await platform((tx) => setRequestStatus(tx, created.id, "in_progress"));
       await platform((tx) => setRequestStatus(tx, created.id, "done"));
       expect(await platform((tx) => listAllRequests(tx, { tenantId: s.id }))).toHaveLength(0);
       expect(await platform((tx) => listAllRequests(tx, { tenantId: s.id, status: "done" }))).toHaveLength(1);
+      // La gérante est prévenue à chaque étape (une seule fois par étape), par e-mail et sur son téléphone,
+      // dans son entreprise (visible dans sa cloche de notifications).
+      const notices = await owner
+        .select()
+        .from(messageLog)
+        .where(and(eq(messageLog.tenantId, s.id), eq(messageLog.templateKey, "manager.request_status")));
+      expect(
+        notices
+          .filter((row) => row.channel === "email")
+          .map((row) => (row.data as { status: string }).status)
+          .sort(),
+      ).toEqual(["done", "in_progress"]);
+      expect(notices.filter((row) => row.channel === "push")).toHaveLength(2);
+      expect(notices.every((row) => row.businessId === created.businessId)).toBe(true);
     });
   });
 

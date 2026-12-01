@@ -16,6 +16,7 @@ export const NOTIFICATION_TEMPLATES = [
   "manager.rescheduled",
   "manager.gift_card_sold",
   "manager.data_request",
+  "manager.request_status",
 ] as const satisfies readonly MessageTemplate[];
 
 export type NotificationKind = (typeof NOTIFICATION_TEMPLATES)[number] extends `manager.${infer K}`
@@ -37,6 +38,8 @@ export type ManagerNotification = {
   amountCents: number | null;
   currency: string | null;
   requestKind: "export" | "deletion" | null;
+  /** Demande de modification du site : son objet et sa nouvelle étape. */
+  updateRequest: { subject: string; status: "in_progress" | "done" | "rejected" } | null;
 };
 
 const since = (now: Date) => new Date(now.getTime() - NOTIFICATION_DAYS * 24 * 3600 * 1000);
@@ -120,7 +123,13 @@ export async function listNotifications(
   const cardOf = new Map(cards.map((card) => [card.id, card]));
 
   return rows.map((row) => {
-    const data = row.data as { giftCardId?: string; kind?: "export" | "deletion"; customerName?: string };
+    const data = row.data as {
+      giftCardId?: string;
+      kind?: "export" | "deletion";
+      customerName?: string;
+      subject?: string;
+      status?: "in_progress" | "done" | "rejected";
+    };
     const card = data.giftCardId ? cardOf.get(data.giftCardId) : undefined;
     const customer = card
       ? card.purchaserName
@@ -136,6 +145,7 @@ export async function listNotifications(
       amountCents: card?.initialCents ?? null,
       currency: card?.currency ?? null,
       requestKind: data.kind ?? null,
+      updateRequest: data.subject && data.status ? { subject: data.subject, status: data.status } : null,
     };
   });
 }
