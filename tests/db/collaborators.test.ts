@@ -157,6 +157,13 @@ describe.skipIf(!hasTestDatabase)("collaborateurs : invitation et accès", () =>
     expect(await errorCode(invite(s, s.managerEmail, {}, ines.id))).toBe("collaborator_already_member");
     expect(await errorCode(invite(s, `x-${s.slug}@example.com`, {}, other.lea.id))).toBe("not_found");
     await expect(invite(s, "pas-une-adresse", {}, ines.id)).rejects.toThrow();
+    // Membre désactivé (hors de la limite du pack) : pas d'invitation.
+    const off = await platform((tx) =>
+      saveStaff(tx, s.id, { name: "Partie", serviceIds: [], isActive: false }),
+    );
+    expect(await errorCode(invite(s, `partie-${s.slug}@example.com`, {}, off.id))).toBe(
+      "collaborator_inactive",
+    );
   });
 
   it("les droits changent ; retirer l'accès ou supprimer le membre ferme l'espace", async () => {

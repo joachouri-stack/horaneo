@@ -843,13 +843,23 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
               <div data-reveal className="flex flex-col items-center">
                 <SirineMark className="mb-3 size-10 drop-shadow-[0_10px_24px_rgba(123,63,228,.35)] sm:size-12 lg:size-14" />
                 <h2 id="titre-tarifs" className={`${TITLE} hn-balance text-mk-h2 leading-[1.1]`}>
-                  {t("plans.title")}
-                  {shown.map((code) => (
-                    <span key={code} data-only={code} className="hn-grad-text">
-                      {" "}
-                      {t(`solutions.items.${code}.name`)}
-                    </span>
-                  ))}
+                  {/* Une seule offre : « Choisissez votre pack. » ; plusieurs : le nom de la solution choisie. */}
+                  {shown.length > 1 ? (
+                    <>
+                      {t("plans.title")}
+                      {shown.map((code) => (
+                        <span key={code} data-only={code} className="hn-grad-text">
+                          {" "}
+                          {t(`solutions.items.${code}.name`)}
+                        </span>
+                      ))}
+                    </>
+                  ) : (
+                    <>
+                      {t("plans.titleSingle")}{" "}
+                      <span className="hn-grad-text">{t("plans.titleSingleAccent")}</span>
+                    </>
+                  )}
                   <span className="text-coral">.</span>
                 </h2>
                 <p className="mt-2 max-w-[36rem] text-mk-body text-ink-soft sm:mt-3 sm:text-mk-lead">
