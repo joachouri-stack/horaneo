@@ -2,6 +2,8 @@ import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { listTenants } from "@/modules/tenants/queries";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
+import { PushSettings } from "@/components/manager/PushSettings";
+import { vapidPublicKey } from "@/lib/push/send";
 import {
   ChipCheckboxes,
   Hidden,
@@ -118,6 +120,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   // Garde-fou : le site de démonstration ne doit pas être celui d'un vrai salon.
   const demoWarning = await adminQuery((tx) => demoTenantWarning(tx));
   const tEmail = await getTranslations("admin.settings.emailCheck");
+  const tPush = await getTranslations("manager.notifications.push");
   /** Libellé d'un modèle ou d'une raison connus ; sinon le code tel quel. */
   const known = (group: "templates" | "reasons", code: string) => {
     // Un point sépare les niveaux des traductions : « customer.confirmation » y est « customer_confirmation ».
@@ -459,6 +462,38 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
         </>
       )}
 
+      {tab === "messages" && (
+        <>
+          {/* Ses propres appareils : une alerte avec un son sur ce téléphone ou cet ordinateur à chaque demande à traiter. */}
+          <PushSettings
+            scope="admin"
+            publicKey={vapidPublicKey()}
+            labels={{
+              title: tPush("adminTitle"),
+              intro: tPush("adminIntro"),
+              enable: tPush("enable"),
+              disable: tPush("disable"),
+              test: tPush("test"),
+              testSent: tPush("testSent"),
+              on: tPush("on"),
+              off: tPush("off"),
+              denied: tPush("denied"),
+              iosDenied: tPush("iosDenied"),
+              unsupported: tPush("unsupported"),
+              iosTitle: tPush("iosTitle"),
+              iosStep1: tPush("iosStep1"),
+              iosStep2: tPush("iosStep2"),
+              iosStep3: tPush("iosStep3", { product: env().PRODUCT_NAME }),
+              working: tPush("working"),
+              error: tPush("error"),
+              sound: tPush("sound"),
+              soundHint: tPush("adminSoundHint"),
+              soundPhone: tPush("adminSoundPhone", { product: env().PRODUCT_NAME }),
+              soundTry: tPush("soundTry"),
+            }}
+          />
+        </>
+      )}
       {tab === "messages" &&
         tabForm(
           <>
