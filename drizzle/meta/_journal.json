@@ -799,6 +799,13 @@
       "when": 1796072833484,
       "tag": "0113_no_multilingual_promise",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1796074061230,
+      "tag": "0114_restore_multilingual",
+      "breakpoints": true
     }
   ]
 }
