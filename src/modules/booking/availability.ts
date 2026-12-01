@@ -58,7 +58,11 @@ export async function loadBookingContext(tx: Transaction, tenantId: string, busi
     })
     .from(tenants)
     .innerJoin(plans, eq(plans.id, tenants.planId))
-    .innerJoin(businesses, and(eq(businesses.tenantId, tenants.id), eq(businesses.id, targetId)))
+    // Entreprise retirée du site : plus de réservation (introuvable).
+    .innerJoin(
+      businesses,
+      and(eq(businesses.tenantId, tenants.id), eq(businesses.id, targetId), eq(businesses.isActive, true)),
+    )
     .innerJoin(businessSettings, eq(businessSettings.businessId, businesses.id))
     .where(eq(tenants.id, tenantId));
   if (!row) throw new AppError("not_found");

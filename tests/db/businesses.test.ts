@@ -21,6 +21,7 @@ import {
   businessOfServices,
   createBusiness,
   replaceBusinessManager,
+  setBusinessActive,
   setBusinessLogo,
   updateBusinessProfile,
   updateBusinessShop,
@@ -715,5 +716,50 @@ describe.skipIf(!hasTestDatabase)("plusieurs entreprises sur un même site", () 
     expect(
       await asBusiness(site.natacha.id, (tx) => searchCustomers(tx, site.tenantId, "camille")),
     ).toHaveLength(1);
+  });
+  it("professionnelle partie : retirée du site (rien d'elle, plus de réservation ni d'accès), puis remise", async () => {
+    const off = (active: boolean) =>
+      platform((tx) => setBusinessActive(tx, site.tenantId, { businessId: site.natacha.id, active }));
+    // L'entreprise principale ne se retire pas.
+    expect(
+      await errorCode(
+        platform((tx) => setBusinessActive(tx, site.tenantId, { businessId: site.laila.id, active: false })),
+      ),
+    ).toBe("primary_business_active");
+
+    await off(false);
+    const data = await asBusiness(null, (tx) => loadSiteData(tx, site.tenantId));
+    expect(data?.businesses.map((business) => business.id)).toContain(site.laila.id);
+    expect(data?.businesses.map((business) => business.id)).not.toContain(site.natacha.id);
+    expect(data?.services.map((service) => service.businessId)).not.toContain(site.natacha.id);
+    expect(data?.staff.map((member) => member.id)).not.toContain(site.natacha.staffId);
+    // Plus de réservation avec elle, plus d'accès à son espace.
+    expect(
+      await errorCode(book(site.natacha.id, site.natacha.serviceId, "partie@example.com", "15:00")),
+    ).toBe("not_found");
+    expect(
+      await resolveManagerAccess(
+        { user: { id: site.natacha.managerId }, session: {} },
+        site.tenantId,
+        null,
+        app,
+      ),
+    ).toBeNull();
+    // Ses données restent.
+    const [kept] = await owner.select().from(services).where(eq(services.id, site.natacha.serviceId));
+    expect(kept).toBeDefined();
+
+    // Remise sur le site : tout revient.
+    await off(true);
+    const back = await asBusiness(null, (tx) => loadSiteData(tx, site.tenantId));
+    expect(back?.businesses.map((business) => business.id)).toContain(site.natacha.id);
+    expect(
+      await resolveManagerAccess(
+        { user: { id: site.natacha.managerId }, session: {} },
+        site.tenantId,
+        null,
+        app,
+      ),
+    ).toMatchObject({ businessId: site.natacha.id });
   });
 });
