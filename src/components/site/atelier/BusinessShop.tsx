@@ -23,7 +23,8 @@ export function BusinessShop({
         </span>
       )}
       {business.shopName && (
-        <p className="font-site-display text-2xl font-medium italic leading-tight text-site-accent sm:text-3xl">
+        // Couleur des titres (foncée) : lisible sur le fond rosé, sans se fondre dans la couleur d'accent.
+        <p className="font-site-display text-2xl font-medium italic leading-tight text-site-heading sm:text-3xl">
           {business.shopName}
         </p>
       )}
