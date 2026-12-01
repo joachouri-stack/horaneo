@@ -34,7 +34,7 @@ export default async function BillingAdminPage({ params }: PageProps<"/[locale]/
     return year && month ? monthFormat.format(new Date(Date.UTC(year, month - 1, 1))) : period;
   };
   return (
-    <main id="contenu" className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+    <main id="contenu" className="mx-auto max-w-5xl space-y-6 px-4 py-8 lg:mx-0 lg:px-8">
       <h1 className="text-3xl font-extrabold">{t("title")}</h1>
       <p className="text-ink/70">{tIntro("billing")}</p>
       {/* Clés de paiement absentes sur ce serveur : ni abonnement par carte, ni acompte en ligne. */}

@@ -23,7 +23,7 @@ export default async function OrdersPage({ params }: PageProps<"/[locale]/admin/
     adminQuery((tx) => listPendingOrders(tx)),
   ]);
   return (
-    <main id="contenu" className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+    <main id="contenu" className="mx-auto max-w-4xl space-y-6 px-4 py-8 lg:mx-0 lg:px-8">
       <h1 className="text-3xl font-extrabold">{t("title")}</h1>
       <AdminSubNav group="todo" current="/admin/commandes" />
       <p className="text-ink/80">{t("intro")}</p>

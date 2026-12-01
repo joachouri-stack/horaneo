@@ -41,7 +41,7 @@ export default async function LegalDocumentsPage({ params }: PageProps<"/[locale
   const identityFields = Object.keys(legalIdentityInput.shape) as (keyof typeof identity)[];
   const filled = identityFields.filter((field) => (identity[field] ?? "").trim() !== "").length;
   return (
-    <main id="contenu" className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+    <main id="contenu" className="mx-auto max-w-4xl space-y-6 px-4 py-8 lg:mx-0 lg:px-8">
       <h1 className="text-3xl font-extrabold">{t("title")}</h1>
       <AdminSubNav group="settings" current="/admin/documents" />
       <p className="text-ink/80">{t("intro")}</p>

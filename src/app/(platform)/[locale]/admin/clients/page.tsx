@@ -52,10 +52,11 @@ export default async function ClientsPage({ params, searchParams }: PageProps<"/
 
   const tIntro = await getTranslations("admin.intro");
   return (
-    <main id="contenu" className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+    <main id="contenu" className="mx-auto max-w-6xl space-y-6 px-4 py-8 lg:mx-0 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-extrabold">{t("title")}</h1>
-        <Link href="/admin/clients/nouveau" className={`${ui.primaryButton} sm:w-auto`}>
+        {/* Sur ordinateur, le bouton « Nouveau client » de la barre latérale suffit. */}
+        <Link href="/admin/clients/nouveau" className={`${ui.primaryButton} sm:w-auto lg:hidden`}>
           {t("newClient")}
         </Link>
       </div>

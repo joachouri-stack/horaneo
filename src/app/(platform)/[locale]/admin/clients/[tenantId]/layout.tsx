@@ -26,7 +26,7 @@ export default async function TenantAdminLayout({
   const primary = overview.domains.find((domain) => domain.isPrimary);
 
   return (
-    <main id="contenu" className="mx-auto max-w-6xl space-y-3 px-4 py-4 sm:space-y-4 sm:py-6">
+    <main id="contenu" className="mx-auto max-w-6xl space-y-3 px-4 py-4 sm:space-y-4 sm:py-6 lg:mx-0 lg:px-8">
       {/* En-tête compact sur téléphone : retour, nom et statut, puis les deux liens sur une ligne. */}
       <BackLink href="/admin/clients">{t("backToList")}</BackLink>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">

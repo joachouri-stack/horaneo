@@ -22,7 +22,14 @@ const LINK = "inline-flex min-h-11 items-center transition-colors hover:text-whi
  * les liens vers les sections de l'accueil (masqués sur téléphone), la langue
  * et la connexion. Un contenu fourni à droite remplace la connexion.
  */
-export async function PlatformHeader({ children }: { children?: React.ReactNode }) {
+export async function PlatformHeader({
+  children,
+  wide = false,
+}: {
+  children?: React.ReactNode;
+  /** Toute la largeur de l'écran (espace admin avec barre latérale) : logo à gauche, contenu au bord droit. */
+  wide?: boolean;
+}) {
   const t = await getTranslations();
   const product = env().PRODUCT_NAME;
   return (
@@ -50,7 +57,7 @@ export async function PlatformHeader({ children }: { children?: React.ReactNode 
         }
       >
         <header
-          className={`mx-auto flex max-w-[75rem] 2xl:max-w-[88rem] flex-wrap items-center justify-between gap-3 py-3 pl-4 min-[400px]:gap-4 sm:pl-6 lg:py-4 ${children ? "pr-4 sm:pr-6" : "pr-16 lg:pr-6"}`}
+          className={`mx-auto flex ${wide ? "max-w-none lg:px-8" : "max-w-[75rem] 2xl:max-w-[88rem]"} flex-wrap items-center justify-between gap-3 py-3 pl-4 min-[400px]:gap-4 sm:pl-6 lg:py-4 ${children ? "pr-4 sm:pr-6" : "pr-16 lg:pr-6"}`}
         >
           <Link
             href="/"

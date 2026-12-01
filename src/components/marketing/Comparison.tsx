@@ -112,7 +112,7 @@ export async function Comparison({
   return (
     <PackColumns packs={plans.map((plan) => pickLocalized(plan.name, locale))} label={t("pickPack")}>
       {/* overflow-clip (et non hidden) : coins arrondis sans empêcher l'en-tête de rester collé en haut. */}
-      <div className="overflow-clip rounded-[1.4rem] border border-hairline bg-white">
+      <div data-whatsapp-avoid className="overflow-clip rounded-[1.4rem] border border-hairline bg-white">
         <table className="w-full border-collapse text-left text-[1.0625rem]">
           <caption className="sr-only">{t("title")}</caption>
           <thead>

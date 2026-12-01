@@ -26,7 +26,7 @@ export default async function OptionsPage({ params }: PageProps<"/[locale]/admin
     return option ? pickLocalized(option.name, locale) : code;
   };
   return (
-    <main id="contenu" className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+    <main id="contenu" className="mx-auto max-w-4xl space-y-6 px-4 py-8 lg:mx-0 lg:px-8">
       {/* Page hors menu : on y arrive depuis Réglages → Prix (options payantes à la carte). */}
       <BackLink href="/admin/reglages">{t("backToSettings")}</BackLink>
       <h1 className="text-3xl font-extrabold">{t("title")}</h1>
