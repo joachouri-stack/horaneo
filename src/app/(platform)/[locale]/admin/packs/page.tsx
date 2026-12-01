@@ -15,7 +15,7 @@ import { FEATURE_CATEGORY, FEATURE_KEYS } from "@/modules/billing/admin";
 import { GRID_CATEGORIES } from "@/modules/billing/grid";
 import { planAllowsBooking } from "@/modules/billing/features";
 import { listPlans } from "@/modules/tenants/queries";
-import { savePlanAction } from "./actions";
+import { archivePlanAction, savePlanAction } from "./actions";
 
 /** Limites d'un pack : 0 = non inclus, vide = illimité (les SMS ne sont jamais illimités). */
 const LIMITS = [
@@ -89,6 +89,20 @@ export default async function PlansPage({ params, searchParams }: PageProps<"/[l
             </Link>
           </span>
         </div>
+        {/* Ancien pack : supprimable une fois qu'il n'a plus de client (refus expliqué sinon). */}
+        {!plan.isPublic && (
+          <div className="mt-3">
+            <ActionForm
+              action={archivePlanAction}
+              submitLabel={t("delete")}
+              variant="dangerOutline"
+              confirm={t("deleteConfirm")}
+            >
+              <Hidden values={{ planId: plan.id }} />
+              <p className="text-sm text-ink/70">{t("deleteHint")}</p>
+            </ActionForm>
+          </div>
+        )}
         {open && <PlanEditor plan={plan} plans={plans} noticeDays={Number(noticeDays)} />}
       </li>
     );

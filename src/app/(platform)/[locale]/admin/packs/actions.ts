@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { adminMutation, form } from "@/lib/admin/mutation";
 import { billingGateway } from "@/lib/payments/stripe-billing";
-import { FEATURE_KEYS, savePlan } from "@/modules/billing/admin";
+import { archivePlan, FEATURE_KEYS, savePlan } from "@/modules/billing/admin";
 import type { ActionResult } from "@/lib/actions/result";
 
 type Previous = ActionResult<unknown> | null;
@@ -51,5 +51,19 @@ export async function savePlanAction(_previous: Previous, data: FormData) {
         },
         billingGateway(),
       ),
+  );
+}
+
+/** Suppression d'un ancien pack qui n'a plus de client (gardé en base pour l'historique). */
+export async function archivePlanAction(_previous: Previous, data: FormData) {
+  const planId = z.uuid().parse(form.text(data, "planId"));
+  return adminMutation(
+    (result: Awaited<ReturnType<typeof archivePlan>>) => ({
+      action: "plan.archived",
+      targetType: "plan",
+      targetId: planId,
+      details: result,
+    }),
+    (tx) => archivePlan(tx, planId),
   );
 }

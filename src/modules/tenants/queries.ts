@@ -1,5 +1,18 @@
 import { tenantFeatures, tenantLimits } from "@/modules/billing/entitlements";
-import { and, asc, count, desc, eq, gte, inArray, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  or,
+  sql,
+  type AnyColumn,
+  type SQL,
+} from "drizzle-orm";
 import type { Transaction } from "@/db/client";
 import {
   businesses,
@@ -159,8 +172,9 @@ export async function getTenantOverview(tx: Transaction, tenantId: string) {
   };
 }
 
+/** Packs de l'admin : ceux en vente et les anciens encore gardés (pas les packs supprimés). */
 export async function listPlans(tx: Transaction) {
-  return tx.select().from(plans).orderBy(asc(plans.sortOrder));
+  return tx.select().from(plans).where(isNull(plans.archivedAt)).orderBy(asc(plans.sortOrder));
 }
 
 /** Chiffres de l'accueil admin. */
@@ -176,6 +190,7 @@ export async function getDashboardStats(tx: Transaction, now = new Date()) {
     })
     .from(plans)
     .leftJoin(tenants, and(eq(tenants.planId, plans.id), eq(tenants.status, "active")))
+    .where(isNull(plans.archivedAt))
     .groupBy(plans.id)
     .orderBy(asc(plans.sortOrder));
   const [

@@ -1757,7 +1757,7 @@
     },
     "dashboard": {
       "activeClients": "Clients en ligne",
-      "monthlyRevenue": "Revenu mensuel {display} (abonnements et options)",
+      "monthlyRevenue": "Revenu mensuel {display}",
       "trialing": "En essai gratuit",
       "trialingValue": "{count, plural, one {# client} other {# clients}}",
       "trialingHint": "{amount} {display} par mois à la fin de l'essai",
@@ -2495,7 +2495,10 @@
       "unknown": "Ce pack n'existe pas (ou plus).",
       "documents": "Documents conservés",
       "documentStorageMb": "Stockage des documents (en Mo)",
-      "signatureRequestsPerMonth": "Demandes de signature par mois"
+      "signatureRequestsPerMonth": "Demandes de signature par mois",
+      "delete": "Supprimer ce pack",
+      "deleteConfirm": "Supprimer définitivement ce pack ? Il disparaîtra de l'admin (les anciennes commandes le gardent dans leur historique).",
+      "deleteHint": "Possible quand plus aucun client n'a ce pack."
     },
     "settings": {
       "title": "Réglages",
@@ -2954,7 +2957,9 @@
     "form_consent_missing": "Cochez la case pour confirmer vos réponses.",
     "form_signature_missing": "Signez dans le cadre prévu.",
     "manual_time_missing": "Choisissez une heure : touchez un créneau libre, ou tapez-la dans le champ « Heure ».",
-    "staff_lacks_service": "Ce membre ne fait pas cette prestation : ajoutez-la dans sa fiche (Équipe), ou choisissez un autre membre."
+    "staff_lacks_service": "Ce membre ne fait pas cette prestation : ajoutez-la dans sa fiche (Équipe), ou choisissez un autre membre.",
+    "plan_in_use": "Ce pack est encore utilisé (un client l'a, un changement de pack ou une offre de lancement y renvoie) : passez d'abord ces clients sur un pack en vente.",
+    "plan_on_sale": "Ce pack est en vente : retirez-le d'abord de la vente."
   },
   "status": {
     "draft": "En création",
