@@ -134,8 +134,8 @@ export async function ProfessionalCards({
               {/* Sa phrase : grande, droite et foncée, avec un filet de couleur, pour se lire d'un coup d'œil. */}
               {business.quote && (
                 <figure className="mt-6 rounded-r-[1.25rem] rounded-l-md border-l-4 border-site-accent bg-site-card px-5 py-4 sm:px-6">
-                  {/* Guillemets dans la phrase, interligne serré : un bloc compact, lisible d'un coup d'œil. */}
-                  <blockquote className="font-site-display text-[1.35rem] font-medium leading-[1.25] text-site-heading sm:text-[1.6rem]">
+                  {/* Police du texte, lettres resserrées, guillemets dans la phrase : compact et lisible d'un coup d'œil. */}
+                  <blockquote className="font-site-body text-lg font-medium leading-snug tracking-[-0.01em] text-site-heading sm:text-xl">
                     <span aria-hidden="true" className="text-site-accent">
                       “
                     </span>
