@@ -216,7 +216,7 @@ export async function CategoryCards({
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="truncate text-site-text">{service.name}</span>
                       {popularIds.includes(service.id) && (
-                        <span className="shrink-0 rounded-full bg-site-accent px-2 py-px text-[0.7rem] font-semibold text-site-on-button">
+                        <span className="shrink-0 rounded-full bg-site-accent px-2 py-px text-[0.75rem] font-semibold text-site-on-button">
                           {t("popular")}
                         </span>
                       )}

@@ -61,7 +61,7 @@ export async function AtelierHeader({ site, showBook = true }: { site: Site; sho
         <Link
           href={SITE_PATHS.home}
           aria-label={`${site.tenant.name} — ${t("homeLabel")}`}
-          className="min-w-0 text-site-text"
+          className="flex min-h-11 min-w-0 items-center text-site-text"
         >
           <AtelierBrand site={site} />
         </Link>
