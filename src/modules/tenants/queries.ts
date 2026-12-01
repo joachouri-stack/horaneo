@@ -214,8 +214,23 @@ export async function getDashboardStats(tx: Transaction, now = new Date()) {
         sql`${usageCounters.onlineBookings} >= (${plans.limits}->>'onlineBookingsPerMonth')::int`,
       ),
     );
+  // Derniers clients créés : raccourcis vers leur fiche sur l'accueil.
+  const recentTenants = await tx
+    .select({
+      id: tenants.id,
+      name: tenants.name,
+      status: tenants.status,
+      createdAt: tenants.createdAt,
+      planName: plans.name,
+    })
+    .from(tenants)
+    .leftJoin(plans, eq(plans.id, tenants.planId))
+    .where(sql`${tenants.status} <> 'deleted'`)
+    .orderBy(desc(tenants.createdAt))
+    .limit(5);
   return {
     byPlan,
+    recentTenants,
     activeClients: byPlan.reduce((sum, plan) => sum + plan.count, 0),
     /** Revenu mensuel estimé des abonnements actifs (en centimes). */
     monthlyRevenueCents: byPlan.reduce((sum, plan) => sum + plan.count * plan.priceCents, 0),

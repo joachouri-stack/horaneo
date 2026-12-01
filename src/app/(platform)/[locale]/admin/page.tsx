@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { StatusBadge } from "@/components/admin/StatusBadge";
 import { ui } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
 import { pickLocalized } from "@/i18n/locales";
@@ -22,13 +23,55 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/admin">)
   return { title: t("metaTitle") };
 }
 
-function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
+/** Pictogrammes des chiffres (traits fins, comme le menu). */
+const STAT_ICONS = {
+  clients:
+    "M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 19v-1a4 4 0 0 0-3-3.87M16 2.13a4 4 0 0 1 0 7.75",
+  revenue: "M3 6h18v12H3zM3 10h18M7 15h3",
+  trial:
+    "M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7",
+  new: "M12 5v14M5 12h14",
+  cancelled: "M18 6 6 18M6 6l12 12",
+} as const;
+
+function Stat({
+  label,
+  value,
+  hint,
+  icon,
+  href,
+}: {
+  label: string;
+  value: string | number;
+  hint?: string;
+  icon: keyof typeof STAT_ICONS;
+  href: string | { pathname: string; query?: Record<string, string> };
+}) {
   return (
-    <div className="rounded-[var(--radius-card)] bg-white p-4 shadow-sm">
-      <p className="text-sm text-ink/70">{label}</p>
-      <p className="mt-1 font-display text-2xl font-extrabold text-night">{value}</p>
-      {hint && <p className="mt-1 text-sm text-ink/70">{hint}</p>}
-    </div>
+    <Link
+      href={href}
+      className="group flex h-full flex-col rounded-[1.2rem] border border-hairline bg-white p-4 shadow-[0_1px_2px_rgba(15,24,48,.04)] transition hover:border-accent-line hover:shadow-[0_10px_24px_-16px_rgba(91,70,240,.45)]"
+    >
+      <span className="flex items-start justify-between gap-2">
+        <span className="text-sm leading-snug text-ink-soft">{label}</span>
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-[18px]"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d={STAT_ICONS[icon]} />
+          </svg>
+        </span>
+      </span>
+      <span className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-night">{value}</span>
+      {hint && <span className="mt-1 text-sm leading-snug text-ink-soft">{hint}</span>}
+    </Link>
   );
 }
 
@@ -134,22 +177,44 @@ export default async function AdminHomePage({ params }: PageProps<"/[locale]/adm
       action: tTodo("see"),
     });
 
+  const maxPlan = Math.max(1, ...stats.byPlan.map((plan) => plan.count));
+  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+
   return (
-    <main id="contenu" className="mx-auto max-w-6xl space-y-8 px-4 py-8">
-      <h1 className="text-3xl font-extrabold">{t("title")}</h1>
+    <main id="contenu" className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-extrabold">{t("title")}</h1>
+        {/* Sur ordinateur, le raccourci est dans la barre latérale. */}
+        <Link href="/admin/clients/nouveau" className={`${ui.primaryButton} w-auto px-5 lg:hidden`}>
+          + {t("nav.newClient")}
+        </Link>
+      </div>
 
       <section aria-labelledby="a-faire" className="space-y-3">
         <h2 id="a-faire" className="text-xl font-bold">
           {tTodo("title")}
+          {todos.length > 0 && (
+            <span className="ml-2 inline-flex min-w-6 items-center justify-center rounded-full bg-coral px-2 align-middle text-sm font-bold leading-6 text-white">
+              {todos.length}
+            </span>
+          )}
         </h2>
         {todos.length === 0 ? (
-          <p className={ui.card}>{tTodo("empty")}</p>
+          <p className={`${ui.card} flex items-center gap-3`}>
+            <span
+              aria-hidden="true"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-ink"
+            >
+              ✓
+            </span>
+            {tTodo("empty")}
+          </p>
         ) : (
-          <ul className="divide-y divide-navy/10 rounded-[var(--radius-card)] bg-white shadow-sm">
+          <ul className="divide-y divide-hairline overflow-hidden rounded-[1.2rem] border border-hairline bg-white shadow-[0_1px_2px_rgba(15,24,48,.04)]">
             {todos.map((todo) => (
               <li
                 key={todo.key}
-                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                className={`flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between ${todo.urgent ? "border-l-4 border-coral" : "border-l-4 border-transparent"}`}
               >
                 <p className="flex items-start gap-3 font-semibold text-night">
                   <span
@@ -158,7 +223,7 @@ export default async function AdminHomePage({ params }: PageProps<"/[locale]/adm
                   />
                   {todo.text}
                 </p>
-                <Link href={todo.href} className={`${ui.secondaryButton} shrink-0 sm:w-auto`}>
+                <Link href={todo.href} className={`${ui.secondaryButton} min-h-11 shrink-0 sm:w-auto`}>
                   {todo.action} →
                 </Link>
               </li>
@@ -171,16 +236,25 @@ export default async function AdminHomePage({ params }: PageProps<"/[locale]/adm
         <h2 id="chiffres" className="text-xl font-bold">
           {tTodo("figures")}
         </h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <Stat label={t("dashboard.activeClients")} value={stats.activeClients} />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
           <Stat
+            icon="clients"
+            label={t("dashboard.activeClients")}
+            value={stats.activeClients}
+            href={{ pathname: "/admin/clients", query: { status: "active" } }}
+          />
+          <Stat
+            icon="revenue"
             label={t("dashboard.monthlyRevenue", { display })}
             value={formatMoney(revenue.monthlyRevenueCents, PLATFORM_CURRENCY, locale)}
+            href="/admin/paiements"
           />
           {/* Essai gratuit : rien n'est encore payé, revenu attendu à part. */}
           <Stat
+            icon="trial"
             label={t("dashboard.trialing")}
             value={t("dashboard.trialingValue", { count: revenue.trialing })}
+            href="/admin/paiements"
             hint={
               revenue.trialing > 0
                 ? t("dashboard.trialingHint", {
@@ -190,29 +264,103 @@ export default async function AdminHomePage({ params }: PageProps<"/[locale]/adm
                 : undefined
             }
           />
-          <Stat label={t("dashboard.newThisMonth")} value={stats.newThisMonth} />
-          <Stat label={t("dashboard.cancelledThisMonth")} value={stats.cancelledThisMonth} />
+          <Stat
+            icon="new"
+            label={t("dashboard.newThisMonth")}
+            value={stats.newThisMonth}
+            href="/admin/clients"
+          />
+          <Stat
+            icon="cancelled"
+            label={t("dashboard.cancelledThisMonth")}
+            value={stats.cancelledThisMonth}
+            href={{ pathname: "/admin/clients", query: { status: "cancelled" } }}
+          />
         </div>
-        <details className={ui.card}>
-          <summary className="hn-summary cursor-pointer py-2.5 font-bold">{t("dashboard.byPlan")}</summary>
-          <ul className="mt-4 divide-y divide-navy/10">
-            {/* Anciens packs qui ne sont plus en vente : seulement s'ils ont encore des clients. */}
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Derniers clients créés : leur fiche en un geste. */}
+        <section aria-labelledby="derniers" className={`${ui.card} space-y-3`}>
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="derniers" className="text-lg font-bold">
+              {t("dashboard.recent")}
+            </h2>
+            <Link
+              href="/admin/clients"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:underline"
+            >
+              {t("dashboard.allClients")} →
+            </Link>
+          </div>
+          {stats.recentTenants.length === 0 ? (
+            <p className="text-ink-soft">{t("dashboard.noClient")}</p>
+          ) : (
+            <ul className="divide-y divide-hairline">
+              {stats.recentTenants.map((tenant) => (
+                <li key={tenant.id}>
+                  <Link
+                    href={`/admin/clients/${tenant.id}`}
+                    className="flex min-h-14 items-center justify-between gap-3 py-2"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold text-night">{tenant.name}</span>
+                      <span className="block truncate text-sm text-ink-soft">
+                        {[
+                          tenant.planName ? pickLocalized(tenant.planName, locale) : null,
+                          t("dashboard.createdOn", { date: dateFormat.format(tenant.createdAt) }),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
+                    <StatusBadge status={tenant.status} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {/* Clients en ligne par pack : barres proportionnelles ; les anciens packs qui ne sont
+            plus en vente n'apparaissent que s'ils ont encore des clients. */}
+        <section aria-labelledby="par-pack" className={`${ui.card} space-y-3`}>
+          <h2 id="par-pack" className="text-lg font-bold">
+            {t("dashboard.byPlan")}
+          </h2>
+          <ul className="space-y-1">
             {stats.byPlan
               .filter((plan) => plan.isPublic || plan.count > 0)
               .map((plan) => (
                 <li key={plan.code}>
                   <Link
                     href={{ pathname: "/admin/clients", query: { plan: plan.code, status: "active" } }}
-                    className="flex min-h-11 items-center justify-between gap-3 py-2 font-semibold text-night"
+                    className="block rounded-xl px-2 py-2 transition hover:bg-mist-50"
                   >
-                    <span className="underline">{pickLocalized(plan.name, locale)}</span>
-                    <span className="font-bold">{plan.count}</span>
+                    <span className="flex items-center justify-between gap-3 font-semibold text-night">
+                      <span>
+                        {/* Deux packs du même nom (ancien et actuel) : l'ancien est signalé. */}
+                        {plan.isPublic
+                          ? pickLocalized(plan.name, locale)
+                          : t("tenant.overview.planNotOnSale", { name: pickLocalized(plan.name, locale) })}
+                      </span>
+                      <span className="tabular-nums">{plan.count}</span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 block h-2 overflow-hidden rounded-full bg-navy/10"
+                    >
+                      <span
+                        className="block h-full rounded-full bg-brand"
+                        style={{ width: `${(plan.count / maxPlan) * 100}%` }}
+                      />
+                    </span>
                   </Link>
                 </li>
               ))}
           </ul>
-        </details>
-      </section>
+        </section>
+      </div>
     </main>
   );
 }
