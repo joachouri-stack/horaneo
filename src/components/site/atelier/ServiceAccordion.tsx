@@ -73,23 +73,29 @@ export async function ServiceAccordion({
           open={openFirst && position === 0}
           className="group scroll-mt-28 rounded-[1.5rem] border border-site-border bg-site-card transition-shadow open:shadow-[0_10px_30px_-12px_rgba(0,0,0,0.15)]"
         >
-          <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 sm:px-6 [&::-webkit-details-marker]:hidden">
-            <span className="flex flex-1 flex-wrap items-center gap-3">
-              <span className="font-site-display text-2xl font-medium sm:text-[1.7rem]">{group.name}</span>
-              {group.featured && <Tag>{t("speciality")}</Tag>}
-            </span>
-            <span className="hidden text-sm text-site-muted sm:inline">
-              {t("servicesCount", { count: group.services.length })}
+          <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-5 sm:px-7 sm:py-6 [&::-webkit-details-marker]:hidden">
+            {/* Titre de la catégorie : grand, en gras, souligné d'un trait de la couleur du site. */}
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-3">
+                <span className="font-site-display text-[1.9rem] leading-tight font-semibold tracking-[-0.01em] text-site-heading sm:text-[2.2rem]">
+                  {group.name}
+                </span>
+                {group.featured && <Tag>{t("speciality")}</Tag>}
+              </span>
+              <span className="mt-2 flex items-center gap-3 text-[0.8rem] font-semibold tracking-[0.14em] text-site-muted uppercase">
+                <span aria-hidden="true" className="h-px w-8 bg-site-accent" />
+                {t("servicesCount", { count: group.services.length })}
+              </span>
             </span>
             <span
               aria-hidden="true"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-site-surface text-lg text-site-accent transition group-open:rotate-45"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-site-surface text-xl text-site-accent transition group-open:rotate-45 group-open:bg-site-button group-open:text-site-on-button"
             >
               +
             </span>
           </summary>
           {group.details && <CategoryDetails text={group.details} />}
-          <ul className="divide-y divide-site-border/60 px-5 pb-3 sm:px-6">
+          <ul className="grid gap-3 px-3 pb-4 sm:px-5 sm:pb-6">
             {group.services.map((service) => {
               const price = formatMoney(
                 service.promo?.priceCents ?? service.priceCents,
@@ -100,16 +106,24 @@ export async function ServiceAccordion({
                 ? formatMoney(service.promo.referenceCents, service.currency, site.locale)
                 : null;
               const name = (
-                <h3 className="font-site-display text-[1.3rem] font-medium leading-snug sm:text-[1.4rem]">
+                <h3 className="font-site-body text-[1.08rem] leading-snug font-semibold text-site-heading sm:text-[1.15rem]">
                   {service.name}
                 </h3>
               );
               return (
-                <li key={service.id} className="py-5 first:pt-3">
+                <li
+                  key={service.id}
+                  className="relative overflow-hidden rounded-[1.15rem] border border-site-border/70 bg-site-bg p-4 shadow-[0_2px_10px_-6px_rgba(0,0,0,0.12)] transition hover:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.22)] sm:p-5"
+                >
+                  {/* Filet de la couleur du site, à gauche de chaque carte. */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-4 left-0 w-1 rounded-r-full bg-site-accent/70"
+                  />
                   {/* Nom et prix sur la même ligne, comme une carte de soins. */}
-                  <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start justify-between gap-3">
                     {name}
-                    <span className="shrink-0 pt-1 text-[1.05rem] font-semibold whitespace-nowrap text-site-text">
+                    <span className="shrink-0 rounded-full bg-site-surface px-3 py-1 text-[1rem] font-bold whitespace-nowrap text-site-accent">
                       <PriceTag
                         price={service.priceFrom ? tServices("priceFrom", { price }) : price}
                         was={was}
@@ -121,8 +135,8 @@ export async function ServiceAccordion({
                     <ServiceDescription text={service.description} more={t("readMore")} />
                   )}
                   {/* Durée, puis « Réserver » (ou « Sur demande »). */}
-                  <div className="mt-3 flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-1.5 text-sm text-site-muted">
+                  <div className="mt-4 flex items-center justify-between gap-3 border-t border-site-border/60 pt-3">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-site-surface px-3 py-1.5 text-sm font-medium text-site-text">
                       <ClockIcon />
                       {duration(service.durationMinutes)}
                     </span>
@@ -217,14 +231,26 @@ function CategoryDetails({ text }: { text: string }) {
  */
 function ServiceDescription({ text, more }: { text: string; more: string }) {
   const clean = text.replace(/\s+/g, " ").trim();
-  const style = "mt-1.5 text-[0.95rem] leading-relaxed text-site-muted";
+  const style = "mt-2 text-[0.95rem] leading-relaxed text-site-muted";
   if (clean.length <= 110) return <p className={style}>{clean}</p>;
   return (
     <details className="group/desc">
       <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
         <p className={`${style} line-clamp-2 group-open/desc:line-clamp-none`}>{clean}</p>
-        <span className="mt-1 inline-flex min-h-8 items-center text-sm font-semibold text-site-accent underline underline-offset-4 group-open/desc:hidden">
+        <span className="mt-1 inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-site-accent group-open/desc:hidden">
           {more}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
         </span>
       </summary>
     </details>
