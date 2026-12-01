@@ -3,11 +3,13 @@ import { siteSetupView } from "@/modules/setup/site-setup";
 import { DASH_ICONS, DashIcon, panel, StatCard, Trend } from "@/components/manager/DashboardWidgets";
 import { DayTimeline, UpcomingList } from "@/components/manager/DayTimeline";
 import { InstallAppCard } from "@/components/manager/InstallAppCard";
+import { NextAppointmentCard } from "@/components/manager/NextAppointmentCard";
 import { PushReminder } from "@/components/manager/PushReminder";
 import { SmsOptionReminder } from "@/components/manager/SmsOptionReminder";
 import { Link } from "@/i18n/navigation";
 import { managerPage } from "@/lib/manager/page";
-import { todaySummary, upcomingAppointments } from "@/modules/agenda/queries";
+import { appointmentsToMark, todaySummary, upcomingAppointments } from "@/modules/agenda/queries";
+import { toolsOverview } from "@/modules/stats/tools";
 import { smsOptionState } from "@/modules/billing/sms-option";
 import { smsUsage } from "@/modules/messages/sms-usage";
 import { getPlatformSetting } from "@/modules/settings";
@@ -82,6 +84,21 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
         )
       : [];
   const today = utcToLocal(now, tz).date;
+  // « À faire » : rendez-vous passés à pointer, demandes des clients sur leurs données.
+  const toMark = await page.db((tx) => appointmentsToMark(tx, page.tenantId, tz, now, staffId));
+  const dataRequests =
+    isOwner && page.tenant.features.customerSpace
+      ? (await page.db((tx) => toolsOverview(tx, page.tenantId, tz, now))).customerData
+      : 0;
+  // Prochain rendez-vous du jour : mis en avant en haut de l'accueil.
+  const next = summary.appointments.find((item) => item.id === summary.nextId) ?? null;
+  const nextWhen = (() => {
+    if (!next) return "";
+    const minutes = Math.round((next.startsAt.getTime() - now.getTime()) / 60000);
+    if (minutes <= 0) return t("nextCard.now");
+    if (minutes < 120) return t("nextCard.in", { minutes });
+    return t("nextCard.at", { time: page.fmt.time(next.startsAt) });
+  })();
   const shortDay = new Intl.DateTimeFormat(page.locale, {
     weekday: "short",
     day: "numeric",
@@ -100,6 +117,42 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
           : null
       : null;
 
+  const todos = [
+    ...(toMark.count > 0
+      ? [
+          {
+            key: "mark",
+            text: t("todo.mark", { count: toMark.count }),
+            href: `${page.base}/agenda?date=${toMark.oldestDate}`,
+            urgent: false,
+          },
+        ]
+      : []),
+    ...(openOrders > 0
+      ? [
+          {
+            key: "orders",
+            text: t("ordersOpen", { count: openOrders }),
+            href: `${page.base}/plus/commandes`,
+            urgent: true,
+          },
+        ]
+      : []),
+    ...(dataRequests > 0
+      ? [
+          {
+            key: "data",
+            text: t("todo.data", { count: dataRequests }),
+            href: `${page.base}/plus/donnees-clientes`,
+            urgent: true,
+          },
+        ]
+      : []),
+    ...(smsAlert
+      ? [{ key: "sms", text: smsAlert, href: `${page.base}/plus/abonnement#sms`, urgent: true }]
+      : []),
+  ];
+
   return (
     <div className="flex flex-col gap-6">
       {/* Salutation et actions principales. */}
@@ -110,19 +163,20 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
           </h1>
           <p className="mt-1 text-ink-soft">{capitalize(t("subtitle", { date: page.fmt.day(now) }))}</p>
         </div>
-        <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
-          <Link
-            href={`${page.base}/indisponibilites`}
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-hairline bg-white px-4 text-[0.95rem] font-medium text-night transition hover:border-accent-line hover:text-accent"
-          >
-            {t("unavailable")}
-          </Link>
+        {/* Téléphone : les deux boutons côte à côte (moins de place que deux grandes lignes). */}
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-row-reverse">
           <Link
             href={`${page.base}/rendez-vous/nouveau`}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-[0.95rem] font-medium text-white shadow-[0_1px_2px_rgba(15,24,48,.08)] transition"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-3 text-center text-[0.95rem] font-medium leading-tight text-white shadow-[0_1px_2px_rgba(15,24,48,.08)] transition sm:px-5"
           >
-            <DashIcon d={DASH_ICONS.plus} className="h-5 w-5" />
+            <DashIcon d={DASH_ICONS.plus} className="hidden h-5 w-5 shrink-0 sm:block" />
             {t("add")}
+          </Link>
+          <Link
+            href={`${page.base}/indisponibilites`}
+            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-hairline bg-white px-3 text-center text-[0.95rem] font-medium leading-tight text-night transition hover:border-accent-line hover:text-accent sm:px-4"
+          >
+            {t("unavailable")}
           </Link>
         </div>
       </div>
@@ -151,22 +205,57 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
         </section>
       )}
 
-      {openOrders > 0 && (
-        <p role="status" className={`${panel} !py-4 border-accent-line bg-accent-soft/60 text-night`}>
-          {t("ordersOpen", { count: openOrders })}{" "}
-          <Link href={`${page.base}/plus/commandes`} className="font-medium text-accent underline">
-            {t("ordersLink")}
-          </Link>
-        </p>
+      {next && (
+        <NextAppointmentCard
+          when={nextWhen}
+          time={`${page.fmt.time(next.startsAt)} – ${page.fmt.time(next.endsAt)}`}
+          name={[next.customerFirstName, next.customerLastName].filter(Boolean).join(" ")}
+          services={next.services.join(" + ")}
+          staff={next.staffName}
+          phone={next.customerPhone}
+          href={`${page.base}/rendez-vous/${next.id}`}
+          labels={{
+            title: t("nextCard.title"),
+            call: t("nextCard.call"),
+            sms: t("nextCard.sms"),
+            open: t("nextCard.open"),
+          }}
+        />
       )}
 
-      {smsAlert && (
-        <p role="status" className={`${panel} !py-4 border-warning-soft bg-warning-soft text-warning-ink`}>
-          {smsAlert}{" "}
-          <Link href={`${page.base}/plus/abonnement#sms`} className="font-medium text-accent underline">
-            {t("smsOpen")}
-          </Link>
-        </p>
+      {/* À faire : tout ce qui attend une action, au même endroit. */}
+      {todos.length > 0 && (
+        <section aria-labelledby="a-faire">
+          <h2
+            id="a-faire"
+            className="mb-2 flex items-center gap-2 px-1 text-[0.8125rem] font-medium uppercase tracking-[0.08em] text-ink-soft"
+          >
+            {t("todo.title")}
+            <span className="rounded-full bg-[#fdf3e2] px-2 py-0.5 tracking-normal text-[#8a5212]">
+              {todos.length}
+            </span>
+          </h2>
+          <ul className="divide-y divide-hairline overflow-hidden rounded-[1.25rem] border border-hairline bg-white">
+            {todos.map((todo) => (
+              <li key={todo.key}>
+                <Link
+                  href={todo.href}
+                  className="group flex min-h-14 items-center gap-3 px-4 py-3 transition hover:bg-mist-50"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`size-2.5 shrink-0 rounded-full ${todo.urgent ? "bg-[#e08a1e]" : "bg-accent"}`}
+                  />
+                  <span className="min-w-0 flex-1 text-[0.9375rem] text-night">{todo.text}</span>
+                  <DashIcon
+                    d={DASH_ICONS.arrow}
+                    className="h-4 w-4 shrink-0 text-ink-soft/60 transition group-hover:translate-x-0.5 group-hover:text-accent"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <div className={`grid gap-6 ${showStats ? "lg:grid-cols-3" : ""}`}>
