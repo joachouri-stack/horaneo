@@ -133,17 +133,19 @@ export async function ProfessionalCards({
               )}
               {/* Sa phrase : grande, droite et foncée, avec un filet de couleur, pour se lire d'un coup d'œil. */}
               {business.quote && (
-                <figure className="mt-6 rounded-r-[1.25rem] rounded-l-md border-l-4 border-site-accent bg-site-card px-6 py-5">
-                  <span
-                    aria-hidden="true"
-                    className="block h-5 font-site-display text-5xl leading-none text-site-accent"
-                  >
-                    “
-                  </span>
-                  <blockquote className="font-site-display text-xl font-medium leading-snug text-site-heading sm:text-2xl">
+                <figure className="mt-6 rounded-r-[1.25rem] rounded-l-md border-l-4 border-site-accent bg-site-card px-5 py-4 sm:px-6">
+                  {/* Guillemets dans la phrase, interligne serré : un bloc compact, lisible d'un coup d'œil. */}
+                  <blockquote className="font-site-display text-[1.35rem] font-medium leading-[1.25] text-site-heading sm:text-[1.6rem]">
+                    <span aria-hidden="true" className="text-site-accent">
+                      “
+                    </span>
                     {business.quote}
+                    <span aria-hidden="true" className="text-site-accent">
+                      ”
+                    </span>
                   </blockquote>
-                  <figcaption className="mt-3 text-sm font-semibold uppercase tracking-[0.12em] text-site-accent">
+                  <figcaption className="mt-2 flex items-center gap-2 text-sm font-semibold text-site-accent">
+                    <span aria-hidden="true" className="h-px w-5 bg-site-accent" />
                     {business.name}
                   </figcaption>
                 </figure>
