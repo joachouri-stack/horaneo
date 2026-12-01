@@ -89,6 +89,12 @@ export async function loadSiteData(tx: Transaction, tenantId: string, locale?: L
   const { tenant } = row;
   const lang = (locale ?? tenant.defaultLocale) as Locale;
   const text = (value: LocalizedText | null | undefined) => pickLocalized(value, lang);
+  // Entreprises retirées du site (professionnelle partie) : ni elles, ni leurs prestations,
+  // équipe, catégories, boutique ou réglages n'apparaissent.
+  const activeBusinessIds = tx
+    .select({ id: businesses.id })
+    .from(businesses)
+    .where(and(eq(businesses.tenantId, tenantId), eq(businesses.isActive, true)));
 
   const [
     businessRows,
@@ -109,23 +115,40 @@ export async function loadSiteData(tx: Transaction, tenantId: string, locale?: L
     tx
       .select()
       .from(businesses)
-      .where(eq(businesses.tenantId, tenantId))
+      .where(and(eq(businesses.tenantId, tenantId), eq(businesses.isActive, true)))
       .orderBy(desc(businesses.isPrimary), asc(businesses.sortOrder), asc(businesses.createdAt)),
     tx.select().from(sitePages).where(eq(sitePages.tenantId, tenantId)),
     tx
       .select()
       .from(serviceCategories)
-      .where(eq(serviceCategories.tenantId, tenantId))
+      .where(
+        and(
+          eq(serviceCategories.tenantId, tenantId),
+          inArray(serviceCategories.businessId, activeBusinessIds),
+        ),
+      )
       .orderBy(asc(serviceCategories.sortOrder)),
     tx
       .select()
       .from(services)
-      .where(and(eq(services.tenantId, tenantId), eq(services.isActive, true)))
+      .where(
+        and(
+          eq(services.tenantId, tenantId),
+          eq(services.isActive, true),
+          inArray(services.businessId, activeBusinessIds),
+        ),
+      )
       .orderBy(asc(services.sortOrder), asc(services.createdAt)),
     tx
       .select()
       .from(staffMembers)
-      .where(and(eq(staffMembers.tenantId, tenantId), eq(staffMembers.isActive, true)))
+      .where(
+        and(
+          eq(staffMembers.tenantId, tenantId),
+          eq(staffMembers.isActive, true),
+          inArray(staffMembers.businessId, activeBusinessIds),
+        ),
+      )
       .orderBy(asc(staffMembers.sortOrder)),
     tx.select().from(staffServices).where(eq(staffServices.tenantId, tenantId)),
     tx
@@ -157,7 +180,9 @@ export async function loadSiteData(tx: Transaction, tenantId: string, locale?: L
         shopDelivery: businessSettings.shopDeliveryEnabled,
       })
       .from(businessSettings)
-      .where(eq(businessSettings.tenantId, tenantId)),
+      .where(
+        and(eq(businessSettings.tenantId, tenantId), inArray(businessSettings.businessId, activeBusinessIds)),
+      ),
     // Prestations les plus réservées ces derniers temps (étiquette « Populaire »).
     tx
       .select({ serviceId: appointmentItems.serviceId, count: sql<number>`count(*)`.mapWith(Number) })
@@ -177,7 +202,13 @@ export async function loadSiteData(tx: Transaction, tenantId: string, locale?: L
     tx
       .selectDistinct({ businessId: products.businessId })
       .from(products)
-      .where(and(eq(products.tenantId, tenantId), eq(products.isActive, true))),
+      .where(
+        and(
+          eq(products.tenantId, tenantId),
+          eq(products.isActive, true),
+          inArray(products.businessId, activeBusinessIds),
+        ),
+      ),
   ]);
   const planFeatures = row.features as PlanFeatures;
   // Réservation en ligne : il faut que le pack l'inclue, puis que l'entreprise l'ait laissée ouverte.

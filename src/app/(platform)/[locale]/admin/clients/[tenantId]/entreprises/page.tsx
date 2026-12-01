@@ -15,7 +15,7 @@ import {
   replaceBusinessManagerAction,
   uploadBusinessLogoAction,
 } from "../../actions";
-import { saveBusinessAction } from "./actions";
+import { saveBusinessAction, setBusinessActiveAction } from "./actions";
 import { ui } from "@/components/ui/styles";
 import { storage } from "@/lib/storage";
 import { onlineBookingByBusiness } from "@/modules/booking/settings";
@@ -176,6 +176,7 @@ export default async function BusinessesPage({
                 <p className="text-sm text-ink/70">
                   {[
                     business.isPrimary ? t("primary") : null,
+                    business.isActive ? null : t("inactive"),
                     managers.length > 0
                       ? t("managers", {
                           names: managers.map((manager) => manager.name || manager.email).join(", "),
@@ -190,6 +191,24 @@ export default async function BusinessesPage({
                 ▾
               </span>
             </summary>
+            {/* Professionnelle partie : l'entreprise est retirée du site (réactivable). */}
+            {!business.isPrimary && (
+              <div className={`mt-4 rounded-xl p-4 ${business.isActive ? "bg-navy/5" : ui.warning}`}>
+                <ActionForm
+                  action={setBusinessActiveAction}
+                  submitLabel={business.isActive ? t("deactivate") : t("reactivate")}
+                  successMessage={business.isActive ? t("deactivated") : t("reactivated")}
+                  variant={business.isActive ? "dangerOutline" : "primary"}
+                  confirm={business.isActive ? t("deactivateConfirm", { name: business.name }) : undefined}
+                  className="space-y-3"
+                >
+                  <Hidden
+                    values={{ tenantId, businessId: business.id, active: String(!business.isActive) }}
+                  />
+                  <p className="text-sm">{business.isActive ? t("deactivateHint") : t("inactiveHint")}</p>
+                </ActionForm>
+              </div>
+            )}
             <div className="mt-4 mb-6 space-y-1 text-sm text-ink/80">
               <p>
                 {t("stripe", {

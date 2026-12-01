@@ -283,6 +283,26 @@ export async function assertPrimaryBusiness(
   if (!business.isPrimary) throw new AppError(code);
 }
 
+/**
+ * Retire une entreprise du site, ou l'y remet (administratrice seulement, via withPlatform) :
+ * quand une professionnelle part, plus rien d'elle n'apparaît ni ne se réserve et son accès
+ * à l'espace est fermé, mais ses clients, rendez-vous et documents restent. L'entreprise
+ * principale (celle qui règle l'abonnement) ne se retire pas.
+ */
+export async function setBusinessActive(
+  tx: Transaction,
+  tenantId: string,
+  input: { businessId: string; active: boolean },
+) {
+  const business = await getBusiness(tx, tenantId, input.businessId);
+  if (business.isPrimary && !input.active) throw new AppError("primary_business_active");
+  await tx
+    .update(businesses)
+    .set({ isActive: input.active, updatedAt: new Date() })
+    .where(and(eq(businesses.tenantId, tenantId), eq(businesses.id, business.id)));
+  return { businessId: business.id, active: input.active };
+}
+
 const BUSINESS_SLUG = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
 export const businessProfileInput = z.object({

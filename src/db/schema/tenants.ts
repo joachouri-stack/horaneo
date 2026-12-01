@@ -172,6 +172,12 @@ export const businesses = pgTable(
     googlePlaceId: text(),
     /** Entreprise principale : celle qui règle l'abonnement du site. */
     isPrimary: boolean().notNull().default(false),
+    /**
+     * false : entreprise retirée du site (la professionnelle est partie). Plus rien d'elle
+     * n'apparaît (page, prestations, équipe, boutique) ni ne se réserve, et son accès à
+     * l'espace est fermé ; ses données restent, réactivable par l'administratrice.
+     */
+    isActive: boolean().notNull().default(true),
     sortOrder: integer().notNull().default(0),
     ...timestamps(),
   },

@@ -77,6 +77,7 @@ export type AppErrorCode =
   | "services_mixed"
   | "manager_already_linked"
   | "primary_business_only"
+  | "primary_business_active"
   | "site_content_primary_only"
   | "page_no_previous_version"
   | "session_expired"

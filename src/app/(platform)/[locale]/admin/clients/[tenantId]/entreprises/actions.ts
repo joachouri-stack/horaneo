@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/lib/actions/result";
 import { adminMutation, form } from "@/lib/admin/mutation";
 import { setOnlineBooking } from "@/modules/booking/settings";
-import { updateBusiness, updateBusinessProfile } from "@/modules/businesses/businesses";
+import { setBusinessActive, updateBusiness, updateBusinessProfile } from "@/modules/businesses/businesses";
 
 type Previous = ActionResult<unknown> | null;
 
@@ -49,5 +49,22 @@ export async function saveBusinessAction(_previous: Previous, data: FormData) {
       await setOnlineBooking(tx, tenantId, form.bool(data, "onlineBookingEnabled"), businessId);
       return { businessId };
     },
+  );
+}
+
+/** Retire une entreprise du site (professionnelle partie), ou l'y remet. */
+export async function setBusinessActiveAction(_previous: Previous, data: FormData) {
+  const tenantId = uuid.parse(form.text(data, "tenantId"));
+  const businessId = uuid.parse(form.text(data, "businessId"));
+  const active = form.text(data, "active") === "true";
+  return adminMutation(
+    {
+      action: active ? "business.reactivated" : "business.deactivated",
+      tenantId,
+      targetType: "business",
+      targetId: businessId,
+      businessId,
+    },
+    (tx) => setBusinessActive(tx, tenantId, { businessId, active }),
   );
 }

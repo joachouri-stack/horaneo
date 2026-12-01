@@ -77,9 +77,14 @@ export async function resolveManagerAccess(
           staffMemberId: memberships.staffMemberId,
           staffActive: staffMembers.isActive,
           tenantStatus: tenants.status,
+          businessActive: businesses.isActive,
         })
         .from(memberships)
         .innerJoin(tenants, eq(tenants.id, memberships.tenantId))
+        .leftJoin(
+          businesses,
+          and(eq(businesses.tenantId, memberships.tenantId), eq(businesses.id, memberships.businessId)),
+        )
         .leftJoin(
           staffMembers,
           and(
@@ -92,6 +97,9 @@ export async function resolveManagerAccess(
   );
   // Client supprimé (en attente d'effacement) : plus d'accès à son espace.
   if (membership?.tenantStatus === "deleted") return null;
+  // Entreprise retirée du site (la professionnelle est partie) : plus d'accès pour sa gérante
+  // ni ses collaborateurs.
+  if (membership && membership.businessActive === false) return null;
   // Collaborateur dont le membre d'équipe est désactivé (parti du salon) : plus d'accès.
   if (membership?.role === "collaborator" && !membership.staffActive) return null;
   if (membership)

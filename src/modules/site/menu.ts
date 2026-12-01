@@ -35,7 +35,8 @@ export async function siteMenuState(tx: Transaction, tenantId: string) {
         profile: businesses.profile,
       })
       .from(businesses)
-      .where(eq(businesses.tenantId, tenantId))
+      // Entreprise retirée du site : plus de lien vers sa page dans le menu.
+      .where(and(eq(businesses.tenantId, tenantId), eq(businesses.isActive, true)))
       .orderBy(asc(businesses.createdAt)),
     tx
       .select({
