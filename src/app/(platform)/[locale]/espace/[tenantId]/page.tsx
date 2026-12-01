@@ -4,11 +4,12 @@ import { DASH_ICONS, DashIcon, panel, StatCard, Trend } from "@/components/manag
 import { DayTimeline, UpcomingList } from "@/components/manager/DayTimeline";
 import { InstallAppCard } from "@/components/manager/InstallAppCard";
 import { NextAppointmentCard } from "@/components/manager/NextAppointmentCard";
+import { WeekStrip } from "@/components/manager/WeekStrip";
 import { PushReminder } from "@/components/manager/PushReminder";
 import { SmsOptionReminder } from "@/components/manager/SmsOptionReminder";
 import { Link } from "@/i18n/navigation";
 import { managerPage } from "@/lib/manager/page";
-import { appointmentsToMark, todaySummary, upcomingAppointments } from "@/modules/agenda/queries";
+import { appointmentsToMark, todaySummary, upcomingAppointments, weekCounts } from "@/modules/agenda/queries";
 import { toolsOverview } from "@/modules/stats/tools";
 import { smsOptionState } from "@/modules/billing/sms-option";
 import { smsUsage } from "@/modules/messages/sms-usage";
@@ -90,6 +91,25 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
     isOwner && page.tenant.features.customerSpace
       ? (await page.db((tx) => toolsOverview(tx, page.tenantId, tz, now))).customerData
       : 0;
+  // La semaine en un coup d'œil : rendez-vous des 7 prochains jours.
+  const week = await page.db((tx) => weekCounts(tx, page.tenantId, tz, now, staffId));
+  const weekdayFormat = new Intl.DateTimeFormat(page.locale, { weekday: "short", timeZone: "UTC" });
+  const fullDayFormat = new Intl.DateTimeFormat(page.locale, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+  const weekDays = week.map((day) => {
+    const utc = new Date(`${day.date}T12:00:00Z`);
+    return {
+      ...day,
+      weekday: weekdayFormat.format(utc).replace(".", ""),
+      day: String(Number(day.date.slice(8))),
+      today: day.date === today,
+      full: fullDayFormat.format(utc),
+    };
+  });
   // Prochain rendez-vous du jour : mis en avant en haut de l'accueil.
   const next = summary.appointments.find((item) => item.id === summary.nextId) ?? null;
   const nextWhen = (() => {
@@ -257,6 +277,14 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
           </ul>
         </section>
       )}
+
+      <WeekStrip
+        days={weekDays}
+        base={page.base}
+        title={t("weekStrip.title")}
+        dayLabel={(index) => t("weekStrip.day", { day: weekDays[index].full, count: weekDays[index].count })}
+        countLabel={(count) => String(count)}
+      />
 
       <div className={`grid gap-6 ${showStats ? "lg:grid-cols-3" : ""}`}>
         {/* Agenda du jour : le cœur de l'accueil. */}

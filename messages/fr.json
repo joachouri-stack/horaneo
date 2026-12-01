@@ -3254,6 +3254,10 @@
     "chooseTenant": "Choisissez un établissement",
     "viewSite": "Voir mon site",
     "today": {
+      "weekStrip": {
+        "title": "Les 7 prochains jours",
+        "day": "{day} : {count, plural, =0 {aucun rendez-vous} one {# rendez-vous} other {# rendez-vous}}"
+      },
       "nextCard": {
         "title": "Prochain rendez-vous",
         "in": "dans {minutes} min",
