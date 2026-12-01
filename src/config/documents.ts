@@ -52,6 +52,7 @@ export const DOCUMENT_DEFAULT_CATEGORIES = [
   "customerForms",
   "suppliers",
   "admin",
+  "diplomas",
 ] as const;
 
 /**
@@ -67,6 +68,14 @@ export const DOCUMENT_CATEGORY_KEYWORDS: Record<(typeof DOCUMENT_DEFAULT_CATEGOR
   customerForms: ["fiche cliente", "fiche client", "questionnaire", "date de naissance"],
   suppliers: ["bon de livraison", "bon de commande", "fournisseur", "livraison"],
   admin: ["urssaf", "impots", "attestation", "kbis", "assurance", "banque", "releve"],
+  diplomas: [
+    "diplome",
+    "certificat",
+    "certification",
+    "attestation de formation",
+    "brevet professionnel",
+    "cap ",
+  ],
 };
 
 /** Nombre maximal de pages d'un scan (envoyées en une fois). */
