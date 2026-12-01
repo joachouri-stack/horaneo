@@ -5169,7 +5169,8 @@
         "waivers": "Décharges et consentements",
         "customerForms": "Fiches clientes",
         "suppliers": "Fournisseurs",
-        "admin": "Administratif"
+        "admin": "Administratif",
+        "diplomas": "Diplômes"
       },
       "import": {
         "noCategory": "À classer plus tard",
