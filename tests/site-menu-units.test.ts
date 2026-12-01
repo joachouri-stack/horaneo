@@ -62,3 +62,26 @@ describe("menu principal du site", () => {
     expect(menu.find((item) => item.key === candidates[1].key)?.visible).toBe(false);
   });
 });
+
+describe("menu : deux liens du même nom", () => {
+  const withStory: MenuCandidate[] = [
+    ...candidates,
+    { key: "story", href: "/a-propos", label: "À propos", visible: true },
+  ];
+
+  it("une catégorie renommée comme une page garde son propre nom", () => {
+    const menu = arrangeMenu(withStory, { labels: { [candidates[1].key]: { fr: " à  PROPOS " } } }, "fr");
+    expect(menu.filter((item) => item.label === "À propos").map((item) => item.key)).toEqual(["story"]);
+    expect(menu.find((item) => item.key === candidates[1].key)?.label).toBe("Formations");
+  });
+
+  it("deux noms changés identiques : seul le premier est gardé", () => {
+    const menu = arrangeMenu(
+      withStory,
+      { labels: { practical: { fr: "Contact" }, about: { fr: "contact" } } },
+      "fr",
+    );
+    expect(menu.find((item) => item.key === "about")?.label).toBe("contact");
+    expect(menu.find((item) => item.key === "practical")?.label).toBe("Infos pratiques");
+  });
+});

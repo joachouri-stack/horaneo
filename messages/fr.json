@@ -2834,6 +2834,7 @@
     }
   },
   "errors": {
+    "menu_duplicate_label": "Deux liens du menu portent le même nom : changez l'un des deux.",
     "invalid": "Certaines informations sont incomplètes ou invalides.",
     "personal_setting": "Ce réglage est personnel : seule la gérante peut le changer, depuis son propre téléphone.",
     "stripe_already_active": "Le compte de paiement de cette entreprise est déjà actif : rien à envoyer.",
@@ -3870,6 +3871,7 @@
             "page": "Page du site",
             "link": "Lien"
           },
+          "duplicateName": "Un autre lien du menu s'appelle déjà « {name} ». Effacez ce nom ou choisissez-en un autre.",
           "emptyPage": "Page à écrire",
           "writePage": "Écrire la page",
           "editPage": "Modifier la page",
