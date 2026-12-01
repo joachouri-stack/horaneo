@@ -1,7 +1,7 @@
 import { ui } from "@/components/ui/styles";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { getTranslations } from "next-intl/server";
-import { DASH_ICONS, DashIcon, panel } from "@/components/manager/DashboardWidgets";
+import { MoreSearch } from "@/components/manager/MoreSearch";
 import { Link } from "@/i18n/navigation";
 import { managerPage } from "@/lib/manager/page";
 import { canAccess, type ManagerArea } from "@/modules/team/access";
@@ -13,10 +13,6 @@ import { toolsOverview } from "@/modules/stats/tools";
 import { and, eq } from "drizzle-orm";
 import { assets } from "@/db/schema";
 import { storage } from "@/lib/storage";
-import { StaffPhotoUpload } from "@/components/manager/StaffPhotoUpload";
-import { ActionForm } from "@/components/admin/ActionForm";
-import { Hidden, TextArea, TextField } from "@/components/admin/fields";
-import { businessPhotoAction, businessTextsAction } from "../actions";
 import { ownerCardMember } from "@/modules/team/staff";
 
 /** Pictogrammes des rubriques (traits, même style que les onglets du bas). */
@@ -63,18 +59,23 @@ type Item = {
   feature?: keyof PlanFeatures | (keyof PlanFeatures)[];
 };
 
-const GROUPS: { key: "activity" | "sell" | "account" | "support"; items: Item[] }[] = [
+const GROUPS: { key: "activity" | "documents" | "sell" | "account" | "support"; items: Item[] }[] = [
   {
     key: "activity",
     items: [
       { key: "stats", href: "/plus/statistiques", area: "stats" },
       { key: "team", href: "/plus/equipe", area: "owner" },
+      { key: "unavailability", href: "/indisponibilites", area: "agenda" },
+      { key: "calendar", href: "/plus/agenda-telephone", area: "owner" },
+    ],
+  },
+  {
+    key: "documents",
+    items: [
       { key: "billing", href: "/documents/factures", area: "documents", feature: "documents" },
       { key: "documents", href: "/documents", area: "documents", feature: "documents" },
       { key: "forms", href: "/documents/formulaires", area: "documents", feature: "documents" },
       { key: "pdf", href: "/documents/pdf", area: "documents", feature: "documents" },
-      { key: "unavailability", href: "/indisponibilites", area: "agenda" },
-      { key: "calendar", href: "/plus/agenda-telephone", area: "owner" },
     ],
   },
   {
@@ -115,6 +116,7 @@ const GROUPS: { key: "activity" | "sell" | "account" | "support"; items: Item[] 
 /** Couleur de chaque thème : pastille de l'icône. */
 const TONES = {
   activity: "bg-[#e8ebfa] text-[#3a4bb8]",
+  documents: "bg-[#e6f1fb] text-[#2a5f9e]",
   sell: "bg-[#fbe8ee] text-[#9c3458]",
   account: "bg-[#e3f4ee] text-[#1f7a5f]",
   support: "bg-[#fdf1e0] text-[#8a5212]",
@@ -135,7 +137,10 @@ const COUNTED = new Set<Key>([
 /** Compteurs qui demandent une action de la gérante : mis en avant quand ils ne sont pas nuls. */
 const TO_HANDLE = new Set<Key>(["customerData", "orders"]);
 
-/** Onglet « Plus » : tous les outils en tuiles, rangés par thème, avec leurs compteurs. */
+/**
+ * Onglet « Plus » : la carte « Mon profil » (page à part), une recherche, puis tous les outils
+ * en listes rangées par thème, avec leurs compteurs.
+ */
 export default async function MorePage({ params }: PageProps<"/[locale]/espace/[tenantId]/plus">) {
   const page = await managerPage(params, "agenda");
   const t = await getTranslations("manager.more");
@@ -144,7 +149,7 @@ export default async function MorePage({ params }: PageProps<"/[locale]/espace/[
   const canExport = await page.db((tx) => dataExportAllowed(tx, page.tenantId, page.tenant.features));
   // Parrainage : rubrique affichée seulement s'il est activé (mois offerts réglés dans l'admin).
   const referralOn = (await page.db((tx) => referralRewardMonths(tx))) > 0;
-  // Photo de profil de la gérante : sa carte et sa page sur le site.
+  // Carte « Mon profil » : photo, nom et métier de la gérante.
   const owner = canAccess(page.space, "owner");
   const photoId = page.business.profile?.photoAssetId ?? null;
   const [photo] =
@@ -159,173 +164,122 @@ export default async function MorePage({ params }: PageProps<"/[locale]/espace/[
         )
       : [];
   const profileName = page.multiBusiness ? page.business.name : page.tenant.name;
-  // Textes de sa page, dans la langue principale du site (là où ils sont modifiés).
-  const profile = page.business.profile;
   const profileText = (value: LocalizedText | null | undefined) =>
     value?.[page.tenant.defaultLocale as keyof typeof value] ?? "";
-  // Son métier et sa présentation : ceux de sa fiche Équipe d'abord (ce que le site affiche).
   const cardMember =
     owner && (page.tenant.templateKey === "atelier" || page.multiBusiness)
       ? await page.db((tx) => ownerCardMember(tx, page.tenantId, page.business))
       : null;
+  const role = profileText(cardMember?.role) || profileText(page.business.profile?.role);
+
+  const groups = GROUPS.map((group) => ({
+    ...group,
+    // Pas de rubrique pour une fonction que le pack ne comprend pas : le menu reste court.
+    items: group.items.filter(
+      (item) =>
+        canAccess(page.space, item.area) &&
+        (item.key !== "export" || canExport) &&
+        (item.key !== "referral" || referralOn) &&
+        (!item.feature || [item.feature].flat().some((feature) => page.tenant.features[feature])),
+    ),
+  })).filter((group) => group.items.length > 0);
+
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-5xl space-y-6">
       <div>
         <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
           {t("title")}
         </h1>
         <p className="mt-1 text-ink-soft">{t("subtitle")}</p>
       </div>
+
       {owner && (
-        <section aria-labelledby="more-profile" className={`${panel} flex items-center gap-4 !p-4 sm:!p-5`}>
+        <Link
+          href={`${page.base}/plus/profil`}
+          className="group flex items-center gap-4 rounded-[1.25rem] border border-hairline bg-white p-4 shadow-[0_1px_2px_rgba(15,24,48,.04)] transition hover:border-accent-line sm:p-5"
+        >
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={storage().publicUrl(photo.storageKey)}
               alt=""
-              className="size-16 shrink-0 rounded-full object-cover ring-1 ring-hairline"
+              className="size-14 shrink-0 rounded-full object-cover ring-1 ring-hairline"
             />
           ) : (
             <span
               aria-hidden="true"
-              className="flex size-16 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xl font-semibold text-accent-strong"
+              className="flex size-14 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xl font-semibold text-accent-strong"
             >
               {profileName.trim().charAt(0).toUpperCase()}
             </span>
           )}
-          <div className="min-w-0 space-y-1.5">
-            <h2 id="more-profile" className="font-medium text-night">
-              {t("profile.title")}
-            </h2>
-            <p className="text-sm text-ink-soft">
-              {t(page.tenant.templateKey === "atelier" ? "profile.hint" : "profile.hintTeam")}{" "}
-              {page.tenant.templateKey !== "atelier" && (
-                <Link href={`${page.base}/plus/equipe`} className="font-medium text-accent underline">
-                  {t("profile.teamLink")}
-                </Link>
-              )}
-            </p>
-            <StaffPhotoUpload
-              tenantId={page.tenantId}
-              staffId={page.business.id}
-              hasPhoto={Boolean(photo)}
-              action={businessPhotoAction}
-            />
-          </div>
-        </section>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[1.0625rem] font-semibold text-night">{profileName}</span>
+            <span className="block truncate text-sm text-ink-soft">{role || t("profileCard.empty")}</span>
+          </span>
+          <span className="hidden text-sm font-medium text-accent sm:inline">{t("profileCard.edit")}</span>
+          <Chevron />
+        </Link>
       )}
-      {owner && (page.tenant.templateKey === "atelier" || page.multiBusiness) && (
-        <section aria-labelledby="more-texts" className={panel}>
-          <h2 id="more-texts" className="font-medium text-night">
-            {t("texts.title")}
-          </h2>
-          <p className="mt-1 mb-4 text-sm text-ink-soft">{t("texts.hint")}</p>
-          <ActionForm
-            action={businessTextsAction}
-            submitLabel={t("texts.save")}
-            successMessage={t("texts.saved")}
-            className="space-y-4"
+
+      <MoreSearch placeholder={t("search.placeholder")} empty={t("search.empty")} />
+
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        {groups.map((group) => (
+          <section
+            key={group.key}
+            aria-labelledby={`more-${group.key}`}
+            data-tool-group=""
+            className="min-w-0"
           >
-            <Hidden values={{ tenantId: page.tenantId }} />
-            <TextField
-              name="role"
-              label={t("texts.role")}
-              hint={t("texts.roleHint")}
-              defaultValue={profileText(cardMember?.role) || profileText(profile?.role)}
-            />
-            <TextArea
-              name="bio"
-              label={t("texts.bio")}
-              defaultValue={profileText(cardMember?.bio) || profileText(profile?.bio)}
-              rows={4}
-            />
-            <TextArea
-              name="quote"
-              label={t("texts.quote")}
-              hint={t("texts.quoteHint")}
-              defaultValue={profileText(profile?.quote)}
-              rows={2}
-            />
-            <TextField
-              name="availability"
-              label={t("texts.availability")}
-              hint={t("texts.availabilityHint")}
-              defaultValue={profileText(profile?.availability)}
-            />
-          </ActionForm>
-        </section>
-      )}
-      {GROUPS.map((group) => ({
-        ...group,
-        // Pas de rubrique pour une fonction que le pack ne comprend pas : le menu reste court.
-        items: group.items.filter(
-          (item) =>
-            canAccess(page.space, item.area) &&
-            (item.key !== "export" || canExport) &&
-            (item.key !== "referral" || referralOn) &&
-            (!item.feature || [item.feature].flat().some((feature) => page.tenant.features[feature])),
-        ),
-      }))
-        .filter((group) => group.items.length > 0)
-        .map((group) => (
-          <section key={group.key} aria-labelledby={`more-${group.key}`}>
             <h2
               id={`more-${group.key}`}
-              className="mb-3 text-sm font-medium tracking-[0.08em] text-ink-soft uppercase"
+              className="mb-2 px-1 text-[0.8125rem] font-medium tracking-[0.08em] text-ink-soft uppercase"
             >
               {t(`groups.${group.key}`)}
             </h2>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
+            <ul className="divide-y divide-hairline overflow-hidden rounded-[1.25rem] border border-hairline bg-white shadow-[0_1px_2px_rgba(15,24,48,.04)]">
               {group.items.map((item) => {
                 const count = COUNTED.has(item.key) ? counts[item.key as CountKey] : null;
                 const urgent = count !== null && count > 0 && TO_HANDLE.has(item.key);
                 return (
-                  <li key={item.key} className="min-w-0">
+                  <li key={item.key} data-tool="" data-tool-text={`${t(item.key)} ${t(`desc.${item.key}`)}`}>
                     <Link
                       href={`${page.base}${item.href}`}
-                      className={`${panel} group flex h-full flex-col gap-3 !p-4 transition hover:-translate-y-0.5 hover:border-accent-line hover:shadow-[0_14px_30px_-20px_rgba(15,24,48,.35)] sm:!p-5`}
+                      className="group flex min-h-16 items-center gap-3.5 px-4 py-3 transition hover:bg-mist-50"
                     >
-                      <span className="flex items-start justify-between gap-2">
-                        <span
-                          className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${TONES[group.key]}`}
+                      <span
+                        className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${TONES[group.key]}`}
+                      >
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          className="size-5"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.7"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
                         >
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 24 24"
-                            className="size-[22px]"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.7"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d={ICONS[item.key]} />
-                          </svg>
-                        </span>
-                        <DashIcon
-                          d={DASH_ICONS.arrow}
-                          className="mt-1 hidden h-4 w-4 text-ink-soft/60 transition group-hover:translate-x-0.5 group-hover:text-accent sm:block"
-                        />
+                          <path d={ICONS[item.key]} />
+                        </svg>
                       </span>
-                      <span className="min-w-0">
+                      <span className="min-w-0 flex-1">
                         <span className="block font-medium leading-snug text-night">{t(item.key)}</span>
-                        <span className="mt-1 line-clamp-2 block text-sm leading-snug text-ink-soft">
+                        <span className="block truncate text-[0.8125rem] leading-snug text-ink-soft">
                           {t(`desc.${item.key}`)}
                         </span>
                       </span>
-                      {count !== null && (
+                      {count !== null && (count > 0 || urgent) && (
                         <span
-                          className={`mt-auto w-fit rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium tabular-nums ${
-                            urgent
-                              ? "bg-[#fdf3e2] text-[#8a5212]"
-                              : count > 0
-                                ? "bg-accent-soft text-accent-strong"
-                                : "bg-mist-50 text-ink-soft"
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium tabular-nums ${
+                            urgent ? "bg-[#fdf3e2] text-[#8a5212]" : "bg-accent-soft text-accent-strong"
                           }`}
                         >
                           {t(`badge.${item.key as CountKey}`, { count })}
                         </span>
                       )}
+                      <Chevron />
                     </Link>
                   </li>
                 );
@@ -333,10 +287,29 @@ export default async function MorePage({ params }: PageProps<"/[locale]/espace/[
             </ul>
           </section>
         ))}
+      </div>
+
       {/* Déconnexion : ici sur téléphone (le bandeau du haut n'est affiché que sur ordinateur). */}
       <div className="lg:hidden">
         <SignOutButton className={ui.secondaryButton} />
       </div>
     </div>
+  );
+}
+
+function Chevron() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-4 shrink-0 text-ink-soft/60 transition group-hover:translate-x-0.5 group-hover:text-accent"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m9 6 6 6-6 6" />
+    </svg>
   );
 }
