@@ -10,6 +10,7 @@ import { ArrowIcon, CheckIcon } from "./icons";
 import { PillLink, Tag } from "./ui";
 import { OpenFromHash } from "./OpenFromHash";
 import { ScrollSpotlight } from "./ScrollSpotlight";
+import { tidyDescription } from "@/lib/text-description";
 
 type Site = NonNullable<SiteData>;
 
@@ -234,9 +235,10 @@ function CategoryDetails({ text }: { text: string }) {
  * (sans script : un volet qui se déplie). Une description courte s'affiche telle quelle.
  */
 function ServiceDescription({ text, more }: { text: string; more: string }) {
-  const clean = text.replace(/\s+/g, " ").trim();
-  const style = "mt-2 text-[0.95rem] leading-relaxed text-site-muted";
-  if (clean.length <= 110) return <p className={style}>{clean}</p>;
+  // Retours à la ligne écrits par la gérante gardés (paragraphes), espaces en trop retirés.
+  const clean = tidyDescription(text);
+  const style = "mt-2 whitespace-pre-line text-[0.95rem] leading-relaxed text-site-muted";
+  if (clean.length <= 110 && !clean.includes("\n")) return <p className={style}>{clean}</p>;
   return (
     <details className="group/desc">
       <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
