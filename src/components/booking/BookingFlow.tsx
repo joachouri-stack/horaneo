@@ -605,6 +605,9 @@ export function BookingFlow(props: Props) {
   }
 
   const offset = props.stepOffset ?? 0;
+  const categories = [
+    ...new Set(props.services.flatMap((service) => (service.categoryName ? [service.categoryName] : []))),
+  ];
   const index = steps.indexOf(step) + offset;
   return (
     <div className="space-y-6">
@@ -637,8 +640,29 @@ export function BookingFlow(props: Props) {
               <p className="mt-1 text-site-muted">{t("services.maxHint", { max: props.maxServices })}</p>
             )}
           </div>
+          {/* Plusieurs catégories : un raccourci vers chacune, pour ne pas tout faire défiler. */}
+          {categories.length > 1 && (
+            <nav aria-label={t("services.categoriesNav")} className="-mx-4 overflow-x-auto px-4 pb-1">
+              <ul className="flex w-max gap-2">
+                {categories.map((category, position) => (
+                  <li key={category}>
+                    <a
+                      href={`#categorie-${position}`}
+                      className="inline-flex min-h-11 items-center rounded-full border border-site-border bg-site-bg px-4 text-sm font-medium text-site-text transition hover:border-site-button"
+                    >
+                      {category}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
           {[...new Set(props.services.map((service) => service.categoryName))].map((category) => (
-            <fieldset key={category ?? "none"} className="min-w-0 space-y-2">
+            <fieldset
+              key={category ?? "none"}
+              id={category !== null ? `categorie-${categories.indexOf(category)}` : undefined}
+              className="min-w-0 scroll-mt-24 space-y-2"
+            >
               {category !== null && (
                 <legend className="mb-2 text-lg font-semibold text-site-text">{category}</legend>
               )}
@@ -663,7 +687,7 @@ export function BookingFlow(props: Props) {
                       <span className="flex-1">
                         <span className="block font-semibold text-site-text">{service.name}</span>
                         {service.description && (
-                          <span className="block text-sm text-site-muted">{service.description}</span>
+                          <ServiceDescription text={service.description} more={t("services.readMore")} />
                         )}
                       </span>
                       <span className="text-right text-site-text">
@@ -1378,5 +1402,33 @@ function Field({
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * Description d'une prestation : deux lignes, puis « Lire la suite » pour la lire en entier.
+ * Le bouton n'ouvre que le texte (il ne coche pas la prestation).
+ */
+function ServiceDescription({ text, more }: { text: string; more: string }) {
+  const [open, setOpen] = useState(false);
+  const clean = text.replace(/\s+/g, " ").trim();
+  const long = clean.length > 110;
+  return (
+    <span className="block text-sm text-site-muted">
+      <span className={long && !open ? "line-clamp-2" : "block"}>{clean}</span>
+      {long && !open && (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            setOpen(true);
+          }}
+          className="mt-0.5 inline-flex min-h-8 items-center font-semibold text-site-accent underline underline-offset-4"
+        >
+          {more}
+        </button>
+      )}
+    </span>
   );
 }
