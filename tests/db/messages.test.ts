@@ -35,6 +35,7 @@ import {
   unseenNotificationCount,
 } from "@/modules/notifications/feed";
 import { saveDevice } from "@/modules/notifications/devices";
+import { createUpdateRequest } from "@/modules/requests/update-requests";
 import { queueStripeInvite } from "@/modules/payments/connect";
 import { queueEmailReminders, queueSmsReminders, queueSummaries } from "@/modules/messages/schedule";
 import { smsSenderName } from "@/modules/messages/senders";
@@ -390,6 +391,46 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
       // La page Notifications ne compte pas la notification en plus de l'e-mail.
       const feed = await asTenant(s.id, (tx) => listNotifications(tx, s.id, { userId: manager.id }));
       expect(feed.map((item) => item.kind)).toEqual(["cancelled", "new_booking"]);
+    });
+
+    it("demande d'une gérante : notification sur l'appareil de l'administratrice, pas dans le fil de la gérante", async () => {
+      const s = await setup();
+      const [admin] = await owner
+        .insert(users)
+        .values({ email: `admin-${s.slug}@example.com`, isPlatformAdmin: true })
+        .returning();
+      const endpoint = `https://fcm.googleapis.com/fcm/send/admin-${s.slug}`;
+      await platform((tx) =>
+        saveDevice(tx, {
+          userId: admin.id,
+          device: {
+            endpoint,
+            keys: {
+              p256dh: Buffer.alloc(65, 4).toString("base64url"),
+              auth: Buffer.alloc(16, 1).toString("base64url"),
+            },
+          },
+        }),
+      );
+      fake.clear();
+      await asTenant(s.id, (tx) =>
+        createUpdateRequest(tx, s.id, null, { subject: "Changer la photo d'accueil", message: "Merci !" }),
+      );
+      await dispatch(s.id);
+      const mine = fake.pushes.filter((push) => push.subscription.endpoint === endpoint);
+      expect(mine).toHaveLength(1);
+      expect(mine[0]).toMatchObject({
+        title: "Horaneo",
+        body: `Nouvelle demande de Belle Époque ${n} : Changer la photo d'accueil`,
+      });
+      expect(mine[0].url).toBe("http://localhost:3000/fr/admin/demandes");
+      const [manager] = await owner
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, s.managerEmail));
+      const feed = await asTenant(s.id, (tx) => listNotifications(tx, s.id, { userId: manager.id }));
+      expect(feed).toEqual([]);
+      await owner.delete(users).where(eq(users.id, admin.id));
     });
 
     it("lien Stripe envoyé par l'administratrice : e-mail à la gérante vers sa page Paiements", async () => {

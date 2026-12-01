@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   disablePushAction,
   enablePushAction,
   testPushAction,
 } from "@/app/(platform)/[locale]/espace/[tenantId]/actions";
+import {
+  disableAdminPushAction,
+  enableAdminPushAction,
+  testAdminPushAction,
+} from "@/app/(platform)/[locale]/admin/reglages/actions";
 import { ui } from "@/components/ui/styles";
 import { chimeEnabled, playChime, setChimeEnabled, unlockChime } from "@/lib/push/chime";
 
@@ -78,14 +83,33 @@ async function currentSubscription() {
  * envoyer un essai. Sur iPhone, l'espace doit d'abord être ajouté à l'écran d'accueil.
  */
 export function PushSettings({
-  tenantId,
+  tenantId = "",
   publicKey,
   labels,
+  scope = "manager",
 }: {
-  tenantId: string;
+  tenantId?: string;
   publicKey: string;
   labels: Labels;
+  /** « admin » : appareils de l'administratrice (demandes à traiter). */
+  scope?: "manager" | "admin";
 }) {
+  type Device = Parameters<typeof enablePushAction>[1];
+  const api = useMemo(
+    () =>
+      scope === "admin"
+        ? {
+            enable: (device: Device) => enableAdminPushAction(device),
+            disable: (endpoint: string) => disableAdminPushAction(endpoint),
+            test: () => testAdminPushAction(),
+          }
+        : {
+            enable: (device: Device) => enablePushAction(tenantId, device),
+            disable: (endpoint: string) => disablePushAction(tenantId, endpoint),
+            test: () => testPushAction(tenantId),
+          },
+    [scope, tenantId],
+  );
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -104,7 +128,7 @@ export function PushSettings({
       if (!subscription) return "off";
       // Déjà abonné : on le rappelle au serveur (appareil passé à une autre gérante, base restaurée…).
       const json = subscription.toJSON();
-      await enablePushAction(tenantId, { endpoint: json.endpoint ?? "", keys: json.keys as never });
+      await api.enable({ endpoint: json.endpoint ?? "", keys: json.keys as never });
       return "on";
     };
     decide()
@@ -117,7 +141,7 @@ export function PushSettings({
     return () => {
       cancelled = true;
     };
-  }, [tenantId]);
+  }, [api]);
 
   const enable = async () => {
     setBusy(true);
@@ -138,7 +162,7 @@ export function PushSettings({
           }),
         ));
       const json = subscription.toJSON();
-      const result = await enablePushAction(tenantId, {
+      const result = await api.enable({
         endpoint: json.endpoint ?? "",
         keys: json.keys as never,
       });
@@ -157,7 +181,7 @@ export function PushSettings({
     try {
       const { subscription } = await currentSubscription();
       if (subscription) {
-        await disablePushAction(tenantId, subscription.endpoint);
+        await api.disable(subscription.endpoint);
         await subscription.unsubscribe();
       }
       setState("off");
@@ -170,7 +194,7 @@ export function PushSettings({
 
   const test = async () => {
     setBusy(true);
-    const result = await testPushAction(tenantId);
+    const result = await api.test();
     setMessage(result.ok ? labels.testSent : labels.error);
     setBusy(false);
   };

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { NextIntlClientProvider } from "next-intl";
+import { NotificationSound } from "@/components/manager/NotificationSound";
 import { spaceClientMessages } from "@/i18n/client-messages";
 import { getMessages, getTranslations } from "next-intl/server";
 import { resolveLocale } from "@/i18n/translator";
@@ -33,6 +34,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[locale]/a
         <AdminNav badges={{ todo: waiting }} siteUrl={publicAppUrl()} />
         <div className="min-w-0 flex-1 pb-24 lg:pb-0">{children}</div>
       </div>
+      <NotificationSound />
     </NextIntlClientProvider>
   );
 }
