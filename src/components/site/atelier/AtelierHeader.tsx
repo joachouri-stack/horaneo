@@ -22,11 +22,40 @@ export function logoFit(logo: { width: number | null; height: number | null }) {
   return ratio > 0.8 && ratio < 1.25 ? "h-full w-full object-cover" : "h-full w-full object-contain p-[12%]";
 }
 
-/** Logo dans un médaillon rond, suivi du nom en lettres fines. */
+/**
+ * Logo en largeur (il contient déjà le nom, ex. « Ma Beauté Institut ») : affiché seul, sans
+ * médaillon ni nom à côté. Un logo à peu près carré garde son médaillon et le nom.
+ */
+export function isWideLogo(logo: { width: number | null; height: number | null } | null | undefined) {
+  return Boolean(logo?.width && logo.height && logo.width / logo.height >= 1.6);
+}
+
+/** Logo dans un médaillon rond, suivi du nom en lettres fines ; logo en largeur : seul. */
 export function AtelierBrand({ site, size = "md" }: { site: Site; size?: "md" | "lg" }) {
   // Rond assez grand pour un logo détaillé (illustration + texte) reste lisible.
   // Logo bien visible dans l'en-tête (détails fins lisibles sur téléphone) sans couper le nom.
   const medal = size === "lg" ? "h-20 w-20" : "h-[4.25rem] w-[4.25rem] sm:h-[4.75rem] sm:w-[4.75rem]";
+  if (site.logo && isWideLogo(site.logo)) {
+    // Pied de page (fond foncé) : posé sur une carte claire pour rester lisible.
+    return size === "lg" ? (
+      <span className="inline-flex rounded-2xl bg-white px-4 py-3 shadow-sm">
+        <SiteImage
+          image={site.logo}
+          alt={site.tenant.name}
+          sizes="240px"
+          className="h-16 w-auto max-w-[14rem] object-contain"
+        />
+      </span>
+    ) : (
+      <SiteImage
+        image={site.logo}
+        alt=""
+        sizes="(min-width: 640px) 260px, 200px"
+        priority
+        className="h-14 w-auto max-w-[11.5rem] object-contain sm:h-16 sm:max-w-[16rem]"
+      />
+    );
+  }
   return (
     <span className="flex min-w-0 items-center gap-3">
       {site.logo && (
@@ -50,6 +79,8 @@ export async function AtelierHeader({ site, showBook = true }: { site: Site; sho
   const cta = siteCta(site);
   // Menu réglé par la gérante (« Mon site » → Menu du site).
   const { main: links, mobile: mobileLinks } = await siteMenu(site);
+  // Logo en largeur : centré sur téléphone, le menu ☰ à gauche ; à gauche sur ordinateur.
+  const wide = isWideLogo(site.logo);
   return (
     <header className="sticky top-0 z-30 border-b border-site-border bg-site-bg/95 backdrop-blur">
       <a
@@ -58,7 +89,14 @@ export async function AtelierHeader({ site, showBook = true }: { site: Site; sho
       >
         {t("skipToContent")}
       </a>
-      <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
+      <div
+        className={`relative mx-auto max-w-7xl px-4 py-3 sm:px-8 ${
+          wide
+            ? "grid grid-cols-[1fr_auto_1fr] items-center gap-2 lg:flex lg:justify-between lg:gap-4"
+            : "flex items-center justify-between gap-4"
+        }`}
+      >
+        {wide && <MobileMenu links={mobileLinks} hideFrom="lg" />}
         <Link
           href={SITE_PATHS.home}
           aria-label={`${site.tenant.name} — ${t("homeLabel")}`}
@@ -69,7 +107,7 @@ export async function AtelierHeader({ site, showBook = true }: { site: Site; sho
         <nav aria-label={t("menu")} className="hidden lg:block">
           <NavLinks links={links} />
         </nav>
-        <div className="flex items-center gap-2">
+        <div className={`flex items-center gap-2 ${wide ? "justify-self-end" : ""}`}>
           <ProLink />
           <AccountLink site={site} />
           {site.shopBusinessIds.length > 0 && <CartLink />}
@@ -80,7 +118,7 @@ export async function AtelierHeader({ site, showBook = true }: { site: Site; sho
               </PillLink>
             </span>
           )}
-          <MobileMenu links={mobileLinks} hideFrom="lg" />
+          {!wide && <MobileMenu links={mobileLinks} hideFrom="lg" />}
         </div>
       </div>
     </header>
