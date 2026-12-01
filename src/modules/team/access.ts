@@ -87,7 +87,7 @@ export const inviteInput = z.object({
 /** Membre d'équipe de l'entreprise de la gérante (jamais celui d'une autre entreprise). */
 async function staffOf(tx: Transaction, tenantId: string, businessId: string, staffId: string) {
   const [member] = await tx
-    .select({ id: staffMembers.id, name: staffMembers.name })
+    .select({ id: staffMembers.id, name: staffMembers.name, isActive: staffMembers.isActive })
     .from(staffMembers)
     .where(
       and(
@@ -133,6 +133,9 @@ export async function inviteCollaborator(
 ) {
   const input = inviteInput.parse(raw);
   const member = await staffOf(tx, tenantId, raw.businessId, input.staffId);
+  // Membre désactivé (hors du pack) : pas d'invitation, sinon la limite de collaborateurs du
+  // pack serait contournée (il ne pourrait de toute façon pas se connecter).
+  if (!member.isActive) throw new AppError("collaborator_inactive", "staffId");
   const [taken] = await tx
     .select({ userId: memberships.userId })
     .from(memberships)

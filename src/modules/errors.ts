@@ -27,6 +27,7 @@ export type AppErrorCode =
   | "customer_exists"
   | "merge_same_customer"
   | "collaborator_already_invited"
+  | "collaborator_inactive"
   | "collaborator_already_member"
   | "stripe_already_active"
   | "not_found"

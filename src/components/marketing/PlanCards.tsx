@@ -122,7 +122,7 @@ export async function PlanCards({
       }
     >
       {plans.map((plan, index) => {
-        // Pack mis en avant (« Le plus populaire ») : celui du milieu dans une grille de trois, sinon le dernier.
+        // Pack mis en avant (« Recommandé ») : celui du milieu dans une grille de trois, sinon le dernier.
         const featured =
           plans.length >= 3
             ? index === Math.floor(plans.length / 2)

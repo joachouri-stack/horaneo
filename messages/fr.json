@@ -318,6 +318,8 @@
     },
     "plans": {
       "title": "Choisissez votre pack",
+      "titleSingle": "Choisissez votre",
+      "titleSingleAccent": "pack",
       "subtitle": "Les mêmes tarifs pour les trois solutions. Évoluez quand vous voulez.",
       "subtitleSingle": "Un pack pour chaque étape de votre activité. Changez de pack quand vous voulez.",
       "monthly": "Prix mensuels {display}",
@@ -326,7 +328,7 @@
       "perMonth": "{display}/mois",
       "ttcMonthly": "soit {amount} TTC par mois",
       "ttcYearly": "soit {amount} TTC par an",
-      "recommended": "Le plus populaire",
+      "recommended": "Recommandé",
       "entryTag": "Idéal pour démarrer",
       "completeTag": "Le plus complet",
       "everythingIn": "Tout le pack {plan}",
@@ -692,7 +694,7 @@
         },
         "googleReviews": {
           "label": "Avis Google : affichage et demandes d'avis",
-          "card": "Gestion des avis Google"
+          "card": "Avis Google sur votre site et demandes d'avis"
         },
         "loyalty": {
           "label": "Programme de fidélité",
@@ -744,8 +746,8 @@
           "card": "{count} SMS par mois"
         },
         "smsOption": {
-          "label": "Rappels par SMS en option, à activer quand vous le souhaitez depuis votre espace",
-          "card": "Rappels par SMS en option"
+          "label": "Rappels par SMS en option avec le paiement mensuel, à activer quand vous le souhaitez depuis votre espace",
+          "card": "Rappels par SMS en option (paiement mensuel)"
         },
         "whatsapp": {
           "label": "Assistant WhatsApp automatisé (conversations par mois)",
@@ -780,12 +782,12 @@
           "card": "Sous-domaine offert"
         },
         "customDomain": {
-          "label": "Connexion d'un domaine existant",
-          "card": "Connexion de votre domaine"
+          "label": "Connexion d'un domaine existant, faite par notre équipe",
+          "card": "Connexion de votre domaine par notre équipe"
         },
         "freeDomain": {
           "label": "Nom de domaine inclus pour la création du site (sous conditions)",
-          "card": "Nom de domaine inclus pour la création"
+          "card": "Nom de domaine inclus, réservé par notre équipe"
         },
         "maintenance": {
           "label": "Maintenance du site incluse pendant l'abonnement",
@@ -2940,6 +2942,7 @@
     "shop_order_not_modifiable": "Cette commande ne peut plus être modifiée.",
     "shop_fulfillment_required": "Choisissez au moins une façon de remettre les commandes : retrait sur place ou livraison.",
     "forbidden_area": "Cette partie de l'espace n'est pas ouverte à votre compte. Demandez l'accès à la gérante.",
+    "collaborator_inactive": "Ce membre de l'équipe est désactivé : réactivez-le d'abord (dans la limite de votre pack) pour lui donner un accès.",
     "collaborator_already_invited": "Ce membre de l'équipe a déjà un accès à l'espace.",
     "collaborator_already_member": "Cette adresse e-mail a déjà un accès à l'espace de ce site.",
     "customer_has_upcoming": "Ce client a un rendez-vous à venir : annulez-le d'abord, puis supprimez la fiche.",
