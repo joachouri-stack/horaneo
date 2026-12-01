@@ -153,6 +153,8 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
       submitLabel={tCommon("save")}
       successMessage={t("saved")}
       stickySubmit
+      // Au-dessus de la barre du bas sur téléphone (comme dans l'espace gérante).
+      stickyBottomClass="bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] lg:bottom-0"
       className="space-y-6"
     >
       {switches.map((name) => (

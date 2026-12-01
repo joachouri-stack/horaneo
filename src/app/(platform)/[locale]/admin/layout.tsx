@@ -5,6 +5,7 @@ import { spaceClientMessages } from "@/i18n/client-messages";
 import { getMessages, getTranslations } from "next-intl/server";
 import { resolveLocale } from "@/i18n/translator";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { publicAppUrl } from "@/config/env";
 import { adminQuery } from "@/lib/admin/mutation";
 import { countWaitingOrders } from "@/modules/orders/orders";
 import { countNewRequests } from "@/modules/requests/update-requests";
@@ -26,8 +27,12 @@ export default async function AdminLayout({ children }: LayoutProps<"/[locale]/a
     // Textes des composants du navigateur seulement (pas tout le fichier) : pages et réponses légères.
     <NextIntlClientProvider messages={spaceClientMessages(await getMessages())}>
       <AppHeader />
-      <AdminNav badges={{ todo: waiting }} />
-      {children}
+      {/* Comme l'espace gérante : barre latérale sur ordinateur, barre en bas sur téléphone
+          (place réservée en bas des pages pour qu'elle ne cache rien). */}
+      <div className="min-h-dvh bg-mist-50 lg:flex">
+        <AdminNav badges={{ todo: waiting }} siteUrl={publicAppUrl()} />
+        <div className="min-w-0 flex-1 pb-24 lg:pb-0">{children}</div>
+      </div>
     </NextIntlClientProvider>
   );
 }

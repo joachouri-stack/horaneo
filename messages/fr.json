@@ -1751,7 +1751,9 @@
       "settingsPage": "Réglages",
       "options": "Options",
       "launchOffers": "Offres de lancement",
-      "referrals": "Parrainages"
+      "referrals": "Parrainages",
+      "newClient": "Nouveau client",
+      "viewSite": "Voir le site commercial"
     },
     "dashboard": {
       "activeClients": "Clients en ligne",
@@ -1762,6 +1764,10 @@
       "newThisMonth": "Nouveaux ce mois-ci",
       "cancelledThisMonth": "Résiliations ce mois-ci",
       "byPlan": "Clients en ligne par pack",
+      "recent": "Derniers clients",
+      "allClients": "Tous les clients",
+      "createdOn": "créé le {date}",
+      "noClient": "Aucun client pour le moment.",
       "drafts": "Sites en création",
       "basicAtLimit": "{name} a atteint ses {count} réservations du mois (limite de son pack).",
       "openRequests": "{count, plural, one {# demande de modification à traiter} other {# demandes de modification à traiter}}",
