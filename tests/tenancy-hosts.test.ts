@@ -55,6 +55,15 @@ describe("reconnaissance du site selon le domaine", () => {
       kind: "redirect",
       location: "https://horaneo.com/fr/tarifs?x=1",
     });
+    // Chemin qui commence déjà par une langue : pas de « /fr/fr ».
+    expect(classify("horaneo.fr", "/fr/tarifs")).toEqual({
+      kind: "redirect",
+      location: "https://horaneo.com/fr/tarifs",
+    });
+    expect(classify("www.horaneo.fr", "/en")).toEqual({
+      kind: "redirect",
+      location: "https://horaneo.com/en",
+    });
   });
 
   it("nom.horaneo.com → site du client", () => {

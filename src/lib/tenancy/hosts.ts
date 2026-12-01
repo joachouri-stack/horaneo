@@ -1,5 +1,5 @@
 import { RESERVED_SUBDOMAINS } from "@/config/reserved";
-import type { Locale } from "@/i18n/locales";
+import { isSupportedLocale, type Locale } from "@/i18n/locales";
 
 /**
  * Classe une requête selon son nom de domaine, sans accès à la base :
@@ -37,10 +37,13 @@ export function classifyHost(rawHost: string | null, url: URL, config: HostConfi
   const main = config.mainDomain;
   const path = url.pathname === "/" ? "" : url.pathname;
 
-  // horaneo.fr (avec ou sans www) → horaneo.com/fr
+  // Ancien domaine (avec ou sans www) → domaine principal, dans sa langue ; un chemin qui
+  // commence déjà par une langue (/fr/tarifs) est gardé tel quel, sans la répéter.
   const redirectLocale = config.localeRedirectDomains.get(host.replace(/^www\./, ""));
   if (redirectLocale) {
-    return { kind: "redirect", location: `https://${main}/${redirectLocale}${path}${url.search}` };
+    const first = path.split("/")[1] ?? "";
+    const target = isSupportedLocale(first) ? path : `/${redirectLocale}${path}`;
+    return { kind: "redirect", location: `https://${main}${target}${url.search}` };
   }
 
   if (!isValidHostname(host)) return { kind: "unknown" };
