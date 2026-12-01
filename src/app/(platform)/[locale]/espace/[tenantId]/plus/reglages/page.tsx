@@ -236,6 +236,26 @@ export default async function SettingsPage({
             </p>
           )}
         </Section>
+        {/* Confirmation par SMS à chaque réservation (toujours affichée : la case est envoyée avec le formulaire). */}
+        <Section title={t("smsTitle")}>
+          <ToggleField
+            name="smsConfirmationEnabled"
+            label={t("smsConfirmation")}
+            hint={t("smsConfirmationHelp")}
+            defaultChecked={settings.smsConfirmationEnabled}
+          />
+          {!hasSms && (
+            <p className="mt-2 text-sm text-ink/70">
+              {t.rich("smsNone", {
+                link: (chunks) => (
+                  <Link href={`${page.base}/plus/abonnement`} className="font-medium underline">
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          )}
+        </Section>
         {/* Demande d'avis Google : seulement si le pack inclut les avis Google. */}
         {page.tenant.features.googleReviews && (
           <Section title={t("reviewsTitle")}>
