@@ -5,6 +5,7 @@ import { SignatureRequestForm } from "@/components/manager/documents/SignatureRe
 import { ui } from "@/components/ui/styles";
 import { customers } from "@/db/schema";
 import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/manager/BackLink";
 import { documentFileUrl } from "@/lib/documents/link";
 import { managerPage } from "@/lib/manager/page";
 import { getDocument } from "@/modules/documents/documents";
@@ -40,6 +41,7 @@ export default async function RequestSignaturePage({
   const back = `${page.base}/documents/${document.id}`;
   const heading = (
     <div>
+      <BackLink href={back}>{t("back")}</BackLink>
       <h1 className="break-words font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.025em] text-night">
         {t("title", { title: document.title })}
       </h1>

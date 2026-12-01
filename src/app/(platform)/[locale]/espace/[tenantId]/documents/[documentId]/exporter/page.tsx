@@ -10,7 +10,7 @@ import { SharePasswordFields } from "@/components/manager/documents/SharePasswor
 import { ui } from "@/components/ui/styles";
 import { DOCUMENT_SHARE_DAYS } from "@/config/documents";
 import { publicAppUrl } from "@/config/env";
-import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/manager/BackLink";
 import { documentFileUrl } from "@/lib/documents/link";
 import { shareLinkToken } from "@/lib/documents/share-link";
 import { managerPage } from "@/lib/manager/page";
@@ -59,12 +59,7 @@ export default async function ExportDocumentPage({
   return (
     <div className="space-y-6">
       <div>
-        <Link
-          href={`${page.base}/documents/${document.id}`}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
-        >
-          {t("back")}
-        </Link>
+        <BackLink href={`${page.base}/documents/${document.id}`}>{t("back")}</BackLink>
         <h1 className="break-words font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.025em] text-night">
           {t("title", { title: document.title })}
         </h1>

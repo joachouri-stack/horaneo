@@ -5291,7 +5291,7 @@
         "deleteConfirm": "Supprimer le dossier « {name} » ? {count, plural, =0 {Il ne contient aucun document.} one {Son document passera dans « Sans dossier ».} other {Ses # documents passeront dans « Sans dossier ».}}",
         "documents": "{count, plural, =0 {Aucun document} one {# document} other {# documents}}",
         "empty": "Aucun dossier : créez-en un ci-dessus.",
-        "back": "← Documents",
+        "back": "Documents",
         "newFolder": "+ Nouveau dossier",
         "newFolderLabel": "Nom du nouveau dossier",
         "create": "Créer",
@@ -5590,7 +5590,7 @@
         "done": "Protection enlevée : le document peut maintenant être modifié."
       },
       "export": {
-        "back": "← Retour au document",
+        "back": "Retour au document",
         "title": "Envoyer « {title} »",
         "subtitle": "Envoyez le PDF tel quel, ou un lien à coller dans un message.",
         "encrypted": "Ce PDF est protégé par un mot de passe : enlevez d'abord la protection depuis la fiche du document pour l'exporter en images ou en PDF/A.",
@@ -5671,8 +5671,8 @@
         }
       },
       "invoices": {
-        "back": "← Documents",
-        "backList": "← Factures",
+        "back": "Documents",
+        "backList": "Factures",
         "title": "Factures et avoirs",
         "subtitle": "Des factures numérotées automatiquement, rangées dans vos documents et prêtes à envoyer.",
         "upsell": {
@@ -5770,7 +5770,7 @@
           "networkError": "La facture n'a pas pu être émise. Vérifiez la connexion et réessayez."
         },
         "settings": {
-          "back": "← Factures",
+          "back": "Factures",
           "title": "Modèle de facture et de devis",
           "subtitle": "Rempli une fois, repris sur chaque facture et chaque devis, aussi par vos collaborateurs. Les changements valent pour les pièces suivantes, jamais pour celles déjà émises.",
           "save": "Enregistrer",
@@ -5851,7 +5851,7 @@
         }
       },
       "quotes": {
-        "backList": "← Devis",
+        "backList": "Devis",
         "title": "Devis",
         "subtitle": "Des devis préremplis à partir de vos prestations, envoyés en un clic et transformés en facture une fois acceptés.",
         "upsell": {
@@ -5935,7 +5935,7 @@
         "templateLink": "Modèle et réglages"
       },
       "forms": {
-        "back": "← Documents",
+        "back": "Documents",
         "backList": "← Formulaires",
         "title": "Formulaires et décharges",
         "subtitle": "Questions et décharges que la cliente remplit et signe sur son téléphone avant son rendez-vous. Le document signé est rangé sur sa fiche.",

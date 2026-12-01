@@ -432,7 +432,9 @@ export default async function DocumentsPage({
                       <FolderIcon />
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate font-medium text-night">{item.name}</span>
+                      <span className="line-clamp-2 break-words font-medium leading-snug text-night">
+                        {item.name}
+                      </span>
                       <span className="block truncate text-[0.8125rem] text-ink-soft">
                         {t("folderCount", { count: item.documents })}
                       </span>
@@ -574,7 +576,7 @@ export default async function DocumentsPage({
                         <span className="h-1.5 w-2/3 rounded-full bg-navy/[0.07]" />
                       </span>
                       {format && (
-                        <span className="absolute left-3 top-3 rounded-md bg-white px-1.5 py-0.5 text-[0.6875rem] font-semibold tracking-wide text-accent shadow-sm">
+                        <span className="absolute left-3 top-3 rounded-md bg-white px-1.5 py-0.5 text-[0.75rem] font-semibold tracking-wide text-accent shadow-sm">
                           {format}
                         </span>
                       )}

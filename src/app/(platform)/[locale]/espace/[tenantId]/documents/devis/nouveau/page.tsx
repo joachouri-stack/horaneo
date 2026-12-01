@@ -4,6 +4,7 @@ import { InvoiceForm, type InvoiceDraft } from "@/components/manager/documents/I
 import { TemplateHeader } from "@/components/manager/documents/TemplateHeader";
 import { ui } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/manager/BackLink";
 import { invoiceLogoDataUrl } from "@/lib/documents/logo";
 import { managerPage } from "@/lib/manager/page";
 import { invoicingSettings } from "@/modules/documents/invoices";
@@ -65,12 +66,7 @@ export default async function NewQuotePage({
   return (
     <div className="space-y-6">
       <div>
-        <Link
-          href={edit ? `${back}/${edit.id}` : back}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
-        >
-          {t("backList")}
-        </Link>
+        <BackLink href={edit ? `${back}/${edit.id}` : back}>{t("backList")}</BackLink>
         <h1 className="font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.025em] text-night">
           {edit ? t("editTitle", { number: edit.number }) : t("newTitle")}
         </h1>

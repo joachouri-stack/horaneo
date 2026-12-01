@@ -5,7 +5,7 @@ import { Hidden, SelectField, TextArea, TextField, ToggleField } from "@/compone
 import { panel } from "@/components/manager/DashboardWidgets";
 import { ui } from "@/components/ui/styles";
 import { INVOICE_VAT_RATES } from "@/config/documents";
-import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/manager/BackLink";
 import { managerPage } from "@/lib/manager/page";
 import { TemplateHeader } from "@/components/manager/documents/TemplateHeader";
 import { invoiceLogoDataUrl } from "@/lib/documents/logo";
@@ -34,12 +34,7 @@ export default async function InvoicingSettingsPage({
   return (
     <div className="space-y-6">
       <div>
-        <Link
-          href={`${page.base}/documents/factures`}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
-        >
-          {t("back")}
-        </Link>
+        <BackLink href={`${page.base}/documents/factures`}>{t("back")}</BackLink>
         <h1 className="font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.025em] text-night">
           {t("title")}
         </h1>

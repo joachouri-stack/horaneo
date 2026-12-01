@@ -7,6 +7,7 @@ import { QuoteStatusBadge } from "@/components/manager/documents/QuoteStatusBadg
 import { ui } from "@/components/ui/styles";
 import { documents, invoices, quotes } from "@/db/schema";
 import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/manager/BackLink";
 import { documentFileUrl } from "@/lib/documents/link";
 import { formatMoney } from "@/lib/format";
 import { managerPage } from "@/lib/manager/page";
@@ -106,12 +107,7 @@ export default async function QuotePage({
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
       <div className="min-w-0 space-y-4">
         <div>
-          <Link
-            href={`${page.base}/documents/devis`}
-            className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
-          >
-            {t("backList")}
-          </Link>
+          <BackLink href={`${page.base}/documents/devis`}>{t("backList")}</BackLink>
           <h1 className="font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.025em] text-night">
             {t("quoteNumber", { number: quote.number })}
           </h1>
