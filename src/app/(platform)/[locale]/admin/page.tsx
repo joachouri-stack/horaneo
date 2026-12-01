@@ -181,7 +181,7 @@ export default async function AdminHomePage({ params }: PageProps<"/[locale]/adm
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
 
   return (
-    <main id="contenu" className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <main id="contenu" className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-6 lg:py-8 lg:mx-0 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-extrabold">{t("title")}</h1>
         {/* Sur ordinateur, le raccourci est dans la barre latérale. */}

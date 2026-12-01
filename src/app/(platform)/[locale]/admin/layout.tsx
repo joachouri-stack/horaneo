@@ -27,7 +27,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[locale]/a
   return (
     // Textes des composants du navigateur seulement (pas tout le fichier) : pages et réponses légères.
     <NextIntlClientProvider messages={spaceClientMessages(await getMessages())}>
-      <AppHeader />
+      <AppHeader wide />
       {/* Comme l'espace gérante : barre latérale sur ordinateur, barre en bas sur téléphone
           (place réservée en bas des pages pour qu'elle ne cache rien). */}
       <div className="min-h-dvh bg-mist-50 lg:flex">

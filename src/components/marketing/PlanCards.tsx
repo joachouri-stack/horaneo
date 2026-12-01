@@ -203,7 +203,7 @@ export async function PlanCards({
                 {/* Filet complet et halo de l'accent de la solution. */}
                 <span aria-hidden="true" className="hn-edge hn-edge-full" />
                 <p
-                  className={`absolute right-5 top-0 -translate-y-1/2 whitespace-nowrap rounded-full bg-[linear-gradient(110deg,var(--color-violet),var(--color-azure-dark))] px-3 py-1 text-[0.875rem] font-medium tracking-[0.02em] text-white shadow-[0_6px_16px_-8px_rgba(91,70,240,.8)] ${phone("max-sm:left-1/2 max-sm:right-auto max-sm:-translate-x-1/2 max-sm:px-2.5 max-sm:text-[0.6875rem]")}`}
+                  className={`absolute right-5 top-0 -translate-y-1/2 whitespace-nowrap rounded-full bg-[linear-gradient(110deg,var(--color-violet),var(--color-azure-dark))] px-3 py-1 text-[0.875rem] font-medium tracking-[0.02em] text-white shadow-[0_6px_16px_-8px_rgba(91,70,240,.8)] ${phone("max-sm:left-1/2 max-sm:right-auto max-sm:-translate-x-1/2 max-sm:px-2.5 max-sm:text-[0.75rem]")}`}
                 >
                   {t("entryTag")}
                 </p>
@@ -235,7 +235,7 @@ export async function PlanCards({
                   className="pointer-events-none absolute inset-x-0 top-0 h-40 rounded-t-[1.4rem] bg-gradient-to-b from-champagne/10 to-transparent"
                 />
                 <p
-                  className={`hn-brand-gradient absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-4 py-1.5 text-[0.9375rem] font-semibold tracking-[0.01em] text-white shadow-[0_10px_24px_-10px_rgba(165,47,216,.8)] ${phone("max-sm:px-2.5 max-sm:py-1 max-sm:text-[0.6875rem]")}`}
+                  className={`hn-brand-gradient absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-4 py-1.5 text-[0.9375rem] font-semibold tracking-[0.01em] text-white shadow-[0_10px_24px_-10px_rgba(165,47,216,.8)] ${phone("max-sm:px-2.5 max-sm:py-1 max-sm:text-[0.75rem]")}`}
                 >
                   <span aria-hidden="true" className={`mr-1.5 ${phone("max-sm:mr-1")}`}>
                     ★
@@ -471,7 +471,7 @@ export async function PlanCards({
               )}
               <p
                 data-billing-only={withYearly ? "month" : undefined}
-                className={`mt-3 text-center text-[0.875rem] leading-snug ${muted} ${phone("max-sm:mt-2 max-sm:text-[0.6875rem]")}`}
+                className={`mt-3 text-center text-[0.875rem] leading-snug ${muted} ${phone("max-sm:mt-2 max-sm:text-[0.75rem]")}`}
               >
                 {paid
                   ? t("contractPaid", {
@@ -484,7 +484,7 @@ export async function PlanCards({
               {withYearly && (
                 <p
                   data-billing-only="year"
-                  className={`mt-3 text-center text-[0.875rem] leading-snug ${muted} ${phone("max-sm:mt-2 max-sm:text-[0.6875rem]")}`}
+                  className={`mt-3 text-center text-[0.875rem] leading-snug ${muted} ${phone("max-sm:mt-2 max-sm:text-[0.75rem]")}`}
                 >
                   {t("contractYearly", { display })}
                 </p>

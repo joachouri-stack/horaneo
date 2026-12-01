@@ -170,7 +170,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   const withCommitment = Number(s.commitment_months) > 0;
 
   return (
-    <main id="contenu" className="mx-auto max-w-3xl space-y-6 px-4 py-8">
+    <main id="contenu" className="mx-auto max-w-3xl space-y-6 px-4 py-8 lg:mx-0 lg:px-8">
       <h1 className="text-3xl font-extrabold">{t("title")}</h1>
       <AdminSubNav group="settings" current="/admin/reglages" intro={tIntro("settings")} />
 
