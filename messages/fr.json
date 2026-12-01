@@ -4752,7 +4752,11 @@
         "iosStep2": "Faites défiler la liste et choisissez « Sur l'écran d'accueil ». Si l'option « Ouvrir en tant qu'app web » apparaît, laissez-la activée. Touchez « Ajouter ».",
         "iosStep3": "Quittez Safari : sur l'écran d'accueil de l'iPhone, une nouvelle icône « {product} » est apparue (glissez vers la gauche si elle est sur une autre page). Touchez-la : l'espace s'ouvre en plein écran, sans barre d'adresse. Allez dans Notifications et touchez « Activer les notifications ».",
         "working": "Un instant…",
-        "error": "L'activation n'a pas abouti. Réessayez dans un instant."
+        "error": "L'activation n'a pas abouti. Réessayez dans un instant.",
+        "sound": "Son à chaque notification",
+        "soundHint": "Un petit carillon quand l'espace est ouvert sur cet appareil.",
+        "soundTry": "Écouter le son",
+        "soundPhone": "Espace fermé, c'est le son de notification du téléphone qui joue. S'il reste muet : sur iPhone, Réglages > Notifications > {product} > Sons ; sur Android, appui long sur une notification > Paramètres > Son. Vérifiez aussi que le téléphone n'est pas en mode silencieux."
       }
     },
     "app": {

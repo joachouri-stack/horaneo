@@ -7,6 +7,7 @@ import {
   testPushAction,
 } from "@/app/(platform)/[locale]/espace/[tenantId]/actions";
 import { ui } from "@/components/ui/styles";
+import { chimeEnabled, playChime, setChimeEnabled, unlockChime } from "@/lib/push/chime";
 
 type State = "loading" | "unsupported" | "install" | "denied" | "iosDenied" | "off" | "on";
 
@@ -27,7 +28,11 @@ type Labels = Record<
   | "iosStep2"
   | "iosStep3"
   | "working"
-  | "error",
+  | "error"
+  | "sound"
+  | "soundHint"
+  | "soundPhone"
+  | "soundTry",
   string
 >;
 
@@ -84,6 +89,7 @@ export function PushSettings({
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [sound, setSound] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -104,7 +110,9 @@ export function PushSettings({
     decide()
       .catch(() => "off" as const)
       .then((next) => {
-        if (!cancelled) setState(next);
+        if (cancelled) return;
+        setSound(chimeEnabled());
+        setState(next);
       });
     return () => {
       cancelled = true;
@@ -167,6 +175,18 @@ export function PushSettings({
     setBusy(false);
   };
 
+  /** Essai du carillon : le toucher du bouton autorise le son dans le navigateur. */
+  const tryChime = () => {
+    unlockChime();
+    window.setTimeout(playChime, 60);
+  };
+
+  const toggleSound = (on: boolean) => {
+    setSound(on);
+    setChimeEnabled(on);
+    if (on) tryChime();
+  };
+
   if (state === "loading") return null;
 
   return (
@@ -208,6 +228,30 @@ export function PushSettings({
             <span aria-hidden="true" className="size-2.5 rounded-full bg-success" />
             {labels.on}
           </p>
+          <div className="rounded-[var(--radius-card)] bg-mist-50 p-3">
+            <label className="flex cursor-pointer items-center justify-between gap-3">
+              <span>
+                <span className="block font-semibold text-night">{labels.sound}</span>
+                <span className="block text-sm text-ink/70">{labels.soundHint}</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={sound}
+                onChange={(event) => toggleSound(event.target.checked)}
+                className="size-6 shrink-0 accent-[var(--color-accent)]"
+              />
+            </label>
+            {sound && (
+              <button
+                type="button"
+                onClick={tryChime}
+                className="mt-2 inline-flex min-h-10 items-center text-sm font-semibold text-accent underline"
+              >
+                {labels.soundTry}
+              </button>
+            )}
+            <p className="mt-2 text-sm text-ink/70">{labels.soundPhone}</p>
+          </div>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
