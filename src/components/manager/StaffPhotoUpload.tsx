@@ -13,11 +13,14 @@ export function StaffPhotoUpload({
   staffId,
   hasPhoto,
   action,
+  labels,
 }: {
   tenantId: string;
   staffId: string;
   hasPhoto: boolean;
   action: Action;
+  /** Textes des boutons (par défaut ceux de la photo d'un membre). */
+  labels?: { add: string; change: string; remove: string };
 }) {
   const t = useTranslations("manager.team");
   const tErrors = useTranslations("errors");
@@ -42,7 +45,11 @@ export function StaffPhotoUpload({
       <label
         className={`inline-flex min-h-10 cursor-pointer items-center rounded-full border border-hairline bg-white px-4 text-sm font-medium text-night transition hover:border-accent-line ${pending ? "pointer-events-none opacity-60" : ""}`}
       >
-        {pending ? t("photoSending") : hasPhoto ? t("changePhoto") : t("addPhoto")}
+        {pending
+          ? t("photoSending")
+          : hasPhoto
+            ? (labels?.change ?? t("changePhoto"))
+            : (labels?.add ?? t("addPhoto"))}
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
@@ -62,7 +69,7 @@ export function StaffPhotoUpload({
           onClick={() => submit(null)}
           className="inline-flex min-h-10 items-center rounded-full px-3 text-sm font-medium text-ink-soft hover:text-danger disabled:opacity-60"
         >
-          {t("removePhoto")}
+          {labels?.remove ?? t("removePhoto")}
         </button>
       )}
       {(tooLarge || (state && !state.ok)) && (

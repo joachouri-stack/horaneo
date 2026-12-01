@@ -4056,6 +4056,14 @@
         "edit": "Mon profil",
         "empty": "Ajoutez votre photo et votre présentation"
       },
+      "logo": {
+        "title": "Mon logo",
+        "hint": "Affiché dans un rond à côté de votre nom, sur votre carte du site. Une image PNG à fond transparent rend le mieux.",
+        "none": "Aucun",
+        "add": "Ajouter mon logo",
+        "change": "Changer le logo",
+        "remove": "Retirer"
+      },
       "profilePage": {
         "title": "Mon profil",
         "subtitle": "Votre photo et votre présentation, telles que vos clients les voient sur votre site."
