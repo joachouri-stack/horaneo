@@ -25,7 +25,8 @@ export function logoFit(logo: { width: number | null; height: number | null }) {
 /** Logo dans un médaillon rond, suivi du nom en lettres fines. */
 export function AtelierBrand({ site, size = "md" }: { site: Site; size?: "md" | "lg" }) {
   // Rond assez grand pour un logo détaillé (illustration + texte) reste lisible.
-  const medal = size === "lg" ? "h-20 w-20" : "h-14 w-14 sm:h-[4.25rem] sm:w-[4.25rem]";
+  // Logo bien visible dans l'en-tête (détails fins lisibles sur téléphone) sans couper le nom.
+  const medal = size === "lg" ? "h-20 w-20" : "h-[4.25rem] w-[4.25rem] sm:h-[4.75rem] sm:w-[4.75rem]";
   return (
     <span className="flex min-w-0 items-center gap-3">
       {site.logo && (
