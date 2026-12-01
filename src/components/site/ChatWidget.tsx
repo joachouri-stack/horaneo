@@ -75,7 +75,10 @@ export function ChatWidget({ businessName, contact }: { businessName: string; co
   return (
     // Téléphone : bulle masquée tant que la bannière « Installer l'application » est affichée
     // (elles occupent le même endroit, au-dessus de la barre du bas).
-    <div className="fixed right-4 bottom-24 z-40 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6 max-sm:[body:has(#installer-application)_&]:hidden">
+    <div
+      data-chat-widget
+      className="fixed right-4 bottom-24 z-40 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6 max-sm:[body:has(#installer-application)_&]:hidden"
+    >
       {open && (
         <section
           role="dialog"

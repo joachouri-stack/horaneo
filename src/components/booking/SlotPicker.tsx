@@ -257,7 +257,7 @@ export function SlotPicker({
                 <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-site-muted">
                   {t(`periods.${period}`)}
                 </h3>
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-6">
                   {slots.map((slot) => (
                     <button
                       key={slot.start}
