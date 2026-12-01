@@ -1415,7 +1415,7 @@ function ServiceDescription({ text, more }: { text: string; more: string }) {
   const long = clean.length > 110;
   return (
     <span className="block text-sm text-site-muted">
-      <span className={`block ${long && !open ? "line-clamp-2" : ""}`}>{clean}</span>
+      <span className={long && !open ? "line-clamp-2" : "block"}>{clean}</span>
       {long && !open && (
         <button
           type="button"
