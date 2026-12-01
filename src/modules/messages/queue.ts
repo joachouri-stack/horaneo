@@ -68,12 +68,20 @@ export const MESSAGE_TEMPLATES = [
   "admin.new_order",
   "admin.callback_request",
   "admin.setup_submitted",
+  // Notifications sur les appareils de l'administratrice (sans e-mail)
+  "admin.update_request",
+  "admin.push_test",
 ] as const;
 
 export type MessageTemplate = (typeof MESSAGE_TEMPLATES)[number];
 
 export function channelOf(template: MessageTemplate) {
-  if (template === "manager.push_test") return "push" as const;
+  if (
+    template === "manager.push_test" ||
+    template === "admin.update_request" ||
+    template === "admin.push_test"
+  )
+    return "push" as const;
   return template === "customer.reminder_sms" ||
     template === "customer.confirmation_sms" ||
     template === "customer.login_code"
@@ -95,6 +103,13 @@ export const PUSH_TEMPLATES: readonly MessageTemplate[] = [
   "manager.refund_failed",
   "manager.signature_completed",
   "manager.signature_declined",
+];
+
+/** Demandes à traiter par l'administratrice : l'e-mail est doublé d'une notification sur ses appareils. */
+export const ADMIN_PUSH_TEMPLATES: readonly MessageTemplate[] = [
+  "admin.new_order",
+  "admin.callback_request",
+  "admin.setup_submitted",
 ];
 
 export async function queueMessage(
@@ -141,7 +156,7 @@ export async function queueMessage(
       })
       .onConflictDoNothing({ target: messageLog.dedupeKey });
   await insert(channelOf(input.template), dedupeKey);
-  if (PUSH_TEMPLATES.includes(input.template)) {
+  if (PUSH_TEMPLATES.includes(input.template) || ADMIN_PUSH_TEMPLATES.includes(input.template)) {
     await insert("push", dedupeKey === null ? null : `push:${dedupeKey}`);
   }
 }

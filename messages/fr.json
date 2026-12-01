@@ -4768,6 +4768,10 @@
         "sound": "Son à chaque notification",
         "soundHint": "Un petit carillon quand l'espace est ouvert sur cet appareil.",
         "soundTry": "Écouter le son",
+        "adminTitle": "Notifications des demandes à traiter",
+        "adminIntro": "Recevez une alerte avec un son sur ce téléphone ou cet ordinateur à chaque demande à traiter : nouvelle commande, demande de rappel, questionnaire de mise en route, demande d'une gérante. Même quand l'admin est fermé.",
+        "adminSoundHint": "Un petit carillon quand l'admin est ouvert sur cet appareil.",
+        "adminSoundPhone": "Admin fermé, c'est le son de notification du téléphone qui joue. S'il reste muet : sur iPhone, Réglages > Notifications > {product} > Sons ; sur Android, appui long sur une notification > Paramètres > Son. Vérifiez aussi que le téléphone n'est pas en mode silencieux.",
         "soundPhone": "Espace fermé, c'est le son de notification du téléphone qui joue. S'il reste muet : sur iPhone, Réglages > Notifications > {product} > Sons ; sur Android, appui long sur une notification > Paramètres > Son. Vérifiez aussi que le téléphone n'est pas en mode silencieux."
       }
     },
@@ -6348,6 +6352,12 @@
       }
     },
     "admin": {
+      "update_request": {
+        "body": "Nouvelle demande de {name} : {subject}"
+      },
+      "push_test": {
+        "body": "Notification d'essai : tout fonctionne."
+      },
       "new_order": {
         "subject": "Nouvelle commande : {business} ({plan})",
         "title": "Nouvelle commande",

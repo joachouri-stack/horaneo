@@ -30,6 +30,7 @@ import {
   quotes,
   formResponses,
   tenants,
+  updateRequests,
   users,
   type PlanFeatures,
   type PlanLimits,
@@ -330,12 +331,69 @@ async function managerDevices(tx: Transaction, tenantId: string, row: MessageRow
     );
 }
 
+/** Appareils des administratrices qui ont activé les notifications. */
+async function adminDevices(tx: Transaction) {
+  return tx
+    .selectDistinct({
+      id: pushSubscriptions.id,
+      endpoint: pushSubscriptions.endpoint,
+      p256dh: pushSubscriptions.p256dh,
+      auth: pushSubscriptions.auth,
+    })
+    .from(pushSubscriptions)
+    .innerJoin(users, eq(users.id, pushSubscriptions.userId))
+    .where(eq(users.isPlatformAdmin, true));
+}
+
+/**
+ * Notification d'une demande à traiter sur les appareils de l'administratrice : le nom du
+ * produit, l'objet de l'e-mail correspondant (ou un texte court), la page de l'admin concernée.
+ */
+async function renderAdminPush(
+  tx: Transaction,
+  row: MessageRow,
+  template: MessageTemplate,
+  options: RenderOptions,
+): Promise<Rendered> {
+  const devices = await adminDevices(tx);
+  if (devices.length === 0) return { kind: "skip", reason: "no_device" };
+  const locale = resolveLocale("fr");
+  const t = await getTranslator(locale);
+  const admin = `${options.appUrl}/${locale}/admin`;
+  let body: string;
+  let url = admin;
+  if (template === "admin.push_test") {
+    body = t("notifications.admin.push_test.body");
+  } else if (template === "admin.update_request") {
+    const requestId = (row.data as { requestId?: string }).requestId;
+    const [request] = requestId
+      ? await tx
+          .select({ subject: updateRequests.subject, name: tenants.name })
+          .from(updateRequests)
+          .innerJoin(tenants, eq(tenants.id, updateRequests.tenantId))
+          .where(eq(updateRequests.id, requestId))
+      : [];
+    if (!request) return { kind: "skip", reason: "no_request" };
+    body = t("notifications.admin.update_request.body", { name: request.name, subject: request.subject });
+    url = `${admin}/demandes`;
+  } else {
+    const email = await renderMessage(tx, { ...row, channel: "email" }, options);
+    if (email.kind !== "email") return email;
+    body = email.subject;
+    if (template === "admin.new_order") url = `${admin}/commandes`;
+    if (template === "admin.setup_submitted" && row.tenantId) url = `${admin}/clients/${row.tenantId}`;
+  }
+  return { kind: "push", devices, title: options.productName, body, url, tag: row.id };
+}
+
 export async function renderMessage(
   tx: Transaction,
   row: MessageRow,
   options: RenderOptions,
 ): Promise<Rendered> {
   const template = row.templateKey as MessageTemplate;
+  if (row.channel === "push" && template.startsWith("admin."))
+    return renderAdminPush(tx, row, template, options);
   if (template === "admin.callback_request") return renderCallback(tx, row, options);
   if (template === "admin.setup_submitted") return renderSetupSubmitted(tx, row, options);
   if (template.startsWith("account.") || template.startsWith("admin."))

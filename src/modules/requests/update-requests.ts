@@ -2,6 +2,7 @@ import { tenantFeatures } from "@/modules/billing/entitlements";
 import { and, count, desc, eq, gte, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { Transaction } from "@/db/client";
+import { queueMessage } from "@/modules/messages/queue";
 import { plans, tenants, updateRequests, users } from "@/db/schema";
 import { AppError } from "@/modules/errors";
 
@@ -27,6 +28,13 @@ export async function createUpdateRequest(
     .insert(updateRequests)
     .values({ tenantId, createdByUserId: userId, ...input })
     .returning();
+  // Une demande à traiter : notification (avec son) sur les appareils de l'administratrice.
+  await queueMessage(tx, {
+    tenantId,
+    template: "admin.update_request",
+    data: { requestId: created.id },
+    dedupeKey: `admin.update_request:${created.id}`,
+  });
   return created;
 }
 

@@ -63,3 +63,8 @@ export async function queuePushTest(tx: Transaction, tenantId: string, input: { 
     dedupeKey: null,
   });
 }
+
+/** Notification d'essai sur les appareils de l'administratrice. */
+export async function queueAdminPushTest(tx: Transaction) {
+  await queueMessage(tx, { tenantId: null, template: "admin.push_test", dedupeKey: null });
+}
