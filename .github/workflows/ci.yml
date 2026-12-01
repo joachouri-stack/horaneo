@@ -62,8 +62,8 @@ jobs:
             echo "Secrets Coolify absents : déploiement automatique non configuré, rien à faire."
             exit 0
           fi
-          # Réponse de Coolify affichée (sans les secrets) : en cas de refus, elle dit pourquoi.
-          status=$(curl -sS --retry 3 --retry-delay 10 --max-time 60 -o response.txt -w "%{http_code}" \
+          # Coolify v4 : déploiement demandé en POST. Réponse affichée (sans les secrets) : en cas de refus, elle dit pourquoi.
+          status=$(curl -sS -X POST --retry 3 --retry-delay 10 --max-time 60 -o response.txt -w "%{http_code}" \
             -H "Authorization: Bearer $COOLIFY_TOKEN" \
             "$COOLIFY_DEPLOY_URL")
           echo "Réponse de Coolify ($status) :"
