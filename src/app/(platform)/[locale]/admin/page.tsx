@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { PushSettings } from "@/components/manager/PushSettings";
-import { env } from "@/config/env";
-import { vapidPublicKey } from "@/lib/push/send";
 import { ui } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
 import { pickLocalized } from "@/i18n/locales";
@@ -113,7 +110,6 @@ export default async function AdminHomePage({ params }: PageProps<"/[locale]/adm
     ),
   ]);
   const tTodo = await getTranslations("admin.dashboard.todo");
-  const tPush = await getTranslations("manager.notifications.push");
   const list = new Intl.ListFormat(locale, { type: "conjunction" });
 
   // Du plus urgent au moins urgent : ventes bloquées, argent, sites à finir, demandes.
@@ -235,35 +231,6 @@ export default async function AdminHomePage({ params }: PageProps<"/[locale]/adm
           </ul>
         )}
       </section>
-
-      {/* Une alerte avec un son sur ce téléphone ou cet ordinateur à chaque demande à traiter. */}
-      <PushSettings
-        scope="admin"
-        publicKey={vapidPublicKey()}
-        labels={{
-          title: tPush("adminTitle"),
-          intro: tPush("adminIntro"),
-          enable: tPush("enable"),
-          disable: tPush("disable"),
-          test: tPush("test"),
-          testSent: tPush("testSent"),
-          on: tPush("on"),
-          off: tPush("off"),
-          denied: tPush("denied"),
-          iosDenied: tPush("iosDenied"),
-          unsupported: tPush("unsupported"),
-          iosTitle: tPush("iosTitle"),
-          iosStep1: tPush("iosStep1"),
-          iosStep2: tPush("iosStep2"),
-          iosStep3: tPush("iosStep3", { product: env().PRODUCT_NAME }),
-          working: tPush("working"),
-          error: tPush("error"),
-          sound: tPush("sound"),
-          soundHint: tPush("adminSoundHint"),
-          soundPhone: tPush("adminSoundPhone", { product: env().PRODUCT_NAME }),
-          soundTry: tPush("soundTry"),
-        }}
-      />
 
       <section aria-labelledby="chiffres" className="space-y-3">
         <h2 id="chiffres" className="text-xl font-bold">
