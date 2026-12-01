@@ -2182,7 +2182,8 @@
       "viewAsClient": "Voir son espace",
       "businessPicker": {
         "label": "Entreprise",
-        "hint": "Ce site regroupe plusieurs entreprises : choisissez celle dont vous modifiez les informations."
+        "hint": "Ce site regroupe plusieurs entreprises : choisissez celle dont vous modifiez les informations.",
+        "inactive": "retirée du site"
       },
       "businesses": {
         "title": "Entreprises du site",
@@ -2799,7 +2800,7 @@
       "notOnSale": "pas proposée",
       "edit": "Modifier",
       "isAvailableHint": "Éteinte : affichée « Bientôt », sans commande possible.",
-      "backToSettings": "← Retour aux réglages"
+      "backToSettings": "Réglages"
     },
     "referrals": {
       "title": "Parrainages",

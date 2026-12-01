@@ -28,9 +28,13 @@ const ITEMS = [
   {
     href: "/admin/packs",
     key: "plans",
-    paths: ["/admin/packs", "/admin/options", "/admin/offres", "/admin/parrainages"],
+    paths: ["/admin/packs", "/admin/offres", "/admin/parrainages"],
   },
-  { href: "/admin/reglages", key: "settings", paths: ["/admin/reglages", "/admin/documents"] },
+  {
+    href: "/admin/reglages",
+    key: "settings",
+    paths: ["/admin/reglages", "/admin/options", "/admin/documents"],
+  },
 ] as const;
 
 type ItemKey = (typeof ITEMS)[number]["key"];
