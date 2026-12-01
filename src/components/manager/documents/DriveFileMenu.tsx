@@ -305,13 +305,16 @@ export function DriveFileMenu({
           setView("main");
           setOpen(!open);
         }}
-        className="flex size-9 items-center justify-center rounded-full bg-white/95 text-night shadow-[0_1px_4px_rgba(15,24,48,.15)] transition hover:bg-white hover:text-accent"
+        // Zone à toucher de 44 px (confort au doigt) ; la pastille visible reste petite sur la vignette.
+        className="group/menu -m-1 flex size-11 items-center justify-center rounded-full"
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="currentColor">
-          <circle cx="12" cy="5" r="1.8" />
-          <circle cx="12" cy="12" r="1.8" />
-          <circle cx="12" cy="19" r="1.8" />
-        </svg>
+        <span className="flex size-9 items-center justify-center rounded-full bg-white/95 text-night shadow-[0_1px_4px_rgba(15,24,48,.15)] transition group-hover/menu:bg-white group-hover/menu:text-accent">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="currentColor">
+            <circle cx="12" cy="5" r="1.8" />
+            <circle cx="12" cy="12" r="1.8" />
+            <circle cx="12" cy="19" r="1.8" />
+          </svg>
+        </span>
       </button>
       {open && (
         <div

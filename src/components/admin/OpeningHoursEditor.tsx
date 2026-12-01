@@ -103,12 +103,14 @@ export function OpeningHoursEditor({
                       className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-1 sm:max-w-md sm:gap-2"
                     >
                       <input type="hidden" name="range" value={`${day}|${range.opensAt}|${range.closesAt}`} />
+                      {/* Sur téléphone, l'icône d'horloge du navigateur est masquée : toucher le champ ouvre
+                          le choix de l'heure, et l'heure reste entière même au format « 07:00 PM ». */}
                       <input
                         type="time"
                         aria-label={`${dayName} — ${t("opens")}`}
                         value={range.opensAt}
                         onChange={(e) => update(range.key, { opensAt: e.target.value })}
-                        className={`${ui.input} w-full min-w-0 px-2 text-base`}
+                        className={`${ui.input} w-full min-w-0 px-2 text-base max-sm:[&::-webkit-calendar-picker-indicator]:hidden`}
                       />
                       <span aria-hidden="true">–</span>
                       <input
@@ -116,7 +118,7 @@ export function OpeningHoursEditor({
                         aria-label={`${dayName} — ${t("closes")}`}
                         value={range.closesAt}
                         onChange={(e) => update(range.key, { closesAt: e.target.value })}
-                        className={`${ui.input} w-full min-w-0 px-2 text-base`}
+                        className={`${ui.input} w-full min-w-0 px-2 text-base max-sm:[&::-webkit-calendar-picker-indicator]:hidden`}
                       />
                       <button
                         type="button"

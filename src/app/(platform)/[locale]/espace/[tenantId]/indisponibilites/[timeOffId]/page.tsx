@@ -4,7 +4,7 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden } from "@/components/admin/fields";
 import { TimeOffForm } from "@/components/manager/TimeOffForm";
 import { ui } from "@/components/ui/styles";
-import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/manager/BackLink";
 import { managerPage } from "@/lib/manager/page";
 import { loadBookingContext } from "@/modules/booking/availability";
 import { utcToLocal } from "@/modules/booking/time";
@@ -36,12 +36,7 @@ export default async function EditUnavailabilityPage({
   return (
     <div className="space-y-6">
       <div>
-        <Link
-          href={`${page.base}/agenda?date=${start.date}`}
-          className="text-sm font-medium text-accent underline"
-        >
-          ← {tAgenda("title")}
-        </Link>
+        <BackLink href={`${page.base}/agenda?date=${start.date}`}>{tAgenda("title")}</BackLink>
         <h1 className="mt-2 font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
           {t("editTitle", { kind: tAgenda(`timeOff.${item.kind}`) })}
         </h1>

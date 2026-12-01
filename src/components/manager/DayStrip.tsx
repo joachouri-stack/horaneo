@@ -65,7 +65,7 @@ export function DayStrip({
               {format(day, { day: "numeric" })}
             </span>
             {(index === 0 || day.endsWith("-01")) && (
-              <span className="text-[0.6875rem] opacity-70">{format(day, { month: "short" })}</span>
+              <span className="text-[0.75rem] opacity-70">{format(day, { month: "short" })}</span>
             )}
           </button>
         ))}

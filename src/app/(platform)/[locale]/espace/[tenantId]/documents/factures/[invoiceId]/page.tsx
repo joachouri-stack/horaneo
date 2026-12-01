@@ -6,6 +6,7 @@ import { panel } from "@/components/manager/DashboardWidgets";
 import { ui } from "@/components/ui/styles";
 import { documents } from "@/db/schema";
 import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/manager/BackLink";
 import { documentFileUrl } from "@/lib/documents/link";
 import { formatMoney } from "@/lib/format";
 import { managerPage } from "@/lib/manager/page";
@@ -61,12 +62,7 @@ export default async function InvoicePage({
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
       <div className="min-w-0 space-y-4">
         <div>
-          <Link
-            href={`${page.base}/documents/factures`}
-            className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
-          >
-            {t("backList")}
-          </Link>
+          <BackLink href={`${page.base}/documents/factures`}>{t("backList")}</BackLink>
           <h1 className="font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.025em] text-night">
             {t(credit ? "creditNumber" : "invoiceNumber", { number: invoice.number })}
           </h1>
@@ -84,7 +80,7 @@ export default async function InvoicePage({
             </span>
             <Link
               href={`${page.base}/documents/factures/${related.id}`}
-              className="inline-flex min-h-11 items-center font-medium underline"
+              className="-mx-1 inline-flex min-h-11 min-w-11 items-center justify-center px-1 font-medium underline"
             >
               {t("open")}
             </Link>

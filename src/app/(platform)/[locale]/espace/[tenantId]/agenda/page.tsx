@@ -908,7 +908,7 @@ export default async function AgendaPage({
                     </span>
                     {/* Demi-heure, plus discrète : on situe un rendez-vous sans lire d'heure dedans. */}
                     <span
-                      className="absolute right-2 -translate-y-1/2 text-[0.6875rem] text-ink-soft/60 tabular-nums"
+                      className="absolute right-2 -translate-y-1/2 text-[0.75rem] text-ink-soft/70 tabular-nums"
                       style={{ top: index * HOUR_HEIGHT + HOUR_HEIGHT / 2 }}
                     >
                       {clock((firstHour + index) * 60 + 30)}
@@ -1372,7 +1372,7 @@ export default async function AgendaPage({
             <Link
               href={`${page.base}/rendez-vous/nouveau?date=${date}&membre=${member.id}`}
               aria-label={`${t("add")} · ${member.name}`}
-              className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-soft hover:bg-accent-soft hover:text-accent sm:ml-1"
+              className="-my-2 -mr-1.5 ml-auto flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-soft hover:bg-accent-soft hover:text-accent sm:ml-1"
             >
               <DashIcon d={DASH_ICONS.plus} className="h-4 w-4" />
             </Link>

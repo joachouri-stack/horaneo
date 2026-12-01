@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, TextField } from "@/components/admin/fields";
 import { panel } from "@/components/manager/DashboardWidgets";
-import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/manager/BackLink";
 import { managerPage } from "@/lib/manager/page";
 import { listCategories } from "@/modules/documents/categories";
 import { createCategoryAction, deleteCategoryAction, renameCategoryAction } from "../actions";
@@ -20,12 +20,7 @@ export default async function DocumentCategoriesPage({
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <Link
-          href={`${page.base}/documents`}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
-        >
-          {t("back")}
-        </Link>
+        <BackLink href={`${page.base}/documents`}>{t("back")}</BackLink>
         <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
           {t("title")}
         </h1>
