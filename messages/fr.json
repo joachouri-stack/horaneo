@@ -3986,6 +3986,7 @@
       "customerData": "Demandes des clients sur leurs données",
       "groups": {
         "activity": "Mon activité",
+        "documents": "Documents",
         "sell": "Vendre et fidéliser",
         "account": "Paiements et compte",
         "support": "Demandes et aide"
@@ -4032,6 +4033,18 @@
       "billing": "Devis & factures",
       "forms": "Formulaires",
       "pdf": "PDF Pro",
+      "profileCard": {
+        "edit": "Mon profil",
+        "empty": "Ajoutez votre photo et votre présentation"
+      },
+      "profilePage": {
+        "title": "Mon profil",
+        "subtitle": "Votre photo et votre présentation, telles que vos clients les voient sur votre site."
+      },
+      "search": {
+        "placeholder": "Rechercher un outil ou un réglage",
+        "empty": "Aucun outil ne correspond à votre recherche."
+      },
       "profile": {
         "title": "Votre photo de profil",
         "hint": "Elle s'affiche sur votre carte et votre page du site, et ici dans votre espace.",

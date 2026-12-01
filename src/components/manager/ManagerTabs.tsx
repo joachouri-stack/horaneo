@@ -34,16 +34,19 @@ const MAIN = [
 
 /** Raccourcis de la barre latérale (ordinateur) vers les pages de « Plus ». */
 const SECONDARY = [
-  { key: "stats", path: "/plus/statistiques", area: "stats" },
-  { key: "billing", path: "/documents/factures", area: "documents" },
-  { key: "documents", path: "/documents", area: "documents" },
-  { key: "forms", path: "/documents/formulaires", area: "documents" },
-  { key: "pdf", path: "/documents/pdf", area: "documents" },
-  { key: "team", path: "/plus/equipe", area: "owner" },
-  { key: "payments", path: "/plus/paiements", area: "owner" },
-  { key: "subscription", path: "/plus/abonnement", area: "owner" },
-  { key: "settings", path: "/plus/reglages", area: "owner" },
-] as const satisfies readonly { key: string; path: string; area: ManagerArea }[];
+  { key: "stats", path: "/plus/statistiques", area: "stats", group: "activity" },
+  { key: "team", path: "/plus/equipe", area: "owner", group: "activity" },
+  { key: "billing", path: "/documents/factures", area: "documents", group: "documents" },
+  { key: "documents", path: "/documents", area: "documents", group: "documents" },
+  { key: "forms", path: "/documents/formulaires", area: "documents", group: "documents" },
+  { key: "pdf", path: "/documents/pdf", area: "documents", group: "documents" },
+  { key: "payments", path: "/plus/paiements", area: "owner", group: "account" },
+  { key: "subscription", path: "/plus/abonnement", area: "owner", group: "account" },
+  { key: "settings", path: "/plus/reglages", area: "owner", group: "account" },
+] as const satisfies readonly { key: string; path: string; area: ManagerArea; group: string }[];
+
+/** Rubriques de la barre latérale, dans l'ordre de l'onglet « Plus ». */
+const SIDE_GROUPS = ["activity", "documents", "account"] as const;
 
 /** Grille des onglets du bas selon leur nombre (classes écrites en entier pour Tailwind). */
 const COLUMNS = ["", "grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-4", "grid-cols-5"] as const;
@@ -155,34 +158,40 @@ export function ManagerTabs({
               </li>
             ))}
         </ul>
-        <div>
-          <p className="px-3 pb-2 text-[0.8125rem] font-medium uppercase tracking-[0.08em] text-ink-soft">
-            {t("more")}
-          </p>
-          <ul className="space-y-1">
-            {secondary.map((item) => (
-              <li key={item.key}>
-                <Link
-                  href={`${base}${item.path}`}
-                  aria-current={isActive(item.path) ? "page" : undefined}
-                  className={sideLink}
-                >
-                  <Icon d={ICONS[item.key]} className="h-5 w-5 shrink-0" />
-                  {tMore(item.key)}
-                </Link>
-              </li>
-            ))}
-            <li>
-              <Link
-                href={`${base}/plus`}
-                aria-current={isActive("/plus") ? "page" : undefined}
-                className={sideLink}
-              >
-                <Icon d={ICONS.more} className="h-5 w-5 shrink-0" />
-                {t("allTools")}
-              </Link>
-            </li>
-          </ul>
+        <div className="-mr-2 min-h-0 flex-1 space-y-5 overflow-y-auto pr-2">
+          {SIDE_GROUPS.map((group) => {
+            const items = secondary.filter((item) => item.group === group);
+            if (items.length === 0) return null;
+            return (
+              <div key={group}>
+                <p className="px-3 pb-1.5 text-[0.75rem] font-medium uppercase tracking-[0.08em] text-ink-soft">
+                  {tMore(`groups.${group}`)}
+                </p>
+                <ul className="space-y-0.5">
+                  {items.map((item) => (
+                    <li key={item.key}>
+                      <Link
+                        href={`${base}${item.path}`}
+                        aria-current={isActive(item.path) ? "page" : undefined}
+                        className={sideLink}
+                      >
+                        <Icon d={ICONS[item.key]} className="h-5 w-5 shrink-0" />
+                        {tMore(item.key)}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+          <Link
+            href={`${base}/plus`}
+            aria-current={isActive("/plus") ? "page" : undefined}
+            className={sideLink}
+          >
+            <Icon d={ICONS.more} className="h-5 w-5 shrink-0" />
+            {t("allTools")}
+          </Link>
         </div>
         {siteUrl && (
           <a
