@@ -348,3 +348,40 @@ export async function appointmentsToMark(
     oldestDate: rows[0] ? utcToLocal(rows[0].startsAt, timezone).date : null,
   };
 }
+
+/**
+ * Accueil : nombre de rendez-vous de chacun des prochains jours (aujourd'hui compris), hors
+ * annulés et absences, dans le fuseau de l'établissement.
+ */
+export async function weekCounts(
+  tx: Transaction,
+  tenantId: string,
+  timezone: string,
+  now = new Date(),
+  staffId: string | null = null,
+  days = 7,
+) {
+  const first = utcToLocal(now, timezone).date;
+  const { start, end } = dayRange(first, timezone, days);
+  const rows = await tx
+    .select({ startsAt: appointments.startsAt })
+    .from(appointments)
+    .where(
+      and(
+        eq(appointments.tenantId, tenantId),
+        inArray(appointments.status, ["confirmed", "pending_payment", "attended"]),
+        gte(appointments.startsAt, start),
+        lt(appointments.startsAt, end),
+        staffId ? eq(appointments.staffId, staffId) : undefined,
+      ),
+    );
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const date = utcToLocal(row.startsAt, timezone).date;
+    counts.set(date, (counts.get(date) ?? 0) + 1);
+  }
+  return Array.from({ length: days }, (_, index) => {
+    const date = addDays(first, index);
+    return { date, count: counts.get(date) ?? 0 };
+  });
+}
