@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PillLink, SectionTitle } from "@/components/site/atelier/ui";
-import { PageTitle, Prose } from "@/components/site/blocks";
+import { PageTitle } from "@/components/site/blocks";
 import { SiteImage } from "@/components/site/SiteImage";
+import { StoryText } from "@/components/site/StoryText";
 import { PageBookBanner } from "@/components/site/WellnessHome";
 import { requireSection } from "@/lib/site/guards";
 import { getSite } from "@/lib/site/load";
@@ -36,23 +37,23 @@ export default async function StoryPage({ params }: PageProps<"/sites/[tenantId]
     const tSite = await getTranslations("site");
     const cta = siteCta(site);
     return (
-      <main id="contenu" className="mx-auto max-w-4xl px-4 py-14 sm:px-8">
+      <main id="contenu" className="mx-auto max-w-5xl px-5 py-14 sm:px-8 sm:py-20">
         <SectionTitle as="h1" start={title} />
         {page?.photo && (
           <SiteImage
             image={page.photo}
-            sizes="(min-width: 896px) 896px, 100vw"
+            sizes="(min-width: 1024px) 1024px, 100vw"
             priority
             className="mt-8 aspect-[16/9] w-full rounded-[2rem] object-cover"
           />
         )}
         {page?.texts.body && (
-          <p className="mt-8 whitespace-pre-line text-lg leading-relaxed text-site-muted">
-            {page.texts.body}
-          </p>
+          <div className="mt-12 sm:mt-16">
+            <StoryText text={page.texts.body} />
+          </div>
         )}
         {cta && (
-          <PillLink href={cta.href} size="lg" className="mt-10">
+          <PillLink href={cta.href} size="lg" className="mt-14">
             {cta.kind === "book" ? tAtelier("takeAppointment") : tSite(ctaLabelKey(cta))}
           </PillLink>
         )}
@@ -71,7 +72,7 @@ export default async function StoryPage({ params }: PageProps<"/sites/[tenantId]
           className="w-full rounded-site object-cover"
         />
       )}
-      {page?.texts.body && <Prose text={page.texts.body} />}
+      {page?.texts.body && <StoryText text={page.texts.body} />}
       <PageBookBanner site={site} />
     </main>
   );
