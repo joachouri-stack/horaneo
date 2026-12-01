@@ -60,6 +60,15 @@ export async function ServiceFields({
             required
           />
         </div>
+        {/* Description : visible (pas dans « Plus d'options »), avec ses retours à la ligne. */}
+        <TextArea
+          id={`${idPrefix}-description`}
+          name="description"
+          label={t("description")}
+          hint={t("descriptionHint")}
+          defaultValue={service?.description}
+          rows={4}
+        />
         {categories.length > 0 && (
           <SelectField
             id={`${idPrefix}-category`}
@@ -91,13 +100,6 @@ export async function ServiceFields({
             </span>
           </summary>
           <div className="space-y-4 pb-4">
-            <TextArea
-              id={`${idPrefix}-description`}
-              name="description"
-              label={t("description")}
-              defaultValue={service?.description}
-              rows={2}
-            />
             <ToggleField
               name="priceFrom"
               label={t("priceFrom")}

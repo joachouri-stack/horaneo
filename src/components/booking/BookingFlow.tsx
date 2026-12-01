@@ -21,6 +21,7 @@ import {
 import { endTimeOf, formatLongDate, formatTimeOf, money } from "./format";
 import { useDurations, useSiteError } from "./hooks";
 import { SlotPicker, type PickedSlot } from "./SlotPicker";
+import { tidyDescription } from "@/lib/text-description";
 
 // Formulaire de carte (Stripe) : chargé seulement quand un acompte est à payer.
 const DepositPayment = dynamic(() => import("./DepositPayment").then((module) => module.DepositPayment), {
@@ -1411,11 +1412,12 @@ function Field({
  */
 function ServiceDescription({ text, more }: { text: string; more: string }) {
   const [open, setOpen] = useState(false);
-  const clean = text.replace(/\s+/g, " ").trim();
-  const long = clean.length > 110;
+  // Retours à la ligne écrits par la gérante gardés (paragraphes), espaces en trop retirés.
+  const clean = tidyDescription(text);
+  const long = clean.length > 110 || clean.includes("\n");
   return (
     <span className="block text-sm text-site-muted">
-      <span className={long && !open ? "line-clamp-2" : "block"}>{clean}</span>
+      <span className={`whitespace-pre-line ${long && !open ? "line-clamp-2" : "block"}`}>{clean}</span>
       {long && !open && (
         <button
           type="button"

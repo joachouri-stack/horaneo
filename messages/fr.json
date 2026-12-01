@@ -2086,7 +2086,8 @@
           "heart": "Cœur",
           "scissors": "Ciseaux",
           "star": "Étoile"
-        }
+        },
+        "descriptionHint": "Ce que comprend le soin et ses bienfaits, en quelques phrases. Allez à la ligne pour séparer les paragraphes : c'est repris tel quel sur le site."
       },
       "team": {
         "title": "Équipe",
