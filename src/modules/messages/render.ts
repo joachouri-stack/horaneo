@@ -1720,6 +1720,15 @@ async function renderManager(
       t("notifications.manager.stripe_invite.login"),
     ];
     action = { label: t("notifications.manager.stripe_invite.open"), url: `${space}/plus/paiements` };
+  } else if (template === "manager.attendance_reminder") {
+    const data = row.data as { date?: string; count?: number };
+    subject = t("notifications.manager.attendance_reminder.body", { count: data.count ?? 0 });
+    title = subject;
+    paragraphs = [];
+    action = {
+      label: title,
+      url: `${space}/agenda${data.date ? `?date=${data.date}` : ""}`,
+    };
   } else if (template === "manager.push_test") {
     subject = t("notifications.manager.push_test.body");
     title = subject;

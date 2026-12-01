@@ -201,6 +201,43 @@ export async function queueSummaries(tx: Transaction, now: Date) {
   return count;
 }
 
+/**
+ * Rappel du soir à la gérante (notification sur son téléphone) : rendez-vous du jour terminés et
+ * encore « confirmés », à pointer (venu ou absent). Un seul par entreprise et par jour.
+ */
+export async function queueAttendanceReminders(tx: Transaction, now: Date) {
+  const time = await getPlatformSetting(tx, "attendance_reminder_time");
+  let count = 0;
+  for (const business of await activeBusinesses(tx)) {
+    const window = inWindow(now, business.timezone, time);
+    if (!window.open) continue;
+    const date = window.local.date;
+    const [row] = await tx
+      .select({ count: sql<number>`count(*)`.mapWith(Number) })
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.tenantId, business.tenantId),
+          eq(appointments.businessId, business.id),
+          eq(appointments.status, "confirmed"),
+          gte(appointments.startsAt, localToUtc(date, "00:00", business.timezone)),
+          lt(appointments.endsAt, now),
+        ),
+      );
+    if (!row || row.count === 0) continue;
+    await queueMessage(tx, {
+      tenantId: business.tenantId,
+      businessId: business.id,
+      template: "manager.attendance_reminder",
+      locale: business.defaultLocale,
+      data: { date, count: row.count },
+      dedupeKey: `manager.attendance_reminder:${business.id}:${date}`,
+    });
+    count += 1;
+  }
+  return count;
+}
+
 /** Clé unique de l'e-mail d'anniversaire : un seul par cliente et par an. */
 export function birthdayDedupeKey(customerId: string, year: string) {
   return `customer.birthday:${customerId}:${year}`;

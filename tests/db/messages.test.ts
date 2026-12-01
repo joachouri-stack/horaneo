@@ -38,7 +38,12 @@ import { saveDevice } from "@/modules/notifications/devices";
 import { createUpdateRequest } from "@/modules/requests/update-requests";
 import { queueDiskAlert } from "@/modules/system/disk-alert";
 import { queueStripeInvite } from "@/modules/payments/connect";
-import { queueEmailReminders, queueSmsReminders, queueSummaries } from "@/modules/messages/schedule";
+import {
+  queueAttendanceReminders,
+  queueEmailReminders,
+  queueSmsReminders,
+  queueSummaries,
+} from "@/modules/messages/schedule";
 import { smsSenderName } from "@/modules/messages/senders";
 import { syncDeposit } from "@/modules/payments/deposits";
 import { startOnboarding, refreshAccount } from "@/modules/payments/connect";
@@ -468,6 +473,45 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
           inArray(messageLog.dedupeKey, ["admin.disk_alert:2031-03-04", "push:admin.disk_alert:2031-03-04"]),
         );
       await owner.delete(users).where(eq(users.id, admin.id));
+    });
+
+    it("rappel du soir : rendez-vous du jour à pointer, une notification par jour, rien une fois pointés", async () => {
+      const s = await setup();
+      const [manager] = await owner
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, s.managerEmail));
+      const endpoint = `https://fcm.googleapis.com/fcm/send/${s.slug}-pointage`;
+      await platform((tx) =>
+        saveDevice(tx, {
+          userId: manager.id,
+          device: {
+            endpoint,
+            keys: {
+              p256dh: Buffer.alloc(65, 4).toString("base64url"),
+              auth: Buffer.alloc(16, 1).toString("base64url"),
+            },
+          },
+        }),
+      );
+      const booked = await book(s);
+      const evening = at("20:02");
+      // Alerte de la réservation envoyée d'abord : seul le rappel du soir est regardé ensuite.
+      await dispatch(s.id);
+      fake.clear();
+      await platform((tx) => queueAttendanceReminders(tx, evening));
+      await platform((tx) => queueAttendanceReminders(tx, at("20:07")));
+      await dispatch(s.id, evening);
+      const mine = fake.pushes.filter((push) => push.subscription.endpoint === endpoint);
+      expect(mine).toHaveLength(1);
+      expect(mine[0].body).toBe("1 rendez-vous d'aujourd'hui à pointer : venu ou absent ?");
+      expect(mine[0].url).toContain(`/espace/${s.id}/agenda?date=${DAY}`);
+      // Une fois pointé : plus de rappel (le lendemain non plus).
+      await asTenant(s.id, (tx) => setAttendance(tx, s.id, booked.appointmentId, "attended", evening));
+      fake.clear();
+      await platform((tx) => queueAttendanceReminders(tx, at("20:02", "2026-10-07")));
+      await dispatch(s.id, at("20:02", "2026-10-07"));
+      expect(fake.pushes.filter((push) => push.subscription.endpoint === endpoint)).toHaveLength(0);
     });
 
     it("lien Stripe envoyé par l'administratrice : e-mail à la gérante vers sa page Paiements", async () => {

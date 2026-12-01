@@ -2613,6 +2613,7 @@
       "yearlyHint": "2 = 10 mois payés pour 12. Un changement s'applique aux nouvelles souscriptions, puis aux abonnés annuels à la fin de leur engagement, après préavis.",
       "birthday_message_time": "E-mail d'anniversaire : à quelle heure",
       "winback_message_time": "E-mail aux clients qui ne sont pas revenus : à quelle heure",
+      "attendance_reminder_time": "Rappel à la gérante des rendez-vous du jour à pointer : à quelle heure",
       "saved": "Réglages enregistrés.",
       "pricesDisplayHint": "TTC : vos prix incluent la TVA. HT : la TVA est ajoutée au prix affiché lors du paiement.",
       "pricesTtc": "TTC (toutes taxes comprises)",
@@ -6337,6 +6338,9 @@
       },
       "push_test": {
         "body": "Les notifications fonctionnent sur cet appareil."
+      },
+      "attendance_reminder": {
+        "body": "{count, plural, one {# rendez-vous d'aujourd'hui à pointer : venu ou absent ?} other {# rendez-vous d'aujourd'hui à pointer : venus ou absents ?}}"
       },
       "stripe_invite": {
         "subject": "Activez les acomptes en ligne sur votre site",
