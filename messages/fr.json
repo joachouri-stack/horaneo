@@ -1952,7 +1952,20 @@
         "primaryChanged": "{host} est maintenant l'adresse principale du site.",
         "optionOnConfirm": "Activer l'option {name} pour {tenant} ? Son abonnement payé par carte passe à {amount} de plus par mois, facturés au prorata dès aujourd'hui.",
         "optionAdded": "Option {name} activée.",
-        "optionRemoved": "Option {name} désactivée."
+        "optionRemoved": "Option {name} désactivée.",
+        "deletion": {
+          "title": "Supprimer définitivement",
+          "explain": "Le site et l'espace du client ne sont plus accessibles tout de suite, et il disparaît des listes. Vous pouvez annuler pendant {days} jours ; ensuite, ses données sont effacées : clientes, rendez-vous, photos, documents, équipe, prestations. Seuls restent ses factures, avoirs et devis (à garder 10 ans), ses paiements et son abonnement, pour la comptabilité.",
+          "billing": "Ce client paie son abonnement par carte : résiliez-le d'abord, sinon il continuerait d'être prélevé.",
+          "typeName": "Pour confirmer, tapez le nom du client : {name}",
+          "submit": "Supprimer ce client",
+          "confirm": "Supprimer « {name} » ? Son site et son espace sont coupés tout de suite, et ses données seront effacées dans {days} jours.",
+          "done": "Suppression programmée.",
+          "scheduled": "Suppression programmée : le site et l'espace sont coupés, et les données seront effacées le {date}.",
+          "cancel": "Annuler la suppression",
+          "cancelled": "Suppression annulée : le client est suspendu, remettez-le en ligne s'il le faut.",
+          "erased": "Client supprimé : ses données ont été effacées. Restent ses factures, avoirs, devis, paiements et abonnement, pour la comptabilité."
+        }
       },
       "identity": {
         "title": "Coordonnées",

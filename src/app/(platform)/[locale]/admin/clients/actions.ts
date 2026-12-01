@@ -6,6 +6,7 @@ import { queueStripeInvite } from "@/modules/payments/connect";
 import { categoryFields } from "@/modules/catalog/icons";
 import { billingGateway } from "@/lib/payments/stripe-billing";
 import { changePlanManually } from "@/modules/billing/subscriptions";
+import { cancelTenantDeletion, scheduleTenantDeletion } from "@/modules/tenants/deletion";
 import { completeOrdersOfTenant, linkOrderToTenant } from "@/modules/orders/orders";
 import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
@@ -765,5 +766,25 @@ export async function removeHomeSecondPhotoAction(_previous: Previous, data: For
   const tenantId = tenantIdOf(data);
   return adminMutation({ action: "page.second_photo_removed", tenantId }, (tx) =>
     replacePagePhoto(tx, tenantId, "home", null, "secondPhotoAssetId"),
+  );
+}
+
+/** Suppression définitive d'un client : programmée (annulable pendant le délai), nom retapé pour confirmer. */
+export async function scheduleDeletionAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return adminMutation(
+    (result: Awaited<ReturnType<typeof scheduleTenantDeletion>>) => ({
+      action: "tenant.deletion_scheduled",
+      tenantId,
+      details: result,
+    }),
+    (tx) => scheduleTenantDeletion(tx, tenantId, { confirmName: form.text(data, "confirmName") }),
+  );
+}
+
+export async function cancelDeletionAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return adminMutation({ action: "tenant.deletion_cancelled", tenantId }, (tx) =>
+    cancelTenantDeletion(tx, tenantId),
   );
 }
