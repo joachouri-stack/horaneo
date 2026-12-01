@@ -66,6 +66,8 @@ export type SiteEditorProps = {
     uploadLogo: Action;
     palette: Action;
     cover: Action;
+    /** Grande photo retirée récemment, remise en place. */
+    coverRestore?: Action;
     /** Photo de la page « À propos » : envoi et retrait. */
     storyPhoto?: Action;
     storyPhotoRemove?: Action;
@@ -231,6 +233,8 @@ export async function SiteEditor({
   // Résumés des blocs fermés.
   const gallery = data.active.filter((asset) => asset.kind === "gallery");
   const galleryRetired = data.retired.filter((asset) => asset.kind === "gallery");
+  // Photos de l'accueil mises de côté (remplacées ou retirées) : on peut les remettre quelques jours.
+  const coverRetired = data.retired.filter((asset) => asset.kind === "cover").slice(0, 6);
   const openDays = [...new Set(data.hours.map((range) => range.weekday))].sort((a, b) => a - b);
   const dayName = (weekday: number) =>
     // 5 janvier 2026 : un lundi (jour 1).
@@ -464,6 +468,37 @@ export async function SiteEditor({
               />
             </div>
           </div>
+          {actions.coverRestore && coverRetired.length > 0 && (
+            <details className="group rounded-xl bg-mist-50 px-4" open={!cover}>
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 font-medium text-night [&::-webkit-details-marker]:hidden">
+                {t("home.retiredCovers", { count: coverRetired.length })}
+                <span aria-hidden="true" className="text-ink/50 transition group-open:rotate-180">
+                  ▾
+                </span>
+              </summary>
+              <p className="text-sm text-ink/70">{t("home.retiredCoversHint")}</p>
+              <ul className="grid grid-cols-2 gap-3 py-3 sm:grid-cols-3">
+                {coverRetired.map((photo) => (
+                  <li key={photo.id} className="space-y-1.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={store.publicUrl(photo.storageKey)}
+                      alt=""
+                      className="aspect-video w-full rounded-lg object-cover"
+                    />
+                    <ActionForm
+                      action={actions.coverRestore!}
+                      submitLabel={t("home.useAsCover")}
+                      successMessage={t("home.coverRestored")}
+                      variant="link"
+                    >
+                      <Hidden values={{ tenantId, id: photo.id }} />
+                    </ActionForm>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           {/* Petite photo en médaillon (à côté de la grande) : choisie ici, sinon celle de L'établissement. */}
           {actions.homeSecondPhoto && (
             <div className="flex items-start gap-4 border-t border-hairline pt-4">

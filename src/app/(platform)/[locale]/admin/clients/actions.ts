@@ -28,6 +28,7 @@ import {
   MANAGER_PAGE_KEYS,
   PAGE_TEXT_FIELDS,
   replaceHomeCover,
+  restoreHomeCover,
   SITE_PAGE_KEYS,
   updatePage,
   updatePageTexts,
@@ -762,6 +763,15 @@ export async function uploadHomeSecondPhotoAction(_previous: Previous, data: For
 }
 
 /** Éditeur du site (admin) : petite photo de l'accueil retirée. */
+/** Accueil : une grande photo retirée récemment, remise en place. */
+export async function restoreHomeCoverAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const assetId = z.uuid().parse(form.text(data, "id"));
+  return adminMutation({ action: "page.cover_restored", tenantId }, (tx) =>
+    restoreHomeCover(tx, tenantId, assetId),
+  );
+}
+
 export async function removeHomeSecondPhotoAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
   return adminMutation({ action: "page.second_photo_removed", tenantId }, (tx) =>
