@@ -318,3 +318,33 @@ export async function searchAppointments(
   const byId = new Map(detailed.map((row) => [row.id, row]));
   return found.map((row) => byId.get(row.id)).filter((row) => row !== undefined);
 }
+
+/**
+ * Rendez-vous passés des 14 derniers jours encore « confirmés » : à pointer (venu ou absent)
+ * depuis l'accueil. Renvoie leur nombre et le jour du plus ancien (pour ouvrir l'agenda dessus).
+ */
+export async function appointmentsToMark(
+  tx: Transaction,
+  tenantId: string,
+  timezone: string,
+  now = new Date(),
+  staffId: string | null = null,
+) {
+  const rows = await tx
+    .select({ startsAt: appointments.startsAt })
+    .from(appointments)
+    .where(
+      and(
+        eq(appointments.tenantId, tenantId),
+        eq(appointments.status, "confirmed"),
+        lt(appointments.endsAt, now),
+        gt(appointments.endsAt, new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000)),
+        staffId ? eq(appointments.staffId, staffId) : undefined,
+      ),
+    )
+    .orderBy(asc(appointments.startsAt));
+  return {
+    count: rows.length,
+    oldestDate: rows[0] ? utcToLocal(rows[0].startsAt, timezone).date : null,
+  };
+}

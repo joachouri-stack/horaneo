@@ -3254,6 +3254,20 @@
     "chooseTenant": "Choisissez un établissement",
     "viewSite": "Voir mon site",
     "today": {
+      "nextCard": {
+        "title": "Prochain rendez-vous",
+        "in": "dans {minutes} min",
+        "at": "à {time}",
+        "now": "en cours",
+        "call": "Appeler",
+        "sms": "SMS",
+        "open": "Voir"
+      },
+      "todo": {
+        "title": "À faire",
+        "mark": "{count, plural, one {# rendez-vous passé à pointer (venu ou absent)} other {# rendez-vous passés à pointer (venu ou absent)}}",
+        "data": "{count, plural, one {# demande d'un client sur ses données} other {# demandes de clients sur leurs données}}"
+      },
       "title": "Agenda du jour",
       "hello": "Bonjour {name} !",
       "helloNoName": "Bonjour !",
