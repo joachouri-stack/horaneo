@@ -164,6 +164,14 @@ describe.skipIf(!hasTestDatabase)("site d'un client : données affichées", () =
     let site = (await load(tenant.id))!;
     expect(site.gallery.map((photo) => photo.key)).toEqual([kept.storageKey]);
     expect(site.gallery[0].alt).toBe("Salle");
+    // Photo sans description : le nom de l'établissement (et sa ville) à la place.
+    const plain = await platform(async (tx) =>
+      uploadAsset(tx, store, tenant.id, { bytes: await png(), kind: "gallery", uploadedByUserId: null }),
+    );
+    site = (await load(tenant.id))!;
+    expect(site.gallery.find((photo) => photo.key === plain.storageKey)?.alt).toContain(site.tenant.name);
+    await platform((tx) => retireAsset(tx, tenant.id, plain.id));
+    site = (await load(tenant.id))!;
     expect(visibleSections(site).gallery).toBe(true);
 
     await platform((tx) => updatePage(tx, tenant.id, { pageKey: "gallery", texts: {}, isPublished: false }));

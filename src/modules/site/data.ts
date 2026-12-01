@@ -220,10 +220,14 @@ export async function loadSiteData(tx: Transaction, tenantId: string, locale?: L
     ? await activePromotionPrices(tx, tenantId, { timezone: tenant.timezone, locale: lang })
     : new Map<string, ActivePromotion>();
 
+  // Photo sans description : le nom de l'établissement et sa ville, lus par Google et les
+  // lecteurs d'écran (une description écrite par la gérante passe avant).
+  const defaultAlt = [tenant.name, tenant.city].filter(Boolean).join(" · ");
+  const altOf = (value: LocalizedText | null | undefined) => text(value) || defaultAlt;
   const image = (assetId: string | null | undefined): SiteImage | null => {
     const asset = assetId ? assetRows.find((item) => item.id === assetId) : undefined;
     return asset
-      ? { key: asset.storageKey, width: asset.width, height: asset.height, alt: text(asset.alt) }
+      ? { key: asset.storageKey, width: asset.width, height: asset.height, alt: altOf(asset.alt) }
       : null;
   };
 
@@ -498,7 +502,7 @@ export async function loadSiteData(tx: Transaction, tenantId: string, locale?: L
         key: asset.storageKey,
         width: asset.width,
         height: asset.height,
-        alt: text(asset.alt),
+        alt: altOf(asset.alt),
       })),
   };
 }
