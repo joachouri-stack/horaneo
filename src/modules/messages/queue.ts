@@ -115,13 +115,6 @@ export const ADMIN_PUSH_TEMPLATES: readonly MessageTemplate[] = [
   "admin.setup_submitted",
 ];
 
-/** Demandes à traiter par l'administratrice : l'e-mail est doublé d'une notification sur ses appareils. */
-export const ADMIN_PUSH_TEMPLATES: readonly MessageTemplate[] = [
-  "admin.new_order",
-  "admin.callback_request",
-  "admin.setup_submitted",
-];
-
 export async function queueMessage(
   tx: Transaction,
   input: {
