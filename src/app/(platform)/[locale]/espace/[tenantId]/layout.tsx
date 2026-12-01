@@ -75,7 +75,7 @@ export default async function ManagerLayout({
     <NextIntlClientProvider messages={spaceClientMessages(await getMessages())}>
       {/* Sur téléphone, pas de bandeau du logo : plus de place, et « Se déconnecter » passe dans « Plus ». */}
       <div className="hidden lg:block">
-        <AppHeader />
+        <AppHeader wide />
       </div>
       {role === "admin" && (
         // Toujours visible en haut de l'écran : le chemin du retour vers l'admin.

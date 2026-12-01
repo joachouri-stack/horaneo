@@ -45,13 +45,14 @@ export default async function DocumentCategoriesPage({
       ) : (
         <ul className="divide-y divide-hairline rounded-[1.4rem] border border-hairline bg-white">
           {categories.map((category) => (
-            <li key={category.id} className="space-y-2 px-4 py-4">
+            // Une ligne par dossier sur ordinateur : nom, « Renommer » et « Supprimer » côte à côte.
+            <li key={category.id} className="space-y-2 px-4 py-4 sm:flex sm:items-end sm:gap-4 sm:space-y-0">
               <ActionForm
                 action={renameCategoryAction}
                 submitLabel={t("rename")}
                 variant="secondary"
                 successMessage={t("saved")}
-                className="space-y-2"
+                className="space-y-2 sm:flex sm:flex-1 sm:flex-wrap sm:items-end sm:gap-3 sm:space-y-0 sm:[&>button]:w-auto sm:[&>div:first-of-type]:min-w-0 sm:[&>div:first-of-type]:flex-1"
               >
                 <Hidden values={{ tenantId: page.tenantId, categoryId: category.id }} />
                 <TextField
@@ -66,6 +67,7 @@ export default async function DocumentCategoriesPage({
                 action={deleteCategoryAction}
                 submitLabel={t("delete")}
                 variant="link"
+                className="sm:pb-2"
                 confirm={t("deleteConfirm", { name: category.name, count: category.documents })}
               >
                 <Hidden values={{ tenantId: page.tenantId, categoryId: category.id }} />

@@ -92,7 +92,7 @@ export async function ServicesEditor({
         {/* Ajout : un bouton, le formulaire s'ouvre au toucher. */}
         <details className="group">
           <summary
-            className={`${ui.primaryButton} cursor-pointer list-none group-open:hidden [&::-webkit-details-marker]:hidden`}
+            className={`${ui.primaryButton} cursor-pointer list-none group-open:hidden lg:w-auto [&::-webkit-details-marker]:hidden`}
           >
             + {t("addService")}
           </summary>
