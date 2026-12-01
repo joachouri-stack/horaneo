@@ -5,7 +5,6 @@ import type { Transaction } from "@/db/client";
 import { queueMessage } from "@/modules/messages/queue";
 import { plans, tenants, updateRequests, users } from "@/db/schema";
 import { AppError } from "@/modules/errors";
-import { queueMessage } from "@/modules/messages/queue";
 
 /**
  * Demandes de mise à jour : logo, couleurs et textes de présentation se modifient
