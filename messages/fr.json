@@ -3033,6 +3033,8 @@
     "services": {
       "choose": "Quelle prestation ?",
       "chooseMany": "Choisissez vos prestations",
+      "readMore": "Lire la suite",
+      "categoriesNav": "Catégories de prestations",
       "maxHint": "Une ou plusieurs, jusqu'à {max} par rendez-vous.",
       "maxReached": "Vous avez atteint le nombre maximum de prestations pour un rendez-vous.",
       "selected": "{count, plural, one {# prestation} other {# prestations}} · {duration} · {price}",

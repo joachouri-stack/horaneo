@@ -41,10 +41,11 @@ export function renderEmail(content: EmailContent) {
     `<tr><td style="${style}">${html}</td></tr>`;
   const details = content.details?.length
     ? row(
-        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f4f0;border-radius:10px;padding:12px 16px">${content.details
+        // Chaque détail : son libellé en petit au-dessus de sa valeur (lisible sur téléphone).
+        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f4f0;border-radius:12px;padding:8px 18px">${content.details
           .map(
             (item) =>
-              `<tr><td style="font-size:14px;color:#6b6b6b;padding:4px 12px 4px 0;vertical-align:top;white-space:nowrap">${escapeHtml(item.label)}</td><td style="font-size:16px;padding:4px 0;font-weight:bold">${escapeHtml(item.value)}</td></tr>`,
+              `<tr><td style="padding:10px 0"><div style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:#7a7a7a">${escapeHtml(item.label)}</div><div style="font-size:16px;line-height:1.4;font-weight:bold;color:#2B2B2B;padding-top:2px">${escapeHtml(item.value)}</div></td></tr>`,
           )
           .join("")}</table>`,
         "padding:4px 0 16px",
@@ -63,7 +64,7 @@ export function renderEmail(content: EmailContent) {
     : "";
   const action = content.action
     ? row(
-        `<a href="${escapeHtml(content.action.url)}" style="display:inline-block;background:${color};color:#ffffff;font-weight:bold;font-size:17px;text-decoration:none;padding:14px 24px;border-radius:10px">${escapeHtml(content.action.label)}</a>`,
+        `<a href="${escapeHtml(content.action.url)}" style="display:block;text-align:center;background:${color};color:#ffffff;font-weight:bold;font-size:17px;text-decoration:none;padding:15px 24px;border-radius:12px">${escapeHtml(content.action.label)}</a>`,
         "padding:8px 0 20px",
       )
     : "";
@@ -85,19 +86,19 @@ export function renderEmail(content: EmailContent) {
 <body style="margin:0;background:#FAF7F2;font-family:Arial,Helvetica,sans-serif;color:#2B2B2B">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px">
     <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;padding:32px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;padding:32px;border-top:5px solid ${color}">
         ${
           content.logoUrl
             ? row(
-                `<img src="${escapeHtml(content.logoUrl)}" alt="${escapeHtml(content.brandName)}" height="64" style="display:block;height:64px;width:auto;max-width:240px;border:0">`,
-                "padding-bottom:24px",
+                `<img src="${escapeHtml(content.logoUrl)}" alt="${escapeHtml(content.brandName)}" height="72" style="display:block;margin:0 auto;height:72px;width:auto;max-width:240px;border:0">`,
+                "padding-bottom:24px;text-align:center",
               )
             : row(
                 escapeHtml(content.brandName),
-                `font-size:22px;font-weight:bold;color:${color};padding-bottom:24px`,
+                `font-size:22px;font-weight:bold;color:${color};padding-bottom:24px;text-align:center`,
               )
         }
-        ${row(escapeHtml(content.title), "font-size:20px;font-weight:bold;color:#2B2B2B;padding-bottom:16px")}
+        ${row(escapeHtml(content.title), "font-size:22px;line-height:1.3;font-weight:bold;color:#2B2B2B;padding-bottom:16px")}
         ${content.paragraphs.map((text) => row(escapeHtml(text))).join("\n        ")}
         ${highlight}
         ${details}
