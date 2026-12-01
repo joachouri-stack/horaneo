@@ -421,7 +421,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                   <span className="block">{t("hero.title")}</span>
                   <span className="hn-grad-text block">{t("hero.titleAccent")}</span>
                 </h1>
-                <p className="hn-up-3 mt-4 max-w-[34rem] text-mk-lead leading-normal text-white/70 sm:mt-5 sm:leading-relaxed">
+                <p className="hn-lift mt-4 max-w-[34rem] text-mk-lead leading-normal text-white/70 sm:mt-5 sm:leading-relaxed">
                   {t("hero.subtitle")}
                 </p>
                 <div className="hn-up-4 mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:items-center">
