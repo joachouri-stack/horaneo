@@ -11,6 +11,8 @@ import { expireAllShopHolds } from "@/modules/shop/orders";
 import { documentStorage, storage } from "@/lib/storage";
 import { purgeReplacedAssets } from "@/modules/media/purge";
 import { cleanDemoBookings } from "@/modules/site/demo";
+import { eraseDueTenants } from "@/modules/tenants/deletion";
+import { getTranslator } from "@/i18n/translator";
 import { purgeExpiredTrash } from "@/modules/documents/documents";
 import { processSignatureRequests } from "@/modules/documents/signatures";
 import { processAutoInvoices } from "@/modules/documents/invoices";
@@ -63,6 +65,14 @@ export async function runTick(now = new Date()) {
     const purged = await purgeReplacedAssets(platform, storage(), now);
     // Site de démonstration : réservations fictives effacées au bout d'un jour.
     const demo = await platform((tx) => cleanDemoBookings(tx, now));
+    // Clients supprimés par l'administratrice : données effacées une fois le délai d'annulation passé.
+    const t = await getTranslator("fr");
+    const tenantsErased = await eraseDueTenants(
+      platform,
+      { media: storage(), documents: documentStorage() },
+      t("manager.customerData.erasedName"),
+      now,
+    );
     // Documents restés plus de 30 jours dans la corbeille : supprimés définitivement.
     const documentsPurged = await platform((tx) => purgeExpiredTrash(tx, documentStorage(), now));
     // Signatures demandées : demandes expirées fermées, relances automatiques.
@@ -93,6 +103,7 @@ export async function runTick(now = new Date()) {
       winbacks,
       purged,
       demo,
+      tenantsErased,
       documentsPurged,
       signatures,
       invoices,

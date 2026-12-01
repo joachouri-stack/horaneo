@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { withPlatform } from "@/db/access";
 import type { Database } from "@/db/client";
-import { businesses, memberships, staffMembers, type CollaboratorPermissions } from "@/db/schema";
+import { businesses, memberships, staffMembers, tenants, type CollaboratorPermissions } from "@/db/schema";
 import { decideAdminAccess } from "@/lib/auth/admin-access";
 import { getAdminSecurityState } from "@/lib/auth/two-factor-service";
 
@@ -76,8 +76,10 @@ export async function resolveManagerAccess(
           permissions: memberships.permissions,
           staffMemberId: memberships.staffMemberId,
           staffActive: staffMembers.isActive,
+          tenantStatus: tenants.status,
         })
         .from(memberships)
+        .innerJoin(tenants, eq(tenants.id, memberships.tenantId))
         .leftJoin(
           staffMembers,
           and(
@@ -88,6 +90,8 @@ export async function resolveManagerAccess(
         .where(and(eq(memberships.userId, session.user.id), eq(memberships.tenantId, tenantId))),
     database,
   );
+  // Client supprimé (en attente d'effacement) : plus d'accès à son espace.
+  if (membership?.tenantStatus === "deleted") return null;
   // Collaborateur dont le membre d'équipe est désactivé (parti du salon) : plus d'accès.
   if (membership?.role === "collaborator" && !membership.staffActive) return null;
   if (membership)

@@ -16,15 +16,18 @@ import { smsUsage } from "@/modules/messages/sms-usage";
 import { connectState } from "@/modules/payments/connect";
 import { formatPhone } from "@/modules/phone";
 import { listPlans } from "@/modules/tenants/queries";
+import { DELETION_DELAY_DAYS } from "@/modules/tenants/deletion";
 import { READINESS_KEYS, siteReadiness } from "@/modules/tenants/readiness";
 import { getSiteSetup } from "@/modules/setup/site-setup";
 import { Link } from "@/i18n/navigation";
 import {
   addDomainAction,
+  cancelDeletionAction,
   changePlanAction,
   changeStatusAction,
   domainAction,
   requestSiteReviewAction,
+  scheduleDeletionAction,
   sendStripeInviteAction,
   startSiteSetupAction,
 } from "../actions";
@@ -539,6 +542,49 @@ export default async function TenantOverviewPage({
           </details>
         ) : (
           <p className="mt-4 text-sm text-ink/70">{t("noCustomDomain")}</p>
+        )}
+      </section>
+
+      {/* Suppression définitive : programmée, annulable pendant le délai, puis données effacées. */}
+      <section aria-labelledby="suppression" className={`${ui.card} space-y-3 border-danger/30`}>
+        <h2 id="suppression" className="text-xl font-bold text-danger">
+          {t("deletion.title")}
+        </h2>
+        {tenant.status === "deleted" ? (
+          tenant.deletionScheduledAt ? (
+            <>
+              <p>{t("deletion.scheduled", { date: formatDate(tenant.deletionScheduledAt, locale) })}</p>
+              <ActionForm
+                action={cancelDeletionAction}
+                submitLabel={t("deletion.cancel")}
+                successMessage={t("deletion.cancelled")}
+                variant="secondary"
+              >
+                <Hidden values={{ tenantId }} />
+              </ActionForm>
+            </>
+          ) : (
+            <p>{t("deletion.erased")}</p>
+          )
+        ) : (
+          <ActionForm
+            action={scheduleDeletionAction}
+            submitLabel={t("deletion.submit")}
+            successMessage={t("deletion.done")}
+            variant="danger"
+            confirm={t("deletion.confirm", { name: tenant.name, days: DELETION_DELAY_DAYS })}
+            className="space-y-3"
+          >
+            <Hidden values={{ tenantId }} />
+            <p className="text-sm text-ink/80">{t("deletion.explain", { days: DELETION_DELAY_DAYS })}</p>
+            {liveSubscription && <p className="text-sm font-semibold text-danger">{t("deletion.billing")}</p>}
+            <TextField
+              name="confirmName"
+              label={t("deletion.typeName", { name: tenant.name })}
+              autoComplete="off"
+              required
+            />
+          </ActionForm>
         )}
       </section>
     </>
