@@ -4394,6 +4394,29 @@
       "smsHowItWorks": "Comment ça marche ?"
     },
     "settings": {
+      "subtitle": "Comment vos clients réservent, l'acompte et les messages que vous recevez.",
+      "nav": {
+        "label": "Rubriques des réglages",
+        "booking": "Réservation",
+        "deposit": "Acompte",
+        "messages": "Messages",
+        "elsewhere": "Autres réglages"
+      },
+      "rulesInterval": "créneaux toutes les {count} min",
+      "elsewhere": {
+        "hours": "Horaires d'ouverture",
+        "hoursDesc": "Jours et heures d'ouverture affichés sur votre site.",
+        "team": "Équipe et horaires de travail",
+        "teamDesc": "Qui fait quelles prestations, et quand.",
+        "payments": "Paiements en ligne",
+        "paymentsDesc": "Le compte qui reçoit les acomptes.",
+        "notifications": "Notifications sur le téléphone",
+        "notificationsDesc": "Une alerte avec un son à chaque réservation.",
+        "calendar": "Agenda sur mon téléphone",
+        "calendarDesc": "Vos rendez-vous dans l'agenda du téléphone.",
+        "profile": "Mon profil",
+        "profileDesc": "Votre photo et votre présentation."
+      },
       "title": "Réglages",
       "onlineTitle": "Réservation en ligne",
       "onlineEnabled": "Accepter les réservations en ligne",

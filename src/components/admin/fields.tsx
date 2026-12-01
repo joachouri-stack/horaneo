@@ -323,6 +323,7 @@ export function Section({
   level = 2,
   collapsible = false,
   open = false,
+  preview,
 }: {
   title: string;
   children: React.ReactNode;
@@ -332,14 +333,19 @@ export function Section({
   /** Section repliable (pages longues) ; `open` : dépliée au chargement. */
   collapsible?: boolean;
   open?: boolean;
+  /** Section repliable : ligne affichée sous le titre même repliée (ex. valeurs actuelles). */
+  preview?: React.ReactNode;
 }) {
   const Heading = level === 1 ? "h1" : "h2";
   if (collapsible) {
     return (
       <details className={`${ui.card} group`} open={open}>
-        <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2">
-          <Heading className="text-xl font-bold">{title}</Heading>
-          <span aria-hidden="true" className="text-navy/50 transition group-open:rotate-180">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2">
+          <span className="min-w-0">
+            <Heading className="text-xl font-bold">{title}</Heading>
+            {preview && <span className="mt-1 block group-open:hidden">{preview}</span>}
+          </span>
+          <span aria-hidden="true" className="shrink-0 text-navy/50 transition group-open:rotate-180">
             ▾
           </span>
         </summary>

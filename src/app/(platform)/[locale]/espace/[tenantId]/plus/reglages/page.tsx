@@ -25,6 +25,9 @@ const CANCELLATION_HOURS = [0, 2, 12, 24, 48, 72];
 const withCurrent = (list: number[], current: number) =>
   list.includes(current) ? list : [...list, current].sort((a, b) => a - b);
 
+/** Titre d'une rubrique (ancre du sommaire). */
+const GROUP = "scroll-mt-6 px-1 pt-2 text-[0.8125rem] font-medium tracking-[0.08em] text-ink-soft uppercase";
+
 /** Réglages de la réservation en ligne, de l'acompte et des résumés : un seul bouton « Enregistrer ». */
 export default async function SettingsPage({
   params,
@@ -59,11 +62,38 @@ export default async function SettingsPage({
   const paymentAvailable = Boolean(page.tenant.features.onlinePayment);
   const bookingOff = planAllowsBooking(page.tenant.features) && !settings.onlineBookingEnabled;
   const payment = paymentSetup(page.business, page.tenant.features, paymentGateway() !== null);
+  type Elsewhere = "hours" | "team" | "payments" | "notifications" | "calendar" | "profile";
+  const elsewhere: { key: Elsewhere; href: string }[] = [
+    { key: "hours", href: "/site/horaires" },
+    { key: "team", href: "/plus/equipe" },
+    ...(paymentAvailable ? [{ key: "payments" as const, href: "/plus/paiements" }] : []),
+    { key: "notifications", href: "/notifications" },
+    { key: "calendar", href: "/plus/agenda-telephone" },
+    { key: "profile", href: "/plus/profil" },
+  ];
   return (
-    <div className="space-y-6">
-      <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
-        {t("title")}
-      </h1>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
+          {t("title")}
+        </h1>
+        <p className="mt-1 text-ink-soft">{t("subtitle")}</p>
+      </div>
+      {/* Sommaire : aller directement à une rubrique. */}
+      <nav aria-label={t("nav.label")} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <ul className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
+          {(["booking", "deposit", "messages", "elsewhere"] as const).map((key) => (
+            <li key={key}>
+              <a
+                href={`#reglages-${key}`}
+                className="inline-flex min-h-10 items-center rounded-full border border-hairline bg-white px-4 text-[0.9375rem] font-medium text-night transition hover:border-accent-line hover:text-accent"
+              >
+                {t(`nav.${key}`)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <ActionForm
         action={updateSettingsAction}
         submitLabel={tCommon("save")}
@@ -72,6 +102,9 @@ export default async function SettingsPage({
         stickyBottomClass="bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] lg:bottom-0"
       >
         <Hidden values={{ tenantId: page.tenantId }} />
+        <h2 id="reglages-booking" className={GROUP}>
+          {t("nav.booking")}
+        </h2>
         {/* Pack « site seul » : pas de réservation en ligne, on propose de changer de pack. */}
         {!planAllowsBooking(page.tenant.features) ? (
           <Section title={t("onlineTitle")}>
@@ -95,7 +128,19 @@ export default async function SettingsPage({
           </Section>
         )}
         {/* Règles rarement modifiées : repliées. */}
-        <Section title={t("booking")} collapsible>
+        <Section
+          title={t("booking")}
+          collapsible
+          preview={
+            <span className="block text-sm text-ink-soft">
+              {[
+                delayLabel(settings.minNoticeMinutes),
+                t("advanceDays", { days: String(settings.maxAdvanceDays) }),
+                t("rulesInterval", { count: settings.slotIntervalMinutes }),
+              ].join(" · ")}
+            </span>
+          }
+        >
           {bookingOff && <p className="text-sm text-ink/70">{t("bookingOffNote")}</p>}
           <div className="grid gap-4 sm:grid-cols-2">
             <SelectField
@@ -158,6 +203,9 @@ export default async function SettingsPage({
             />
           </div>
         </Section>
+        <h2 id="reglages-deposit" className={GROUP}>
+          {t("nav.deposit")}
+        </h2>
         <Section title={t("deposit")}>
           {paymentAvailable ? (
             <DepositFields
@@ -197,6 +245,9 @@ export default async function SettingsPage({
             </>
           )}
         </Section>
+        <h2 id="reglages-messages" className={GROUP}>
+          {t("nav.messages")}
+        </h2>
         <Section title={t("summaries")}>
           <p className="text-sm text-ink/70">{t("summariesTo", { email: page.session.user.email })}</p>
           <ToggleField
@@ -260,6 +311,42 @@ export default async function SettingsPage({
           </Section>
         )}
       </ActionForm>
+
+      {/* Réglages rangés ailleurs : pour ne pas les chercher ici. */}
+      <section aria-labelledby="reglages-elsewhere" className="scroll-mt-6">
+        <h2 id="reglages-elsewhere" className={GROUP}>
+          {t("nav.elsewhere")}
+        </h2>
+        <ul className="divide-y divide-hairline overflow-hidden rounded-[1.25rem] border border-hairline bg-white">
+          {elsewhere.map((item) => (
+            <li key={item.key}>
+              <Link
+                href={`${page.base}${item.href}`}
+                className="group flex min-h-16 items-center gap-3 px-4 py-3 transition hover:bg-mist-50"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium text-night">{t(`elsewhere.${item.key}`)}</span>
+                  <span className="block text-[0.8125rem] text-ink-soft">
+                    {t(`elsewhere.${item.key}Desc`)}
+                  </span>
+                </span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="size-4 shrink-0 text-ink-soft/60 transition group-hover:translate-x-0.5 group-hover:text-accent"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="m9 6 6 6-6 6" />
+                </svg>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
