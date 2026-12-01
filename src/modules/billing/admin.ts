@@ -4,6 +4,7 @@ import { z } from "zod";
 import { SOCIAL_PROFILE_URLS } from "@/config/defaults";
 import type { Transaction } from "@/db/client";
 import {
+  launchOffers,
   planOptions,
   plans,
   smsPacks,
@@ -20,7 +21,7 @@ import { getPlatformSetting, setPlatformSetting } from "@/modules/settings";
 import type { BillingGateway } from "./gateway";
 import type { GridCategory } from "./grid";
 import { EVERYTHING_IN, HIGHLIGHT_KEYS, MAX_HIGHLIGHTS, twinRuleViolations } from "./showcase";
-import { ensurePlanPrice, isLive } from "./subscriptions";
+import { ensurePlanPrice, freePlan, isLive } from "./subscriptions";
 import { monthlyEquivalentCents, yearlyPriceCents } from "./yearly";
 
 /** Réglages des packs et des abonnements, depuis l'espace admin (rôle plateforme). */
@@ -248,6 +249,37 @@ export const planInput = z.object({
  * Modifie un pack. Un changement de prix crée un nouveau prix Stripe pour les
  * prochaines souscriptions ; les abonnements en cours gardent leur ancien prix.
  */
+/**
+ * Supprime un ancien pack (plus en vente) qui n'est plus utilisé : il disparaît de l'admin
+ * mais reste en base, car d'anciennes commandes et abonnements y renvoient. Refusé s'il est
+ * en vente, si c'est le pack gratuit (repli en fin d'abonnement), si un client l'a encore,
+ * si un abonnement doit y passer, ou si une offre de lancement active le propose.
+ */
+export async function archivePlan(tx: Transaction, planId: string, now = new Date()) {
+  const [plan] = await tx.select().from(plans).where(eq(plans.id, planId));
+  if (!plan || plan.archivedAt) throw new AppError("not_found");
+  if (plan.isPublic) throw new AppError("plan_on_sale");
+  if ((await freePlan(tx)).id === plan.id) throw new AppError("plan_in_use");
+  const [client] = await tx
+    .select({ id: tenants.id })
+    .from(tenants)
+    .where(eq(tenants.planId, plan.id))
+    .limit(1);
+  const [scheduled] = await tx
+    .select({ id: subscriptions.id })
+    .from(subscriptions)
+    .where(eq(subscriptions.scheduledPlanId, plan.id))
+    .limit(1);
+  const [offer] = await tx
+    .select({ id: launchOffers.id })
+    .from(launchOffers)
+    .where(and(eq(launchOffers.planId, plan.id), eq(launchOffers.isActive, true)))
+    .limit(1);
+  if (client || scheduled || offer) throw new AppError("plan_in_use");
+  await tx.update(plans).set({ archivedAt: now }).where(eq(plans.id, plan.id));
+  return { code: plan.code };
+}
+
 export async function savePlan(
   tx: Transaction,
   planId: string,

@@ -194,6 +194,8 @@ export const plans = pgTable(
     features: jsonb().$type<PlanFeatures>().notNull().default({}),
     isPublic: boolean().notNull().default(true),
     sortOrder: integer().notNull().default(0),
+    /** Ancien pack supprimé par l'administratrice : gardé pour l'historique (commandes, abonnements), caché partout. */
+    archivedAt: utc(),
     ...timestamps(),
   },
   (t) => [uniqueIndex("plans_code_key").on(t.code), check("plans_price_positive", sql`${t.priceCents} >= 0`)],
