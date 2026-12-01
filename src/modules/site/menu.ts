@@ -7,6 +7,7 @@ import { pickLocalized, type Locale, type LocalizedText } from "@/i18n/locales";
 import { setLocalized } from "@/modules/content/localized";
 import { ensureSitePage } from "@/modules/content/pages";
 import { AppError } from "@/modules/errors";
+import { sameName } from "./menu-names";
 
 /**
  * Menu du site, réglé par la gérante depuis « Mon site » : le nom de sa page dans le menu
@@ -81,6 +82,8 @@ export async function saveSiteMenu(
   raw: z.input<typeof siteMenuInput>,
 ) {
   const input = siteMenuInput.parse(raw);
+  const names = Object.values(input.labels).filter(Boolean).map(sameName);
+  if (new Set(names).size !== names.length) throw new AppError("menu_duplicate_label");
   const [business] = await tx
     .select()
     .from(businesses)
@@ -193,8 +196,16 @@ export function arrangeMenu(candidates: MenuCandidate[], menu: SiteMenuConfig, l
     if (pb !== undefined) return 1;
     return a.index - b.index;
   });
+  // Un nom changé qui reprend le nom d'un autre lien (ex. une catégorie renommée « À propos »)
+  // est ignoré : deux liens du même nom mèneraient à deux pages différentes.
+  const defaults = new Map(candidates.map((item) => [sameName(item.label), item.key]));
+  const taken = new Set<string>();
   return sorted.map(({ item }) => {
-    const label = pickLocalized(menu.labels?.[item.key], locale as Locale);
+    let label = pickLocalized(menu.labels?.[item.key], locale as Locale);
+    const name = sameName(label);
+    const owner = defaults.get(name);
+    if (label && ((owner !== undefined && owner !== item.key) || taken.has(name))) label = "";
+    if (label) taken.add(name);
     const visible = item.category ? item.visible : (menu.visibility?.[item.key] ?? item.visible);
     return { ...item, label: label || item.label, defaultLabel: item.label, visible };
   });

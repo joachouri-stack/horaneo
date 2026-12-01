@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { sameName } from "@/modules/site/menu-names";
 
 export type MenuEditorItem = {
   key: string;
@@ -76,6 +77,14 @@ export function MenuEditor({ items: initial }: { items: MenuEditorItem[] }) {
   const shown = items.filter((item) => item.visible);
   const movable = shown.filter((item) => !item.last);
   const others = items.filter((item) => !item.visible);
+  /** Nom changé qui reprend celui d'un autre lien : refusé (deux liens du même nom). */
+  const duplicate = (item: MenuEditorItem) =>
+    Boolean(item.label.trim()) &&
+    items.some(
+      (other) =>
+        other.key !== item.key &&
+        [other.defaultLabel, other.label].some((name) => name && sameName(name) === sameName(item.label)),
+    );
 
   const patch = (key: string, change: Partial<MenuEditorItem>) =>
     setItems((list) => list.map((item) => (item.key === key ? { ...item, ...change } : item)));
@@ -139,6 +148,7 @@ export function MenuEditor({ items: initial }: { items: MenuEditorItem[] }) {
             {shown.map((item) => {
               const position = movable.findIndex((entry) => entry.key === item.key);
               const name = item.label || item.defaultLabel;
+              const clash = duplicate(item);
               return (
                 <li key={item.key} className="flex items-center gap-1 px-2 py-1.5">
                   {item.last ? (
@@ -173,9 +183,16 @@ export function MenuEditor({ items: initial }: { items: MenuEditorItem[] }) {
                       placeholder={item.defaultLabel}
                       maxLength={40}
                       aria-label={t("rename", { name: item.defaultLabel })}
+                      aria-invalid={clash || undefined}
+                      ref={(input) => input?.setCustomValidity(clash ? t("duplicateName", { name }) : "")}
                       onChange={(event) => patch(item.key, { label: event.target.value })}
                       className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-[1rem] font-medium text-night outline-none transition placeholder:text-night hover:border-hairline focus:border-accent focus:bg-white focus:placeholder:text-ink/40"
                     />
+                    {clash && (
+                      <span role="alert" className="block px-2 pb-1 text-[0.8125rem] font-medium text-danger">
+                        {t("duplicateName", { name })}
+                      </span>
+                    )}
                     <Destination item={item} />
                   </span>
                   <button

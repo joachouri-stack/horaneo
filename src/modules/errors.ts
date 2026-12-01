@@ -30,6 +30,7 @@ export type AppErrorCode =
   | "collaborator_already_member"
   | "stripe_already_active"
   | "not_found"
+  | "menu_duplicate_label"
   | "slug_taken"
   | "slug_reserved"
   | "slug_invalid"
