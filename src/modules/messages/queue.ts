@@ -70,6 +70,7 @@ export const MESSAGE_TEMPLATES = [
   "admin.new_order",
   "admin.callback_request",
   "admin.setup_submitted",
+  "admin.disk_alert",
   // Notifications sur les appareils de l'administratrice (sans e-mail)
   "admin.update_request",
   "admin.push_test",
@@ -113,6 +114,7 @@ export const ADMIN_PUSH_TEMPLATES: readonly MessageTemplate[] = [
   "admin.new_order",
   "admin.callback_request",
   "admin.setup_submitted",
+  "admin.disk_alert",
 ];
 
 export async function queueMessage(

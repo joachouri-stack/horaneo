@@ -1707,6 +1707,7 @@
     "adminLink": "Espace admin"
   },
   "admin": {
+    "diskBanner": "Disque du serveur plein à {percent} % (il reste {free} Go) : libérez de la place avant qu'il ne soit saturé. Les commandes à lancer sont dans l'e-mail d'alerte.",
     "metaTitle": "Administration",
     "title": "Espace admin",
     "security": {
@@ -6428,6 +6429,12 @@
     "admin": {
       "update_request": {
         "body": "Nouvelle demande de {name} : {subject}"
+      },
+      "disk_alert": {
+        "subject": "Disque du serveur plein à {percent} %",
+        "title": "Le disque du serveur est presque plein",
+        "intro": "Le disque du serveur est rempli à {percent} % (il reste {free} Go). Au-delà, plus aucune nouvelle version ne peut être mise en ligne, et le site risque de s'arrêter.",
+        "action": "À faire : dans un terminal du serveur, « docker builder prune -af » puis « docker image prune -af », et vérifiez que le nettoyage Docker automatique est activé dans Coolify. Ne supprimez jamais les volumes."
       },
       "push_test": {
         "body": "Notification d'essai : tout fonctionne."
