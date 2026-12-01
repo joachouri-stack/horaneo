@@ -11,7 +11,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { centsToInput, formatMoney } from "@/lib/format";
 import { Link } from "@/i18n/navigation";
 import { getPlatformSetting } from "@/modules/settings";
-import { FEATURE_CATEGORY, FEATURE_KEYS } from "@/modules/billing/admin";
+import { FEATURE_CATEGORY, FEATURE_KEYS, planUsage } from "@/modules/billing/admin";
 import { GRID_CATEGORIES } from "@/modules/billing/grid";
 import { planAllowsBooking } from "@/modules/billing/features";
 import { listPlans } from "@/modules/tenants/queries";
@@ -59,6 +59,13 @@ export default async function PlansPage({ params, searchParams }: PageProps<"/[l
   ]);
   const onSale = plans.filter((plan) => plan.isPublic);
   const old = plans.filter((plan) => !plan.isPublic);
+  // Anciens packs : ce qui les retient encore (clients, changements prévus, pack de repli).
+  const usages = new Map(
+    await adminQuery(async (tx) =>
+      Promise.all(old.map(async (plan) => [plan.id, await planUsage(tx, plan.id)] as const)),
+    ),
+  );
+  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "long" });
 
   const row = (plan: (typeof plans)[number]) => {
     const open = plan.code === editing;
@@ -89,20 +96,63 @@ export default async function PlansPage({ params, searchParams }: PageProps<"/[l
             </Link>
           </span>
         </div>
-        {/* Ancien pack : supprimable une fois qu'il n'a plus de client (refus expliqué sinon). */}
-        {!plan.isPublic && (
-          <div className="mt-3">
-            <ActionForm
-              action={archivePlanAction}
-              submitLabel={t("delete")}
-              variant="dangerOutline"
-              confirm={t("deleteConfirm")}
-            >
-              <Hidden values={{ planId: plan.id }} />
-              <p className="text-sm text-ink/70">{t("deleteHint")}</p>
-            </ActionForm>
-          </div>
-        )}
+        {/* Ancien pack : supprimable une fois qu'il n'est plus utilisé ; sinon, ce qui le retient. */}
+        {!plan.isPublic &&
+          ((usage) =>
+            !usage ? null : usage.fallback ? (
+              <p className={`${ui.warning} mt-3 text-sm`}>{t("fallbackNote")}</p>
+            ) : usage.deletable ? (
+              <div className="mt-3">
+                <ActionForm
+                  action={archivePlanAction}
+                  submitLabel={t("delete")}
+                  variant="dangerOutline"
+                  confirm={t("deleteConfirm")}
+                >
+                  <Hidden values={{ planId: plan.id }} />
+                  <p className="text-sm text-ink/70">{t("deleteHint")}</p>
+                </ActionForm>
+              </div>
+            ) : (
+              <div className={`${ui.warning} mt-3 space-y-2 text-sm`}>
+                {usage.clients.length > 0 && (
+                  <div>
+                    <p className="font-semibold">{t("usedBy")}</p>
+                    <ul className="mt-1 space-y-1">
+                      {usage.clients.map((client) => (
+                        <li key={client.id}>
+                          <Link href={`/admin/clients/${client.id}`} className="font-semibold underline">
+                            {client.name}
+                          </Link>
+                          {client.nextPlanName &&
+                            ` · ${
+                              client.switchAt
+                                ? t("switching", {
+                                    plan: pickLocalized(client.nextPlanName, locale),
+                                    date: dateFormat.format(client.switchAt),
+                                  })
+                                : t("switchingNoDate", { plan: pickLocalized(client.nextPlanName, locale) })
+                            }`}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {usage.incoming.length > 0 && (
+                  <p>
+                    <span className="font-semibold">{t("incoming")}</span>{" "}
+                    {usage.incoming.map((client) => client.name).join(", ")}
+                  </p>
+                )}
+                {usage.offers.length > 0 && (
+                  <p>
+                    <span className="font-semibold">{t("offers")}</span>{" "}
+                    {usage.offers.map((offer) => pickLocalized(offer.title, locale)).join(", ")}
+                  </p>
+                )}
+                <p>{t("usedHint")}</p>
+              </div>
+            ))(usages.get(plan.id))}
         {open && <PlanEditor plan={plan} plans={plans} noticeDays={Number(noticeDays)} />}
       </li>
     );

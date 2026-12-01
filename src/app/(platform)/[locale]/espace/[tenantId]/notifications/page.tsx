@@ -121,6 +121,10 @@ export default async function NotificationsPage({
             iosStep3: t("push.iosStep3", { product: env().PRODUCT_NAME }),
             working: t("push.working"),
             error: t("push.error"),
+            sound: t("push.sound"),
+            soundHint: t("push.soundHint"),
+            soundPhone: t("push.soundPhone", { product: env().PRODUCT_NAME }),
+            soundTry: t("push.soundTry"),
           }}
         />
       )}
