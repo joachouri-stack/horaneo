@@ -63,6 +63,8 @@ export function ManagerMain({ tenantId, children }: { tenantId: string; children
     pathname === base ||
     pathname.startsWith(`${base}/agenda`) ||
     pathname === `${base}/clientes` ||
+    // Fiche d'une cliente : sa carte et son historique côte à côte.
+    /^\/clientes\/[0-9a-f-]{36}$/i.test(pathname.slice(base.length)) ||
     // Documents : la liste, et la fiche (aperçu du PDF à côté du classement).
     (pathname.startsWith(`${base}/documents`) &&
       !["/categories", "/corbeille", "/signatures", "/tampons"].some((end) => pathname.endsWith(end))) ||

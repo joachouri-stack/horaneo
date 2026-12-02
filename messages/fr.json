@@ -3604,6 +3604,12 @@
       "contact": "Coordonnées",
       "history": "Historique",
       "noHistory": "Aucun rendez-vous.",
+      "upcomingTitle": "{count, plural, one {À venir (#)} other {À venir (#)}}",
+      "pastTitle": "Passés",
+      "showAll": "Voir tout ({count})",
+      "lastVisit": "Dernière venue",
+      "lastVisitNone": "Pas encore venu",
+      "customerSince": "Client depuis",
       "timeline": {
         "title": "Suivi du client",
         "hint": "Tout ce qui s'est passé avec ce client : réservations, visites et messages envoyés.",

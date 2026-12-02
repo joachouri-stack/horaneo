@@ -286,6 +286,7 @@ export async function getCustomer(tx: Transaction, tenantId: string, customerId:
       visits: sql<number>`count(distinct coalesce(${appointments.groupId}, ${appointments.id})) filter (where ${past})`,
       noShows: sql<number>`count(distinct coalesce(${appointments.groupId}, ${appointments.id})) filter (where ${appointments.status} = 'no_show')`,
       spentCents: sql<number>`coalesce(sum(${appointments.totalCents}) filter (where ${past}), 0)`,
+      lastVisitAt: sql<string | null>`max(${appointments.startsAt}) filter (where ${past})`,
     })
     .from(appointments)
     .where(eq(appointments.customerId, customer.id));
@@ -308,6 +309,7 @@ export async function getCustomer(tx: Transaction, tenantId: string, customerId:
       visits: Number(totals.visits),
       noShows: Number(totals.noShows),
       spentCents: Number(totals.spentCents),
+      lastVisitAt: totals.lastVisitAt ? new Date(totals.lastVisitAt) : null,
     },
   };
 }
