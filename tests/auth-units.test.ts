@@ -127,7 +127,7 @@ describe("codes à 6 chiffres", () => {
   });
 
   it("produit une adresse lisible par les applications", () => {
-    expect(totpUri(secret, "admin@example.com", "Horaneo admin")).toMatch(/^otpauth:\/\/totp\/.*secret=/);
+    expect(totpUri(secret, "admin@example.com", "Sirine admin")).toMatch(/^otpauth:\/\/totp\/.*secret=/);
   });
 });
 

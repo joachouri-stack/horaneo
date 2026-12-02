@@ -149,7 +149,7 @@ describe.skipIf(!hasTestDatabase)("SMS et engagement", () => {
       .from(messageLog)
       .where(and(eq(messageLog.tenantId, tenantId), eq(messageLog.status, "queued")));
     return dispatchMessages(platform, fake.senders, {
-      productName: "Horaneo",
+      productName: "Sirine",
       appUrl: "http://localhost:3000",
       now,
       ids: rows.map((row) => row.id),

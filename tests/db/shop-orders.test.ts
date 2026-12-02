@@ -184,7 +184,7 @@ describe.skipIf(!hasTestDatabase)("boutique : commandes et paiement", () => {
     const rendered = await platform((tx) =>
       renderMessage(tx, confirmation, {
         appUrl: "https://horaneo.test",
-        productName: "Horaneo",
+        productName: "Sirine",
         now: NOW,
       } as never),
     );
@@ -460,7 +460,7 @@ describe.skipIf(!hasTestDatabase)("boutique : commandes et paiement", () => {
     const rendered = await platform((tx) =>
       renderMessage(tx, shipped, {
         appUrl: "https://horaneo.test",
-        productName: "Horaneo",
+        productName: "Sirine",
         now: NOW,
       } as never),
     );

@@ -68,8 +68,8 @@ describe("format iCalendar", () => {
 
   it("produit un agenda complet, lignes terminées par CRLF", () => {
     const ics = buildIcs({
-      name: "Laïla · Horaneo",
-      productId: "Horaneo",
+      name: "Laïla · Sirine",
+      productId: "Sirine",
       now: new Date("2026-10-05T07:00:00Z"),
       events: [
         {
@@ -83,7 +83,7 @@ describe("format iCalendar", () => {
       ],
     });
     expect(ics.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n")).toBe(true);
-    expect(ics).toContain("X-WR-CALNAME:Laïla · Horaneo\r\n");
+    expect(ics).toContain("X-WR-CALNAME:Laïla · Sirine\r\n");
     expect(ics).toContain("DTSTART:20261006T080000Z\r\nDTEND:20261006T090000Z\r\n");
     expect(ics).toContain("DESCRIPTION:Avec Léa\\n06 12 34 56 78\r\n");
     expect(ics).toContain("STATUS:TENTATIVE\r\n");
