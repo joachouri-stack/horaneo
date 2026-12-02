@@ -151,6 +151,21 @@ describe.skipIf(!hasTestDatabase)("paiements", () => {
   describe("compte Stripe du professionnel", () => {
     it("crée le compte une seule fois, puis suit son état", async () => {
       const s = await setup({ connected: false });
+      // Lien de reprise (ouvert sans formulaire) : ne crée jamais de compte.
+      const createdBefore = fake.calls.filter((call) => call.method === "createAccount:input").length;
+      await expect(
+        platform((tx) =>
+          startOnboarding(
+            tx,
+            s.id,
+            s.businessId,
+            fake.gateway,
+            { returnUrl: "https://x/r", refreshUrl: "https://x/f" },
+            { resumeOnly: true },
+          ),
+        ),
+      ).rejects.toThrow("not_found");
+      expect(fake.calls.filter((call) => call.method === "createAccount:input")).toHaveLength(createdBefore);
       const first = await platform((tx) =>
         startOnboarding(tx, s.id, s.businessId, fake.gateway, {
           returnUrl: "https://x/r",

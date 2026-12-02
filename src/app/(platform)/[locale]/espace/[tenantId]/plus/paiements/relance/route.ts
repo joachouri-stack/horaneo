@@ -11,5 +11,10 @@ export async function GET(
 ) {
   const { locale, tenantId } = await context.params;
   if (!/^[0-9a-f-]{36}$/i.test(tenantId)) return new Response(null, { status: 404 });
-  return Response.redirect(await openStripeOnboarding(resolveLocale(locale), tenantId), 303);
+  // Lien ouvert sans formulaire (possible depuis un autre site) : reprend seulement un compte déjà
+  // commencé, n'en crée jamais un nouveau.
+  return Response.redirect(
+    await openStripeOnboarding(resolveLocale(locale), tenantId, { resumeOnly: true }),
+    303,
+  );
 }

@@ -73,6 +73,7 @@ export type AppErrorCode =
   | "plan_is_fallback"
   | "plan_on_sale"
   | "already_customer"
+  | "account_exists"
   | "order_in_progress"
   | "order_not_pending"
   | "services_mixed"

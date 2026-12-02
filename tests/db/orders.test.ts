@@ -17,7 +17,7 @@ import {
 } from "@/modules/orders/orders";
 import { salesOpen } from "@/modules/legal/documents";
 import { requestCallback } from "@/modules/orders/callback";
-import { findOrCreateOrderCustomer } from "@/modules/orders/customer";
+import { findOrCreateOrderCustomer, newVisitorOrderCustomer } from "@/modules/orders/customer";
 import { createTenant } from "@/modules/tenants/create";
 import { createFakeBilling } from "../setup/fake-billing";
 import { createFakeSenders } from "../setup/fake-senders";
@@ -187,6 +187,16 @@ describe.skipIf(!hasTestDatabase)("commandes", () => {
     await expect(
       platform((tx) => findOrCreateOrderCustomer(tx, { ...customer, firstName: " " }, "fr")),
     ).rejects.toThrow();
+
+    // Sans être connecté, une adresse qui a déjà un compte demande de se connecter : personne ne
+    // peut reprendre la commande d'une autre en tapant son e-mail.
+    await expect(
+      platform((tx) => newVisitorOrderCustomer(tx, { ...customer, email: email.toUpperCase() }, "fr")),
+    ).rejects.toThrow("account_exists");
+    const fresh = await platform((tx) =>
+      newVisitorOrderCustomer(tx, { ...customer, email: `nouvelle-${n}-${Date.now()}@example.com` }, "fr"),
+    );
+    expect(fresh).not.toBe(userId);
 
     const order = await platform((tx) => createOrder(tx, userId, form("essentiel"), billing.gateway, urls));
     expect(order.kind).toBe("redirect");

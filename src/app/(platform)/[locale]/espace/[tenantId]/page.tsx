@@ -197,8 +197,8 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
           </h1>
           <p className="mt-1 text-ink-soft">{capitalize(t("subtitle", { date: page.fmt.day(now) }))}</p>
         </div>
-        {/* Téléphone : les deux boutons côte à côte (moins de place que deux grandes lignes). */}
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-row-reverse">
+        {/* Téléphone : les deux boutons côte à côte ; l'un sous l'autre sur les plus petits écrans. */}
+        <div className="grid w-full grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:w-auto sm:flex-row-reverse">
           <Link
             href={`${page.base}/rendez-vous/nouveau`}
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-3 text-center text-[0.95rem] font-medium leading-tight text-white shadow-[0_1px_2px_rgba(15,24,48,.08)] transition sm:px-5"
