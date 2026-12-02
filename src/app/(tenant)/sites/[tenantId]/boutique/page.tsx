@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ProductPlaceholder } from "@/components/shop/ProductPlaceholder";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -111,15 +112,7 @@ export default async function ShopPage({ params, searchParams }: PageProps<"/sit
                     aria-hidden="true"
                     className={`flex h-full items-center justify-center text-site-muted ${out ? "opacity-60" : ""}`}
                   >
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="size-10"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                    >
-                      <path d="M5.5 8.5h13l-1 11.5h-11zM9 8.5V7a3 3 0 0 1 6 0v1.5" />
-                    </svg>
+                    <ProductPlaceholder />
                   </span>
                 )}
                 {out ? (

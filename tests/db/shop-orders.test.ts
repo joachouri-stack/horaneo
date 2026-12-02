@@ -233,6 +233,104 @@ describe.skipIf(!hasTestDatabase)("boutique : commandes et paiement", () => {
     ).toBe(true);
   });
 
+  it("payée trop tard avec plusieurs articles, l'un épuisé : remboursée, aucun stock perdu", async () => {
+    const s = await setup();
+    const mask = await platform(
+      (tx) => saveProduct(tx, s.id, { name: "Masque", price: "12", stock: "3" }),
+      s.businessId,
+    );
+    const first = await s.site((tx) =>
+      startShopCheckout(
+        tx,
+        s.id,
+        {
+          ...customer,
+          items: [
+            { productId: mask.id, quantity: 1 },
+            { productId: s.serum!.id, quantity: 2 },
+          ],
+        },
+        fake.gateway,
+        NOW,
+      ),
+    );
+    await s.site((tx) => expireShopHolds(tx, s.id, later(31)));
+    // Les sérums partent avec une autre cliente…
+    await s.site((tx) =>
+      startShopCheckout(
+        tx,
+        s.id,
+        { ...customer, customerEmail: "lea@example.com", items: [{ productId: s.serum!.id, quantity: 2 }] },
+        fake.gateway,
+        later(32),
+      ),
+    );
+    expect(await stockOf(mask.id)).toBe(3);
+    // …puis la première paie : remboursée, et le masque reste en vente (rien n'est retenu).
+    const [order] = await owner.select().from(shopOrders).where(eq(shopOrders.id, first.orderId));
+    fake.pay(order.stripePaymentIntentId!);
+    const after = await s.site((tx) => syncShopOrderPayment(tx, s.id, order.id, fake.gateway, later(33)));
+    expect(after.status).toBe("refunded");
+    expect(await stockOf(mask.id)).toBe(3);
+  });
+
+  it("commande sous le montant minimal d'un paiement par carte : refusée", async () => {
+    const s = await setup();
+    const sample = await platform(
+      (tx) => saveProduct(tx, s.id, { name: "Échantillon", price: "0" }),
+      s.businessId,
+    );
+    expect(
+      await errorCode(
+        s.site((tx) =>
+          startShopCheckout(
+            tx,
+            s.id,
+            { ...customer, items: [{ productId: sample.id, quantity: 1 }] },
+            fake.gateway,
+            NOW,
+          ),
+        ),
+      ),
+    ).toBe("shop_minimum_order");
+  });
+
+  it("liste de la gérante : une ancienne commande à traiter n'en disparaît jamais", async () => {
+    const s = await setup();
+    const checkout = await s.site((tx) =>
+      startShopCheckout(
+        tx,
+        s.id,
+        { ...customer, items: [{ productId: s.candle!.id, quantity: 1 }] },
+        fake.gateway,
+        NOW,
+      ),
+    );
+    const [order] = await owner.select().from(shopOrders).where(eq(shopOrders.id, checkout.orderId));
+    fake.pay(order.stripePaymentIntentId!);
+    await s.site((tx) => syncShopOrderPayment(tx, s.id, order.id, fake.gateway, later(1)));
+    // Une commande plus récente, déjà retirée : la liste limitée à 1 garde quand même l'ancienne.
+    const next = await s.site((tx) =>
+      startShopCheckout(
+        tx,
+        s.id,
+        { ...customer, items: [{ productId: s.candle!.id, quantity: 1 }] },
+        fake.gateway,
+        later(2),
+      ),
+    );
+    const [recent] = await owner.select().from(shopOrders).where(eq(shopOrders.id, next.orderId));
+    fake.pay(recent.stripePaymentIntentId!);
+    await s.site((tx) => syncShopOrderPayment(tx, s.id, recent.id, fake.gateway, later(3)));
+    await owner.update(shopOrders).set({ status: "collected" }).where(eq(shopOrders.id, recent.id));
+    await owner
+      .update(shopOrders)
+      .set({ createdAt: new Date("2025-01-01T10:00:00Z") })
+      .where(eq(shopOrders.id, order.id));
+    const list = await s.site((tx) => listShopOrders(tx, s.id, 1));
+    expect(list.map((row) => row.id)).toContain(order.id);
+  });
+
   it("une entreprise ne voit pas les commandes d'une autre", async () => {
     const s = await setup();
     await s.site((tx) =>
@@ -323,6 +421,36 @@ describe.skipIf(!hasTestDatabase)("boutique : commandes et paiement", () => {
     const [after] = await owner.select().from(shopOrders).where(eq(shopOrders.id, order.id));
     expect(after.status).toBe("refunded");
     expect(await stockOf(s.serum!.id)).toBe(stock! + 1);
+  });
+
+  it("remboursement partiel depuis Stripe : la commande reste à traiter, le stock ne bouge pas", async () => {
+    const s = await setup();
+    const checkout = await s.site((tx) =>
+      startShopCheckout(
+        tx,
+        s.id,
+        { ...customer, items: [{ productId: s.serum!.id, quantity: 1 }] },
+        fake.gateway,
+        NOW,
+      ),
+    );
+    const [order] = await owner.select().from(shopOrders).where(eq(shopOrders.id, checkout.orderId));
+    fake.pay(order.stripePaymentIntentId!);
+    await s.site((tx) => syncShopOrderPayment(tx, s.id, order.id, fake.gateway, later(1)));
+    const stock = await stockOf(s.serum!.id);
+    const event = fake.event("refund.updated", order.stripeAccountId, {
+      id: "re_shop_partial",
+      status: "succeeded",
+      amount: 500,
+      payment_intent: order.stripePaymentIntentId,
+      metadata: {},
+    });
+    expect(await platform((tx) => handleEvent(tx, event, fake.gateway))).toMatchObject({
+      detail: "shop_refund_partial",
+    });
+    const [after] = await owner.select().from(shopOrders).where(eq(shopOrders.id, order.id));
+    expect(after.status).toBe("paid");
+    expect(await stockOf(s.serum!.id)).toBe(stock);
   });
 
   it("variantes : choix obligatoire, prix et stock de la variante, remis en stock à l'annulation", async () => {

@@ -95,42 +95,49 @@ async function selectProducts(
       ),
     )
     .orderBy(asc(products.sortOrder), asc(products.createdAt));
-  const variantRows = rows.length
+  const allVariants = rows.length
     ? await tx
         .select()
         .from(productVariants)
         .where(
-          and(
-            inArray(
-              productVariants.productId,
-              rows.map((row) => row.product.id),
-            ),
-            eq(productVariants.isActive, true),
+          inArray(
+            productVariants.productId,
+            rows.map((row) => row.product.id),
           ),
         )
         .orderBy(asc(productVariants.sortOrder), asc(productVariants.createdAt))
     : [];
-  return rows.map(({ product, storageKey, width, height }) => ({
-    id: product.id,
-    businessId: product.businessId,
-    name: pickLocalized(product.name, locale),
-    description: product.description ? pickLocalized(product.description, locale) || null : null,
-    category: product.category,
-    priceCents: product.priceCents,
-    compareAtPriceCents: product.compareAtPriceCents,
-    isNew: product.createdAt.getTime() >= newSince,
-    currency: product.currency,
-    stockQuantity: product.stockQuantity,
-    photo: storageKey ? { key: storageKey, width, height } : null,
-    variants: variantRows
-      .filter((variant) => variant.productId === product.id)
-      .map((variant) => ({
-        id: variant.id,
-        name: pickLocalized(variant.name, locale),
-        priceCents: variant.priceCents ?? product.priceCents,
-        stockQuantity: variant.stockQuantity,
-      })),
-  }));
+  const variantRows = allVariants.filter((variant) => variant.isActive);
+  // Produit à variantes dont aucune n'est en vente (toutes désactivées) : il n'est plus vendu,
+  // jamais au prix et au stock du produit seul.
+  const stopped = new Set(
+    allVariants
+      .filter((variant) => !variantRows.some((active) => active.productId === variant.productId))
+      .map((variant) => variant.productId),
+  );
+  return rows
+    .filter(({ product }) => !stopped.has(product.id))
+    .map(({ product, storageKey, width, height }) => ({
+      id: product.id,
+      businessId: product.businessId,
+      name: pickLocalized(product.name, locale),
+      description: product.description ? pickLocalized(product.description, locale) || null : null,
+      category: product.category,
+      priceCents: product.priceCents,
+      compareAtPriceCents: product.compareAtPriceCents,
+      isNew: product.createdAt.getTime() >= newSince,
+      currency: product.currency,
+      stockQuantity: product.stockQuantity,
+      photo: storageKey ? { key: storageKey, width, height } : null,
+      variants: variantRows
+        .filter((variant) => variant.productId === product.id)
+        .map((variant) => ({
+          id: variant.id,
+          name: pickLocalized(variant.name, locale),
+          priceCents: variant.priceCents ?? product.priceCents,
+          stockQuantity: variant.stockQuantity,
+        })),
+    }));
 }
 
 /** Produits en vente d'une entreprise du site. */

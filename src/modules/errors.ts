@@ -92,6 +92,7 @@ export type AppErrorCode =
   | "gift_cards_unavailable"
   | "shop_unavailable"
   | "shop_out_of_stock"
+  | "shop_minimum_order"
   | "shop_order_not_modifiable"
   | "shop_fulfillment_required"
   | "gift_card_amount"

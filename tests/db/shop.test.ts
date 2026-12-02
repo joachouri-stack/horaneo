@@ -17,6 +17,7 @@ import {
   listProducts,
   moveProduct,
   saveProduct,
+  saveVariant,
   setProductPhoto,
 } from "@/modules/shop/products";
 import { priceCart, promotion, shopProduct, shopProducts } from "@/modules/shop/catalog";
@@ -110,6 +111,50 @@ describe.skipIf(!hasTestDatabase)("boutique : catalogue de produits", () => {
 
     await asManager(tenant.id, (tx) => deleteProduct(tx, tenant.id, serum.id));
     expect(await asManager(tenant.id, (tx) => listProducts(tx, tenant.id))).toHaveLength(1);
+  });
+
+  it("modification d'un produit sans toucher au stock : les ventes faites entre-temps sont gardées", async () => {
+    const tenant = await newTenant("pro");
+    const as = <T>(fn: (tx: Transaction) => Promise<T>) => asManager(tenant.id, fn, tenant.primaryBusinessId);
+    const serum = await as((tx) => saveProduct(tx, tenant.id, { name: "Sérum", price: "29", stock: "5" }));
+    // Une cliente en réserve un pendant que la gérante a la fiche ouverte (5 affiché).
+    await owner.execute(sql`update products set stock_quantity = 4 where id = ${serum.id}`);
+    const priced = await as((tx) =>
+      saveProduct(tx, tenant.id, { name: "Sérum", price: "31", stock: "5", stockShown: "5" }, serum.id),
+    );
+    expect(priced).toMatchObject({ priceCents: 3100, stockQuantity: 4 });
+    // Stock changé par la gérante : sa valeur est enregistrée.
+    const restocked = await as((tx) =>
+      saveProduct(tx, tenant.id, { name: "Sérum", price: "31", stock: "10", stockShown: "5" }, serum.id),
+    );
+    expect(restocked.stockQuantity).toBe(10);
+    // Même règle pour une variante.
+    const size = await as((tx) => saveVariant(tx, tenant.id, serum.id, { name: "30 ml", stock: "3" }));
+    await owner.execute(sql`update product_variants set stock_quantity = 2 where id = ${size.id}`);
+    const renamed = await as((tx) =>
+      saveVariant(tx, tenant.id, serum.id, { name: "30 ml (flacon)", stock: "3", stockShown: "3" }, size.id),
+    );
+    expect(renamed.stockQuantity).toBe(2);
+  });
+
+  it("toutes les variantes d'un produit désactivées : il n'est plus vendu", async () => {
+    const tenant = await newTenant("pro");
+    const as = <T>(fn: (tx: Transaction) => Promise<T>) => asManager(tenant.id, fn, tenant.primaryBusinessId);
+    const shirt = await as((tx) => saveProduct(tx, tenant.id, { name: "T-shirt", price: "20" }));
+    const small = await as((tx) =>
+      saveVariant(tx, tenant.id, shirt.id, { name: "S", stock: "2", isActive: false }),
+    );
+    const site = <T>(fn: (tx: Transaction) => Promise<T>) =>
+      withTenant(tenant.id, fn, app, tenant.primaryBusinessId);
+    expect(await site((tx) => shopProducts(tx, tenant.id, tenant.primaryBusinessId, "fr"))).toEqual([]);
+    const cart = await site((tx) =>
+      priceCart(tx, tenant.id, tenant.primaryBusinessId, [{ productId: shirt.id, quantity: 5 }], "fr"),
+    );
+    expect(cart.lines).toHaveLength(0);
+    expect(cart.ready).toBe(false);
+    // Une taille remise en vente : le produit revient.
+    await as((tx) => saveVariant(tx, tenant.id, shirt.id, { name: "S", stock: "2" }, small.id));
+    expect(await site((tx) => shopProducts(tx, tenant.id, tenant.primaryBusinessId, "fr"))).toHaveLength(1);
   });
 
   it("photo d'un produit : hors des photos de la galerie, l'ancienne est mise de côté", async () => {

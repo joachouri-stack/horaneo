@@ -62,7 +62,14 @@ export default async function ShopPage({ params }: PageProps<"/[locale]/espace/[
     const key = product?.id ?? "new";
     return (
       <>
-        <Hidden values={{ tenantId: page.tenantId, id: product?.id }} />
+        <Hidden
+          values={{
+            tenantId: page.tenantId,
+            id: product?.id,
+            // Stock à l'ouverture : non modifié, celui en base est gardé (ventes faites entre-temps).
+            stockShown: product ? String(product.stockQuantity ?? "") : undefined,
+          }}
+        />
         <TextField
           id={`name-${key}`}
           name="name"
@@ -132,7 +139,14 @@ export default async function ShopPage({ params }: PageProps<"/[locale]/espace/[
     const key = variant?.id ?? `new-${product.id}`;
     return (
       <>
-        <Hidden values={{ tenantId: page.tenantId, productId: product.id, id: variant?.id }} />
+        <Hidden
+          values={{
+            tenantId: page.tenantId,
+            productId: product.id,
+            id: variant?.id,
+            stockShown: variant ? String(variant.stockQuantity ?? "") : undefined,
+          }}
+        />
         <TextField
           id={`vname-${key}`}
           name="name"

@@ -22,13 +22,12 @@ export function AddToCart({
 }) {
   const t = useTranslations("site.shop");
   const [quantity, setQuantity] = useState(1);
-  const [added, setAdded] = useState(false);
+  const [added, setAdded] = useState<"added" | "full" | null>(null);
   if (max < 1) return <p className="text-lg font-semibold text-site-muted">{t("outOfStock")}</p>;
   const add = () => {
     // Le panier ne contient qu'une entreprise : le changer demande confirmation.
     if (conflictsWith(businessId) && !window.confirm(t("replaceCart"))) return;
-    addToCart(businessId, productId, variantId, quantity, max);
-    setAdded(true);
+    setAdded(addToCart(businessId, productId, variantId, quantity, max) > 0 ? "added" : "full");
   };
   const step =
     "inline-flex size-11 items-center justify-center rounded-full border border-site-border text-xl font-semibold disabled:opacity-40";
@@ -66,7 +65,7 @@ export function AddToCart({
       </button>
       {added && (
         <p role="status" className="text-site-text">
-          {t("added")}{" "}
+          {t(added === "full" ? "maxInCart" : "added")}{" "}
           <Link
             href={SITE_PATHS.cart}
             className="font-semibold text-site-accent underline underline-offset-4"

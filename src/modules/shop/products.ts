@@ -41,8 +41,20 @@ export const productInput = z.object({
     .optional()
     .transform((value) => (value ? Number(value) : null))
     .pipe(z.number().int().min(0).max(1_000_000).nullable()),
+  /**
+   * Stock affiché quand le formulaire a été ouvert (vide : non suivi). Inchangé par la gérante :
+   * le stock en base est gardé, car une commande a pu en prendre depuis.
+   */
+  stockShown: z.string().trim().optional(),
   isActive: z.boolean().default(true),
 });
+
+/** Stock à enregistrer : celui saisi, sauf si la gérante ne l'a pas modifié (rien n'est écrit). */
+function stockChange(input: { stock: number | null; stockShown?: string }) {
+  if (input.stockShown === undefined) return { stockQuantity: input.stock };
+  const shown = input.stockShown === "" ? null : Number(input.stockShown);
+  return shown === input.stock ? {} : { stockQuantity: input.stock };
+}
 
 export type ProductRow = typeof products.$inferSelect;
 
@@ -102,7 +114,7 @@ export async function saveProduct(
     compareAtPriceCents: input.compareAtPrice ?? null,
     ...(input.cost !== undefined && { costCents: input.cost }),
     currency,
-    stockQuantity: input.stock,
+    ...stockChange(input),
     isActive: input.isActive,
   };
   if (productId) {
@@ -204,6 +216,7 @@ export const variantInput = z.object({
     .transform((value) => value || undefined)
     .pipe(priceInput.optional()),
   stock: productInput.shape.stock,
+  stockShown: productInput.shape.stockShown,
   isActive: z.boolean().default(true),
 });
 
@@ -221,7 +234,7 @@ export async function saveVariant(
   const { locale } = await tenantInfo(tx, tenantId);
   const values = {
     priceCents: input.price ?? null,
-    stockQuantity: input.stock,
+    ...stockChange(input),
     isActive: input.isActive,
   };
   if (variantId) {
