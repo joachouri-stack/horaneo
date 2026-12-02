@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/lib/actions/result";
 import { adminMutation, form } from "@/lib/admin/mutation";
 import { saveLaunchOffer, setClaimStatus } from "@/modules/billing/launch-offers";
+import { deleteTrialOffer, saveTrialOffer } from "@/modules/billing/trial-offers";
 
 type Previous = ActionResult<unknown> | null;
 
@@ -41,5 +42,32 @@ export async function setClaimStatusAction(_previous: Previous, data: FormData) 
       details: change,
     }),
     (tx) => setClaimStatus(tx, claimId, status, form.text(data, "note")),
+  );
+}
+
+/** Essai gratuit offert à une future cliente (par son adresse e-mail). */
+export async function saveTrialOfferAction(_previous: Previous, data: FormData) {
+  return adminMutation(
+    (offer: Awaited<ReturnType<typeof saveTrialOffer>>) => ({
+      action: "trial_offer.saved",
+      targetType: "trial_offer",
+      targetId: offer.id,
+      details: { email: offer.email, months: offer.months },
+    }),
+    (tx) => saveTrialOffer(tx, { email: form.text(data, "email"), months: form.text(data, "months") }),
+  );
+}
+
+/** Essai offert retiré (tant qu'il n'a pas servi). */
+export async function deleteTrialOfferAction(_previous: Previous, data: FormData) {
+  const offerId = z.uuid().parse(form.text(data, "offerId"));
+  return adminMutation(
+    (offer: Awaited<ReturnType<typeof deleteTrialOffer>>) => ({
+      action: "trial_offer.deleted",
+      targetType: "trial_offer",
+      targetId: offerId,
+      details: { email: offer.email, months: offer.months },
+    }),
+    (tx) => deleteTrialOffer(tx, offerId),
   );
 }

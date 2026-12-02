@@ -13,6 +13,7 @@ import {
 } from "@/modules/billing/launch-offers";
 import { resolveOptions } from "@/modules/billing/option-total";
 import { cancelReferralOfOrder, recordReferral, referrerFromCode } from "@/modules/billing/referrals";
+import { consumeTrialOffer, trialOfferDaysForOrder } from "@/modules/billing/trial-offers";
 import { ensureOptionPrice, listPlanOptions, pricedOption } from "@/modules/billing/options";
 import { applySubscription, ensurePlanPrice, ensureTaxRate } from "@/modules/billing/subscriptions";
 import { AppError } from "@/modules/errors";
@@ -169,6 +170,9 @@ export async function createOrder(
   for (const option of catalog.filter((item) => optionCodes.includes(item.code))) {
     optionPriceIds.push(await ensureOptionPrice(tx, option.id, gateway).catch(providerError));
   }
+  // Essai habituel (réglage admin, 0 = pas d'essai), ou plus long s'il a été offert à cette adresse.
+  const defaultTrialDays = Number(await getPlatformSetting(tx, "trial_days"));
+  const offeredTrialDays = await trialOfferDaysForOrder(tx, { email: user.email, orderId: order.id });
   const checkout = await gateway
     .createCheckout({
       customerId,
@@ -183,8 +187,8 @@ export async function createOrder(
             }
           : null,
       taxRateId: await ensureTaxRate(tx, gateway),
-      // Nouveau client : essai gratuit de l'abonnement (réglage admin, 0 = pas d'essai).
-      trialDays: Number(await getPlatformSetting(tx, "trial_days")),
+      // Nouveau client : essai gratuit de l'abonnement, affiché sur la page de paiement.
+      trialDays: Math.max(defaultTrialDays, offeredTrialDays ?? 0),
       ...urls(order.id),
       metadata: {
         order_id: order.id,
@@ -247,6 +251,8 @@ export async function markOrderPaid(
   await confirmOrderClaim(tx, order.id, now);
   // Commande parrainée : les mois offerts attendent le premier vrai paiement (après l'essai).
   await recordReferral(tx, order.id);
+  // Essai offert à cette cliente : il a servi.
+  await consumeTrialOffer(tx, order.id, now);
   await queueOrderAlerts(tx, order.id, order.locale);
   return { outcome: "paid" as const };
 }

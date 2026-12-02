@@ -2966,6 +2966,21 @@
         "refused": "Place refusée : elle redevient disponible.",
         "cancelled": "Place libérée : elle redevient disponible."
       }
+    },
+    "trialOffers": {
+      "title": "Essai offert à une future cliente",
+      "intro": "Indiquez son adresse e-mail et la durée offerte. Quand elle commande avec cette adresse, la page de paiement affiche directement cet essai : sa carte est enregistrée, et le premier prélèvement n'a lieu qu'à la fin. L'essai offert remplace l'essai habituel (s'il est plus long) et ne sert qu'une fois.",
+      "email": "Son adresse e-mail (celle qu'elle utilisera pour commander)",
+      "months": "Durée de l'essai gratuit",
+      "monthsOption": "{count, plural, one {# mois} other {# mois}}",
+      "submit": "Offrir cet essai",
+      "done": "C'est noté : l'essai s'appliquera à sa commande.",
+      "waiting": "en attente de sa commande",
+      "ordering": "commande en cours : {name}",
+      "used": "utilisé le {date}",
+      "delete": "Retirer",
+      "confirmDelete": "Retirer l'essai offert à {email} ?",
+      "deleted": "Essai offert retiré."
     }
   },
   "errors": {
@@ -3104,7 +3119,8 @@
     "plan_in_use": "Ce pack est encore utilisé (un client l'a, un changement de pack ou une offre de lancement y renvoie) : passez d'abord ces clients sur un pack en vente.",
     "plan_on_sale": "Ce pack est en vente : retirez-le d'abord de la vente.",
     "billing_unavailable": "Les abonnements par carte ne sont pas configurés (clés Stripe manquantes).",
-    "gift_needs_subscription": "Ce client n'a pas encore d'abonnement par carte : il doit d'abord s'abonner (essai compris). Vous pourrez ensuite lui offrir des mois."
+    "gift_needs_subscription": "Ce client n'a pas encore d'abonnement par carte : il doit d'abord s'abonner (essai compris). Vous pourrez ensuite lui offrir des mois.",
+    "trial_offer_used": "Cette adresse a déjà utilisé son essai offert."
   },
   "status": {
     "draft": "En création",
