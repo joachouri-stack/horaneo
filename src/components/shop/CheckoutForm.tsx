@@ -41,6 +41,9 @@ const FIELD_LABELS: Record<
   fulfillment: "fulfillment",
 };
 
+/** Forme d'une adresse e-mail (vérification complète par le serveur). */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const inputClass =
   "block min-h-12 w-full rounded-site border border-site-border bg-site-bg px-4 py-3 text-lg text-site-text";
 
@@ -62,7 +65,7 @@ export function CheckoutForm({
   const [checkout, setCheckout] = useState<ShopCheckout | null>(null);
   const [pending, setPending] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [error, setError] = useState<{ code: string; field?: string } | null>(null);
+  const [error, setError] = useState<{ code: string; field?: string; fields?: string[] } | null>(null);
   const [done, setDone] = useState<OrderOutcome | null>(null);
   const options = view.fulfillment;
   const [mode, setMode] = useState<"pickup" | "delivery">(options.pickup ? "pickup" : "delivery");
@@ -73,6 +76,19 @@ export function CheckoutForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    // Tous les champs à corriger signalés d'un coup (le serveur vérifie de nouveau à l'envoi).
+    const text = (name: string) => String(form.get(name) ?? "").trim();
+    const missing = [
+      ...(delivering ? ["addressLine1", "postalCode", "city"].filter((name) => !text(name)) : []),
+      ...(text("customerName").length < 2 ? ["customerName"] : []),
+      ...(EMAIL_PATTERN.test(text("customerEmail")) ? [] : ["customerEmail"]),
+      ...(form.get("acceptTerms") === "on" ? [] : ["acceptTerms"]),
+    ];
+    if (missing.length > 0) {
+      setError({ code: "invalid", field: missing[0], fields: missing });
+      event.currentTarget.querySelector<HTMLElement>(`[name="${missing[0]}"]`)?.focus();
+      return;
+    }
     setPending(true);
     setError(null);
     const result = await startCheckoutAction(cart.businessId, {
@@ -163,29 +179,41 @@ export function CheckoutForm({
     );
   }
 
-  const invalid = (field: string) => (error?.field === field ? true : undefined);
+  const flagged = (field: string) => error?.field === field || Boolean(error?.fields?.includes(field));
+  const invalid = (field: string) => (flagged(field) ? true : undefined);
   const fieldLabel = error?.field ? FIELD_LABELS[error.field] : undefined;
-  // Message précis : le champ à corriger, ou un produit qui n'est plus en vente.
+  const several = (error?.fields?.length ?? 0) > 1;
+  const list = new Intl.ListFormat(locale, { type: "conjunction" });
+  // Message précis : le ou les champs à corriger, ou un produit qui n'est plus en vente.
   const errorMessage = !error
     ? null
-    : error.field === "acceptTerms"
-      ? errorText("terms_required")
-      : error.code === "invalid" && fieldLabel
-        ? t("fieldInvalid", { field: t(fieldLabel) })
-        : error.code === "not_found"
-          ? t("itemUnavailable")
-          : error.code === "load_failed"
-            ? t("loadFailed")
-            : errorText(error.code);
+    : several
+      ? t("fieldsInvalid", {
+          count: error.fields!.length,
+          fields: list.format(
+            error.fields!.map((field) =>
+              t("quoted", { text: t(field === "acceptTerms" ? "termsField" : FIELD_LABELS[field]) }),
+            ),
+          ),
+        })
+      : error.field === "acceptTerms"
+        ? errorText("terms_required")
+        : error.code === "invalid" && fieldLabel
+          ? t("fieldInvalid", { field: t(fieldLabel) })
+          : error.code === "not_found"
+            ? t("itemUnavailable")
+            : error.code === "load_failed"
+              ? t("loadFailed")
+              : errorText(error.code);
   /** Message sous le champ refusé. */
   const fieldHint = (field: string) =>
-    error?.field === field && errorMessage ? (
+    flagged(field) && errorMessage ? (
       <p id={`shop-${field}-error`} className="mt-1 font-semibold text-site-text">
-        {errorMessage}
+        {several ? t("fieldEmpty") : errorMessage}
       </p>
     ) : null;
   const describedBy = (field: string, extra?: string) =>
-    [error?.field === field ? `shop-${field}-error` : null, extra].filter(Boolean).join(" ") || undefined;
+    [flagged(field) ? `shop-${field}-error` : null, extra].filter(Boolean).join(" ") || undefined;
   return (
     <form onSubmit={submit} className="space-y-5 rounded-site bg-site-panel p-6 sm:p-8" noValidate>
       <h2 className="font-site-display text-2xl font-semibold text-site-heading">{t("checkoutTitle")}</h2>
@@ -203,7 +231,7 @@ export function CheckoutForm({
                 value={value}
                 checked={mode === value}
                 onChange={() => setMode(value)}
-                className="size-5 shrink-0"
+                className="size-5 shrink-0 accent-site-button"
               />
               <span className="flex-1">{t(value)}</span>
               <span className="text-site-muted">
@@ -310,7 +338,13 @@ export function CheckoutForm({
         <textarea id="shop-note" name="note" rows={3} maxLength={500} className={inputClass} />
       </div>
       <label className="flex items-start gap-3">
-        <input type="checkbox" name="acceptTerms" required className="mt-1 size-5 shrink-0" />
+        <input
+          type="checkbox"
+          name="acceptTerms"
+          required
+          aria-invalid={invalid("acceptTerms")}
+          className="mt-1 size-5 shrink-0 accent-site-button"
+        />
         <span>
           {t.rich("terms", {
             link: (chunks) => (

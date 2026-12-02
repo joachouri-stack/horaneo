@@ -7,6 +7,7 @@ import { viewCartAction, type CartView as CartData } from "@/app/(tenant)/sites/
 import { useSiteError } from "@/components/booking/hooks";
 import { formatMoney } from "@/lib/format";
 import { SITE_PATHS } from "@/modules/site/paths";
+import { ProductPlaceholder } from "./ProductPlaceholder";
 import { clearCart, removeItems, setQuantity, useCart, type Cart } from "./cart-store";
 
 /**
@@ -117,11 +118,13 @@ export function CartView({
               href={line.href}
               aria-hidden="true"
               tabIndex={-1}
-              className="size-20 shrink-0 overflow-hidden rounded-site bg-site-panel"
+              className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-site bg-site-panel text-site-muted"
             >
-              {line.photoUrl && (
+              {line.photoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={line.photoUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <ProductPlaceholder className="size-8" />
               )}
             </Link>
             <div className="min-w-0 flex-1 space-y-2">

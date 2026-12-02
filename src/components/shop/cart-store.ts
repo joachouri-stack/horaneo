@@ -100,15 +100,17 @@ export function addToCart(
   const cart = snapshot();
   const items = cart && cart.businessId === businessId ? cart.items : [];
   const key = itemKey({ productId, variantId });
-  const existing = items.some((item) => itemKey(item) === key);
+  const existing = items.find((item) => itemKey(item) === key);
+  const before = existing?.quantity ?? 0;
+  const after = Math.min(before + quantity, max);
   write({
     businessId,
     items: existing
-      ? items.map((item) =>
-          itemKey(item) === key ? { ...item, quantity: Math.min(item.quantity + quantity, max) } : item,
-        )
-      : [...items, { productId, variantId, quantity: Math.min(quantity, max) }],
+      ? items.map((item) => (itemKey(item) === key ? { ...item, quantity: after } : item))
+      : [...items, { productId, variantId, quantity: after }],
   });
+  // Quantité réellement ajoutée (0 : le maximum en stock était déjà dans le panier).
+  return after - before;
 }
 
 /** Change la quantité d'un article (0 : le retire). */

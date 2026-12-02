@@ -73,52 +73,65 @@ async function restock(tx: Transaction, orderId: string) {
   const items = await tx.select().from(shopOrderItems).where(eq(shopOrderItems.orderId, orderId));
   for (const item of items) {
     if (!item.stockTracked || !item.productId) continue;
-    if (item.variantId) {
-      await tx
-        .update(productVariants)
-        .set({ stockQuantity: sql`${productVariants.stockQuantity} + ${item.quantity}` })
-        .where(
-          and(eq(productVariants.id, item.variantId), sql`${productVariants.stockQuantity} IS NOT NULL`),
-        );
-      continue;
-    }
-    await tx
-      .update(products)
-      .set({ stockQuantity: sql`${products.stockQuantity} + ${item.quantity}` })
-      .where(and(eq(products.id, item.productId), sql`${products.stockQuantity} IS NOT NULL`));
+    await adjustStock(tx, item, item.quantity);
   }
 }
 
+type StockItem = {
+  productId: string | null;
+  variantId: string | null;
+  quantity: number;
+  stockTracked: boolean;
+};
+
+/** Ajoute (ou retire, quantité négative) du stock à un article suivi. */
+async function adjustStock(tx: Transaction, item: StockItem, delta: number) {
+  if (item.variantId) {
+    await tx
+      .update(productVariants)
+      .set({ stockQuantity: sql`${productVariants.stockQuantity} + ${delta}` })
+      .where(and(eq(productVariants.id, item.variantId), sql`${productVariants.stockQuantity} IS NOT NULL`));
+    return;
+  }
+  await tx
+    .update(products)
+    .set({ stockQuantity: sql`${products.stockQuantity} + ${delta}` })
+    .where(and(eq(products.id, item.productId!), sql`${products.stockQuantity} IS NOT NULL`));
+}
+
 /**
- * Réserve le stock des articles suivis (tout ou rien) : faux s'il en manque.
- * Le stock ne passe jamais sous zéro, même avec deux commandes en même temps.
+ * Réserve le stock des articles suivis (tout ou rien) : faux s'il en manque, et rien n'est
+ * alors retenu (ce qui était déjà réservé est rendu). Le stock ne passe jamais sous zéro,
+ * même avec deux commandes en même temps ; les articles sont pris toujours dans le même
+ * ordre, pour que deux paniers aux mêmes articles ne se bloquent pas l'un l'autre.
  */
-async function reserve(
-  tx: Transaction,
-  items: { productId: string | null; variantId: string | null; quantity: number; stockTracked: boolean }[],
-) {
-  for (const item of items) {
-    if (!item.stockTracked || !item.productId) continue;
-    if (item.variantId) {
-      const [variant] = await tx
-        .update(productVariants)
-        .set({ stockQuantity: sql`${productVariants.stockQuantity} - ${item.quantity}` })
-        .where(
-          and(
-            eq(productVariants.id, item.variantId),
-            sql`${productVariants.stockQuantity} >= ${item.quantity}`,
-          ),
-        )
-        .returning({ id: productVariants.id });
-      if (!variant) return false;
-      continue;
+async function reserve(tx: Transaction, items: StockItem[]) {
+  const tracked = items
+    .filter((item) => item.stockTracked && item.productId)
+    .sort((a, b) => (a.variantId ?? a.productId!).localeCompare(b.variantId ?? b.productId!));
+  const taken: StockItem[] = [];
+  for (const item of tracked) {
+    const [row] = item.variantId
+      ? await tx
+          .update(productVariants)
+          .set({ stockQuantity: sql`${productVariants.stockQuantity} - ${item.quantity}` })
+          .where(
+            and(
+              eq(productVariants.id, item.variantId),
+              sql`${productVariants.stockQuantity} >= ${item.quantity}`,
+            ),
+          )
+          .returning({ id: productVariants.id })
+      : await tx
+          .update(products)
+          .set({ stockQuantity: sql`${products.stockQuantity} - ${item.quantity}` })
+          .where(and(eq(products.id, item.productId!), sql`${products.stockQuantity} >= ${item.quantity}`))
+          .returning({ id: products.id });
+    if (!row) {
+      for (const done of taken) await adjustStock(tx, done, done.quantity);
+      return false;
     }
-    const [updated] = await tx
-      .update(products)
-      .set({ stockQuantity: sql`${products.stockQuantity} - ${item.quantity}` })
-      .where(and(eq(products.id, item.productId), sql`${products.stockQuantity} >= ${item.quantity}`))
-      .returning({ id: products.id });
-    if (!updated) return false;
+    taken.push(item);
   }
   return true;
 }
@@ -182,6 +195,9 @@ export async function startShopCheckout(
   const cart = await priceCart(tx, tenantId, context.business.id, input.items, input.locale as Locale);
   if (!cart.ready || cart.removed.length > 0 || !cart.currency) throw new AppError("shop_out_of_stock");
   const delivery = deliveryDetails(input, await shopFulfillment(tx, context.business.id), cart.totalCents);
+  // Paiement par carte impossible sous un montant minimal (produit offert, prix très bas).
+  if (cart.totalCents + delivery.deliveryFeeCents < SHOP.minimumOrderCents)
+    throw new AppError("shop_minimum_order");
 
   const items = cart.lines.map((line) => ({
     productId: line.product.id,
@@ -363,19 +379,28 @@ export async function openShopOrdersCount(tx: Transaction, tenantId: string) {
   return value;
 }
 
-/** Commandes de l'entreprise déclarée (les plus récentes d'abord), hors paiements non aboutis. */
+/**
+ * Commandes de l'entreprise déclarée (les plus récentes d'abord), hors paiements non aboutis :
+ * toutes celles encore à traiter, quel que soit leur âge, puis les dernières terminées.
+ */
 export async function listShopOrders(tx: Transaction, tenantId: string, limit = 200) {
-  const orders = await tx
+  const open = await tx
+    .select()
+    .from(shopOrders)
+    .where(and(eq(shopOrders.tenantId, tenantId), inArray(shopOrders.status, ["paid", "ready"])))
+    .orderBy(desc(shopOrders.createdAt));
+  const finished = await tx
     .select()
     .from(shopOrders)
     .where(
       and(
         eq(shopOrders.tenantId, tenantId),
-        inArray(shopOrders.status, ["paid", "ready", "collected", "cancelled", "refunded"]),
+        inArray(shopOrders.status, ["collected", "cancelled", "refunded"]),
       ),
     )
     .orderBy(desc(shopOrders.createdAt))
     .limit(limit);
+  const orders = [...open, ...finished].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   const items = orders.length
     ? await tx
         .select()
@@ -512,6 +537,9 @@ export async function applyShopOrderRefund(
   // Remboursement déjà enregistré (annulation faite depuis l'espace) ou pas encore abouti.
   if (refund.status !== "succeeded" || order.stripeRefundId === refund.id) return "shop_refund_noted";
   if (!["paid", "ready", "collected"].includes(order.status)) return "shop_refund_noted";
+  // Remboursement partiel (geste commercial, article manquant…) : la commande reste à traiter
+  // et le stock ne bouge pas ; seul un remboursement complet l'annule.
+  if (refund.amountCents < order.totalCents) return "shop_refund_partial";
   await tx
     .update(shopOrders)
     .set({ status: "refunded", stripeRefundId: refund.id, cancelledAt: now })
