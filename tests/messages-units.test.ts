@@ -4,10 +4,18 @@ import { fitSingleSms, smsSegments, smsSenderName, toGsm7 } from "@/modules/mess
 
 describe("expéditeur des SMS", () => {
   it("nom de l'établissement sans accent, 11 caractères au plus", () => {
-    expect(smsSenderName("Spa Démo Lyon", "Sirine")).toBe("Spa Demo Ly");
+    expect(smsSenderName("Spa Démo Lyon", "Sirine")).toBe("SpaDemoLyon");
     expect(smsSenderName("L'Atelier", "Sirine")).toBe("LAtelier");
     expect(smsSenderName("Салон", "Sirine")).toBe("Sirine");
     expect(smsSenderName("12", "Sirine")).toBe("Sirine");
+  });
+
+  it("raccourci sans couper un mot, ni finir sur un petit mot", () => {
+    expect(smsSenderName("Ma Beauté Institut", "Sirine")).toBe("Ma Beaute");
+    expect(smsSenderName("Institut de Beauté Élégance", "Sirine")).toBe("Institut");
+    expect(smsSenderName("L'Atelier d'Hélène", "Sirine")).toBe("LAtelier");
+    expect(smsSenderName("Coiffure", "Sirine")).toBe("Coiffure");
+    expect(smsSenderName("Esthéticienne Diplômée", "Sirine")).toBe("Estheticien");
   });
 });
 

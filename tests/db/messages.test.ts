@@ -45,7 +45,7 @@ import {
   queueSmsReminders,
   queueSummaries,
 } from "@/modules/messages/schedule";
-import { smsSenderName } from "@/modules/messages/senders";
+import { smsSegments, smsSenderName } from "@/modules/messages/senders";
 import { syncDeposit } from "@/modules/payments/deposits";
 import { startOnboarding, refreshAccount } from "@/modules/payments/connect";
 import { replaceOpeningHours } from "@/modules/schedule/opening-hours";
@@ -680,6 +680,33 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
       expect(counter.smsSent).toBe(3);
       const smsRows = await reminderRows();
       expect(smsRows.map((row) => row.appointmentId)).not.toContain(recent.appointmentId);
+    });
+
+    it("SMS sans téléphone de l'établissement : le lien du rendez-vous, en un seul SMS", async () => {
+      const s = await setup();
+      await owner.update(tenants).set({ phone: null }).where(eq(tenants.id, s.id));
+      fake.clear();
+      const booked = await book(s, { start: at("10:00") });
+      await dispatch(s.id);
+      const [sms] = fake.sms.filter((item) => item.text.startsWith("Rendez-vous confirm"));
+      expect(sms.text).toContain(manageTokenFor(booked.appointmentId));
+      expect(plain(sms.text)).toContain("Gérer : http");
+      expect(smsSegments(sms.text)).toBe(1);
+    });
+
+    it("site à plusieurs entreprises : le numéro de la professionnelle du rendez-vous", async () => {
+      const s = await setup();
+      await owner
+        .update(businesses)
+        .set({ phone: "+33611111111" })
+        .where(and(eq(businesses.tenantId, s.id), eq(businesses.isPrimary, true)));
+      fake.clear();
+      await book(s, { start: at("10:00") });
+      // Deuxième entreprise sur le site, ajoutée avant l'envoi : le SMS prend le numéro de la première.
+      await owner.insert(businesses).values({ tenantId: s.id, name: "Autre", isPrimary: false });
+      await dispatch(s.id);
+      const [sms] = fake.sms.filter((item) => item.text.startsWith("Rendez-vous confirm"));
+      expect(plain(sms.text)).toContain("Pour annuler ou déplacer : 06 11 11 11 11");
     });
 
     it("pas de SMS sur le pack Basic ; envoi bloqué au-delà du quota du mois", async () => {
