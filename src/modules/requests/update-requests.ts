@@ -64,6 +64,7 @@ export async function listAllRequests(tx: Transaction, filters: { status?: strin
       createdAt: updateRequests.createdAt,
       resolvedAt: updateRequests.resolvedAt,
       tenantId: updateRequests.tenantId,
+      businessId: updateRequests.businessId,
       tenantName: tenants.name,
       // Pack du client : ce qu'il comprend en mises à jour (une par mois, ou à la demande).
       planName: plans.name,
