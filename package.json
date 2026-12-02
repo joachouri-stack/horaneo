@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/copy-client-assets.mjs && next dev",
-    "build": "node scripts/copy-client-assets.mjs && next build",
+    "build": "node scripts/copy-client-assets.mjs && next build && node scripts/upload-static-assets.mjs",
     "start": "pnpm db:deploy && next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
