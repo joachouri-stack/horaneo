@@ -13,6 +13,7 @@ import { Link, redirect } from "@/i18n/navigation";
 import { resolveLocale } from "@/i18n/translator";
 import { getCurrentSession, getManagedTenants } from "@/lib/auth/session";
 import { listLaunchOffers } from "@/modules/billing/launch-offers";
+import { findOpenTrialOffer, trialDaysFor } from "@/modules/billing/trial-offers";
 import { parseInterval } from "@/modules/billing/yearly";
 import { listPlanOptions, pricedOption } from "@/modules/billing/options";
 import { listPublicPlans } from "@/modules/billing/plans";
@@ -52,21 +53,34 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
   if (session && (await getManagedTenants(session.user.id)).some((tenant) => tenant.role === "owner"))
     redirect({ href: "/espace", locale });
   const [t, tHome] = await Promise.all([getTranslations("order"), getTranslations("home.plans")]);
-  const { plans, options, display, commitment, noCommitment, offers, yearly, vatPercent, trialDays } =
-    await withPlatform(async (tx) => ({
-      offers: await listLaunchOffers(tx, { openOnly: true }),
-      plans: await listPublicPlans(tx),
-      options: await listPlanOptions(tx),
-      display: String(await getPlatformSetting(tx, "prices_display")),
-      commitment: Number(await getPlatformSetting(tx, "commitment_months")),
-      noCommitment: Boolean(await getPlatformSetting(tx, "offer_no_commitment")),
-      vatPercent: Number(await getPlatformSetting(tx, "vat_rate_percent")),
-      trialDays: Number(await getPlatformSetting(tx, "trial_days")),
-      yearly: {
-        enabled: Boolean(await getPlatformSetting(tx, "yearly_billing_enabled")),
-        freeMonths: Number(await getPlatformSetting(tx, "yearly_free_months")),
-      },
-    }));
+  // Essai offert à cette cliente : lien reçu (?essai=…) ou adresse de la personne connectée.
+  const offerId = typeof query.essai === "string" ? query.essai : null;
+  const {
+    plans,
+    options,
+    display,
+    commitment,
+    noCommitment,
+    offers,
+    yearly,
+    vatPercent,
+    trialDays: usualTrialDays,
+    trialOffer,
+  } = await withPlatform(async (tx) => ({
+    trialOffer: await findOpenTrialOffer(tx, { offerId, email: session?.user.email }),
+    offers: await listLaunchOffers(tx, { openOnly: true }),
+    plans: await listPublicPlans(tx),
+    options: await listPlanOptions(tx),
+    display: String(await getPlatformSetting(tx, "prices_display")),
+    commitment: Number(await getPlatformSetting(tx, "commitment_months")),
+    noCommitment: Boolean(await getPlatformSetting(tx, "offer_no_commitment")),
+    vatPercent: Number(await getPlatformSetting(tx, "vat_rate_percent")),
+    trialDays: Number(await getPlatformSetting(tx, "trial_days")),
+    yearly: {
+      enabled: Boolean(await getPlatformSetting(tx, "yearly_billing_enabled")),
+      freeMonths: Number(await getPlatformSetting(tx, "yearly_free_months")),
+    },
+  }));
   // Options choisies sur l'accueil (?options=booking,online-payment), reprises dans le formulaire.
   const initialOptions = typeof query.options === "string" ? query.options.split(",").slice(0, 20) : [];
   // Vente fermée : seuls les packs gratuits (s'il y en a) se commandent en ligne.
@@ -122,6 +136,10 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
       },
     ];
   });
+  // Même règle qu'à la création de la page de paiement : l'essai offert s'il est plus long.
+  const offeredDays = trialOffer ? trialDaysFor(trialOffer.months, new Date()) : 0;
+  const trialDays = Math.max(usualTrialDays, offeredDays);
+  const offeredMonths = trialOffer && offeredDays >= usualTrialDays ? trialOffer.months : null;
   const paidOnly = orderable.every((plan) => plan.priceCents > 0);
   // Fin de l'essai gratuit (premier prélèvement), à partir d'aujourd'hui.
   const trialEnd = new Date();
@@ -144,7 +162,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
               pathname: "/connexion",
               query: {
                 compte: "oui",
-                suite: `/commander?pack=${encodeURIComponent(pack)}${query.billing === "year" ? "&billing=year" : ""}`,
+                suite: `/commander?pack=${encodeURIComponent(pack)}${query.billing === "year" ? "&billing=year" : ""}${offerId ? `&essai=${encodeURIComponent(offerId)}` : ""}`,
               },
             }}
             className="inline-flex min-h-11 items-center font-semibold hover:text-white"
@@ -193,6 +211,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
               display={display}
               vatPercent={vatPercent}
               trialDays={trialDays}
+              offeredMonths={offeredMonths}
               // Fin de l'essai : date du premier prélèvement, annoncée avec son montant.
               firstCharge={new Intl.DateTimeFormat(locale, {
                 day: "numeric",
@@ -294,7 +313,9 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
                     inputMode="email"
                     autoComplete="email"
                     label={t("email")}
-                    hint={t("emailHint")}
+                    hint={offeredMonths ? t("emailOfferHint") : t("emailHint")}
+                    // Lien d'essai offert : son adresse est déjà remplie (l'offre y est liée).
+                    defaultValue={trialOffer?.email}
                     required
                   />
                 </EmailSuggestion>

@@ -2980,7 +2980,10 @@
       "used": "utilisé le {date}",
       "delete": "Retirer",
       "confirmDelete": "Retirer l'essai offert à {email} ?",
-      "deleted": "Essai offert retiré."
+      "deleted": "Essai offert retiré.",
+      "linkHint": "Envoyez-lui son lien : la commande s'ouvre avec son adresse déjà remplie et l'essai offert affiché.",
+      "copyLink": "Copier son lien {plan}",
+      "copied": "Lien copié"
     }
   },
   "errors": {
@@ -6935,7 +6938,9 @@
     "firstCharge": "Premier prélèvement le {date} : {amount}{ttc, select, yes { TTC} other {}}, puis {interval, select, year {chaque année} other {chaque mois}}.",
     "launchOfferMonthly": "Payez à l'année pour recevoir : {offer} ({remaining, plural, one {# place restante} other {# places restantes}}).",
     "withCommitmentTrial": "Rien n'est prélevé pendant l'essai : le premier mois est réglé à sa fin.",
-    "commitmentHintTrial": "Abonnement avec engagement de {months} mois. Rien n'est prélevé pendant l'essai : le premier mois est réglé à sa fin."
+    "commitmentHintTrial": "Abonnement avec engagement de {months} mois. Rien n'est prélevé pendant l'essai : le premier mois est réglé à sa fin.",
+    "trialOfferedNote": "{months, plural, one {# mois d'essai offert} other {# mois d'essai offerts}} : rien n'est prélevé aujourd'hui. Annulable pendant l'essai, sans frais.",
+    "emailOfferHint": "Gardez cette adresse : votre essai offert y est lié. Vous y recevrez la confirmation et le lien d'accès à votre espace."
   },
   "callback": {
     "metaTitle": "Être rappelé",

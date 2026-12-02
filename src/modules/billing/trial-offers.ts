@@ -54,6 +54,30 @@ export async function listTrialOffers(tx: Transaction) {
     .orderBy(desc(trialOffers.createdAt));
 }
 
+/**
+ * Page de commande : essai offert encore valable, retrouvé par le lien envoyé à la
+ * cliente (identifiant de l'offre) ou par l'adresse de la personne connectée.
+ */
+export async function findOpenTrialOffer(
+  tx: Transaction,
+  input: { offerId?: string | null; email?: string | null },
+) {
+  const byId = input.offerId && z.uuid().safeParse(input.offerId).success ? input.offerId : null;
+  const email = input.email?.trim().toLowerCase() || null;
+  if (!byId && !email) return null;
+  const [offer] = await tx
+    .select()
+    .from(trialOffers)
+    .where(
+      and(
+        // Connectée : seule l'offre de son adresse compte (le lien d'une autre est ignoré).
+        email ? eq(trialOffers.email, email) : eq(trialOffers.id, byId!),
+        isNull(trialOffers.usedAt),
+      ),
+    );
+  return offer ?? null;
+}
+
 /** Fin d'un essai de `months` mois à partir de `now`, en jours (au moins 1). */
 export function trialDaysFor(months: number, now: Date) {
   const end = new Date(now);
