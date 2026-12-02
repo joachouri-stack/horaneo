@@ -10,9 +10,12 @@ import { createRequestAction } from "../../actions";
 /** « Besoin d'aide ? » : questions et demandes de modification envoyées à l'équipe, et WhatsApp. */
 export default async function RequestsPage({
   params,
+  searchParams,
 }: PageProps<"/[locale]/espace/[tenantId]/plus/demandes">) {
   const page = await managerPage(params, "site");
   const t = await getTranslations("manager.requests");
+  // Demande déjà écrite (ex. relier la fiche Google depuis « À faire ») : la gérante l'envoie telle quelle.
+  const preset = (await searchParams).sujet === "google" ? "google" : null;
   // Contact direct par WhatsApp : numéro réglé dans l'admin, sinon celui de l'assistance.
   const [requests, whatsappHref] = await page.db((tx) =>
     Promise.all([
@@ -29,8 +32,19 @@ export default async function RequestsPage({
         <p className="mb-4 text-ink/70">{t("intro")}</p>
         <ActionForm action={createRequestAction} submitLabel={t("send")} resetOnSuccess>
           <Hidden values={{ tenantId: page.tenantId }} />
-          <TextField name="subject" label={t("subject")} required />
-          <TextArea name="message" label={t("message")} rows={5} required />
+          <TextField
+            name="subject"
+            label={t("subject")}
+            required
+            defaultValue={preset ? t(`presets.${preset}.subject`) : undefined}
+          />
+          <TextArea
+            name="message"
+            label={t("message")}
+            rows={5}
+            required
+            defaultValue={preset ? t(`presets.${preset}.message`) : undefined}
+          />
         </ActionForm>
         {whatsappHref && (
           <div className="mt-5 flex flex-col gap-3 border-t border-hairline pt-5 sm:flex-row sm:items-center sm:justify-between">

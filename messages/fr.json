@@ -3278,7 +3278,8 @@
       "todo": {
         "title": "À faire",
         "mark": "{count, plural, one {# rendez-vous passé à pointer (venu ou absent)} other {# rendez-vous passés à pointer (venu ou absent)}}",
-        "data": "{count, plural, one {# demande d'un client sur ses données} other {# demandes de clients sur leurs données}}"
+        "data": "{count, plural, one {# demande d'un client sur ses données} other {# demandes de clients sur leurs données}}",
+        "google": "Reliez votre fiche Google : vos avis s'afficheront sur votre site et vos clients recevront la demande d'avis."
       },
       "title": "Agenda du jour",
       "hello": "Bonjour {name} !",
@@ -4537,6 +4538,12 @@
       "smsNone": "Vous n'avez pas de SMS en ce moment : aucun SMS ne part. <link>Activer l'option SMS</link>"
     },
     "requests": {
+      "presets": {
+        "google": {
+          "subject": "Relier ma fiche Google",
+          "message": "Bonjour, pouvez-vous relier ma fiche Google à mon site, pour afficher mes avis et envoyer les demandes d'avis ? Voici le nom et l'adresse de mon établissement tels qu'ils apparaissent sur Google : "
+        }
+      },
       "title": "Besoin d'aide ?",
       "intro": "Une question, un changement sur votre site (mise en page, demande particulière) : écrivez-nous. Vous êtes prévenue à chaque étape : en cours, puis faite.",
       "subject": "Sujet",
