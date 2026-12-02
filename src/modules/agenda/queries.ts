@@ -3,6 +3,7 @@ import type { Transaction } from "@/db/client";
 import { appointmentItems, appointments, customers, staffMembers, timeOff } from "@/db/schema";
 import { pickLocalized, type Locale } from "@/i18n/locales";
 import { addDays, localToUtc, utcToLocal } from "@/modules/booking/time";
+import { NO_SHOW_ALERT } from "@/config/customers";
 
 /**
  * Lectures de l'agenda de la gérante (rôle du tenant).
@@ -16,6 +17,41 @@ export function dayRange(date: string, timezone: string, days = 1) {
     start: localToUtc(date, "00:00", timezone),
     end: localToUtc(addDays(date, days), "00:00", timezone),
   };
+}
+
+/**
+ * Absences récentes de chaque client (rendez-vous marqués « absent » sur les derniers mois) :
+ * l'agenda et la fiche avertissent la gérante au-delà du seuil (configuration).
+ */
+export async function recentNoShows(
+  tx: Transaction,
+  tenantId: string,
+  customerIds: string[],
+  now = new Date(),
+) {
+  const counts = new Map<string, number>();
+  if (customerIds.length === 0) return counts;
+  const since = new Date(now);
+  since.setMonth(since.getMonth() - NO_SHOW_ALERT.months);
+  const rows = await tx
+    .select({
+      customerId: appointments.customerId,
+      count: sql<number>`count(distinct coalesce(${appointments.groupId}, ${appointments.id}))`.mapWith(
+        Number,
+      ),
+    })
+    .from(appointments)
+    .where(
+      and(
+        eq(appointments.tenantId, tenantId),
+        inArray(appointments.customerId, [...new Set(customerIds)]),
+        eq(appointments.status, "no_show"),
+        gte(appointments.startsAt, since),
+      ),
+    )
+    .groupBy(appointments.customerId);
+  for (const row of rows) if (row.customerId) counts.set(row.customerId, row.count);
+  return counts;
 }
 
 export async function listAgenda(
@@ -91,9 +127,16 @@ export async function listAgenda(
       ),
     )
     .orderBy(asc(appointmentItems.position));
+  const noShows = await recentNoShows(
+    tx,
+    tenantId,
+    rows.map((row) => row.customerId),
+  );
   return rows.map((row) => ({
     ...row,
     customerName: [row.customerFirstName, row.customerLastName].filter(Boolean).join(" "),
+    /** Absences récentes du client : avertissement au-delà de `NO_SHOW_ALERT.count`. */
+    customerNoShows: noShows.get(row.customerId) ?? 0,
     services: items
       .filter((item) => item.appointmentId === row.id)
       .map((item) => pickLocalized(item.name, options.locale)),

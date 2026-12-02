@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { AttendanceButtons } from "@/components/manager/AttendanceButtons";
 import { Link } from "@/i18n/navigation";
+import { NoShowBadge } from "./NoShowBadge";
 import type { AgendaAppointment } from "@/modules/agenda/queries";
 import { capitalize } from "@/lib/text";
 
@@ -86,6 +87,7 @@ export async function DayTimeline({
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2">
                   <span className="truncate font-medium text-night">{item.customerName}</span>
+                  <NoShowBadge count={item.customerNoShows} />
                   {next && (
                     <span className="rounded-full bg-accent px-2 py-px text-[0.8125rem] font-medium text-white">
                       {t("today.next")}
@@ -178,7 +180,10 @@ export async function UpcomingList({
                       style={{ backgroundColor: color }}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium text-night">{item.customerName}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate font-medium text-night">{item.customerName}</span>
+                        <NoShowBadge count={item.customerNoShows} />
+                      </span>
                       <span className="block truncate text-sm text-ink-soft">
                         {item.services.join(" + ")}
                       </span>

@@ -30,7 +30,7 @@ import {
   setAttendance,
   updateAppointmentTotal,
 } from "@/modules/agenda/actions";
-import { dayRange, listAgenda, todaySummary } from "@/modules/agenda/queries";
+import { dayRange, listAgenda, recentNoShows, todaySummary } from "@/modules/agenda/queries";
 import { getSlotsForRange, loadBookingContext, onlineStaff } from "@/modules/booking/availability";
 import { createBooking } from "@/modules/booking/create";
 import { updateBookingSettings } from "@/modules/booking/settings";
@@ -215,6 +215,28 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       await asManager(s.id, (tx) => setAttendance(tx, s.id, first.appointmentId, "no_show"));
       const after = await asManager(s.id, (tx) => todaySummary(tx, s.id, TZ, "fr", midday));
       expect(after).toMatchObject({ count: 1, revenueCents: 7000 });
+    });
+  });
+
+  describe("client souvent absent", () => {
+    it("compte les absences des 6 derniers mois, pas les plus anciennes", async () => {
+      const s = await setup();
+      const first = await onlineBooking(s.id, s.massage.id, at("10:00"), "souvent.absente@example.com");
+      const second = await onlineBooking(s.id, s.massage.id, at("14:00"), "souvent.absente@example.com");
+      for (const booking of [first, second])
+        await asManager(s.id, (tx) => setAttendance(tx, s.id, booking.appointmentId, "no_show"));
+      const [row] = await owner
+        .select({ customerId: appointments.customerId })
+        .from(appointments)
+        .where(eq(appointments.id, first.appointmentId));
+      const customerId = row.customerId!;
+      const soon = new Date(at("14:00").getTime() + 30 * 24 * 60 * 60 * 1000);
+      const counted = await asManager(s.id, (tx) => recentNoShows(tx, s.id, [customerId], soon));
+      expect(counted.get(customerId)).toBe(2);
+      // Huit mois plus tard : les absences sont trop anciennes pour compter.
+      const later = new Date(at("14:00").getTime() + 240 * 24 * 60 * 60 * 1000);
+      const old = await asManager(s.id, (tx) => recentNoShows(tx, s.id, [customerId], later));
+      expect(old.get(customerId)).toBeUndefined();
     });
   });
 
