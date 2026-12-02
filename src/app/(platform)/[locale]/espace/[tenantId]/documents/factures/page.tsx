@@ -1,5 +1,5 @@
+import { FeatureLocked } from "@/components/manager/FeatureLocked";
 import { BillingTabs } from "@/components/manager/documents/DocumentsTabs";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { panel } from "@/components/manager/DashboardWidgets";
 import { ui } from "@/components/ui/styles";
@@ -15,7 +15,15 @@ export default async function InvoicesPage({
   searchParams,
 }: PageProps<"/[locale]/espace/[tenantId]/documents/factures">) {
   const page = await managerPage(params, "documents");
-  if (!page.tenant.features.documents) notFound();
+  // Rubrique hors du pack : ce qu'elle apporte et le pack qui la comprend.
+  if (!page.tenant.features.documents)
+    return (
+      <FeatureLocked
+        area="invoices"
+        feature="documents"
+        page={{ ...page, canSeePlans: canAccess(page.space, "owner") }}
+      />
+    );
   const t = await getTranslations("manager.documents.invoices");
   const owner = canAccess(page.space, "owner");
   const heading = (

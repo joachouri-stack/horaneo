@@ -1,3 +1,4 @@
+import { FeatureLocked } from "@/components/manager/FeatureLocked";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { InvoiceForm, type InvoiceDraft } from "@/components/manager/documents/InvoiceForm";
@@ -22,7 +23,15 @@ export default async function NewQuotePage({
   searchParams,
 }: PageProps<"/[locale]/espace/[tenantId]/documents/devis/nouveau">) {
   const page = await managerPage(params, "documents");
-  if (!page.tenant.features.documents || !page.tenant.features.documentQuotes) notFound();
+  // Rubrique hors du pack : ce qu'elle apporte et le pack qui la comprend.
+  if (!page.tenant.features.documents || !page.tenant.features.documentQuotes)
+    return (
+      <FeatureLocked
+        area="quotes"
+        feature="documentQuotes"
+        page={{ ...page, canSeePlans: canAccess(page.space, "owner") }}
+      />
+    );
   const t = await getTranslations("manager.documents.quotes");
   const query = await searchParams;
   const appointmentId = typeof query.rdv === "string" && UUID.test(query.rdv) ? query.rdv : null;

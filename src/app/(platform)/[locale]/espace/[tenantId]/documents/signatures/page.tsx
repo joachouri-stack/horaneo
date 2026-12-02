@@ -1,5 +1,6 @@
+import { canAccess } from "@/modules/team/access";
+import { FeatureLocked } from "@/components/manager/FeatureLocked";
 import { PdfProTabs } from "@/components/manager/documents/DocumentsTabs";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { AssetCreator } from "@/components/manager/documents/AssetCreator";
 import { documentStorage } from "@/lib/storage";
@@ -12,7 +13,15 @@ export default async function SignaturesPage({
   params,
 }: PageProps<"/[locale]/espace/[tenantId]/documents/signatures">) {
   const page = await managerPage(params, "documents");
-  if (!page.tenant.features.documents) notFound();
+  // Rubrique hors du pack : ce qu'elle apporte et le pack qui la comprend.
+  if (!page.tenant.features.documents)
+    return (
+      <FeatureLocked
+        area="pdf"
+        feature="documents"
+        page={{ ...page, canSeePlans: canAccess(page.space, "owner") }}
+      />
+    );
   const t = await getTranslations("manager.documents.assets");
   const previews = await page.db((tx) => assetPreviews(tx, documentStorage(), page.tenantId, page.userId));
   return (

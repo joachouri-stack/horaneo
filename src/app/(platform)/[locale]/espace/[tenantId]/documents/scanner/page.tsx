@@ -1,5 +1,6 @@
+import { canAccess } from "@/modules/team/access";
+import { FeatureLocked } from "@/components/manager/FeatureLocked";
 import { and, eq } from "drizzle-orm";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { DocumentScanner } from "@/components/manager/documents/DocumentScanner";
 import { DOCUMENT_CATEGORY_KEYWORDS, DOCUMENT_DEFAULT_CATEGORIES } from "@/config/documents";
@@ -16,7 +17,15 @@ export default async function DocumentScannerPage({
   searchParams,
 }: PageProps<"/[locale]/espace/[tenantId]/documents/scanner">) {
   const page = await managerPage(params, "documents");
-  if (!page.tenant.features.documents) notFound();
+  // Rubrique hors du pack : ce qu'elle apporte et le pack qui la comprend.
+  if (!page.tenant.features.documents)
+    return (
+      <FeatureLocked
+        area="documents"
+        feature="documents"
+        page={{ ...page, canSeePlans: canAccess(page.space, "owner") }}
+      />
+    );
   const t = await getTranslations("manager.documents");
   const raw = (await searchParams).cliente;
   const customerId = typeof raw === "string" && UUID.test(raw) ? raw : null;

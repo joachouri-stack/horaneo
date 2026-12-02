@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { canAccess } from "@/modules/team/access";
+import { FeatureLocked } from "@/components/manager/FeatureLocked";
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, SelectField, TextArea, TextField, ToggleField } from "@/components/admin/fields";
@@ -22,7 +23,15 @@ export default async function InvoicingSettingsPage({
   params,
 }: PageProps<"/[locale]/espace/[tenantId]/documents/factures/reglages">) {
   const page = await managerPage(params, "owner");
-  if (!page.tenant.features.documents || !page.tenant.features.documentInvoicing) notFound();
+  // Rubrique hors du pack : ce qu'elle apporte et le pack qui la comprend.
+  if (!page.tenant.features.documents || !page.tenant.features.documentInvoicing)
+    return (
+      <FeatureLocked
+        area="invoices"
+        feature="documentInvoicing"
+        page={{ ...page, canSeePlans: canAccess(page.space, "owner") }}
+      />
+    );
   const t = await getTranslations("manager.documents.invoices.settings");
   const settings = await page.db((tx) => invoicingSettings(tx, page.tenantId));
   const { seller } = settings;
