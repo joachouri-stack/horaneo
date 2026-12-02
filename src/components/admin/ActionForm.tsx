@@ -38,8 +38,13 @@ function invalidFields(state: ActionResult<unknown> | null): string[] {
   return state.fields ?? (state.field ? [state.field] : []);
 }
 
-/** Nom lisible d'un champ : son libellé (ou celui de la case à cocher qui l'entoure). */
+/**
+ * Nom lisible d'un champ : son libellé (ou celui de la case à cocher qui l'entoure).
+ * `data-error-label` le remplace quand le libellé est une phrase (case à cocher des conditions).
+ */
 function fieldLabel(element: Element): string {
+  const short = element.getAttribute("data-error-label");
+  if (short) return short;
   const labelled = (element as HTMLInputElement).labels?.[0] ?? element.closest("label");
   return labelled?.textContent?.trim() ?? "";
 }
@@ -130,8 +135,9 @@ export function ActionForm({
             : "inline-flex min-h-11 items-center font-semibold text-night underline disabled:opacity-60";
 
   const list = new Intl.ListFormat(locale, { type: "conjunction" });
+  // Erreur métier sur un seul champ : son message suffit (le champ est déjà montré et sélectionné).
   const alertText =
-    state && !state.ok && labels.length > 0
+    state && !state.ok && labels.length > 0 && (state.error === "invalid" || labels.length > 1)
       ? state.error === "invalid"
         ? t("errors.invalidFields", {
             count: labels.length,
