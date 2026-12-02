@@ -37,7 +37,7 @@ export async function createTenantWithData(db: TestDb, label: string) {
     .insert(s.tenantDomains)
     .values({
       tenantId,
-      hostname: `${tag.toLowerCase()}.horaneo.com`,
+      hostname: `${tag.toLowerCase()}.sirine.pro`,
       type: "subdomain",
       isPrimary: true,
       status: "active",

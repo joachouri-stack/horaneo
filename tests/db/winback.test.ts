@@ -164,7 +164,7 @@ describe.skipIf(!hasTestDatabase)("relance des clients qui ne reviennent plus", 
     const queued = await winbackMessages(s.id);
     expect(
       await dispatchMessages(platform, fake.senders, {
-        productName: "Horaneo",
+        productName: "Sirine",
         appUrl: "http://localhost:3000",
         now: NOW,
         ids: queued.map((row) => row.id),

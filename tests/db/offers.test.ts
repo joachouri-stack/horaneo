@@ -359,13 +359,13 @@ describe.skipIf(!hasTestDatabase)("promotions, cartes cadeaux et avis Google", (
       // La carte au destinataire contient le code ; le reçu, seulement sa fin.
       const rendered = await platform(async (tx) => {
         const giftMail = await renderMessage(tx, scheduled!, {
-          productName: "Horaneo",
+          productName: "Sirine",
           appUrl: "https://x",
           now: NOW,
         });
         const receipt = messages.find((message) => message.templateKey === "customer.gift_card_receipt")!;
         const receiptMail = await renderMessage(tx, receipt, {
-          productName: "Horaneo",
+          productName: "Sirine",
           appUrl: "https://x",
           now: NOW,
         });

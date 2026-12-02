@@ -126,7 +126,7 @@ describe.skipIf(!hasTestDatabase)("espace admin : modules", () => {
       expect(tenant.phone).toBe("+33612345678");
       const [domain] = await owner.select().from(tenantDomains).where(eq(tenantDomains.tenantId, tenant.id));
       expect(domain).toMatchObject({
-        hostname: `${tenant.slug}.horaneo.com`,
+        hostname: `${tenant.slug}.sirine.pro`,
         isPrimary: true,
         status: "active",
       });
@@ -171,7 +171,7 @@ describe.skipIf(!hasTestDatabase)("espace admin : modules", () => {
   });
 
   describe("coordonnées, apparence, statut, pack", () => {
-    it("change l'adresse nom.horaneo.com avec le slug", async () => {
+    it("change l'adresse nom.sirine.pro avec le slug", async () => {
       const tenant = await newTenant();
       const slug = `${tenant.slug}-bis`;
       await platform((tx) =>
@@ -184,7 +184,7 @@ describe.skipIf(!hasTestDatabase)("espace admin : modules", () => {
         }),
       );
       const [domain] = await owner.select().from(tenantDomains).where(eq(tenantDomains.tenantId, tenant.id));
-      expect(domain.hostname).toBe(`${slug}.horaneo.com`);
+      expect(domain.hostname).toBe(`${slug}.sirine.pro`);
     });
 
     it("enregistrer les coordonnées sans les champs GPS ne les efface pas ; avec, les modifie", async () => {
@@ -354,7 +354,7 @@ describe.skipIf(!hasTestDatabase)("espace admin : modules", () => {
       expect(await errorCode(platform((tx) => addCustomDomain(tx, tenant.id, hostname)))).toBe(
         "hostname_taken",
       );
-      expect(await errorCode(platform((tx) => addCustomDomain(tx, tenant.id, "pirate.horaneo.com")))).toBe(
+      expect(await errorCode(platform((tx) => addCustomDomain(tx, tenant.id, "pirate.sirine.pro")))).toBe(
         "hostname_invalid",
       );
 
@@ -363,7 +363,7 @@ describe.skipIf(!hasTestDatabase)("espace admin : modules", () => {
       let domains = await owner.select().from(tenantDomains).where(eq(tenantDomains.tenantId, tenant.id));
       expect(domains.find((d) => d.isPrimary)?.hostname).toBe(hostname);
 
-      // Passage au Basic : le site revient sur nom.horaneo.com.
+      // Passage au Basic : le site revient sur nom.sirine.pro.
       await platform((tx) => changePlan(tx, tenant.id, "basic"));
       domains = await owner.select().from(tenantDomains).where(eq(tenantDomains.tenantId, tenant.id));
       expect(domains.find((d) => d.isPrimary)?.type).toBe("subdomain");

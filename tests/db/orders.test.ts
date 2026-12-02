@@ -96,7 +96,7 @@ describe.skipIf(!hasTestDatabase)("commandes", () => {
       .filter((row) => (row.data as { orderId?: string }).orderId === orderId)
       .map((row) => row.id);
     return dispatchMessages(platform, fake.senders, {
-      productName: "Horaneo",
+      productName: "Sirine",
       appUrl: "https://app.test",
       now: START,
       ids,
@@ -360,7 +360,7 @@ describe.skipIf(!hasTestDatabase)("commandes", () => {
         .limit(1);
       expect(row.data).toMatchObject({ name: "Nora Benali", phone: "+33612345678", planCode: "signature" });
       await dispatchMessages(platform, fake.senders, {
-        productName: "Horaneo",
+        productName: "Sirine",
         appUrl: "https://app.test",
         now: START,
         ids: [row.id],
