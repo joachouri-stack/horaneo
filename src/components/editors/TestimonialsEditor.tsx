@@ -5,6 +5,7 @@ import { Hidden, Section, StarRating, TextArea, TextField, ToggleField } from "@
 import { pickLocalized } from "@/i18n/locales";
 import type { ActionResult } from "@/lib/actions/result";
 import type { listTestimonials } from "@/modules/content/testimonials";
+import { TEXT_LIMITS } from "@/config/text-limits";
 
 type Action = (previous: ActionResult<unknown> | null, data: FormData) => Promise<ActionResult<unknown>>;
 
@@ -53,7 +54,14 @@ export async function TestimonialsEditor({
       />
       <StarRating name="rating" legend={t("rating")} defaultValue={item.rating} idPrefix={prefix} />
       <div className="sm:col-span-2">
-        <TextArea id={`${prefix}-text`} name="text" label={t("text")} defaultValue={item.text} required />
+        <TextArea
+          id={`${prefix}-text`}
+          name="text"
+          label={t("text")}
+          defaultValue={item.text}
+          maxLength={TEXT_LIMITS.testimonialText}
+          required
+        />
       </div>
       <div className="sm:col-span-2">
         <ToggleField name="isPublished" label={t("published")} defaultChecked={item.isPublished} />

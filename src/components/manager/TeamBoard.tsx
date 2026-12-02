@@ -9,6 +9,7 @@ import type { listServices } from "@/modules/catalog/services";
 import type { listStaff } from "@/modules/team/staff";
 import { DASH_ICONS, DashIcon, panel } from "./DashboardWidgets";
 import { initials } from "./DayTimeline";
+import { TEXT_LIMITS } from "@/config/text-limits";
 
 type Action = (previous: ActionResult<unknown> | null, data: FormData) => Promise<ActionResult<unknown>>;
 type Staff = Awaited<ReturnType<typeof listStaff>>;
@@ -231,6 +232,7 @@ export async function StaffFields({
         label={tAdmin("bio")}
         hint={t("bioHint")}
         defaultValue={member.bio}
+        maxLength={TEXT_LIMITS.staffBio}
         rows={5}
       />
       {services.length > 0 && (

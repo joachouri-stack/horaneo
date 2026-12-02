@@ -80,10 +80,11 @@ export function ActionForm({
   const fieldErrors = useMemo(
     () =>
       Object.fromEntries(
-        fields.map((field) => [
-          field,
-          state && !state.ok && state.error === "invalid" ? t("errors.fieldInvalid") : errorText,
-        ]),
+        fields.map((field) => {
+          if (!state || state.ok || state.error !== "invalid") return [field, errorText];
+          const max = state.maxLengths?.[field];
+          return [field, max ? t("errors.fieldTooLong", { max }) : t("errors.fieldInvalid")];
+        }),
       ),
     [fields, state, errorText, t],
   );
@@ -135,11 +136,14 @@ export function ActionForm({
             : "inline-flex min-h-11 items-center font-semibold text-night underline disabled:opacity-60";
 
   const list = new Intl.ListFormat(locale, { type: "conjunction" });
+  // Tous les champs en erreur sont trop longs : le message le dit, au lieu de « vide ou mal rempli ».
+  const allTooLong =
+    !!state && !state.ok && fields.length > 0 && fields.every((field) => state.maxLengths?.[field]);
   // Erreur métier sur un seul champ : son message suffit (le champ est déjà montré et sélectionné).
   const alertText =
     state && !state.ok && labels.length > 0 && (state.error === "invalid" || labels.length > 1)
       ? state.error === "invalid"
-        ? t("errors.invalidFields", {
+        ? t(allTooLong ? "errors.tooLongFields" : "errors.invalidFields", {
             count: labels.length,
             fields: list.format(labels.map((label) => t("common.quoted", { text: label }))),
           })

@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { SelectField, TextArea, TextField } from "@/components/admin/fields";
 import { birthMonthNames } from "@/modules/customers/birthday";
+import { TEXT_LIMITS } from "@/config/text-limits";
 
 type Customer = {
   firstName: string;
@@ -63,6 +64,7 @@ export async function CustomerFields({ customer }: { customer?: Customer }) {
           label={tCustomers("notes")}
           hint={tCustomers("notesHint")}
           defaultValue={customer?.notes}
+          maxLength={TEXT_LIMITS.customerNotes}
           rows={3}
         />
       </div>

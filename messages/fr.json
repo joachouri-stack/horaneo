@@ -3027,6 +3027,8 @@
     "option_unavailable": "Cette option n'est pas encore disponible à la commande.",
     "option_monthly_only": "Les options se facturent chaque mois : elles ne sont pas disponibles avec le paiement à l'année.",
     "fieldInvalid": "Ce champ est vide ou mal rempli.",
+    "fieldTooLong": "Trop long : {max} caractères au plus.",
+    "tooLongFields": "{count, plural, one {Le champ {fields} est trop long : raccourcissez-le.} other {Les champs {fields} sont trop longs : raccourcissez-les.}}",
     "invalidFields": "{count, plural, one {Vérifiez le champ {fields} : il est vide ou mal rempli.} other {Vérifiez les champs {fields} : ils sont vides ou mal remplis.}}",
     "fieldsConcerned": "{count, plural, one {Champ concerné : {fields}.} other {Champs concernés : {fields}.}}",
     "shop_order_not_modifiable": "Cette commande ne peut plus être modifiée.",

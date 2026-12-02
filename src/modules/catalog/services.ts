@@ -8,6 +8,7 @@ import { CATEGORY_ICONS } from "./icons";
 import { reorderedPositions } from "@/modules/ordering";
 import { AppError } from "@/modules/errors";
 import { assertQuota } from "@/modules/quotas";
+import { TEXT_LIMITS } from "@/config/text-limits";
 
 /** Catégories et prestations d'un établissement. */
 
@@ -24,9 +25,9 @@ async function tenantInfo(tx: Transaction, tenantId: string) {
 
 export const categoryInput = z.object({
   name: z.string().trim().min(1).max(80),
-  description: z.string().trim().max(1000).optional(),
+  description: z.string().trim().max(TEXT_LIMITS.serviceDescription).optional(),
   /** Absent : inchangé. */
-  details: z.string().trim().max(3000).optional(),
+  details: z.string().trim().max(TEXT_LIMITS.categoryDetails).optional(),
   /** Absent : inchangé. */
   icon: z.enum(CATEGORY_ICONS).nullable().optional(),
   isFeatured: z.boolean().optional(),
@@ -171,7 +172,7 @@ export const costInput = z
 
 export const serviceInput = z.object({
   name: z.string().trim().min(1).max(100),
-  description: z.string().trim().max(1000).optional(),
+  description: z.string().trim().max(TEXT_LIMITS.serviceDescription).optional(),
   categoryId: z.uuid().nullable().optional(),
   durationMinutes: z.coerce.number().int().min(5).max(1440),
   bufferMinutes: z.coerce.number().int().min(0).max(240).default(0),
