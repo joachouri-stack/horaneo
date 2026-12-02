@@ -33,6 +33,9 @@ const card = "rounded-site border border-site-border bg-site-card p-5 sm:p-6";
 const pill =
   "inline-flex min-h-11 items-center justify-center rounded-full px-5 font-semibold transition hover:-translate-y-0.5";
 
+/** Rendez-vous passés affichés d'emblée ; les plus anciens se déplient. */
+const HISTORY_SHOWN = 5;
+
 /**
  * Espace des clientes (/mes-rendez-vous) : connexion par lien ou code, puis
  * rendez-vous à venir, avantages (fidélité, cartes cadeaux) et historique, pour
@@ -118,6 +121,39 @@ export default async function CustomerSpacePage({ params }: PageProps<"/sites/[t
       space.past.map((item) => ({ ...item, businessName: space.businessName, businessId: space.businessId })),
     )
     .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime());
+  /** Un rendez-vous passé : prestations, date, et « Réserver à nouveau ». */
+  const pastItem = (item: (typeof past)[number]) => (
+    <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+      <div className="min-w-0">
+        <p className="font-semibold">{serviceNames(item)}</p>
+        <p className="text-sm text-site-muted">
+          {date(item.startsAt)} · {who(item)}
+          {item.beneficiaryName && ` · ${t("for", { name: item.beneficiaryName })}`}
+        </p>
+        {/* Seul un rendez-vous manqué est signalé : les autres sont passés, c'est l'historique. */}
+        {item.status === "no_show" && (
+          <p className="text-xs font-semibold uppercase tracking-wide text-site-muted">
+            {t("status.no_show")}
+          </p>
+        )}
+      </div>
+      {item.rebook ? (
+        <Link
+          href={`${SITE_PATHS.booking}?prestation=${item.rebook.serviceId}${item.rebook.staffId ? `&membre=${item.rebook.staffId}` : ""}&reprise=1`}
+          className={`${pill} bg-site-surface text-site-accent`}
+        >
+          {t("rebook")}
+        </Link>
+      ) : (
+        <Link
+          href={`${SITE_PATHS.booking}?avec=${item.businessId}`}
+          className={`${pill} border border-site-border text-site-text`}
+        >
+          {t("seeServices")}
+        </Link>
+      )}
+    </li>
+  );
   const perks = spaces.filter((space) => space.loyalty || (space.giftCards && space.giftCards.length > 0));
   const pending = [...new Set(spaces.flatMap((space) => space.pendingRequests))];
   // Entreprises qui souhaitent l'anniversaire de leurs clientes : la date se donne ou se change ici.
@@ -350,40 +386,22 @@ export default async function CustomerSpacePage({ params }: PageProps<"/sites/[t
         {past.length === 0 ? (
           <p className="text-site-muted">{t("noHistory")}</p>
         ) : (
-          <ul className={`${card} divide-y divide-site-border !py-1`}>
-            {past.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-                <div className="min-w-0">
-                  <p className="font-semibold">{serviceNames(item)}</p>
-                  <p className="text-sm text-site-muted">
-                    {date(item.startsAt)} · {who(item)}
-                    {item.beneficiaryName && ` · ${t("for", { name: item.beneficiaryName })}`}
-                  </p>
-                  {/* Seul un rendez-vous manqué est signalé : les autres sont passés, c'est l'historique. */}
-                  {item.status === "no_show" && (
-                    <p className="text-xs font-semibold uppercase tracking-wide text-site-muted">
-                      {t("status.no_show")}
-                    </p>
-                  )}
-                </div>
-                {item.rebook ? (
-                  <Link
-                    href={`${SITE_PATHS.booking}?prestation=${item.rebook.serviceId}${item.rebook.staffId ? `&membre=${item.rebook.staffId}` : ""}&reprise=1`}
-                    className={`${pill} bg-site-surface text-site-accent`}
-                  >
-                    {t("rebook")}
-                  </Link>
-                ) : (
-                  <Link
-                    href={`${SITE_PATHS.booking}?avec=${item.businessId}`}
-                    className={`${pill} border border-site-border text-site-text`}
-                  >
-                    {t("seeServices")}
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className={`${card} divide-y divide-site-border !py-1`}>
+              {past.slice(0, HISTORY_SHOWN).map(pastItem)}
+            </ul>
+            {/* Les plus anciens : repliés, la page reste courte jusqu'à l'anniversaire et aux données. */}
+            {past.length > HISTORY_SHOWN && (
+              <details className="group">
+                <summary className="cursor-pointer list-none py-2 text-sm font-semibold text-site-accent underline underline-offset-4 group-open:hidden [&::-webkit-details-marker]:hidden">
+                  {t("historyMore", { count: past.length - HISTORY_SHOWN })}
+                </summary>
+                <ul className={`${card} divide-y divide-site-border !py-1`}>
+                  {past.slice(HISTORY_SHOWN).map(pastItem)}
+                </ul>
+              </details>
+            )}
+          </>
         )}
       </section>
 
