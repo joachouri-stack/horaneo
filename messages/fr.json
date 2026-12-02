@@ -3604,7 +3604,6 @@
       "search": "Nom, téléphone, e-mail",
       "empty": "Aucun client trouvé.",
       "new": "Nouveau client",
-      "lastVisit": "Dernière visite : {date}",
       "never": "Pas encore venu",
       "visits": "Visites",
       "noShows": "Absences",

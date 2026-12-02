@@ -972,12 +972,14 @@ async function renderCustomer(
   const greeting = t("notifications.common.hello", { name: info.customer.firstName });
   const manageUrl = `${siteUrl}${SITE_PATHS.appointment}/${manageTokenFor(a.id)}`;
   // « Répondez à cet e-mail » seulement si les réponses arrivent bien à l'établissement.
+  // Numéro en espaces insécables : jamais coupé en fin de ligne (« 04 72 00 » / « 00 00 »).
+  const phone = formatPhone(tenant.phone, tenant.country).replace(/ /g, "\u00a0");
   const contact = tenant.email
     ? tenant.phone
-      ? t("notifications.common.contact", { phone: formatPhone(tenant.phone, tenant.country) })
+      ? t("notifications.common.contact", { phone })
       : t("notifications.common.contactEmail")
     : tenant.phone
-      ? t("notifications.common.contactPhone", { phone: formatPhone(tenant.phone, tenant.country) })
+      ? t("notifications.common.contactPhone", { phone })
       : null;
   const rebook = { label: t("notifications.common.rebook"), url: `${siteUrl}${SITE_PATHS.booking}` };
   const manageAction = { label: t("notifications.common.manage"), url: manageUrl };
