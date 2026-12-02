@@ -25,7 +25,7 @@ import { getPlatformSetting } from "@/modules/settings";
 import { env } from "@/config/env";
 import { recentEmails } from "@/modules/messages/health";
 import { demoTenantWarning } from "@/modules/site/demo";
-import { listShowcase, SHOWCASE_MAX } from "@/modules/showcase/showcase";
+import { listShowcase, SHOWCASE_MAX, SHOWCASE_QUOTE_MAX } from "@/modules/showcase/showcase";
 import { addShowcaseAction, removeShowcaseAction, saveSettingsAction } from "./actions";
 
 const TABS = ["prix", "site", "messages", "technique"] as const;
@@ -456,6 +456,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                   label={t("showcase.quote")}
                   hint={t("showcase.quoteHint")}
                   rows={3}
+                  maxLength={SHOWCASE_QUOTE_MAX}
                   required
                 />
               </ActionForm>

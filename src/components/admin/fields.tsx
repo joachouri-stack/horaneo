@@ -77,10 +77,14 @@ export function TextField({
 export function TextArea({
   defaultValue,
   rows = 4,
+  maxLength,
   ...props
-}: BaseProps & { defaultValue?: string | null; rows?: number }) {
+}: BaseProps & { defaultValue?: string | null; rows?: number; maxLength?: number }) {
   const id = props.id ?? `f-${props.name}`;
   const error = useFieldError(props.name, id);
+  // Avec une longueur maximale : compteur sous le champ, en rouge au-delà (le texte collé n'est pas coupé).
+  const [length, setLength] = useState((defaultValue ?? "").length);
+  const over = maxLength !== undefined && length > maxLength;
   return (
     <div>
       <label htmlFor={id} className={ui.label}>
@@ -92,9 +96,18 @@ export function TextArea({
         rows={rows}
         required={props.required}
         defaultValue={defaultValue ?? undefined}
+        onChange={maxLength === undefined ? undefined : (event) => setLength(event.target.value.length)}
         className={ui.input}
         {...error.attributes}
       />
+      {maxLength !== undefined && (
+        <p
+          aria-live="polite"
+          className={`mt-1 text-right text-sm tabular-nums ${over ? "font-semibold text-danger" : "text-ink/70"}`}
+        >
+          {length} / {maxLength}
+        </p>
+      )}
       {error.message}
       <Hint text={props.hint} />
     </div>
