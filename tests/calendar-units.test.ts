@@ -73,7 +73,7 @@ describe("format iCalendar", () => {
       now: new Date("2026-10-05T07:00:00Z"),
       events: [
         {
-          uid: "abc@horaneo.com",
+          uid: "abc@sirine.pro",
           start: new Date("2026-10-06T08:00:00Z"),
           end: new Date("2026-10-06T09:00:00Z"),
           summary: "Camille Martin · Massage",

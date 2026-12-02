@@ -190,11 +190,11 @@ describe("e-mail avec bouton", () => {
       brandName: "<b>Marque</b>",
       title: "Titre",
       paragraphs: ["Bonjour"],
-      action: { label: "Ouvrir", url: "https://horaneo.com/x?a=1&b=2" },
+      action: { label: "Ouvrir", url: "https://sirine.pro/x?a=1&b=2" },
       footer: "Pied",
     });
     expect(html).not.toContain("<b>Marque</b>");
-    expect(html).toContain("https://horaneo.com/x?a=1&amp;b=2");
-    expect(text).toContain("Ouvrir : https://horaneo.com/x?a=1&b=2");
+    expect(html).toContain("https://sirine.pro/x?a=1&amp;b=2");
+    expect(text).toContain("Ouvrir : https://sirine.pro/x?a=1&b=2");
   });
 });
