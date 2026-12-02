@@ -46,6 +46,7 @@ const ICONS = {
   forms: "M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M8 11h8M8 15h8M8 19h5",
   pdf: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 18l2.5-.5 5-5a1.4 1.4 0 0 0-2-2l-5 5z",
   billing: "M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4",
+  notes: "M4 4h16v12l-4 4H4zM16 20v-4h4M8 9h8M8 13h5",
 } as const;
 
 type Key = keyof typeof ICONS;
@@ -64,6 +65,7 @@ const GROUPS: { key: "activity" | "documents" | "sell" | "account" | "support"; 
     key: "activity",
     items: [
       { key: "stats", href: "/plus/statistiques", area: "stats" },
+      { key: "notes", href: "/plus/notes", area: "agenda" },
       { key: "team", href: "/plus/equipe", area: "owner" },
       { key: "unavailability", href: "/indisponibilites", area: "agenda" },
       { key: "calendar", href: "/plus/agenda-telephone", area: "owner" },
