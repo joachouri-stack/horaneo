@@ -14,7 +14,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { z } from "zod";
-import { CUSTOMER_SEGMENTS } from "@/config/customers";
+import { CUSTOMER_SEGMENTS, NO_SHOW_ALERT } from "@/config/customers";
 import type { Transaction } from "@/db/client";
 import {
   appointmentItems,
@@ -107,7 +107,7 @@ export async function findSamePerson(
   return row ?? null;
 }
 
-export const CUSTOMER_SEGMENT_KEYS = ["all", "loyal", "new", "inactive", "blocked"] as const;
+export const CUSTOMER_SEGMENT_KEYS = ["all", "loyal", "new", "inactive", "absent", "blocked"] as const;
 /** Tris du fichier clients : par nom, par dernière visite (récente d'abord), par montant dépensé. */
 export const CUSTOMER_SORT_KEYS = ["name", "lastVisit", "spent"] as const;
 export type CustomerSort = (typeof CUSTOMER_SORT_KEYS)[number];
@@ -126,6 +126,10 @@ export async function customerDirectory(
   input: { query?: string; segment?: CustomerSegment; sort?: CustomerSort; now: Date; limit?: number },
 ) {
   const { loyalVisits, newDays, inactiveDays } = CUSTOMER_SEGMENTS;
+  // Souvent absent : même seuil et même période que l'avertissement de l'agenda.
+  const absentSince = new Date(input.now);
+  absentSince.setMonth(absentSince.getMonth() - NO_SHOW_ALERT.months);
+  const absentFrom = sql`${absentSince.toISOString()}::timestamptz`;
   const day = 24 * 60 * 60 * 1000;
   // Dates passées en texte : le pilote ne convertit pas un Date dans une requête SQL brute.
   const now = sql`${input.now.toISOString()}::timestamptz`;
@@ -144,6 +148,10 @@ export async function customerDirectory(
         "spent_cents",
       ),
       lastVisit: sql<string | null>`max(${appointments.startsAt}) filter (where ${past})`.as("last_visit"),
+      recentNoShows:
+        sql<number>`count(distinct coalesce(${appointments.groupId}, ${appointments.id})) filter (where ${appointments.status} = 'no_show' and ${appointments.startsAt} >= ${absentFrom})`.as(
+          "recent_no_shows",
+        ),
       nextVisit: sql<
         string | null
       >`min(${appointments.startsAt}) filter (where ${appointments.status} in ('pending_payment','confirmed') and ${appointments.startsAt} > ${now})`.as(
@@ -161,6 +169,7 @@ export async function customerDirectory(
     // Une cliente déjà fidèle n'est plus « nouvelle », même si sa fiche est récente.
     new: sql`${customers.createdAt} >= ${newSince} and ${visits} < ${loyalVisits}`,
     inactive: sql`${visits} > 0 and ${stats.lastVisit} < ${inactiveBefore} and ${stats.nextVisit} is null`,
+    absent: sql`coalesce(${stats.recentNoShows}, 0) >= ${NO_SHOW_ALERT.count}`,
     blocked: sql`${customers.blockedAt} is not null`,
   };
 
@@ -205,6 +214,7 @@ export async function customerDirectory(
       loyal: sql<boolean>`${segments.loyal}`,
       isNew: sql<boolean>`${segments.new}`,
       inactive: sql<boolean>`coalesce(${segments.inactive}, false)`,
+      absent: sql<boolean>`${segments.absent}`,
     })
     .from(customers)
     .leftJoin(stats, eq(stats.customerId, customers.id))
@@ -232,6 +242,7 @@ export async function customerDirectory(
       loyal: sql<number>`count(*) filter (where ${segments.loyal})`,
       new: sql<number>`count(*) filter (where ${segments.new})`,
       inactive: sql<number>`count(*) filter (where ${segments.inactive})`,
+      absent: sql<number>`count(*) filter (where ${segments.absent})`,
       blocked: sql<number>`count(*) filter (where ${segments.blocked})`,
     })
     .from(customers)
@@ -253,6 +264,7 @@ export async function customerDirectory(
       loyal: Number(counts.loyal),
       new: Number(counts.new),
       inactive: Number(counts.inactive),
+      absent: Number(counts.absent),
       blocked: Number(counts.blocked),
     },
   };

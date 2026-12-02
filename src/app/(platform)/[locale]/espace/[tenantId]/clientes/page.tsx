@@ -13,7 +13,7 @@ import {
   type CustomerSort,
 } from "@/modules/customers/customers";
 import { formatPhone } from "@/modules/phone";
-import { CUSTOMER_SEGMENTS } from "@/config/customers";
+import { CUSTOMER_SEGMENTS, NO_SHOW_ALERT } from "@/config/customers";
 import { CustomerListControls } from "@/components/manager/CustomerListControls";
 
 /** Fiches affichées d'abord, puis ajoutées à chaque « Afficher plus » (plafond pour le téléphone). */
@@ -28,6 +28,7 @@ const BADGES = {
   loyal: "bg-accent-soft text-accent-strong",
   new: "bg-mist-50 text-ink-soft ring-1 ring-inset ring-hairline",
   inactive: "bg-mist-50 text-ink-soft ring-1 ring-inset ring-hairline",
+  absent: "bg-[#fdf3e2] text-[#8a5212]",
   blocked: "bg-danger-soft text-danger-ink",
 } as const;
 
@@ -114,7 +115,8 @@ export default async function CustomersPage({
         group={segment}
         sort={sort}
         groups={CUSTOMER_SEGMENT_KEYS.filter(
-          (key) => key !== "blocked" || counts.blocked > 0 || segment === key,
+          // Bloqués, souvent absents : proposés seulement s'il y en a.
+          (key) => (key !== "blocked" && key !== "absent") || counts[key] > 0 || segment === key,
         ).map((key) => ({
           value: key,
           label: `${t(`filter.${key}`, { months: inactiveMonths })} (${counts[key]})`,
@@ -133,6 +135,8 @@ export default async function CustomersPage({
             visits: CUSTOMER_SEGMENTS.loyalVisits,
             days: CUSTOMER_SEGMENTS.newDays,
             months: inactiveMonths,
+            absences: NO_SHOW_ALERT.count,
+            absentMonths: NO_SHOW_ALERT.months,
           })}
           {segment === "inactive" && (
             <>
@@ -176,16 +180,18 @@ export default async function CustomersPage({
           <ul className="divide-y divide-hairline">
             {list.map((customer) => {
               const name = [customer.firstName, customer.lastName].filter(Boolean).join(" ");
-              // Une seule étiquette : bloqué d'abord, puis à relancer, fidèle, nouvelle.
+              // Une seule étiquette : bloqué d'abord, puis souvent absent, à relancer, fidèle, nouveau.
               const badge = customer.blocked
                 ? "blocked"
-                : customer.inactive
-                  ? "inactive"
-                  : customer.loyal
-                    ? "loyal"
-                    : customer.isNew
-                      ? "new"
-                      : null;
+                : customer.absent
+                  ? "absent"
+                  : customer.inactive
+                    ? "inactive"
+                    : customer.loyal
+                      ? "loyal"
+                      : customer.isNew
+                        ? "new"
+                        : null;
               return (
                 <li key={customer.id}>
                   <Link

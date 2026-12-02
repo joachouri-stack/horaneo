@@ -3654,12 +3654,14 @@
         "loyal": "Fidèles",
         "new": "Nouveaux",
         "inactive": "Pas revenus depuis {months} mois",
+        "absent": "Souvent absents",
         "blocked": "Bloqués"
       },
       "badge": {
         "loyal": "Fidèle",
         "new": "Nouveau",
         "inactive": "Pas revenu",
+        "absent": "Souvent absent",
         "blocked": "Bloqué"
       },
       "colCustomer": "Client",
@@ -3763,6 +3765,7 @@
         "loyal": "Clients venus au moins {visits} fois.",
         "new": "Clients ajoutés il y a moins de {days} jours.",
         "inactive": "Clients déjà venus, pas revenus depuis {months} mois et sans rendez-vous prévu. Ils sont rangés ici automatiquement.",
+        "absent": "Clients absents à au moins {absences} rendez-vous ces {absentMonths} derniers mois : pensez à confirmer leurs rendez-vous ou à demander un acompte.",
         "blocked": "Clients qui ne peuvent plus réserver en ligne."
       },
       "winbackLink": "Ils peuvent recevoir automatiquement l'e-mail « Vous nous manquez » : régler la relance",
