@@ -49,6 +49,8 @@ const envSchema = z.object({
   APPLE_CLIENT_SECRET: z.string().min(1).optional(),
   /** En-têtes donnant l'adresse IP réelle du visiteur (limitation des tentatives). */
   CLIENT_IP_HEADERS: z.string().default("x-forwarded-for"),
+  /** Adresses de Cloudflare (CIDR séparés par des virgules) ; vide : liste de src/config/proxies.ts. */
+  CLOUDFLARE_IP_RANGES: z.string().optional(),
 
   // Stockage des fichiers (Cloudflare R2 ; sinon dossier local en développement)
   R2_ACCOUNT_ID: z.string().min(1).optional(),

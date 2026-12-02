@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { withTenant } from "@/db/access";
 import { storage } from "@/lib/storage";
-import { publicLimits } from "@/lib/site/current";
+import { attemptForContacts, publicLimits } from "@/lib/site/current";
 import { openShop } from "@/lib/site/shop";
 import { AppError, type AppErrorCode } from "@/modules/errors";
 import { sendQueuedSoon } from "@/lib/jobs/tick";
@@ -122,6 +122,8 @@ export async function startCheckoutAction(
   return run(async () => {
     const { site, businessId, locale } = await openShop(business);
     if (!publicLimits.booking.attempt(site.ip)) throw new AppError("rate_limited");
+    if (!site.preview && !attemptForContacts(site.tenantId, [raw.customerEmail, raw.customerPhone]))
+      throw new AppError("rate_limited");
     return withTenant(
       site.tenantId,
       (tx) => startShopCheckout(tx, site.tenantId, { ...raw, locale }, paymentGateway()),

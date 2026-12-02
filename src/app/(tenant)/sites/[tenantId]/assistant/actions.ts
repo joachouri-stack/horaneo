@@ -34,6 +34,7 @@ export async function askAssistantAction(raw: z.input<typeof chatInput>): Promis
     // (refusée s'il est atteint), et un jeton est remis pour les questions suivantes.
     let conversation = raw.conversation ?? "";
     if (isNewConversation(raw) || !isValidConversation(conversation, site.tenantId)) {
+      if (!publicLimits.chatNewPerSite.attempt(site.tenantId)) throw new AppError("rate_limited");
       await withPlatform((tx) => consumeQuota(tx, site.tenantId, "aiChatConversations"));
       conversation = conversationToken(site.tenantId);
     }
