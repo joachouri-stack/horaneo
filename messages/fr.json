@@ -1465,6 +1465,7 @@
       "shopWithdrawal": "{mode, select, pickup {Vous disposez de 14 jours après le retrait} other {Vous disposez de 14 jours après le retrait ou la réception}} pour changer d'avis (droit de rétractation), sauf exceptions prévues par la loi (par exemple un produit d'hygiène descellé). Contactez {name} pour le retour et le remboursement."
     },
     "offers": {
+      "label": "Offres du moment",
       "banner": "Offre du moment : {title}, jusqu'au {date}",
       "cta": "En profiter",
       "was": "au lieu de {price}",
@@ -1607,6 +1608,7 @@
     },
     "sms": "SMS",
     "smsNumber": "Envoyer un SMS au {phone}",
+    "bookBarLabel": "Réserver ou nous contacter",
     "errors": {
       "invalid": "Vérifiez vos informations (e-mail, téléphone) puis réessayez.",
       "not_found": "Ce rendez-vous est introuvable. Utilisez le lien du dernier e-mail reçu.",

@@ -22,11 +22,16 @@ export async function ServiceAccordion({
   site,
   businessId,
   openFirst = true,
+  headingLevel = 2,
 }: {
   site: Site;
   businessId: string;
   openFirst?: boolean;
+  /** Niveau de titre des catégories (2 sous le titre de la page, 3 sous celui d'une professionnelle). */
+  headingLevel?: 2 | 3;
 }) {
+  // Nom d'une prestation : un niveau sous celui de sa catégorie.
+  const ServiceHeading = headingLevel === 2 ? "h3" : "h4";
   const t = await getTranslations("site.atelier");
   const tServices = await getTranslations("site.services");
   const tOffers = await getTranslations("site.offers");
@@ -80,7 +85,12 @@ export async function ServiceAccordion({
             {/* Titre de la catégorie : grand, en gras, souligné d'un trait de la couleur du site. */}
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-3">
-                <span className="font-site-display text-[1.9rem] leading-tight font-semibold tracking-[-0.01em] text-site-heading sm:text-[2.2rem]">
+                {/* Rôle de titre : une vraie balise de titre n'a pas sa place dans ce bouton. */}
+                <span
+                  role="heading"
+                  aria-level={headingLevel}
+                  className="font-site-display text-[1.9rem] leading-tight font-semibold tracking-[-0.01em] text-site-heading sm:text-[2.2rem]"
+                >
                   {group.name}
                 </span>
                 {group.featured && <Tag>{t("speciality")}</Tag>}
@@ -109,9 +119,9 @@ export async function ServiceAccordion({
                 ? formatMoney(service.promo.referenceCents, service.currency, site.locale)
                 : null;
               const name = (
-                <h3 className="font-site-body text-[1.08rem] leading-snug font-semibold text-site-heading sm:text-[1.15rem]">
+                <ServiceHeading className="font-site-body text-[1.08rem] leading-snug font-semibold text-site-heading sm:text-[1.15rem]">
                   {service.name}
-                </h3>
+                </ServiceHeading>
               );
               return (
                 <li

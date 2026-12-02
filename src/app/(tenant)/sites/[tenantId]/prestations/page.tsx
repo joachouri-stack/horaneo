@@ -52,7 +52,7 @@ export default async function ServicesPage({ params }: PageProps<"/sites/[tenant
                 </PillLink>
               )}
             </div>
-            <ServiceAccordion site={site} businessId={business.id} openFirst={false} />
+            <ServiceAccordion site={site} businessId={business.id} openFirst={false} headingLevel={3} />
           </section>
         ))}
       </main>

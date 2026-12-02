@@ -14,7 +14,10 @@ export function MobileBookBarSwitch({
   fallback,
   pages,
   hiddenOn,
+  label,
 }: {
+  /** Nom de la barre pour la lecture vocale (« Réserver ou nous contacter »). */
+  label: string;
   mode: "call" | "sms";
   fallback: BookBarVariant | null;
   pages: { path: string; variant: BookBarVariant }[];
@@ -29,7 +32,10 @@ export function MobileBookBarSwitch({
     pages.find((page) => pathname === page.path || pathname.endsWith(page.path))?.variant ?? fallback;
   if (!bar) return null;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-site-border bg-site-bg/95 px-4 py-3 backdrop-blur sm:hidden">
+    <aside
+      aria-label={label}
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-site-border bg-site-bg/95 px-4 py-3 backdrop-blur sm:hidden"
+    >
       <div className="flex gap-3">
         {bar.phone && (
           <a
@@ -56,6 +62,6 @@ export function MobileBookBarSwitch({
         )}
         <BookButton href={bar.cta.href} label={bar.cta.label} size="md" className="flex-1" />
       </div>
-    </div>
+    </aside>
   );
 }
