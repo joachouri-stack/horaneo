@@ -19,14 +19,14 @@ export async function AssetList({
   const t = await getTranslations("manager.documents.assets");
   if (items.length === 0) return <p className={`${panel} text-ink-soft`}>{t(`none.${kind}`)}</p>;
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {items.map((item) => (
-        <li key={item.id} className={`${panel} flex items-center gap-4`}>
+        <li key={item.id} className={`${panel} flex min-w-0 items-center gap-3 sm:gap-4`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- image privée en data URL */}
           <img
             src={item.src}
             alt={item.name}
-            className="h-16 w-32 shrink-0 rounded-lg border border-hairline bg-[repeating-conic-gradient(#f1f3f9_0_25%,#fff_0_50%)] bg-[length:12px_12px] object-contain"
+            className="h-16 w-24 shrink-0 rounded-lg min-[400px]:w-32 border border-hairline bg-[repeating-conic-gradient(#f1f3f9_0_25%,#fff_0_50%)] bg-[length:12px_12px] object-contain"
           />
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium text-night">{item.name}</p>
