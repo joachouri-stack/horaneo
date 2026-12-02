@@ -881,7 +881,7 @@
       "items": {
         "choose": {
           "title": "Vous choisissez votre pack",
-          "text": "La commande se fait en ligne en quelques minutes. {trial, select, yes {Rien n'est prélevé pendant l'essai gratuit.} other {Le paiement est sécurisé par carte.}}"
+          "text": "La commande se fait en ligne en quelques minutes. {trial, select, yes {Rien n'est prélevé pendant l'essai gratuit.} other {Le paiement est sécurisé par carte.}}{free, select, yes { Sans engagement : vous résiliez quand vous voulez, depuis votre espace.} other {}}"
         },
         "create": {
           "title": "Nous créons votre site",
