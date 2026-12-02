@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { askAssistantAction } from "@/app/(tenant)/sites/[tenantId]/assistant/actions";
 import type { BookingLink } from "@/modules/chatbot/tools";
+import { OPEN_CHAT_EVENT } from "./chat-event";
 
 type Turn = { role: "user" | "assistant"; content: string; links?: BookingLink[] };
 
@@ -21,6 +22,12 @@ export function ChatWidget({ businessName, contact }: { businessName: string; co
   const t = useTranslations("site.chat");
   const tErrors = useTranslations("errors");
   const [open, setOpen] = useState(false);
+  // Téléphone : la barre du bas a son propre bouton « Une question ? », qui ouvre l'assistant.
+  useEffect(() => {
+    const openChat = () => setOpen(true);
+    window.addEventListener(OPEN_CHAT_EVENT, openChat);
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, openChat);
+  }, []);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -205,9 +212,9 @@ export function ChatWidget({ businessName, contact }: { businessName: string; co
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-label={open ? t("close") : t("open")}
-        // Téléphone, bulle fermée : un rond de 48 px (pictogramme seul) pour cacher le moins
-        // possible le texte de la page ; « Une question ? » reste lu par les lecteurs d'écran.
-        className={`flex min-h-12 items-center gap-2 rounded-full bg-site-button px-4 font-semibold text-site-on-button shadow-[0_12px_30px_-12px_rgba(0,0,0,.45)] ${open ? "" : "max-sm:size-12 max-sm:justify-center max-sm:px-0"}`}
+        // Téléphone, bulle fermée : un rond de 48 px (pictogramme seul) ; masqué quand la barre
+        // du bas est là (son bouton ouvre l'assistant), pour ne cacher aucun texte de la page.
+        className={`flex min-h-12 items-center gap-2 rounded-full bg-site-button px-4 font-semibold text-site-on-button shadow-[0_12px_30px_-12px_rgba(0,0,0,.45)] ${open ? "" : "max-sm:size-12 max-sm:justify-center max-sm:px-0 max-sm:[body:has([data-book-bar])_&]:hidden"}`}
       >
         <svg
           aria-hidden="true"

@@ -32,8 +32,8 @@ export default async function TenantHomePage({ params }: PageProps<"/sites/[tena
   const hero = <HomeHero site={site} cta={cta} />;
 
   const hoursAndAddress = (
-    <section aria-labelledby="infos" className="grid gap-6 md:grid-cols-2">
-      <div className="rounded-[1.5rem] bg-site-panel p-6 sm:p-8">
+    <section aria-labelledby="infos" className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div className="rounded-[1.5rem] bg-site-panel p-5 sm:p-8">
         <h2 id="infos" className="mb-4 font-site-display text-2xl font-semibold text-site-heading">
           {t("practical.hours")}
         </h2>

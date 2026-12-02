@@ -30,8 +30,8 @@ export default async function PracticalPage({ params }: PageProps<"/sites/[tenan
   return (
     <main id="contenu" className="mx-auto max-w-6xl px-4 py-12">
       <PageTitle title={t("title")} />
-      <div className="grid gap-8 md:grid-cols-2">
-        <section aria-labelledby="horaires" className="rounded-site bg-site-panel p-6">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+        <section aria-labelledby="horaires" className="rounded-site bg-site-panel p-5 sm:p-6">
           <h2 id="horaires" className="mb-4 font-site-display text-2xl font-semibold text-site-heading">
             {t("hours")}
           </h2>

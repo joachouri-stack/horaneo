@@ -23,7 +23,12 @@ export async function OpeningHoursTable({ site }: { site: NonNullable<SiteData> 
             >
               <th scope="row" className="py-2 pl-2 pr-4 font-normal">
                 {tDays(String(day) as "1")}
-                {isToday && <span className="ml-2 text-sm text-site-accent">({t("today")})</span>}
+                {/* Petits téléphones : « (Aujourd'hui) » sous le jour, pour que le tableau tienne. */}
+                {isToday && (
+                  <span className="block text-sm text-site-accent min-[400px]:ml-2 min-[400px]:inline">
+                    ({t("today")})
+                  </span>
+                )}
               </th>
               <td className="py-2 pr-2 text-right text-site-text">
                 {ranges.length === 0

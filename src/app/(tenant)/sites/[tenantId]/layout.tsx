@@ -156,6 +156,7 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/s
               phone={site.tenant.contactBar?.phone ?? site.tenant.phone}
               mode={site.tenant.contactBar?.mode ?? "call"}
               cta={siteCta(site)}
+              chat={chatbotOn}
               pages={
                 site.businesses.length > 1
                   ? site.businesses
