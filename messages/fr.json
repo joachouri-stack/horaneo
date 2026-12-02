@@ -1206,6 +1206,7 @@
       "smsBody": "Bonjour, je souhaite annuler ou déplacer mon rendez-vous du {date} à {time}. Merci.",
       "history": "Historique",
       "noHistory": "Vos rendez-vous passés apparaîtront ici.",
+      "historyMore": "{count, plural, one {Voir le rendez-vous plus ancien} other {Voir les # rendez-vous plus anciens}}",
       "rebook": "Réserver à nouveau",
       "seeServices": "Voir les prestations",
       "status": {
