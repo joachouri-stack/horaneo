@@ -3769,6 +3769,15 @@
         "blocked": "Clients qui ne peuvent plus réserver en ligne."
       },
       "winbackLink": "Ils peuvent recevoir automatiquement l'e-mail « Vous nous manquez » : régler la relance",
+      "winback": {
+        "smsButton": "Relancer par SMS",
+        "emailButton": "Relancer par e-mail",
+        "sms": "Bonjour {name}, cela fait un moment ! Nous serions ravis de vous revoir chez {business}. Pour réserver : {link}",
+        "smsNoLink": "Bonjour {name}, cela fait un moment ! Nous serions ravis de vous revoir chez {business}. Répondez à ce message pour prendre rendez-vous.",
+        "subject": "{business} : cela fait un moment !",
+        "body": "Bonjour {name},\n\nCela fait un moment que nous ne vous avons pas vu(e). Nous serions ravis de vous revoir !\n\nPour réserver en ligne : {link}\n\nÀ bientôt,\n{business}",
+        "bodyNoLink": "Bonjour {name},\n\nCela fait un moment que nous ne vous avons pas vu(e). Nous serions ravis de vous revoir !\n\nRépondez à cet e-mail pour prendre rendez-vous.\n\nÀ bientôt,\n{business}"
+      },
       "summaryNext": "{visits} · prochaine visite le {date}",
       "summaryLast": "{visits} · dernière visite le {date}",
       "summaryNever": "Pas encore venu"
