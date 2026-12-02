@@ -171,6 +171,20 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
     ...(smsAlert
       ? [{ key: "sms", text: smsAlert, href: `${page.base}/plus/abonnement#sms`, urgent: true }]
       : []),
+    // Avis Google compris dans le pack, fiche pas encore reliée : ni avis affichés, ni demandes envoyées.
+    ...(isOwner &&
+    page.tenant.features.googleReviews &&
+    !page.business.googlePlaceId &&
+    canAccess(page.space, "site")
+      ? [
+          {
+            key: "google",
+            text: t("todo.google"),
+            href: `${page.base}/plus/demandes?sujet=google`,
+            urgent: false,
+          },
+        ]
+      : []),
   ];
 
   return (
