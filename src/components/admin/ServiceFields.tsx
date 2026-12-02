@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { centsToInput } from "@/lib/format";
 import { CheckboxField, SelectField, TextArea, TextField, ToggleField } from "./fields";
+import { TEXT_LIMITS } from "@/config/text-limits";
 
 type Service = {
   name: string;
@@ -67,6 +68,7 @@ export async function ServiceFields({
           label={t("description")}
           hint={t("descriptionHint")}
           defaultValue={service?.description}
+          maxLength={TEXT_LIMITS.serviceDescription}
           rows={4}
         />
         {categories.length > 0 && (
@@ -183,6 +185,7 @@ export async function ServiceFields({
           name="description"
           label={t("description")}
           defaultValue={service?.description}
+          maxLength={TEXT_LIMITS.serviceDescription}
           rows={2}
         />
       </div>

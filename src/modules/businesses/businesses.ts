@@ -19,6 +19,7 @@ import { socialInput } from "@/modules/tenants/update";
 import { AppError } from "@/modules/errors";
 import { retireAsset } from "@/modules/media/assets";
 import { normalizePhone } from "@/modules/phone";
+import { TEXT_LIMITS } from "@/config/text-limits";
 
 /**
  * Entreprises d'un site. Dans la plupart des cas il n'y en a qu'une ; un
@@ -310,8 +311,8 @@ export const businessProfileInput = z.object({
   slug: z.string().trim().toLowerCase().max(40).optional(),
   title: z.string().trim().max(60).optional(),
   role: z.string().trim().max(120).optional(),
-  bio: z.string().trim().max(2000).optional(),
-  quote: z.string().trim().max(280).optional(),
+  bio: z.string().trim().max(TEXT_LIMITS.businessBio).optional(),
+  quote: z.string().trim().max(TEXT_LIMITS.businessQuote).optional(),
   availability: z.string().trim().max(80).optional(),
   photoAssetId: z.uuid().nullable().optional(),
   shopName: z.string().trim().max(80).optional(),

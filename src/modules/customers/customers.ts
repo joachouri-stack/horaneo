@@ -37,6 +37,7 @@ import { pickLocalized, type Locale } from "@/i18n/locales";
 import { AppError } from "@/modules/errors";
 import { normalizePhone } from "@/modules/phone";
 import { isValidBirthday } from "./birthday";
+import { TEXT_LIMITS } from "@/config/text-limits";
 
 /** Lettres accentuées et leur équivalent sans accent (recherche « oceane » → « Océane »). */
 const ACCENTS = "àâäáãåçéèêëíìîïñóòôöõúùûüýÿœæ";
@@ -507,7 +508,7 @@ export const customerInput = z.object({
     .optional()
     .transform((value) => value || null)
     .pipe(z.email().nullable()),
-  notes: z.string().trim().max(2000).optional(),
+  notes: z.string().trim().max(TEXT_LIMITS.customerNotes).optional(),
   /** Anniversaire (jour et mois) : vide pour l'effacer. */
   birthMonth: z.union([z.string(), z.number()]).nullish(),
   birthDay: z.union([z.string(), z.number()]).nullish(),

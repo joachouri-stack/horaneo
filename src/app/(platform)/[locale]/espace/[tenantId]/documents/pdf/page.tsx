@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { canAccess } from "@/modules/team/access";
+import { FeatureLocked } from "@/components/manager/FeatureLocked";
 import { getTranslations } from "next-intl/server";
 import { DocumentIcon } from "@/components/manager/documents/DocumentIcon";
 import { DocumentImport } from "@/components/manager/documents/DocumentImport";
@@ -60,7 +61,15 @@ export default async function PdfProPage({
   searchParams,
 }: PageProps<"/[locale]/espace/[tenantId]/documents/pdf">) {
   const page = await managerPage(params, "documents");
-  if (!page.tenant.features.documents) notFound();
+  // Rubrique hors du pack : ce qu'elle apporte et le pack qui la comprend.
+  if (!page.tenant.features.documents)
+    return (
+      <FeatureLocked
+        area="pdf"
+        feature="documents"
+        page={{ ...page, canSeePlans: canAccess(page.space, "owner") }}
+      />
+    );
   const t = await getTranslations("manager.documents");
   const query = await searchParams;
   const stamps = Boolean(page.tenant.features.documentStamps);

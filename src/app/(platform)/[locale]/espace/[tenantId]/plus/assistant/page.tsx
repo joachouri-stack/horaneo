@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { FeatureLocked } from "@/components/manager/FeatureLocked";
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, Section, ToggleField } from "@/components/admin/fields";
@@ -14,8 +14,9 @@ export default async function AssistantPage({
   const page = await managerPage(params, "owner");
   const [t, tCommon] = await Promise.all([getTranslations("manager.assistant"), getTranslations("common")]);
   const settings = await page.db((tx) => chatbotSettings(tx, page.tenantId));
-  // Pack sans chatbot : la rubrique n'existe pas.
-  if (!settings.included) notFound();
+  // Pack sans chatbot : ce que l'assistant apporte et le pack qui le comprend.
+  if (!settings.included)
+    return <FeatureLocked area="assistant" feature="aiChatbot" page={{ ...page, canSeePlans: true }} />;
   const usage = settings.usage;
   const allowed = usage && usage.included !== null ? usage.included + usage.extra : null;
   const resetsOn = usage

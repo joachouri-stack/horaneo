@@ -85,6 +85,8 @@ export function TextArea({
   // Avec une longueur maximale : compteur sous le champ, en rouge au-delà (le texte collé n'est pas coupé).
   const [length, setLength] = useState((defaultValue ?? "").length);
   const over = maxLength !== undefined && length > maxLength;
+  // Limite courte : compteur toujours visible ; limite large : seulement près de la limite.
+  const showCount = maxLength !== undefined && (maxLength <= 500 || length >= maxLength * 0.8);
   return (
     <div>
       <label htmlFor={id} className={ui.label}>
@@ -100,7 +102,7 @@ export function TextArea({
         className={ui.input}
         {...error.attributes}
       />
-      {maxLength !== undefined && (
+      {showCount && (
         <p
           aria-live="polite"
           className={`mt-1 text-right text-sm tabular-nums ${over ? "font-semibold text-danger" : "text-ink/70"}`}

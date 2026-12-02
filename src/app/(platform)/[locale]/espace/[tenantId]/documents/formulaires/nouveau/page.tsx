@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { canAccess } from "@/modules/team/access";
+import { FeatureLocked } from "@/components/manager/FeatureLocked";
 import { getTranslations } from "next-intl/server";
 import { FormBuilder } from "@/components/manager/documents/FormBuilder";
 import { pickLocalized } from "@/i18n/locales";
@@ -10,7 +11,15 @@ export default async function NewFormPage({
   params,
 }: PageProps<"/[locale]/espace/[tenantId]/documents/formulaires/nouveau">) {
   const page = await managerPage(params, "documents");
-  if (!page.tenant.features.documents || !page.tenant.features.documentForms) notFound();
+  // Rubrique hors du pack : ce qu'elle apporte et le pack qui la comprend.
+  if (!page.tenant.features.documents || !page.tenant.features.documentForms)
+    return (
+      <FeatureLocked
+        area="forms"
+        feature="documentForms"
+        page={{ ...page, canSeePlans: canAccess(page.space, "owner") }}
+      />
+    );
   const t = await getTranslations("manager.documents.forms");
   const services = await page.db((tx) => listServices(tx, page.tenantId));
   return (
