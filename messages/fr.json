@@ -1014,7 +1014,8 @@
       "pickPack": "Pack affiché",
       "upcoming": "Bientôt disponible",
       "upcomingHint": "Fonctions en préparation, pas encore disponibles : elles seront ajoutées aux packs cochés.",
-      "order": "Créer mon site"
+      "order": "Créer mon site",
+      "metaDescription": "Comparez les packs fonction par fonction : site web, réservation en ligne, agenda, fichier clients, documents, boutique et marketing."
     },
     "faq": {
       "title": "Questions fréquentes",
@@ -1141,7 +1142,8 @@
       "trustpilotRead": "Lire nos avis sur Trustpilot",
       "trustpilotWrite": "Laisser un avis sur Trustpilot",
       "trustpilotNote": "Trustpilot est une plateforme d'avis indépendante : chacun peut y laisser son avis, nous ne pouvons pas le modifier.",
-      "mailSubject": "Mon avis sur {product}"
+      "mailSubject": "Mon avis sur {product}",
+      "metaDescription": "Les avis des professionnels qui utilisent chaque jour leur site, leur agenda et la réservation en ligne."
     },
     "sampleData": "Exemple : données fictives",
     "activities": {
@@ -6616,6 +6618,11 @@
       "legal_notice": "Mentions légales",
       "privacy": "Politique de confidentialité",
       "terms": "Conditions générales de vente et d'utilisation"
+    },
+    "descriptions": {
+      "legal_notice": "Éditeur, hébergeur et contact du service.",
+      "privacy": "Quelles données sont collectées, pourquoi, combien de temps elles sont gardées et comment exercer vos droits.",
+      "terms": "Abonnement, essai gratuit, paiement, résiliation et utilisation du service."
     },
     "placeholder": "Ce document sera publié prochainement. Pour toute question : {email}.",
     "identity": {

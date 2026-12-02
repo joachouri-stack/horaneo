@@ -11,6 +11,7 @@ export async function generateMetadata({
   // Adresse de référence (relative : complétée par metadataBase du layout).
   return {
     title: t("titles.privacy"),
+    description: t("descriptions.privacy"),
     alternates: { canonical: `/${(await params).locale}/confidentialite` },
   };
 }
