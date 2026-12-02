@@ -3595,7 +3595,9 @@
     "noShowAlert": {
       "badge": "{count, plural, one {# absence} other {# absences}}",
       "hint": "{count} absences ces {months} derniers mois",
-      "warning": "{count} absences ces {months} derniers mois : pensez à confirmer le rendez-vous par téléphone, ou à demander un acompte."
+      "warning": "{count} absences ces {months} derniers mois : pensez à confirmer le rendez-vous par téléphone, ou à demander un acompte.",
+      "confirmButton": "Demander une confirmation par SMS",
+      "confirmSms": "Bonjour {name}, pouvez-vous confirmer votre rendez-vous du {date} à {time} chez {business} ? Merci de répondre par OUI ou NON."
     },
     "customers": {
       "title": "Clients",

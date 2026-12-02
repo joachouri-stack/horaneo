@@ -14,6 +14,7 @@ import { agendaStaffFilter, canAccess } from "@/modules/team/access";
 import { isDeletable } from "@/modules/agenda/actions";
 import { getAppointmentDetail, recentNoShows } from "@/modules/agenda/queries";
 import { NoShowWarning } from "@/components/manager/NoShowWarning";
+import { NO_SHOW_ALERT } from "@/config/customers";
 import { loadBookingContext } from "@/modules/booking/availability";
 import { utcToLocal } from "@/modules/booking/time";
 import { customerMessagesOf } from "@/modules/messages/queue";
@@ -75,6 +76,15 @@ export default async function AppointmentPage({
   // Client souvent absent : avertissement à côté de son nom.
   const noShows =
     (await page.db((tx) => recentNoShows(tx, page.tenantId, [item.customerId]))).get(item.customerId) ?? 0;
+  const askConfirmation =
+    noShows >= NO_SHOW_ALERT.count && item.status === "confirmed" && item.startsAt > new Date();
+  const tAlert = await getTranslations("manager.noShowAlert");
+  const confirmDate = new Intl.DateTimeFormat(page.locale, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: page.tenant.timezone,
+  });
   const staffChoices = ownStaff ? staff.filter((member) => member.id === ownStaff) : staff;
   const local = utcToLocal(item.startsAt, page.tenant.timezone);
   const active = item.status === "confirmed" || item.status === "pending_payment";
@@ -278,6 +288,22 @@ export default async function AppointmentPage({
         </p>
         {item.customerPhone && <p className="text-ink/70">{formatPhone(item.customerPhone)}</p>}
         <NoShowWarning count={noShows} className="mt-3" />
+        {/* Client souvent absent, rendez-vous à venir : SMS de confirmation déjà écrit. */}
+        {askConfirmation && item.customerPhone && (
+          <a
+            href={`sms:${item.customerPhone}?&body=${encodeURIComponent(
+              tAlert("confirmSms", {
+                name: item.customerFirstName,
+                date: confirmDate.format(item.startsAt),
+                time: page.fmt.time(item.startsAt),
+                business: page.business.name,
+              }),
+            )}`}
+            className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#f0d9b5] bg-white px-4 text-[0.9375rem] font-medium text-[#8a5212] transition hover:bg-[#fdf3e2]"
+          >
+            {tAlert("confirmButton")}
+          </a>
+        )}
         {(item.customerPhone || item.customerEmail) && (
           <div className="mt-4 flex gap-2">
             {item.customerPhone && (
