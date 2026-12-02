@@ -14,7 +14,7 @@ export async function OfferBanner({ site }: { site: NonNullable<SiteData> }) {
     );
   const atelier = site.tenant.templateKey === "atelier";
   return (
-    <div className="bg-site-text px-4 py-2 text-center text-sm text-site-bg">
+    <aside aria-label={t("label")} className="bg-site-text px-4 py-2 text-center text-sm text-site-bg">
       {site.offers.slice(0, 2).map((offer, index) => {
         const slug = site.businesses.find((business) => business.id === offer.businessId)?.slug;
         const booking = siteCta(site, { businessId: offer.businessId });
@@ -34,6 +34,6 @@ export async function OfferBanner({ site }: { site: NonNullable<SiteData> }) {
           </p>
         );
       })}
-    </div>
+    </aside>
   );
 }

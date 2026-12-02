@@ -15,8 +15,11 @@ export function MobileBookBarSwitch({
   fallback,
   pages,
   hiddenOn,
+  label,
   chatLabel,
 }: {
+  /** Nom de la barre pour la lecture vocale (« Réserver ou nous contacter »). */
+  label: string;
   mode: "call" | "sms";
   /** Assistant activé : bouton « Une question ? » dans la barre (au lieu d'une bulle flottante). */
   chatLabel?: string;
@@ -33,7 +36,8 @@ export function MobileBookBarSwitch({
     pages.find((page) => pathname === page.path || pathname.endsWith(page.path))?.variant ?? fallback;
   if (!bar) return null;
   return (
-    <div
+    <aside
+      aria-label={label}
       data-book-bar
       className="fixed inset-x-0 bottom-0 z-30 border-t border-site-border bg-site-bg/95 px-4 py-3 backdrop-blur sm:hidden"
     >
@@ -86,6 +90,6 @@ export function MobileBookBarSwitch({
         )}
         <BookButton href={bar.cta.href} label={bar.cta.label} size="md" className="flex-1" />
       </div>
-    </div>
+    </aside>
   );
 }

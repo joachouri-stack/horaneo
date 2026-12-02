@@ -51,6 +51,7 @@ export async function MobileBookBar({
   if (!fallback && byPath.length === 0) return null;
   return (
     <MobileBookBarSwitch
+      label={t("bookBarLabel")}
       mode={mode}
       fallback={fallback}
       pages={byPath}

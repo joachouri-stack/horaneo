@@ -6,11 +6,13 @@ const DISMISS_KEY = "install-app-dismissed-until";
 const DISMISS_DAYS = 7;
 /** Pas dès l'arrivée : quelques secondes pour découvrir la page d'abord. */
 const SHOW_AFTER_MS = 5_000;
+/** Pas à la première visite : la cliente découvre le site sans être interrompue. */
+const MIN_VISITS = 2;
 
 /**
  * Bandeau du site d'un établissement, sur téléphone seulement : propose
  * d'installer le site comme une application (icône sur l'écran d'accueil).
- * Il apparaît 5 secondes après l'arrivée. Android : installation en un
+ * Il apparaît à partir de la 2ᵉ visite, 5 secondes après l'arrivée. Android : installation en un
  * geste ; iPhone : la marche à suivre (Partager → « Sur l'écran d'accueil »).
  * Caché si déjà installé ou refusé (7 jours).
  * Variante « inline » (après une réservation) : un encadré dans la page,
@@ -30,6 +32,7 @@ export function InstallAppBanner({
     dismissKey: DISMISS_KEY,
     dismissDays: DISMISS_DAYS,
     ignoreDismissed: inline,
+    minVisits: inline ? 1 : MIN_VISITS,
   });
 
   if (mode === "hidden") return null;

@@ -14,7 +14,11 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/comparat
   const locale = resolveLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "home.comparison" });
   // Adresse de référence (relative : complétée par metadataBase du layout).
-  return { title: t("title"), alternates: { canonical: `/${(await params).locale}/comparatif` } };
+  return {
+    title: t("title"),
+    description: t("metaDescription"),
+    alternates: { canonical: `/${(await params).locale}/comparatif` },
+  };
 }
 
 /**

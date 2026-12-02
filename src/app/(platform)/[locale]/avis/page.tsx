@@ -14,7 +14,11 @@ import { getPlatformSetting } from "@/modules/settings";
 export async function generateMetadata({ params }: PageProps<"/[locale]/avis">): Promise<Metadata> {
   const locale = resolveLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "home.reviews" });
-  return { title: t("metaTitle"), alternates: { canonical: `/${(await params).locale}/avis` } };
+  return {
+    title: t("metaTitle"),
+    description: t("metaDescription"),
+    alternates: { canonical: `/${(await params).locale}/avis` },
+  };
 }
 
 /**

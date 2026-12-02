@@ -11,6 +11,7 @@ export async function generateMetadata({
   // Adresse de référence (relative : complétée par metadataBase du layout).
   return {
     title: t("titles.legal_notice"),
+    description: t("descriptions.legal_notice"),
     alternates: { canonical: `/${(await params).locale}/mentions-legales` },
   };
 }
