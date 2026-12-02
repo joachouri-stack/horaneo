@@ -14,6 +14,7 @@ import { customerTimeline } from "@/modules/customers/timeline";
 import { customerDocuments } from "@/modules/documents/documents";
 import { loyaltyForManager } from "@/modules/loyalty/loyalty";
 import { formatPhone } from "@/modules/phone";
+import { capitalize } from "@/lib/text";
 import { canAccess } from "@/modules/team/access";
 import {
   adjustLoyaltyAction,
@@ -84,11 +85,55 @@ export default async function CustomerPage({
     minute: "2-digit",
     timeZone: tz,
   });
+  const timelineFormat = {
+    date: page.fmt.short,
+    dateTime: (value: Date) => appointmentDate.format(value),
+    money: page.fmt.money,
+  };
+  const sinceFormat = new Intl.DateTimeFormat(page.locale, { month: "long", year: "numeric", timeZone: tz });
+  // Historique : rendez-vous à venir (le plus proche d'abord) et passés (le plus récent d'abord).
+  const now = new Date();
+  const upcoming = history
+    .filter((item) => item.startsAt > now && ["confirmed", "pending_payment"].includes(item.status))
+    .reverse();
+  const past = history.filter((item) => !upcoming.includes(item));
   const initials = (customer.firstName.charAt(0) + (customer.lastName?.charAt(0) ?? "")).toUpperCase();
   // Suppression : la gérante seulement, et pas une fiche déjà effacée.
   const isOwner = canAccess(page.space, "owner") && !customer.anonymizedAt;
   // Fiches qui ressemblent à celle-ci (même téléphone, e-mail ou nom) : à fusionner.
   const duplicates = isOwner ? await page.db((tx) => possibleDuplicates(tx, page.tenantId, customer.id)) : [];
+  /** Une ligne de l'historique (le prochain rendez-vous est mis en avant). */
+  const row = (item: (typeof history)[number]) => (
+    <li key={item.id}>
+      <Link
+        href={`${page.base}/rendez-vous/${item.id}`}
+        className={`flex items-center gap-3 rounded-xl px-2 py-3 transition hover:bg-mist-50 ${item === upcoming[0] ? "bg-accent-soft/50" : ""}`}
+      >
+        <span className="flex w-12 shrink-0 flex-col items-center rounded-xl bg-accent-soft py-1.5 text-accent-strong">
+          <span className="font-display text-lg font-semibold leading-none">
+            {dayOf.format(item.startsAt)}
+          </span>
+          <span className="text-[0.75rem] uppercase">{monthOf.format(item.startsAt).replace(".", "")}</span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium text-night">{item.services.join(" + ")}</span>
+          <span className="block text-sm text-ink/70">
+            {page.fmt.time(item.startsAt)} · {item.staffName}
+          </span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="block font-medium text-night tabular-nums">
+            {page.fmt.money(item.totalCents, item.currency)}
+          </span>
+          <span
+            className={`mt-0.5 inline-block rounded-full px-2 py-px text-[0.75rem] font-medium ${STATUS_TONE[item.status] ?? STATUS_TONE.cancelled}`}
+          >
+            {tManager(`status.${item.status}`)}
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
   const action =
     "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-[0.95rem] font-semibold transition";
   const contactRow = "flex min-h-11 items-center gap-3 text-[0.95rem] text-night";
@@ -181,6 +226,18 @@ export default async function CustomerPage({
             </div>
           ))}
         </dl>
+        <dl className="-mt-2 space-y-1 text-sm">
+          <div className="flex justify-between gap-3">
+            <dt className="text-ink-soft">{t("lastVisit")}</dt>
+            <dd className="font-medium text-night">
+              {stats.lastVisitAt ? page.fmt.short(stats.lastVisitAt) : t("lastVisitNone")}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-ink-soft">{t("customerSince")}</dt>
+            <dd className="font-medium text-night">{capitalize(sinceFormat.format(customer.createdAt))}</dd>
+          </div>
+        </dl>
         <Link
           href={`${page.base}/rendez-vous/nouveau?cliente=${customer.id}`}
           className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 font-semibold text-white transition"
@@ -251,43 +308,44 @@ export default async function CustomerPage({
           {history.length === 0 ? (
             <p className="text-ink/70">{t("noHistory")}</p>
           ) : (
-            <ul className="-mx-2 divide-y divide-hairline">
-              {history.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    href={`${page.base}/rendez-vous/${item.id}`}
-                    className="flex items-center gap-3 rounded-xl px-2 py-3 transition hover:bg-mist-50"
-                  >
-                    <span className="flex w-12 shrink-0 flex-col items-center rounded-xl bg-accent-soft py-1.5 text-accent-strong">
-                      <span className="font-display text-lg font-semibold leading-none">
-                        {dayOf.format(item.startsAt)}
-                      </span>
-                      <span className="text-[0.75rem] uppercase">
-                        {monthOf.format(item.startsAt).replace(".", "")}
-                      </span>
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium text-night">
-                        {item.services.join(" + ")}
-                      </span>
-                      <span className="block text-sm text-ink/70">
-                        {page.fmt.time(item.startsAt)} · {item.staffName}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <span className="block font-medium text-night tabular-nums">
-                        {page.fmt.money(item.totalCents, item.currency)}
-                      </span>
-                      <span
-                        className={`mt-0.5 inline-block rounded-full px-2 py-px text-[0.75rem] font-medium ${STATUS_TONE[item.status] ?? STATUS_TONE.cancelled}`}
-                      >
-                        {tManager(`status.${item.status}`)}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="space-y-5">
+              {upcoming.length > 0 && (
+                <div>
+                  <h3 className="mb-1 text-[0.8125rem] font-medium uppercase tracking-[0.08em] text-ink-soft">
+                    {t("upcomingTitle", { count: upcoming.length })}
+                  </h3>
+                  <ul className="-mx-2 divide-y divide-hairline">{upcoming.slice(0, 3).map(row)}</ul>
+                  {upcoming.length > 3 && (
+                    <details className="group">
+                      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center px-1 text-sm font-medium text-accent group-open:hidden [&::-webkit-details-marker]:hidden">
+                        {t("showAll", { count: upcoming.length })}
+                      </summary>
+                      <ul className="-mx-2 divide-y divide-hairline border-t border-hairline">
+                        {upcoming.slice(3).map(row)}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              )}
+              {past.length > 0 && (
+                <div>
+                  <h3 className="mb-1 text-[0.8125rem] font-medium uppercase tracking-[0.08em] text-ink-soft">
+                    {t("pastTitle")}
+                  </h3>
+                  <ul className="-mx-2 divide-y divide-hairline">{past.slice(0, 5).map(row)}</ul>
+                  {past.length > 5 && (
+                    <details className="group">
+                      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center px-1 text-sm font-medium text-accent group-open:hidden [&::-webkit-details-marker]:hidden">
+                        {t("showAll", { count: past.length })}
+                      </summary>
+                      <ul className="-mx-2 divide-y divide-hairline border-t border-hairline">
+                        {past.slice(5).map(row)}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              )}
+            </div>
           )}
         </section>
 
@@ -297,15 +355,15 @@ export default async function CustomerPage({
             {t("timeline.title")}
           </h2>
           <p className="mb-3 mt-1 text-sm text-ink/70">{t("timeline.hint")}</p>
-          <CustomerTimeline
-            events={timeline}
-            base={page.base}
-            fmt={{
-              date: page.fmt.short,
-              dateTime: (value) => appointmentDate.format(value),
-              money: page.fmt.money,
-            }}
-          />
+          <CustomerTimeline events={timeline.slice(0, 3)} base={page.base} fmt={timelineFormat} />
+          {timeline.length > 3 && (
+            <details className="group">
+              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-sm font-medium text-accent group-open:hidden [&::-webkit-details-marker]:hidden">
+                {t("showAll", { count: timeline.length })}
+              </summary>
+              <CustomerTimeline events={timeline.slice(3)} base={page.base} fmt={timelineFormat} />
+            </details>
+          )}
         </section>
 
         {/* Fidélité : seulement quand le programme est actif (ou qu'un bon reste à utiliser). */}
