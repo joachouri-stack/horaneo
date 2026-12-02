@@ -1,5 +1,5 @@
+import { FeatureLocked } from "@/components/manager/FeatureLocked";
 import { PdfProTabs } from "@/components/manager/documents/DocumentsTabs";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { panel } from "@/components/manager/DashboardWidgets";
 import { AssetCreator } from "@/components/manager/documents/AssetCreator";
@@ -16,7 +16,15 @@ export default async function StampsPage({
   params,
 }: PageProps<"/[locale]/espace/[tenantId]/documents/tampons">) {
   const page = await managerPage(params, "documents");
-  if (!page.tenant.features.documents) notFound();
+  // Rubrique hors du pack : ce qu'elle apporte et le pack qui la comprend.
+  if (!page.tenant.features.documents)
+    return (
+      <FeatureLocked
+        area="pdf"
+        feature="documents"
+        page={{ ...page, canSeePlans: canAccess(page.space, "owner") }}
+      />
+    );
   const t = await getTranslations("manager.documents.assets");
   const isOwner = canAccess(page.space, "owner");
   const heading = (

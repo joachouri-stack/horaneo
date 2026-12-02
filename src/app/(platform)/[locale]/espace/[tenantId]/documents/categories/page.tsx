@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { canAccess } from "@/modules/team/access";
+import { FeatureLocked } from "@/components/manager/FeatureLocked";
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, TextField } from "@/components/admin/fields";
@@ -13,7 +14,15 @@ export default async function DocumentCategoriesPage({
   params,
 }: PageProps<"/[locale]/espace/[tenantId]/documents/categories">) {
   const page = await managerPage(params, "documents");
-  if (!page.tenant.features.documents) notFound();
+  // Rubrique hors du pack : ce qu'elle apporte et le pack qui la comprend.
+  if (!page.tenant.features.documents)
+    return (
+      <FeatureLocked
+        area="documents"
+        feature="documents"
+        page={{ ...page, canSeePlans: canAccess(page.space, "owner") }}
+      />
+    );
   const t = await getTranslations("manager.documents.categories");
   const categories = await page.db((tx) => listCategories(tx, page.tenantId));
 

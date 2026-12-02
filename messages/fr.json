@@ -3342,6 +3342,33 @@
     "switchTenant": "Changer d'établissement",
     "chooseTenant": "Choisissez un établissement",
     "viewSite": "Voir mon site",
+    "locked": {
+      "cta": "Voir les packs",
+      "titles": {
+        "documents": "Drive",
+        "invoices": "Devis & factures",
+        "quotes": "Devis",
+        "forms": "Formulaires",
+        "pdf": "PDF Pro",
+        "assistant": "Assistant IA"
+      },
+      "included": {
+        "documents": "{plan, select, none {La rubrique Documents n'est pas comprise dans votre pack.} other {La rubrique Documents est comprise dès le pack {plan}.}}",
+        "invoices": "{plan, select, none {La facturation n'est pas comprise dans votre pack.} other {La facturation est comprise dès le pack {plan}.}}",
+        "quotes": "{plan, select, none {Les devis préremplis ne sont pas compris dans votre pack.} other {Les devis préremplis sont compris dès le pack {plan}.}}",
+        "forms": "{plan, select, none {Les formulaires ne sont pas compris dans votre pack.} other {Les formulaires sont compris dès le pack {plan}.}}",
+        "pdf": "{plan, select, none {PDF Pro n'est pas compris dans votre pack.} other {PDF Pro est compris dès le pack {plan}.}}",
+        "assistant": "{plan, select, none {L'assistant IA n'est pas compris dans votre pack.} other {L'assistant IA est compris dès le pack {plan}.}}"
+      },
+      "texts": {
+        "documents": "Importez vos factures, contrats et décharges, classez-les et retrouvez-les en un instant, même depuis la fiche d'un client.",
+        "invoices": "Créez vos factures en quelques clics depuis un rendez-vous, envoyez-les par e-mail et retrouvez-les classées dans le Drive.",
+        "quotes": "Préparez un devis depuis vos prestations, envoyez-le par e-mail et transformez-le en facture une fois accepté.",
+        "forms": "Fiches et décharges à faire remplir et signer par vos clients avant le rendez-vous, rangées automatiquement dans leur fiche.",
+        "pdf": "Modifiez, signez, tamponnez et exportez vos PDF directement depuis votre espace, sur téléphone comme sur ordinateur.",
+        "assistant": "Un assistant répond à vos clients sur votre site, jour et nuit : prestations, prix, horaires, réservation."
+      }
+    },
     "today": {
       "weekStrip": {
         "title": "Les 7 prochains jours",
@@ -5280,11 +5307,6 @@
         "storage": "{used} utilisés sur {max}",
         "storageUnlimited": "{used} utilisés"
       },
-      "upsell": {
-        "title": "La rubrique Documents est incluse dès le pack Starter.",
-        "text": "Importez vos factures, contrats et décharges, classez-les et retrouvez-les en un instant, même depuis la fiche d'une cliente.",
-        "cta": "Voir les packs"
-      },
       "categoriesLink": "Gérer les dossiers",
       "trashLink": "Corbeille",
       "manageFolders": "Gérer",
@@ -5648,7 +5670,7 @@
         "signaturesSubtitle": "Enregistrez votre signature une fois, puis posez-la sur vos documents avec « Modifier ». Vous seule pouvez utiliser vos signatures.",
         "stampsTitle": "Tampons de l'entreprise",
         "stampsSubtitle": "Le tampon de l'entreprise, à poser sur vos documents avec « Modifier ».",
-        "stampsUpsell": "Le tampon électronique est inclus dans le pack Business.",
+        "stampsUpsell": "Le tampon électronique est inclus dans un pack supérieur.",
         "stampsUpsellCta": "Voir les packs",
         "stampsOwnerOnly": "Seule la gérante peut ajouter ou supprimer des tampons.",
         "none": {
