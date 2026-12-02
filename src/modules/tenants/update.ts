@@ -168,7 +168,13 @@ export const socialUrl = (host: RegExp) =>
     .max(200)
     .optional()
     .transform((value) => value || undefined)
-    .refine((value) => !value || (URL.canParse(value) && host.test(new URL(value).hostname)), "invalid");
+    // Adresse https du bon site seulement (« javascript://instagram.com/… » a aussi le bon nom d'hôte).
+    .refine(
+      (value) =>
+        !value ||
+        (URL.canParse(value) && new URL(value).protocol === "https:" && host.test(new URL(value).hostname)),
+      "invalid",
+    );
 
 export const socialInput = z.object({
   instagram: socialUrl(/(^|\.)instagram\.com$/),

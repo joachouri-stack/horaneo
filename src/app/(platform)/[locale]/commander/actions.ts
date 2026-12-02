@@ -16,7 +16,7 @@ import { createRateLimiter } from "@/lib/rate-limit";
 import { AppError } from "@/modules/errors";
 import { REFERRAL_COOKIE } from "@/modules/billing/referral-link";
 import { parseInterval } from "@/modules/billing/yearly";
-import { findOrCreateOrderCustomer } from "@/modules/orders/customer";
+import { newVisitorOrderCustomer } from "@/modules/orders/customer";
 import { createOrder } from "@/modules/orders/orders";
 
 const orderAttempts = createRateLimiter({ max: 10, windowMs: 10 * 60 * 1000 });
@@ -55,7 +55,7 @@ export async function submitOrderAction(
       createOrder(
         tx,
         session?.user.id ??
-          (await findOrCreateOrderCustomer(
+          (await newVisitorOrderCustomer(
             tx,
             {
               email: form.text(data, "email"),

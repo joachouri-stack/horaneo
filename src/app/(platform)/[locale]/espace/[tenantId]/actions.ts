@@ -1007,15 +1007,26 @@ function paymentsPage(locale: string, tenantId: string) {
 }
 
 /** Ouvre (ou reprend) les étapes guidées de Stripe pour le compte de l'établissement. */
-export async function openStripeOnboarding(rawLocale: string, rawTenantId: string): Promise<string> {
+export async function openStripeOnboarding(
+  rawLocale: string,
+  rawTenantId: string,
+  options: { resumeOnly?: boolean } = {},
+): Promise<string> {
   const tenantId = uuid.parse(rawTenantId);
   const page = paymentsPage(resolveLocale(rawLocale), tenantId);
   try {
     const { url } = await managerPlatformAction(tenantId, "stripe.onboarding", (tx, { businessId }) =>
-      startOnboarding(tx, tenantId, businessId, paymentGateway(), {
-        returnUrl: `${page}?retour=1`,
-        refreshUrl: `${page}/relance`,
-      }),
+      startOnboarding(
+        tx,
+        tenantId,
+        businessId,
+        paymentGateway(),
+        {
+          returnUrl: `${page}?retour=1`,
+          refreshUrl: `${page}/relance`,
+        },
+        options,
+      ),
     );
     return url;
   } catch (error) {
@@ -1556,8 +1567,10 @@ export async function resendInvitationAction(_previous: Previous, data: FormData
 
 export async function submitSetupAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
-  return managerMutation(tenantId, "owner", "setup.submitted", (tx) =>
-    submitSetupAnswers(tx, tenantId, {
+  // Questionnaire commun à tout le site : seulement la gérante de l'entreprise principale.
+  return managerMutation(tenantId, "owner", "setup.submitted", async (tx, context) => {
+    await assertPrimaryBusiness(tx, tenantId, context.businessId, "site_content_primary_only");
+    return submitSetupAnswers(tx, tenantId, {
       activity: form.text(data, "activity"),
       services: form.optional(data, "services") ?? "",
       hours: form.optional(data, "hours") ?? "",
@@ -1565,11 +1578,14 @@ export async function submitSetupAction(_previous: Previous, data: FormData) {
       domain: form.optional(data, "domain") ?? "",
       links: form.optional(data, "links") ?? "",
       notes: form.optional(data, "notes") ?? "",
-    }),
-  );
+    });
+  });
 }
 
 export async function approveSiteAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
-  return managerMutation(tenantId, "owner", "setup.approved", (tx) => approveSite(tx, tenantId));
+  return managerMutation(tenantId, "owner", "setup.approved", async (tx, context) => {
+    await assertPrimaryBusiness(tx, tenantId, context.businessId, "site_content_primary_only");
+    return approveSite(tx, tenantId);
+  });
 }

@@ -20,6 +20,10 @@ export function documentFileResponse(input: {
       "x-content-type-options": "nosniff",
       "referrer-policy": "no-referrer",
       "x-robots-tag": "noindex",
+      // Ces réponses échappent au proxy (chemin avec un point) : jamais affichées dans le cadre
+      // d'un autre site.
+      "x-frame-options": "SAMEORIGIN",
+      "content-security-policy": "frame-ancestors 'self'",
     },
   });
 }
