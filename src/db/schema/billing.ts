@@ -321,6 +321,30 @@ export const orders = pgTable(
 );
 
 /**
+ * Essai gratuit offert à une future cliente (geste commercial), retenu par son
+ * adresse e-mail : à sa commande, la page de paiement Stripe affiche cet essai
+ * (premier prélèvement à la fin). Utilisé une seule fois. Rôle plateforme uniquement.
+ */
+export const trialOffers = pgTable(
+  "trial_offers",
+  {
+    id: id(),
+    /** Adresse e-mail en minuscules. */
+    email: text().notNull(),
+    months: integer().notNull(),
+    /** Commande qui a utilisé l'offre (page de paiement créée). */
+    orderId: uuid().references(() => orders.id, { onDelete: "set null" }),
+    /** Commande payée : l'offre ne s'applique plus. */
+    usedAt: utc(),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex("trial_offers_email_key").on(t.email),
+    check("trial_offers_months", sql`${t.months} between 1 and 12`),
+  ],
+);
+
+/**
  * Événements reçus de Stripe. L'identifiant Stripe est la clé : un événement
  * reçu deux fois n'est traité qu'une fois.
  */

@@ -71,6 +71,7 @@ export type AppErrorCode =
   | "subscription_active"
   | "billing_unavailable"
   | "gift_needs_subscription"
+  | "trial_offer_used"
   | "plan_in_use"
   | "plan_is_fallback"
   | "plan_on_sale"

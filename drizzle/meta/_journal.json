@@ -834,6 +834,13 @@
       "when": 1796207256201,
       "tag": "0118_deposit_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1796219907511,
+      "tag": "0119_trial_offers",
+      "breakpoints": true
     }
   ]
 }
