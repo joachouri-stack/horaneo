@@ -236,6 +236,8 @@ export const tenantDomains = pgTable(
 );
 
 export const depositTypeEnum = pgEnum("deposit_type", ["percent", "fixed"]);
+/** À qui l'acompte est demandé : tous les clients, ou seulement ceux souvent absents. */
+export const depositScopeEnum = pgEnum("deposit_scope", ["all", "often_absent"]);
 
 /** Règles de réservation, conditions d'annulation et préférences : une ligne par entreprise. */
 export const businessSettings = pgTable(
@@ -256,6 +258,7 @@ export const businessSettings = pgTable(
     depositType: depositTypeEnum().notNull().default("percent"),
     /** Pourcentage (30 = 30 %) ou montant fixe en centimes, selon depositType. */
     depositValue: integer().notNull().default(30),
+    depositScope: depositScopeEnum().notNull().default("all"),
     holdMinutes: smallint().notNull().default(10),
     /** Pause gardée libre après chaque rendez-vous (minutes) : personne ne peut réserver juste après. */
     breakMinutes: smallint().notNull().default(0),

@@ -97,7 +97,7 @@ export async function chatbotFacts(tx: Transaction, tenantId: string) {
   lines.push(`- Free cancellation up to ${settings.cancellationDeadlineHours} hours before the appointment.`);
   if (settings.depositEnabled) {
     lines.push(
-      `- A deposit is required when booking online: ${settings.depositType === "percent" ? `${settings.depositValue}% of the price` : money(settings.depositValue, currency, locale)}.`,
+      `- A deposit is required when booking online${settings.depositScope === "often_absent" ? " (only for clients who missed several recent appointments)" : ""}: ${settings.depositType === "percent" ? `${settings.depositValue}% of the price` : money(settings.depositValue, currency, locale)}.`,
     );
   }
 

@@ -28,6 +28,8 @@ export const bookingSettingsInput = z.object({
   cancellationDeadlineHours: z.coerce.number().int().min(0).max(168),
   depositEnabled: z.boolean(),
   depositType: z.enum(["percent", "fixed"]),
+  /** À qui l'acompte est demandé ; absent : inchangé. */
+  depositScope: z.enum(["all", "often_absent"]).optional(),
   /** Pourcentage, ou montant en euros (« 20 », « 20,50 »). */
   depositValue: z
     .string()
@@ -107,6 +109,7 @@ export async function updateBookingSettings(
       depositEnabled: input.depositEnabled,
       depositType: input.depositType,
       depositValue,
+      ...(input.depositScope ? { depositScope: input.depositScope } : {}),
       dailySummaryEnabled: input.dailySummaryEnabled,
       ...(input.monthlySummaryEnabled !== undefined
         ? { monthlySummaryEnabled: input.monthlySummaryEnabled }

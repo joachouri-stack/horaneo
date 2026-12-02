@@ -973,6 +973,9 @@ export async function updateSettingsAction(_previous: Previous, data: FormData) 
       cancellationDeadlineHours: form.text(data, "cancellationDeadlineHours"),
       depositEnabled: form.bool(data, "depositEnabled"),
       depositType: form.text(data, "depositType") as "percent",
+      depositScope: data.has("depositScope")
+        ? (form.text(data, "depositScope") as "all" | "often_absent")
+        : undefined,
       depositValue: form.text(data, "depositValue"),
       dailySummaryEnabled: form.bool(data, "dailySummaryEnabled"),
       // Réglages affichés seulement selon le pack : absents du formulaire, ils ne changent pas.
