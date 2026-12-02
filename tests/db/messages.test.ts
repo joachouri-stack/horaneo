@@ -40,6 +40,7 @@ import { queueDiskAlert } from "@/modules/system/disk-alert";
 import { queueStripeInvite } from "@/modules/payments/connect";
 import {
   queueAttendanceReminders,
+  queueWeeklySummaries,
   queueEmailReminders,
   queueSmsReminders,
   queueSummaries,
@@ -512,6 +513,43 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
       await platform((tx) => queueAttendanceReminders(tx, at("20:02", "2026-10-07")));
       await dispatch(s.id, at("20:02", "2026-10-07"));
       expect(fake.pushes.filter((push) => push.subscription.endpoint === endpoint)).toHaveLength(0);
+    });
+
+    it("bilan de la semaine : le lundi matin, une notification à la gérante, une seule", async () => {
+      const s = await setup();
+      const [manager] = await owner
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, s.managerEmail));
+      const endpoint = `https://fcm.googleapis.com/fcm/send/${s.slug}-semaine`;
+      await platform((tx) =>
+        saveDevice(tx, {
+          userId: manager.id,
+          device: {
+            endpoint,
+            keys: {
+              p256dh: Buffer.alloc(65, 4).toString("base64url"),
+              auth: Buffer.alloc(16, 1).toString("base64url"),
+            },
+          },
+        }),
+      );
+      // Mardi 6 octobre : un rendez-vous, puis venue.
+      const booked = await book(s);
+      await asTenant(s.id, (tx) => setAttendance(tx, s.id, booked.appointmentId, "attended", at("12:00")));
+      await dispatch(s.id);
+      fake.clear();
+      // Lundi 12 octobre au matin : bilan de la semaine du 5 au 11 octobre.
+      const monday = at("08:32", "2026-10-12");
+      await platform((tx) => queueWeeklySummaries(tx, monday));
+      await platform((tx) => queueWeeklySummaries(tx, at("08:37", "2026-10-12")));
+      // Un autre jour : rien.
+      await platform((tx) => queueWeeklySummaries(tx, at("08:32", "2026-10-13")));
+      await dispatch(s.id, monday);
+      const mine = fake.pushes.filter((push) => push.subscription.endpoint === endpoint);
+      expect(mine).toHaveLength(1);
+      expect(plain(mine[0].body)).toBe("Semaine dernière : 1 rendez-vous, 70 €.");
+      expect(mine[0].url).toContain(`/espace/${s.id}/plus/statistiques`);
     });
 
     it("lien Stripe envoyé par l'administratrice : e-mail à la gérante vers sa page Paiements", async () => {

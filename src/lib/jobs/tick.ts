@@ -28,6 +28,7 @@ import {
   queueSmsReminders,
   queueSummaries,
   queueAttendanceReminders,
+  queueWeeklySummaries,
 } from "@/modules/messages/schedule";
 
 /**
@@ -63,6 +64,8 @@ export async function runTick(now = new Date()) {
     const summaries = await platform((tx) => queueSummaries(tx, now));
     // Rappel du soir : rendez-vous du jour encore à pointer (notification à la gérante).
     const attendance = await platform((tx) => queueAttendanceReminders(tx, now));
+    // Lundi matin : bilan de la semaine passée (notification à la gérante).
+    const weekly = await platform((tx) => queueWeeklySummaries(tx, now));
     // Anniversaires du jour (offre de l'entreprise), à l'heure réglée dans l'admin.
     const birthdays = await platform((tx) => queueBirthdayOffers(tx, now));
     // Clients qui ne sont pas revenus depuis le délai choisi par l'entreprise.
@@ -110,6 +113,7 @@ export async function runTick(now = new Date()) {
       smsReminders,
       summaries,
       attendance,
+      weekly,
       birthdays,
       winbacks,
       purged,

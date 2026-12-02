@@ -50,6 +50,7 @@ import { sameBooking } from "@/modules/booking/groups";
 import { formatDuration } from "@/modules/site/format";
 import { getPlatformSetting } from "@/modules/settings";
 import { monthStats } from "@/modules/stats/month";
+import { weekStats } from "@/modules/stats/week";
 import { writeReviewUrl } from "@/modules/reviews/google";
 import { appointmentCalendarPath, SITE_PATHS } from "@/modules/site/paths";
 import { isDemoTenant } from "@/modules/site/demo";
@@ -1722,6 +1723,26 @@ async function renderManager(
       t("notifications.manager.stripe_invite.login"),
     ];
     action = { label: t("notifications.manager.stripe_invite.open"), url: `${space}/plus/paiements` };
+  } else if (template === "manager.weekly_summary") {
+    const data = row.data as { monday?: string };
+    if (!data.monday) return { kind: "skip", reason: "no_period" };
+    const week = await weekStats(tx, tenant.id, row.businessId, data.monday, tenant.timezone);
+    // Semaine sans rendez-vous : pas de notification.
+    if (week.appointments === 0 && week.noShows === 0) return { kind: "skip", reason: "empty_week" };
+    const trend =
+      week.previousRevenueCents > 0
+        ? Math.round(((week.revenueCents - week.previousRevenueCents) / week.previousRevenueCents) * 100)
+        : null;
+    subject = t("notifications.manager.weekly_summary.body", {
+      appointments: week.appointments,
+      revenue: fmt.money(week.revenueCents, tenant.currency),
+      trend: trend === null ? "" : t("notifications.manager.weekly_summary.trend", { percent: trend }),
+      noShows: week.noShows,
+      newCustomers: week.newCustomers,
+    });
+    title = subject;
+    paragraphs = [];
+    action = { label: title, url: `${space}/plus/statistiques` };
   } else if (template === "manager.attendance_reminder") {
     const data = row.data as { date?: string; count?: number };
     subject = t("notifications.manager.attendance_reminder.body", { count: data.count ?? 0 });

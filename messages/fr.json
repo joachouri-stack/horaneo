@@ -2619,6 +2619,7 @@
       "birthday_message_time": "E-mail d'anniversaire : à quelle heure",
       "winback_message_time": "E-mail aux clients qui ne sont pas revenus : à quelle heure",
       "attendance_reminder_time": "Rappel à la gérante des rendez-vous du jour à pointer : à quelle heure",
+      "weekly_summary_time": "Bilan de la semaine à la gérante, le lundi : à quelle heure",
       "saved": "Réglages enregistrés.",
       "pricesDisplayHint": "TTC : vos prix incluent la TVA. HT : la TVA est ajoutée au prix affiché lors du paiement.",
       "pricesTtc": "TTC (toutes taxes comprises)",
@@ -6368,6 +6369,10 @@
       },
       "push_test": {
         "body": "Les notifications fonctionnent sur cet appareil."
+      },
+      "weekly_summary": {
+        "body": "Semaine dernière : {appointments, plural, =0 {aucun rendez-vous} one {# rendez-vous} other {# rendez-vous}}, {revenue}{trend}{noShows, plural, =0 {} one {, # absence} other {, # absences}}{newCustomers, plural, =0 {} one {, # nouveau client} other {, # nouveaux clients}}.",
+        "trend": " ({percent, number, ::sign-always} %)"
       },
       "attendance_reminder": {
         "body": "{count, plural, one {# rendez-vous d'aujourd'hui à pointer : venu ou absent ?} other {# rendez-vous d'aujourd'hui à pointer : venus ou absents ?}}"
