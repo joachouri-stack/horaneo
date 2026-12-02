@@ -237,6 +237,13 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       const later = new Date(at("14:00").getTime() + 240 * 24 * 60 * 60 * 1000);
       const old = await asManager(s.id, (tx) => recentNoShows(tx, s.id, [customerId], later));
       expect(old.get(customerId)).toBeUndefined();
+      // Liste des clients : filtre « Souvent absents ».
+      const directory = await asManager(s.id, (tx) =>
+        customerDirectory(tx, s.id, { segment: "absent", now: soon }),
+      );
+      expect(directory.customers.map((row) => row.id)).toEqual([customerId]);
+      expect(directory.customers[0].absent).toBe(true);
+      expect(directory.counts.absent).toBe(1);
     });
   });
 
@@ -700,7 +707,15 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       await asManager(s.id, (tx) => saveCustomer(tx, s.id, { firstName: "Zoé", phone: "0611223344" }));
 
       const today = await asManager(s.id, (tx) => customerDirectory(tx, s.id, { now: new Date() }));
-      expect(today.counts).toEqual({ all: 2, visited: 1, loyal: 0, new: 2, inactive: 0, blocked: 0 });
+      expect(today.counts).toEqual({
+        all: 2,
+        visited: 1,
+        loyal: 0,
+        new: 2,
+        inactive: 0,
+        absent: 0,
+        blocked: 0,
+      });
       const camille = today.customers.find((row) => row.firstName === "Camille")!;
       expect(camille).toMatchObject({ visits: 1, spentCents: 7000, isNew: true, inactive: false });
       expect(camille.lastVisit?.getTime()).toBe(at("10:00").getTime());
