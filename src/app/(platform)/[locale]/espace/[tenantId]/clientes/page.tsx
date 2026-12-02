@@ -14,6 +14,7 @@ import {
 } from "@/modules/customers/customers";
 import { formatPhone } from "@/modules/phone";
 import { CUSTOMER_SEGMENTS, NO_SHOW_ALERT } from "@/config/customers";
+import { siteBookingUrl } from "@/modules/site/booking-url";
 import { CustomerListControls } from "@/components/manager/CustomerListControls";
 
 /** Fiches affichées d'abord, puis ajoutées à chaque « Afficher plus » (plafond pour le téléphone). */
@@ -60,6 +61,19 @@ export default async function CustomersPage({
   } = await page.db((tx) =>
     customerDirectory(tx, page.tenantId, { query: q, segment, sort, now, limit: shown }),
   );
+  // « Pas revenus » : relance en un toucher (SMS ou e-mail préremplis, envoyés par la gérante).
+  const bookingUrl =
+    segment === "inactive" && page.tenant.status === "active"
+      ? await page.db((tx) => siteBookingUrl(tx, page.tenantId))
+      : null;
+  const winback = (firstName: string) => {
+    const values = { name: firstName, business: page.business.name, link: bookingUrl ?? "" };
+    return {
+      sms: t(bookingUrl ? "winback.sms" : "winback.smsNoLink", values),
+      subject: t("winback.subject", values),
+      body: t(bookingUrl ? "winback.body" : "winback.bodyNoLink", values),
+    };
+  };
 
   /** Lien de la liste : groupe, recherche et tri gardés sauf ceux changés. */
   const listHref = (changes: { groupe?: CustomerSegment; q?: string; tri?: CustomerSort; n?: number }) => {
@@ -255,6 +269,26 @@ export default async function CustomersPage({
                       )}
                     </span>
                   </Link>
+                  {segment === "inactive" && (customer.phone || customer.email) && (
+                    <div className="flex flex-wrap gap-2 px-4 pb-3.5 sm:px-6 lg:pl-[4.75rem]">
+                      {customer.phone && (
+                        <a
+                          href={`sms:${customer.phone}?&body=${encodeURIComponent(winback(customer.firstName).sms)}`}
+                          className="inline-flex min-h-10 items-center rounded-full border border-hairline bg-white px-4 text-sm font-medium text-night transition hover:border-accent-line hover:text-accent"
+                        >
+                          {t("winback.smsButton")}
+                        </a>
+                      )}
+                      {customer.email && (
+                        <a
+                          href={`mailto:${customer.email}?subject=${encodeURIComponent(winback(customer.firstName).subject)}&body=${encodeURIComponent(winback(customer.firstName).body)}`}
+                          className="inline-flex min-h-10 items-center rounded-full border border-hairline bg-white px-4 text-sm font-medium text-night transition hover:border-accent-line hover:text-accent"
+                        >
+                          {t("winback.emailButton")}
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </li>
               );
             })}
