@@ -12,6 +12,8 @@ import { getPlatformSetting, setPlatformSetting } from "@/modules/settings";
  */
 
 export const SHOWCASE_MAX = 6;
+/** Longueur maximale d'un témoignage (affichée en compteur dans l'admin). */
+export const SHOWCASE_QUOTE_MAX = 300;
 
 export const showcaseInput = z.object({
   name: z.string().trim().min(1).max(80),
@@ -22,7 +24,7 @@ export const showcaseInput = z.object({
     .max(200)
     .transform((value) => value || null)
     .pipe(z.url({ protocol: /^https?$/ }).nullable()),
-  quote: z.string().trim().min(10).max(300),
+  quote: z.string().trim().min(10).max(SHOWCASE_QUOTE_MAX),
   author: z.string().trim().min(1).max(60),
 });
 
