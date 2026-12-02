@@ -64,11 +64,14 @@ export async function startOnboarding(
   businessId: string,
   gateway: PaymentGateway | null,
   urls: { returnUrl: string; refreshUrl: string },
+  /** Reprise d'un lien expiré (lien ouvert sans formulaire) : jamais de création de compte. */
+  options: { resumeOnly?: boolean } = {},
 ) {
   if (!gateway) throw new AppError("payments_unavailable");
   const { business, tenant, features } = await loadBusiness(tx, tenantId, businessId);
   if (!features.onlinePayment) throw new AppError("feature_unavailable", "onlinePayment");
   let accountId = business.stripeAccountId;
+  if (!accountId && options.resumeOnly) throw new AppError("not_found");
   if (!accountId) {
     const account = await gateway
       .createAccount({

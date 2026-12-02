@@ -28,3 +28,17 @@ describe("adresses des réseaux sociaux (admin)", () => {
     expect(social_facebook.safeParse("mon compte facebook").success).toBe(false);
   });
 });
+
+describe("liens Instagram et Facebook du site (entreprise)", () => {
+  it("adresse https du bon site seulement", async () => {
+    const { socialInput } = await import("@/modules/tenants/update");
+    expect(socialInput.parse({ instagram: "https://www.instagram.com/lea" }).instagram).toBe(
+      "https://www.instagram.com/lea",
+    );
+    expect(socialInput.safeParse({ instagram: "javascript://instagram.com/%0aalert(1)" }).success).toBe(
+      false,
+    );
+    expect(socialInput.safeParse({ facebook: "http://facebook.com/lea" }).success).toBe(false);
+    expect(socialInput.safeParse({ facebook: "https://evil.com/facebook.com" }).success).toBe(false);
+  });
+});

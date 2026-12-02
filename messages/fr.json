@@ -2916,6 +2916,7 @@
     "payment_not_refundable": "Il n'y a pas d'acompte à rembourser.",
     "payment_provider_error": "Le service de paiement ne répond pas. Merci de réessayer dans un instant.",
     "subscription_active": "Ce client paie son abonnement par carte : changez son pack depuis son espace (bouton « Voir son espace »).",
+    "account_exists": "Un compte existe déjà avec cette adresse e-mail : connectez-vous (en haut de la page) pour continuer votre commande.",
     "already_customer": "Vous avez déjà un site : changez de pack depuis votre espace (Plus → Abonnement).",
     "order_in_progress": "Votre commande est déjà en cours de traitement. Nous revenons vers vous très vite.",
     "order_not_pending": "Cette commande a déjà été traitée.",

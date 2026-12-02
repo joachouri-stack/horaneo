@@ -1,3 +1,4 @@
+import { AppError } from "@/modules/errors";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Transaction } from "@/db/client";
@@ -46,4 +47,23 @@ export async function findOrCreateOrderCustomer(
     .from(users)
     .where(eq(sql`lower(${users.email})`, input.email));
   return again.id;
+}
+
+/**
+ * Commande sans être connecté : seulement pour une adresse e-mail encore inconnue. Une adresse
+ * qui a déjà un compte demande de se connecter : sans cela, n'importe qui pourrait reprendre
+ * (et modifier) la commande en attente de paiement d'une autre personne en tapant son e-mail.
+ */
+export async function newVisitorOrderCustomer(
+  tx: Transaction,
+  raw: OrderCustomerInput,
+  locale: string,
+): Promise<string> {
+  const input = orderCustomerInput.parse(raw);
+  const [existing] = await tx
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(sql`lower(${users.email})`, input.email));
+  if (existing) throw new AppError("account_exists", "email");
+  return findOrCreateOrderCustomer(tx, raw, locale);
 }
