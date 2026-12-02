@@ -425,6 +425,6 @@ describe.skipIf(!hasTestDatabase)("site d'un client : données affichées", () =
 
   it("adresse principale du site", async () => {
     const tenant = await newTenant("basic");
-    expect((await load(tenant.id))!.primaryHostname).toBe(`${tenant.slug}.horaneo.com`);
+    expect((await load(tenant.id))!.primaryHostname).toBe(`${tenant.slug}.sirine.pro`);
   });
 });

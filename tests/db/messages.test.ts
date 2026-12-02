@@ -148,7 +148,7 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
       .from(messageLog)
       .where(and(eq(messageLog.tenantId, tenantId), eq(messageLog.status, "queued")));
     return dispatchMessages(platform, fake.senders, {
-      productName: "Horaneo",
+      productName: "Sirine",
       appUrl: "http://localhost:3000",
       now,
       ids: rows.map((row) => row.id),
@@ -197,7 +197,7 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
       );
       // Alerte à la gérante, au nom du SaaS.
       const [alert] = emailsTo(s.managerEmail);
-      expect(alert.fromName).toBe("Horaneo");
+      expect(alert.fromName).toBe("Sirine");
       expect(alert.subject).toBe("Nouvelle réservation : Camille, mardi 6 octobre à 10:00");
       expect(alert.text).toContain(`/fr/espace/${s.id}/rendez-vous/${result.appointmentId}`);
       // Rien n'est envoyé deux fois.
@@ -427,7 +427,7 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
       const mine = fake.pushes.filter((push) => push.subscription.endpoint === endpoint);
       expect(mine).toHaveLength(1);
       expect(mine[0]).toMatchObject({
-        title: "Horaneo",
+        title: "Sirine",
         body: `Nouvelle demande de Belle Époque ${n} : Changer la photo d'accueil`,
       });
       expect(mine[0].url).toBe("http://localhost:3000/fr/admin/demandes");
@@ -460,7 +460,7 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
       expect(rows).toHaveLength(1);
       fake.clear();
       await dispatchMessages(platform, fake.senders, {
-        productName: "Horaneo",
+        productName: "Sirine",
         appUrl: "http://localhost:3000",
         now: day,
         ids: rows.map((row) => row.id),
@@ -673,7 +673,7 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
       expect(plain(sms[0].text)).toBe(
         `Rappel : rendez-vous demain à 10:00 chez Belle Époque ${n}. Pour annuler ou déplacer : 04 72 00 00 00`,
       );
-      expect(sms[0].sender).toBe(smsSenderName(`Belle Époque ${n}`, "Horaneo"));
+      expect(sms[0].sender).toBe(smsSenderName(`Belle Époque ${n}`, "Sirine"));
       expect(sms[0].sender.length).toBeLessThanOrEqual(11);
       const [counter] = await owner.select().from(usageCounters).where(eq(usageCounters.tenantId, s.id));
       // Deux SMS de confirmation (un par réservation), puis un seul rappel.
@@ -807,7 +807,7 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
             nested = true;
             const later = new Date(Math.max(NOW.getTime(), Date.now()) + 11 * 60_000);
             await dispatchMessages(platform, fake.senders, {
-              productName: "Horaneo",
+              productName: "Sirine",
               appUrl: "http://localhost:3000",
               now: later,
               ids: ids.slice(1),
@@ -817,7 +817,7 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
         },
       };
       await dispatchMessages(platform, slow, {
-        productName: "Horaneo",
+        productName: "Sirine",
         appUrl: "http://localhost:3000",
         now: NOW,
         ids,

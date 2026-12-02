@@ -4,10 +4,10 @@ import { fitSingleSms, smsSegments, smsSenderName, toGsm7 } from "@/modules/mess
 
 describe("expéditeur des SMS", () => {
   it("nom de l'établissement sans accent, 11 caractères au plus", () => {
-    expect(smsSenderName("Spa Démo Lyon", "Horaneo")).toBe("Spa Demo Ly");
-    expect(smsSenderName("L'Atelier", "Horaneo")).toBe("LAtelier");
-    expect(smsSenderName("Салон", "Horaneo")).toBe("Horaneo");
-    expect(smsSenderName("12", "Horaneo")).toBe("Horaneo");
+    expect(smsSenderName("Spa Démo Lyon", "Sirine")).toBe("Spa Demo Ly");
+    expect(smsSenderName("L'Atelier", "Sirine")).toBe("LAtelier");
+    expect(smsSenderName("Салон", "Sirine")).toBe("Sirine");
+    expect(smsSenderName("12", "Sirine")).toBe("Sirine");
   });
 });
 

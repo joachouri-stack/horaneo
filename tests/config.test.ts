@@ -9,10 +9,10 @@ import {
 } from "@/config/defaults";
 
 describe("configuration", () => {
-  it("utilise Sirine et horaneo.com comme valeurs de départ", () => {
+  it("utilise Sirine et sirine.pro comme valeurs de départ", () => {
     const env = parseEnv({});
     expect(env.PRODUCT_NAME).toBe("Sirine");
-    expect(env.MAIN_DOMAIN).toBe("horaneo.com");
+    expect(env.MAIN_DOMAIN).toBe("sirine.pro");
     expect(env.ENABLED_LOCALES).toEqual(["fr"]);
   });
 
