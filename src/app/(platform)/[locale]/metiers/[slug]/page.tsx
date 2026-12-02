@@ -104,7 +104,7 @@ export default async function TradePage({ params }: PageProps<"/[locale]/metiers
             <p className="inline-flex rounded-full border border-white/15 bg-white/[0.06] px-4 py-1.5 text-mk-note font-medium text-white/90">
               {t("badge", { name })}
             </p>
-            <h1 className="mt-5 font-display text-[clamp(2rem,8vw,3.25rem)] font-semibold leading-[1.06] tracking-[-0.025em]">
+            <h1 className="mt-5 font-display text-[clamp(2rem,8vw,3.25rem)] font-semibold leading-[1.06] tracking-[-0.025em] !text-white">
               <span className="block">{t(`items.${key}.title`)}</span>
               <span className="hn-grad-text block">{t(`items.${key}.accent`)}</span>
             </h1>
@@ -236,7 +236,7 @@ export default async function TradePage({ params }: PageProps<"/[locale]/metiers
         {/* Dernier appel, puis les autres métiers. */}
         <section className="px-4 pb-16 pt-14 sm:px-6 lg:pb-24 lg:pt-20">
           <div className="mx-auto max-w-[60rem] rounded-[1.6rem] bg-deep px-5 py-10 text-center text-white sm:px-10">
-            <h2 className="font-display text-mk-h2 font-semibold leading-[1.1] tracking-[-0.025em]">
+            <h2 className="font-display text-mk-h2 font-semibold leading-[1.1] tracking-[-0.025em] !text-white">
               {t("finalTitle")}
             </h2>
             <div className="mx-auto mt-6 max-w-[30rem]">{cta}</div>
