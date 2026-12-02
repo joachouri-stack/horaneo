@@ -14,7 +14,8 @@
   "billing": {
     "setupFeeLabel": "Frais de création du site",
     "referralCreditLabel": "Parrainage : {months, plural, one {# mois offert} other {# mois offerts}}",
-    "smsPackLabel": "{count} SMS supplémentaires"
+    "smsPackLabel": "{count} SMS supplémentaires",
+    "giftCreditLabel": "Offert : {months, plural, one {# mois} other {# mois}}"
   },
   "common": {
     "skipToContent": "Aller au contenu",
@@ -1974,6 +1975,16 @@
           "cancel": "Annuler la suppression",
           "cancelled": "Suppression annulée : le client est suspendu, remettez-le en ligne s'il le faut.",
           "erased": "Client supprimé : ses données ont été effacées. Restent ses factures, avoirs, devis, paiements et abonnement, pour la comptabilité."
+        },
+        "gift": {
+          "title": "Offrir des mois",
+          "hint": "Geste commercial : le prix de son pack (TVA comprise) est crédité sur son compte, et déduit de ses prochaines factures. Pendant l'essai, les mois offerts s'ajoutent à l'essai.",
+          "months": "Mois offerts",
+          "monthsOption": "{count, plural, one {# mois} other {# mois}}",
+          "submit": "Offrir",
+          "confirm": "Offrir ces mois à « {name} » ? Le crédit est appliqué tout de suite sur son compte Stripe.",
+          "done": "Mois offerts : le crédit apparaît sur son compte Stripe et sera déduit de ses prochaines factures.",
+          "needsSubscription": "Possible une fois que le client s'est abonné par carte (essai compris)."
         }
       },
       "identity": {
@@ -3083,7 +3094,9 @@
     "staff_lacks_service": "Ce membre ne fait pas cette prestation : ajoutez-la dans sa fiche (Équipe), ou choisissez un autre membre.",
     "plan_is_fallback": "C'est le pack gratuit de repli : un client dont l'abonnement payant se termine passe sur ce pack. Il ne peut pas être supprimé.",
     "plan_in_use": "Ce pack est encore utilisé (un client l'a, un changement de pack ou une offre de lancement y renvoie) : passez d'abord ces clients sur un pack en vente.",
-    "plan_on_sale": "Ce pack est en vente : retirez-le d'abord de la vente."
+    "plan_on_sale": "Ce pack est en vente : retirez-le d'abord de la vente.",
+    "billing_unavailable": "Les abonnements par carte ne sont pas configurés (clés Stripe manquantes).",
+    "gift_needs_subscription": "Ce client n'a pas encore d'abonnement par carte : il doit d'abord s'abonner (essai compris). Vous pourrez ensuite lui offrir des mois."
   },
   "status": {
     "draft": "En création",

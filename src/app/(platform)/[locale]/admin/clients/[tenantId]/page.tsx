@@ -17,6 +17,7 @@ import { connectState } from "@/modules/payments/connect";
 import { formatPhone } from "@/modules/phone";
 import { listPlans } from "@/modules/tenants/queries";
 import { DELETION_DELAY_DAYS } from "@/modules/tenants/deletion";
+import { GIFT_MONTHS_MAX } from "@/modules/billing/gift-months";
 import { READINESS_KEYS, siteReadiness } from "@/modules/tenants/readiness";
 import { getSiteSetup } from "@/modules/setup/site-setup";
 import { Link } from "@/i18n/navigation";
@@ -24,6 +25,7 @@ import {
   addDomainAction,
   cancelDeletionAction,
   changePlanAction,
+  giftMonthsAction,
   changeStatusAction,
   domainAction,
   requestSiteReviewAction,
@@ -297,6 +299,34 @@ export default async function TenantOverviewPage({
             ) : (
               <p className="text-ink/70">{t("subscriptionNone")}</p>
             )}
+            {/* Geste commercial : mois offerts (crédit Stripe), seulement avec un abonnement par carte. */}
+            <div className="mt-4 border-t border-navy/10 pt-4">
+              <p className="font-semibold">{t("gift.title")}</p>
+              {liveSubscription ? (
+                <ActionForm
+                  action={giftMonthsAction}
+                  submitLabel={t("gift.submit")}
+                  confirm={t("gift.confirm", { name: tenant.name })}
+                  successMessage={t("gift.done")}
+                  variant="secondary"
+                  className="mt-2 space-y-3"
+                >
+                  <Hidden values={{ tenantId }} />
+                  <p className="text-ink/70">{t("gift.hint")}</p>
+                  <SelectField
+                    name="months"
+                    label={t("gift.months")}
+                    defaultValue="1"
+                    options={Array.from({ length: GIFT_MONTHS_MAX }, (_, index) => ({
+                      value: String(index + 1),
+                      label: t("gift.monthsOption", { count: index + 1 }),
+                    }))}
+                  />
+                </ActionForm>
+              ) : (
+                <p className="text-ink/70">{t("gift.needsSubscription")}</p>
+              )}
+            </div>
             {subscription?.paymentFailedAt && (
               <p className="font-semibold text-coral-dark">
                 {tBilling("failedOn", { date: formatDate(subscription.paymentFailedAt, locale) })}

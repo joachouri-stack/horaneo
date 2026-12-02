@@ -6,6 +6,7 @@ import { queueStripeInvite } from "@/modules/payments/connect";
 import { categoryFields } from "@/modules/catalog/icons";
 import { billingGateway } from "@/lib/payments/stripe-billing";
 import { changePlanManually } from "@/modules/billing/subscriptions";
+import { giftMonths } from "@/modules/billing/gift-months";
 import { cancelTenantDeletion, scheduleTenantDeletion } from "@/modules/tenants/deletion";
 import { completeOrdersOfTenant, linkOrderToTenant } from "@/modules/orders/orders";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -796,5 +797,18 @@ export async function cancelDeletionAction(_previous: Previous, data: FormData) 
   const tenantId = tenantIdOf(data);
   return adminMutation({ action: "tenant.deletion_cancelled", tenantId }, (tx) =>
     cancelTenantDeletion(tx, tenantId),
+  );
+}
+
+/** Mois offerts à un client abonné (crédit sur son compte Stripe, déduit de ses prochaines factures). */
+export async function giftMonthsAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return adminMutation(
+    (result: Awaited<ReturnType<typeof giftMonths>>) => ({
+      action: "tenant.months_gifted",
+      tenantId,
+      details: result,
+    }),
+    (tx) => giftMonths(tx, tenantId, { months: form.text(data, "months") }, billingGateway()),
   );
 }

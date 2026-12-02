@@ -69,6 +69,8 @@ export type AppErrorCode =
   | "payment_not_refundable"
   | "payment_provider_error"
   | "subscription_active"
+  | "billing_unavailable"
+  | "gift_needs_subscription"
   | "plan_in_use"
   | "plan_is_fallback"
   | "plan_on_sale"
