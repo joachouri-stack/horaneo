@@ -292,10 +292,11 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
           aria-labelledby="rdv-du-jour"
           className={`${panel} min-w-0 ${showStats ? "lg:col-span-2" : ""}`}
         >
-          <div className="mb-3 flex items-center justify-between gap-3">
+          {/* Le lien « Ouvrir l'agenda » passe dessous si la place manque : le titre reste sur une ligne. */}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <h2
               id="rdv-du-jour"
-              className="flex items-center gap-2.5 font-display text-[1.2rem] font-semibold text-night"
+              className="flex items-center gap-2.5 whitespace-nowrap font-display text-[1.2rem] font-semibold text-night"
             >
               {t("title")}
               {/* Le nombre seulement s'il y a des rendez-vous (sinon la phrase dessous le dit). */}

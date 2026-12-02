@@ -88,7 +88,7 @@ export function StatCard({
         <DashIcon d={icon} className="h-[22px] w-[22px]" />
       </span>
       <div className="min-w-0">
-        <p className="truncate text-sm text-ink-soft">{label}</p>
+        <p className="text-sm leading-snug text-ink-soft">{label}</p>
         <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="font-display text-[1.35rem] font-semibold leading-none tracking-[-0.02em] text-night tabular-nums sm:text-[1.6rem]">
             {value}
