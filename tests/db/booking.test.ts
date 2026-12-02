@@ -453,6 +453,45 @@ describe.skipIf(!hasTestDatabase)("moteur de réservation", () => {
       expect(expired.status).toBe("expired");
     });
 
+    it("acompte réservé aux clients souvent absents : les autres réservent sans payer", async () => {
+      const s = await setup("serenite");
+      await connectStripe(s.id);
+      await owner
+        .update(businessSettings)
+        .set({ depositEnabled: true, depositType: "percent", depositValue: 30, depositScope: "often_absent" })
+        .where(eq(businessSettings.tenantId, s.id));
+      const absent = { ...customer("souvent.absente@example.com"), phone: "06 98 76 54 32" };
+      // Deux rendez-vous manqués par la même cliente.
+      for (const start of [at("09:00"), at("12:00")]) {
+        const booked = await book(s.id, {
+          serviceIds: [s.soin.id],
+          staffId: s.lea.id,
+          start,
+          customer: absent,
+        });
+        await owner
+          .update(appointments)
+          .set({ status: "no_show" })
+          .where(eq(appointments.id, booked.appointmentId));
+      }
+      // Nouvelle cliente : pas d'acompte.
+      const other = await book(s.id, {
+        serviceIds: [s.massage.id],
+        staffId: s.lea.id,
+        start: at("14:00"),
+        customer: { ...customer(), phone: "06 11 11 11 11" },
+      });
+      expect(other).toMatchObject({ status: "confirmed", depositCents: 0 });
+      // Cliente souvent absente : acompte de 30 % demandé.
+      const held = await book(s.id, {
+        serviceIds: [s.massage.id],
+        staffId: s.lea.id,
+        start: at("16:00"),
+        customer: absent,
+      });
+      expect(held).toMatchObject({ status: "pending_payment", depositCents: 2100 });
+    });
+
     it("pas d'acompte tant que le compte Stripe ne peut pas encaisser", async () => {
       const s = await setup("serenite");
       await owner

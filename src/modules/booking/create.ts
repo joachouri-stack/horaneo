@@ -23,6 +23,8 @@ import {
   type BookingContext,
 } from "./availability";
 import { computeDeposit, computeTotals, withBreak } from "./pricing";
+import { recentNoShows } from "@/modules/agenda/queries";
+import { NO_SHOW_ALERT } from "@/config/customers";
 import { assignPlan, chooseLeastLoaded } from "./slots";
 import { adjustHoldUsage } from "./holds";
 import { addMinutes, utcToLocal } from "./time";
@@ -462,15 +464,19 @@ export async function createBooking(
       : null;
   const discountCents = promo?.discountCents ?? 0;
   const totalCents = totals.totalCents - discountCents;
-  const depositCents = computeDeposit(totalCents, context.settings, paymentReady);
-  // Carte cadeau : vérifiée avant tout, débitée une fois le rendez-vous créé. Une carte déjà
-  // vendue reste valable même si le pack ne permet plus d'en vendre ; un code inconnu est refusé.
-  const giftCardCode = source === "online" && input.giftCardCode ? input.giftCardCode : null;
-  if (giftCardCode) await checkGiftCard(tx, tenantId, giftCardCode, depositCents, now);
-
   // Client bloqué par l'établissement (même e-mail ou même téléphone) : pas de réservation en ligne.
   if (source === "online") await assertNotBlocked(tx, context, input.customer);
   const customerId = await upsertCustomer(tx, context, input.customer, input.locale, now, source);
+  // Acompte réservé aux clients souvent absents : selon les absences récentes de ce client.
+  const oftenAbsent =
+    paymentReady && context.settings.depositScope === "often_absent"
+      ? ((await recentNoShows(tx, tenantId, [customerId], now)).get(customerId) ?? 0) >= NO_SHOW_ALERT.count
+      : false;
+  const depositCents = computeDeposit(totalCents, context.settings, paymentReady, oftenAbsent);
+  // Carte cadeau : vérifiée avant tout débit, débitée une fois le rendez-vous créé. Une carte déjà
+  // vendue reste valable même si le pack ne permet plus d'en vendre ; un code inconnu est refusé.
+  const giftCardCode = source === "online" && input.giftCardCode ? input.giftCardCode : null;
+  if (giftCardCode) await checkGiftCard(tx, tenantId, giftCardCode, depositCents, now);
   if (promo) {
     // Code personnel (ex. anniversaire) : réservé à sa cliente, refusé pour toute autre fiche.
     if (promo.customerId && promo.customerId !== customerId)

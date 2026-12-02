@@ -36,15 +36,23 @@ export type DepositSettings = {
   depositEnabled: boolean;
   depositType: "percent" | "fixed";
   depositValue: number;
+  /** « often_absent » : acompte demandé seulement aux clients souvent absents. */
+  depositScope?: "all" | "often_absent";
 };
 
-/** Acompte en centimes (0 si désactivé ou si le pack n'inclut pas le paiement en ligne). */
+/**
+ * Acompte en centimes (0 si désactivé ou si le pack n'inclut pas le paiement en ligne).
+ * Acompte réservé aux clients souvent absents : 0 pour les autres (et tant que le client n'est
+ * pas connu, ex. aperçu d'un code promo).
+ */
 export function computeDeposit(
   totalCents: number,
   settings: DepositSettings,
   onlinePaymentAvailable: boolean,
+  oftenAbsent = false,
 ): number {
   if (!settings.depositEnabled || !onlinePaymentAvailable || totalCents <= 0) return 0;
+  if (settings.depositScope === "often_absent" && !oftenAbsent) return 0;
   const amount =
     settings.depositType === "percent"
       ? Math.round((totalCents * settings.depositValue) / 100)

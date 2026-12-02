@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, Section, SelectField, ToggleField } from "@/components/admin/fields";
 import { DepositFields } from "@/components/manager/DepositFields";
+import { NO_SHOW_ALERT } from "@/config/customers";
 import { Link } from "@/i18n/navigation";
 import { managerPage } from "@/lib/manager/page";
 import { paymentGateway } from "@/lib/payments/stripe";
@@ -211,6 +212,8 @@ export default async function SettingsPage({
           {paymentAvailable ? (
             <DepositFields
               enabled={settings.depositEnabled}
+              scope={settings.depositScope}
+              oftenAbsent={NO_SHOW_ALERT}
               type={settings.depositType}
               value={
                 settings.depositType === "percent"

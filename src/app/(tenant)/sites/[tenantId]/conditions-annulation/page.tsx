@@ -57,7 +57,15 @@ export default async function CancellationPage({
       const shop = site.shopBusinessIds.includes(business.id)
         ? (site.shopModes[business.id] ?? "pickup")
         : null;
-      return { business, hours: settings.cancellationDeadlineHours, deposit, giftCards, shop };
+      return {
+        business,
+        hours: settings.cancellationDeadlineHours,
+        deposit,
+        // Acompte demandé seulement aux clients souvent absents.
+        depositOftenAbsent: settings.depositScope === "often_absent",
+        giftCards,
+        shop,
+      };
     }),
   );
   const multi = site.businesses.length > 1;
@@ -91,7 +99,7 @@ export default async function CancellationPage({
                   {rule.deposit ? (
                     <>
                       <li>
-                        {t("deposit", {
+                        {t(rule.depositOftenAbsent ? "depositOftenAbsent" : "deposit", {
                           amount: rule.deposit,
                           name: multi ? rule.business.name : site.tenant.name,
                         })}

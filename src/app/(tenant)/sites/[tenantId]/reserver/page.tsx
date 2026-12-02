@@ -67,6 +67,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
     const anyDeposit = contexts.some(
       (context) =>
         context?.settings.depositEnabled &&
+        context.settings.depositScope === "all" &&
         onlinePaymentReady(context.business, context.features, paymentGateway()),
     );
     const total = anyDeposit ? 5 : 4;
@@ -232,6 +233,8 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
           // Acompte demandé seulement si le compte Stripe de l'établissement peut encaisser.
           enabled:
             context.settings.depositEnabled &&
+            // Acompte réservé aux clients souvent absents : demandé à la fin, s'il y a lieu.
+            context.settings.depositScope === "all" &&
             onlinePaymentReady(context.business, context.features, paymentGateway()),
           type: context.settings.depositType,
           value: context.settings.depositValue,

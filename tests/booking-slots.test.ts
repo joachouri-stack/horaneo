@@ -328,6 +328,18 @@ describe("totaux et acompte", () => {
     expect(computeDeposit(1500, { ...base, depositType: "fixed", depositValue: 2000 }, true)).toBe(1500);
   });
 
+  it("acompte réservé aux clients souvent absents", () => {
+    const base = {
+      depositEnabled: true,
+      depositType: "percent" as const,
+      depositValue: 30,
+      depositScope: "often_absent" as const,
+    };
+    expect(computeDeposit(9000, base, true)).toBe(0);
+    expect(computeDeposit(9000, base, true, true)).toBe(2700);
+    expect(computeDeposit(9000, { ...base, depositScope: "all" }, true)).toBe(2700);
+  });
+
   it("pas d'acompte s'il est désactivé ou si le pack n'inclut pas le paiement en ligne", () => {
     expect(
       computeDeposit(9000, { depositEnabled: false, depositType: "percent", depositValue: 30 }, true),
