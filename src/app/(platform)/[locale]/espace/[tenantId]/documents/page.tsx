@@ -1,3 +1,4 @@
+import { FeatureLocked } from "@/components/manager/FeatureLocked";
 import { LiveSearch } from "@/components/manager/LiveSearch";
 import { and, eq } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
@@ -5,7 +6,6 @@ import { DocumentImport } from "@/components/manager/documents/DocumentImport";
 import { DriveDragDrop } from "@/components/manager/documents/DriveDragDrop";
 import { DocumentIcon } from "@/components/manager/documents/DocumentIcon";
 import { ZipDownload } from "@/components/manager/documents/ZipDownload";
-import { panel } from "@/components/manager/DashboardWidgets";
 import { ui } from "@/components/ui/styles";
 import {
   DOCUMENT_DEFAULT_CATEGORIES,
@@ -105,24 +105,14 @@ export default async function DocumentsPage({
   const query = await searchParams;
   const text = (key: string) => (typeof query[key] === "string" ? (query[key] as string) : "");
 
-  if (!page.tenant.features.documents) {
+  if (!page.tenant.features.documents)
     return (
-      <div className="space-y-6">
-        <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
-          {t("driveTitle")}
-        </h1>
-        <section className={`${panel} space-y-3`}>
-          <p className="font-medium text-night">{t("upsell.title")}</p>
-          <p className="text-ink-soft">{t("upsell.text")}</p>
-          {canAccess(page.space, "owner") && (
-            <Link href={`${page.base}/plus/abonnement`} className={`${ui.primaryButton} sm:w-auto`}>
-              {t("upsell.cta")}
-            </Link>
-          )}
-        </section>
-      </div>
+      <FeatureLocked
+        area="documents"
+        feature="documents"
+        page={{ ...page, canSeePlans: canAccess(page.space, "owner") }}
+      />
     );
-  }
 
   const q = text("q").slice(0, 100);
   const category =

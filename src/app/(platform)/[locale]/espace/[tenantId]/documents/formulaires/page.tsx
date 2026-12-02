@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { FeatureLocked } from "@/components/manager/FeatureLocked";
 import { getTranslations } from "next-intl/server";
 import { panel } from "@/components/manager/DashboardWidgets";
 import { ui } from "@/components/ui/styles";
@@ -12,7 +12,15 @@ export default async function FormsPage({
   params,
 }: PageProps<"/[locale]/espace/[tenantId]/documents/formulaires">) {
   const page = await managerPage(params, "documents");
-  if (!page.tenant.features.documents) notFound();
+  // Rubrique hors du pack : ce qu'elle apporte et le pack qui la comprend.
+  if (!page.tenant.features.documents)
+    return (
+      <FeatureLocked
+        area="forms"
+        feature="documents"
+        page={{ ...page, canSeePlans: canAccess(page.space, "owner") }}
+      />
+    );
   const t = await getTranslations("manager.documents.forms");
   const heading = (
     <div className="space-y-4">
