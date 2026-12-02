@@ -10,6 +10,7 @@ import type { ActionResult } from "@/lib/actions/result";
 import { formatMoney } from "@/lib/format";
 import { CATEGORY_ICONS } from "@/modules/catalog/icons";
 import type { listCategories, listServices } from "@/modules/catalog/services";
+import { TEXT_LIMITS } from "@/config/text-limits";
 
 type Action = (previous: ActionResult<unknown> | null, data: FormData) => Promise<ActionResult<unknown>>;
 
@@ -290,6 +291,7 @@ export async function ServicesEditor({
                             label={t("categoryDetails")}
                             hint={t("categoryDetailsHint")}
                             rows={5}
+                            maxLength={TEXT_LIMITS.categoryDetails}
                             defaultValue={text(category.details)}
                           />
                         </MoreOptions>

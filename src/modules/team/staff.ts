@@ -16,13 +16,14 @@ import { HEX_COLOR } from "@/lib/colors";
 import { setLocalized } from "@/modules/content/localized";
 import { AppError } from "@/modules/errors";
 import { assertQuota } from "@/modules/quotas";
+import { TEXT_LIMITS } from "@/config/text-limits";
 
 /** Membres de l'équipe et prestations qu'ils réalisent. */
 
 export const staffInput = z.object({
   name: z.string().trim().min(1).max(80),
   role: z.string().trim().max(120).optional(),
-  bio: z.string().trim().max(2000).optional(),
+  bio: z.string().trim().max(TEXT_LIMITS.staffBio).optional(),
   color: z.string().regex(HEX_COLOR).optional(),
   isActive: z.boolean().default(true),
   serviceIds: z.array(z.uuid()).default([]),

@@ -5,12 +5,13 @@ import { tenants, testimonials } from "@/db/schema";
 import { AppError } from "@/modules/errors";
 import { assertFeature } from "@/modules/quotas";
 import { setLocalized } from "./localized";
+import { TEXT_LIMITS } from "@/config/text-limits";
 
 /** Témoignages saisis à la main (packs payants). */
 
 export const testimonialInput = z.object({
   authorName: z.string().trim().min(1).max(80),
-  text: z.string().trim().min(1).max(1500),
+  text: z.string().trim().min(1).max(TEXT_LIMITS.testimonialText),
   rating: z.coerce.number().int().min(1).max(5).nullable().optional(),
   isPublished: z.boolean().default(true),
 });

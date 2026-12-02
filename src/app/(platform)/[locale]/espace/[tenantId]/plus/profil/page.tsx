@@ -11,6 +11,7 @@ import { managerPage } from "@/lib/manager/page";
 import { storage } from "@/lib/storage";
 import { ownerCardMember } from "@/modules/team/staff";
 import { businessLogoAction, businessPhotoAction, businessTextsAction } from "../../actions";
+import { TEXT_LIMITS } from "@/config/text-limits";
 
 /** « Plus » → Mon profil : la photo de la gérante et sa présentation sur le site. */
 export default async function ProfilePage({ params }: PageProps<"/[locale]/espace/[tenantId]/plus/profil">) {
@@ -153,6 +154,7 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/espac
               name="bio"
               label={t("texts.bio")}
               defaultValue={profileText(cardMember?.bio) || profileText(profile?.bio)}
+              maxLength={TEXT_LIMITS.businessBio}
               rows={6}
             />
             <TextArea
@@ -160,6 +162,7 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/espac
               label={t("texts.quote")}
               hint={t("texts.quoteHint")}
               defaultValue={profileText(profile?.quote)}
+              maxLength={TEXT_LIMITS.businessQuote}
               rows={2}
             />
             <TextField
