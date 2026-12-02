@@ -12,6 +12,33 @@ function read(locale: string): Messages {
   return JSON.parse(readFileSync(path.join(messagesDir, `${locale}.json`), "utf8"));
 }
 
+/**
+ * Clés écrites deux fois dans un même bloc : JSON.parse garde silencieusement la dernière,
+ * l'autre texte est perdu. Lecture caractère par caractère du fichier brut.
+ */
+function duplicateKeys(source: string): string[] {
+  const stack: Set<string>[] = [];
+  const found: string[] = [];
+  for (let index = 0; index < source.length; index++) {
+    const char = source[index];
+    if (char === "{") stack.push(new Set());
+    else if (char === "}") stack.pop();
+    else if (char === '"') {
+      let end = index + 1;
+      while (source[end] !== '"') end += source[end] === "\\" ? 2 : 1;
+      const text = source.slice(index + 1, end);
+      index = end;
+      // Une clé : la chaîne est suivie de « : ».
+      if (/^\s*:/.test(source.slice(end + 1, end + 8))) {
+        const current = stack.at(-1)!;
+        if (current.has(text)) found.push(text);
+        current.add(text);
+      }
+    }
+  }
+  return found;
+}
+
 function keys(messages: Messages, prefix = ""): string[] {
   return Object.entries(messages).flatMap(([key, value]) =>
     typeof value === "object" ? keys(value, `${prefix}${key}.`) : [`${prefix}${key}`],
@@ -21,6 +48,13 @@ function keys(messages: Messages, prefix = ""): string[] {
 describe("fichiers de traduction", () => {
   const files = readdirSync(messagesDir).filter((file) => file.endsWith(".json"));
   const reference = keys(read(DEFAULT_LOCALE));
+
+  it("n'écrit aucune clé deux fois dans un même bloc", () => {
+    for (const file of files) {
+      const source = readFileSync(path.join(messagesDir, file), "utf8");
+      expect(duplicateKeys(source), file).toEqual([]);
+    }
+  });
 
   it("contient le français, langue par défaut", () => {
     expect(files).toContain(`${DEFAULT_LOCALE}.json`);
