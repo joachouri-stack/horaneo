@@ -67,15 +67,26 @@ export async function SiteHeader({
           <ProLink />
           <AccountLink site={site} />
           {site.shopBusinessIds.length > 0 && <CartLink />}
-          {/* Bouton « Réserver » masqué pendant la réservation (il ferait recommencer). */}
+          {/* Bouton « Réserver » masqué pendant la réservation (il ferait recommencer), et sur
+              les très petits téléphones : la barre du bas l'affiche déjà, le nom reste lisible. */}
           {showBook &&
             cta &&
             (cta.href.startsWith(SITE_PATHS.booking) ? (
               <HideOnPaths prefixes={[SITE_PATHS.booking]}>
-                <BookButton href={cta.href} label={t(ctaLabelKey(cta))} size="sm" />
+                <BookButton
+                  href={cta.href}
+                  label={t(ctaLabelKey(cta))}
+                  size="sm"
+                  className="max-[359px]:hidden"
+                />
               </HideOnPaths>
             ) : (
-              <BookButton href={cta.href} label={t(ctaLabelKey(cta))} size="sm" />
+              <BookButton
+                href={cta.href}
+                label={t(ctaLabelKey(cta))}
+                size="sm"
+                className="max-[359px]:hidden"
+              />
             ))}
           <MobileMenu links={mobileLinks} />
         </div>

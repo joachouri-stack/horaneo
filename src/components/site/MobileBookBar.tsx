@@ -14,12 +14,15 @@ export async function MobileBookBar({
   mode = "call",
   cta,
   pages = [],
+  chat = false,
 }: {
   phone: string | null;
   mode?: "call" | "sms";
   cta: SiteCta;
   /** Pages d'une professionnelle (/avec/<slug>) : son téléphone et son lien de réservation. */
   pages?: { path: string; phone: string | null; cta: SiteCta }[];
+  /** Assistant du site activé : son bouton passe dans la barre. */
+  chat?: boolean;
 }) {
   const t = await getTranslations("site");
   const variant = (number: string | null, action: SiteCta): BookBarVariant | null => {
@@ -53,6 +56,7 @@ export async function MobileBookBar({
       fallback={fallback}
       pages={byPath}
       hiddenOn={[SITE_PATHS.booking, SITE_PATHS.appointment, SITE_PATHS.giftCard, SITE_PATHS.cart]}
+      chatLabel={chat ? t("chat.open") : undefined}
     />
   );
 }

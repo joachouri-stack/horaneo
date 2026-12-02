@@ -3498,6 +3498,7 @@
       "icons": {
         "attended": "Client venu",
         "noShow": "Client absent",
+        "oftenAbsent": "Client souvent absent ces derniers mois",
         "pending": "Paiement de l'acompte en attente",
         "deposit": "Acompte payé",
         "online": "Réservé en ligne"
@@ -3590,6 +3591,11 @@
       "removed": "Supprimé. Ces créneaux sont de nouveau proposés en ligne.",
       "edit": "Modifier",
       "addReason": "Ajouter un motif"
+    },
+    "noShowAlert": {
+      "badge": "{count, plural, one {# absence} other {# absences}}",
+      "hint": "{count} absences ces {months} derniers mois",
+      "warning": "{count} absences ces {months} derniers mois : pensez à confirmer le rendez-vous par téléphone, ou à demander un acompte."
     },
     "customers": {
       "title": "Clients",

@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { NoShowBadge } from "./NoShowBadge";
 import type { AgendaAppointment } from "@/modules/agenda/queries";
 import { capitalize } from "@/lib/text";
 
@@ -44,7 +45,10 @@ export async function AppointmentCard({
             {t("today.next")}
           </span>
         )}
-        <p className="truncate font-semibold text-ink">{item.customerName}</p>
+        <p className="flex min-w-0 items-center gap-2">
+          <span className="truncate font-semibold text-ink">{item.customerName}</span>
+          <NoShowBadge count={item.customerNoShows} />
+        </p>
         <p className="truncate text-sm text-ink/70">{item.services.join(" + ")}</p>
         <p className="text-sm text-ink/70">{item.staffName}</p>
       </div>

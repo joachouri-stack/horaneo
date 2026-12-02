@@ -11,6 +11,8 @@ import { ScrollToHour } from "@/components/manager/ScrollToHour";
 import { assets, openingHours, staffMembers, staffSchedules } from "@/db/schema";
 import { storage } from "@/lib/storage";
 import { Link } from "@/i18n/navigation";
+import { NoShowBadge } from "@/components/manager/NoShowBadge";
+import { NO_SHOW_ALERT } from "@/config/customers";
 import { managerPage } from "@/lib/manager/page";
 import { agendaStaffFilter, canAccess } from "@/modules/team/access";
 import { layoutLanes } from "@/modules/agenda/lanes";
@@ -91,6 +93,8 @@ type GridColumn = {
 /** Coche (client venu). */
 const CHECK_ICON = "M5 12l5 5L20 7";
 const CROSS_ICON = "M6 6l12 12M18 6 6 18";
+/** Triangle d'avertissement : client souvent absent. */
+const WARNING_ICON = "M12 3 2 20h20zM12 10v4M12 17h.01";
 /** Cliente absente : couleur adoucie (grisée), nom barré et croix rouge. */
 const NO_SHOW_CLASS = "opacity-60 saturate-[.35] text-ink-soft!";
 /** Icônes des indisponibilités (congé, créneau bloqué, fermeture). */
@@ -494,7 +498,10 @@ export default async function AgendaPage({
                       style={{ backgroundColor: item.staffColor ?? DEFAULT_COLOR }}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium text-night">{item.customerName}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate font-medium text-night">{item.customerName}</span>
+                        <NoShowBadge count={item.customerNoShows} />
+                      </span>
                       <span className="block truncate text-sm text-ink-soft">
                         {item.services.join(" + ")} · {item.staffName}
                       </span>
@@ -834,6 +841,13 @@ export default async function AgendaPage({
     [
       item.status === "attended" && { key: "attended", d: CHECK_ICON, className: "text-success" },
       item.status === "no_show" && { key: "noShow", d: CROSS_ICON, className: "text-danger" },
+      // Client souvent absent ces derniers mois (seuil dans la configuration).
+      item.status === "confirmed" &&
+        item.customerNoShows >= NO_SHOW_ALERT.count && {
+          key: "oftenAbsent",
+          d: WARNING_ICON,
+          className: "text-[#b86a0e]",
+        },
       item.status === "pending_payment" && {
         key: "pending",
         d: DASH_ICONS.clock,
@@ -850,7 +864,7 @@ export default async function AgendaPage({
       (
         icon,
       ): icon is {
-        key: "attended" | "noShow" | "pending" | "deposit" | "online";
+        key: "attended" | "noShow" | "oftenAbsent" | "pending" | "deposit" | "online";
         d: string;
         className: string;
       } => Boolean(icon),
