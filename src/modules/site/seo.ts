@@ -7,16 +7,23 @@ const SCHEMA_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Sa
 /**
  * Fiche « établissement local » pour Google (données structurées schema.org) :
  * nom, adresse, téléphone, horaires, coordonnées. Type générique LocalBusiness :
- * aucune règle selon le métier.
+ * aucune règle selon le métier. Photo : celle de l'établissement (couverture de
+ * l'accueil) plutôt que le logo, que Google montre à part.
  */
-export function localBusinessJsonLd(site: Site, url: string, imageUrl: string | null) {
+export function localBusinessJsonLd(
+  site: Site,
+  url: string,
+  { photoUrl, logoUrl }: { photoUrl: string | null; logoUrl: string | null },
+) {
+  const imageUrl = photoUrl ?? logoUrl;
   const { tenant } = site;
   return {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
     name: tenant.name,
     url,
-    ...(imageUrl ? { image: imageUrl, logo: imageUrl } : {}),
+    ...(imageUrl ? { image: imageUrl } : {}),
+    ...(logoUrl ? { logo: logoUrl } : {}),
     ...(tenant.phone ? { telephone: tenant.phone } : {}),
     ...(tenant.email ? { email: tenant.email } : {}),
     ...(tenant.address || tenant.city

@@ -112,11 +112,10 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/s
   } as React.CSSProperties;
   const Header = atelier ? AtelierHeader : SiteHeader;
   const Footer = atelier ? AtelierFooter : SiteFooter;
-  const jsonLd = localBusinessJsonLd(
-    site,
-    siteBaseUrl(site),
-    absoluteImageUrl(site, site.logo ?? site.pages.home?.photo ?? null),
-  );
+  const jsonLd = localBusinessJsonLd(site, siteBaseUrl(site), {
+    photoUrl: absoluteImageUrl(site, site.pages.home?.photo ?? null),
+    logoUrl: absoluteImageUrl(site, site.logo ?? null),
+  });
 
   return (
     <html lang={locale}>
