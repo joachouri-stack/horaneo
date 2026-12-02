@@ -137,6 +137,21 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
         >
           {t("compare")}
         </Link>
+        {/* Déjà un compte : connexion, puis retour ici avec le même pack et la même formule. */}
+        {!session && (
+          <Link
+            href={{
+              pathname: "/connexion",
+              query: {
+                compte: "oui",
+                suite: `/commander?pack=${encodeURIComponent(pack)}${query.billing === "year" ? "&billing=year" : ""}`,
+              },
+            }}
+            className="inline-flex min-h-11 items-center font-semibold hover:text-white"
+          >
+            {t("login")}
+          </Link>
+        )}
       </PlatformHeader>
       <main id="contenu" className="text-mk-body mx-auto max-w-2xl space-y-6 px-4 py-8">
         <div>
@@ -334,6 +349,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
                 type="checkbox"
                 name="acceptTerms"
                 required
+                data-error-label={t("termsField")}
                 className="mt-0.5 h-5 w-5 shrink-0 accent-navy"
               />
               <span>

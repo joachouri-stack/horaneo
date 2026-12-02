@@ -16,7 +16,7 @@ import { createRateLimiter } from "@/lib/rate-limit";
 import { AppError } from "@/modules/errors";
 import { REFERRAL_COOKIE } from "@/modules/billing/referral-link";
 import { parseInterval } from "@/modules/billing/yearly";
-import { newVisitorOrderCustomer } from "@/modules/orders/customer";
+import { newVisitorOrderCustomer, orderCustomerInput } from "@/modules/orders/customer";
 import { createOrder } from "@/modules/orders/orders";
 
 const orderAttempts = createRateLimiter({ max: 10, windowMs: 10 * 60 * 1000 });
@@ -43,7 +43,12 @@ export async function submitOrderAction(
     "activity",
     "phone",
   ];
-  const missing = required.filter((name) => !String(data.get(name) ?? "").trim());
+  // Adresse e-mail mal écrite : signalée avec les autres champs, avant tout envoi.
+  const missing = required.filter(
+    (name) =>
+      !String(data.get(name) ?? "").trim() ||
+      (name === "email" && !orderCustomerInput.shape.email.safeParse(data.get(name)).success),
+  );
   if (missing.length > 0) {
     if (data.get("acceptTerms") !== "on") missing.push("acceptTerms");
     return { ok: false, error: "invalid", field: missing[0], fields: missing };

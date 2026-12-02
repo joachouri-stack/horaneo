@@ -32,7 +32,9 @@ export default async function LoginPage({ params, searchParams }: PageProps<"/[l
   if (await getCurrentSession()) redirect({ href: suite, locale });
 
   const t = await getTranslations("auth");
-  const signup = suite.startsWith("/commander");
+  // Depuis « Commander » : la page sert à créer son compte, sauf lien « Se connecter » (compte existant).
+  const fromOrder = suite.startsWith("/commander");
+  const signup = fromOrder && query.compte !== "oui";
   const errorParam = typeof query.erreur === "string" ? query.erreur : null;
   const errorKey =
     errorParam && errorParam in ERROR_KEYS ? ERROR_KEYS[errorParam as keyof typeof ERROR_KEYS] : null;
@@ -40,7 +42,7 @@ export default async function LoginPage({ params, searchParams }: PageProps<"/[l
   const providers = enabledSocialProviders(env());
   const social = providers.length === 2 ? "both" : providers.length === 1 ? providers[0] : "none";
   // Depuis la page Tarifs : rappel du pack choisi.
-  const packCode = signup ? new URLSearchParams(suite.split("?")[1] ?? "").get("pack") : null;
+  const packCode = fromOrder ? new URLSearchParams(suite.split("?")[1] ?? "").get("pack") : null;
   const pack = packCode
     ? (await withPlatform((tx) => listPublicPlans(tx))).find((plan) => plan.code === packCode)
     : undefined;
