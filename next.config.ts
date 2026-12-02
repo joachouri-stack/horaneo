@@ -13,8 +13,16 @@ for (const locale of enabledLocales) {
   }
 }
 
+// Fichiers JS/CSS/polices servis depuis un bucket R2 public (voir scripts/upload-static-assets.mjs).
+// Vide : servis par le site lui-même. Lu à la construction : à définir comme variable de build.
+const staticAssetsUrl = process.env.STATIC_ASSETS_URL?.trim().replace(/\/$/, "") || undefined;
+if (staticAssetsUrl && !/^https:\/\/[^/]+$/.test(staticAssetsUrl)) {
+  throw new Error(`STATIC_ASSETS_URL doit être une adresse https sans chemin (ex. https://static.exemple.fr).`);
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  assetPrefix: staticAssetsUrl,
   // Lecture du texte des PDF côté serveur (rubrique Documents) : chargé tel quel depuis node_modules.
   serverExternalPackages: ["pdfjs-dist"],
   images: {

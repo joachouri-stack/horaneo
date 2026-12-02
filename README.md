@@ -456,13 +456,20 @@ Coolify construit l'application avec Nixpacks : `nixpacks.toml` y ajoute **qpdf*
 7. **Brevo** : vérifier le domaine d'envoi (enregistrements DNS SPF et DKIM fournis par Brevo, dans Cloudflare), puis acheter des crédits SMS.
 8. **Santé et alertes** :
    - Page de santé : `/api/health` répond `{"status":"ok"}` (200) si le site et la base répondent, sinon `{"status":"down"}` (503).
-   - Coolify → application → Configuration → **Healthcheck** : activé, méthode `GET`, schéma `http`, hôte `localhost`, port `3000`, chemin `/api/health`, code `200`, intervalle `30` s, délai de démarrage `60` s (migrations au démarrage). Coolify redémarre le site s'il reste bloqué.
+   - Coolify → application → Configuration → **Healthcheck** : activé, méthode `GET`, schéma `http`, hôte `localhost`, port `3000`, chemin `/api/health`, code `200`, intervalle `5` s, délai de démarrage `10` s, `10` essais (le site démarre en quelques secondes ; plus ces valeurs sont courtes, plus la bascule entre deux versions est brève). Si le site ne répond pas à temps, Coolify annule la mise en ligne et garde l'ancienne version.
    - Coolify → **Notifications** → **Email** : adresse de réception, puis cocher déploiement échoué, sauvegarde échouée, conteneur arrêté et tâche planifiée échouée.
    - **Disque du serveur** : la tâche planifiée mesure la place occupée. Au-delà de `DISK_ALERT_PERCENT` (85 % par défaut), les administratrices reçoivent un e-mail et une notification (une fois par jour au plus), et un bandeau rouge s'affiche dans l'admin. Activer aussi le nettoyage Docker automatique de Coolify (Servers → serveur → Configuration → Docker Cleanup, seuil 80 %).
    - Surveillance extérieure (ex. UptimeRobot, gratuit) : `https://horaneo.com/api/health` toutes les 5 minutes, plus l'accueil de chaque site client. Elle prévient même si le serveur entier est en panne.
 9. **Sauvegardes** (compartiment Cloudflare R2 `horaneo-sauvegardes`, clé R2 « Object Read & Write » limitée à ce compartiment) :
    - **Base de données** : Coolify → Storages S3 → ajouter le compartiment (région `auto`). Puis base PostgreSQL → onglet **Backups** → **+ Add**, fréquence `0 * * * *`, « S3 » coché. Restauration : base PostgreSQL → Configuration → **Import Backup** → « Restore from S3 » (remplace toutes les données).
    - **Logos et photos** (dossier `/app/storage`, volume persistant) : variables `BACKUP_S3_*` de `.env.example` dans l'application, puis Scheduled Task chaque nuit (`17 3 * * *`) avec la commande `pnpm files:backup`. Seuls les fichiers nouveaux ou modifiés partent, dans `fichiers/` ; rien n'est supprimé de la sauvegarde. Restauration : recopier `fichiers/` dans `/app/storage`.
+10. **Fichiers JS/CSS sur R2** (facultatif, recommandé) : sans eux, pendant les quelques secondes où l'ancienne et la nouvelle version répondent ensemble, une page peut s'afficher sans style.
+
+- Cloudflare → R2 : créer un bucket dédié (ex. `sirine-static`), lui donner un domaine public (Settings → Custom Domains, ex. `static.sirine.pro`) et une règle CORS : `AllowedOrigins: ["*"]`, `AllowedMethods: ["GET", "HEAD"]`.
+- Créer une clé R2 (Manage API Tokens) « Object Read & Write » limitée à ce bucket.
+- Coolify → variables de l'application, cochées **Build Variable** : `STATIC_ASSETS_URL`, `STATIC_R2_ACCOUNT_ID`, `STATIC_R2_ACCESS_KEY_ID`, `STATIC_R2_SECRET_ACCESS_KEY`, `STATIC_R2_BUCKET`.
+- `pnpm build` envoie alors `.next/static` dans le bucket et vérifie qu'un fichier est lisible à l'adresse publique ; en cas d'échec, la construction s'arrête et l'ancienne version reste en ligne.
+- Facultatif : règle de cycle de vie du bucket supprimant les fichiers de plus de 30 jours (chaque construction renvoie tous ses fichiers, ceux en service restent donc récents).
 
 ### Mise en ligne automatique
 
