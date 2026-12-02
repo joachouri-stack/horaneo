@@ -1022,6 +1022,7 @@ async function renderCustomer(
     },
   ];
   let links: { label: string; url: string }[] = [];
+  let hint: { text: string; open: boolean } | null = null;
 
   switch (template) {
     case "customer.confirmation":
@@ -1029,7 +1030,8 @@ async function renderCustomer(
       title = t("notifications.customer.confirmation.title");
       paragraphs = [greeting, t("notifications.customer.confirmation.intro", { business })];
       links = [...calendarLinks, ...spaceLink];
-      after = [await manageHint(tx, t, fmt, info, tenant, options.now), ...spaceLine];
+      hint = await manageHint(tx, t, fmt, info, tenant, options.now);
+      after = [hint.text, ...spaceLine];
       break;
     case "customer.reminder_email":
       subject = t("notifications.customer.reminder_email.subject", {
@@ -1039,7 +1041,8 @@ async function renderCustomer(
       title = t("notifications.customer.reminder_email.title");
       paragraphs = [greeting, t("notifications.customer.reminder_email.intro", { business })];
       links = spaceLink;
-      after = [await manageHint(tx, t, fmt, info, tenant, options.now), ...spaceLine];
+      hint = await manageHint(tx, t, fmt, info, tenant, options.now);
+      after = [hint.text, ...spaceLine];
       break;
     case "customer.cancelled":
       subject = t("notifications.customer.cancelled.subject", { date: fmt.date(a.startsAt) });
@@ -1067,7 +1070,8 @@ async function renderCustomer(
       title = t(`notifications.customer.${key}.title`);
       paragraphs = [greeting, t(`notifications.customer.${key}.intro`, { business, previous })];
       links = calendarLinks;
-      after = [await manageHint(tx, t, fmt, info, tenant, options.now)];
+      hint = await manageHint(tx, t, fmt, info, tenant, options.now);
+      after = [hint.text];
       break;
     }
     case "customer.review_request": {
@@ -1107,6 +1111,9 @@ async function renderCustomer(
     default:
       return { kind: "skip", reason: "unknown_template" };
   }
+  // Délai d'annulation passé : le bouton mène au même lien, mais pour consulter le rendez-vous.
+  if (hint && !hint.open && action === manageAction)
+    action = { label: t("notifications.common.view"), url: manageUrl };
 
   const { html, text } = renderEmail({
     locale,
@@ -1133,6 +1140,7 @@ async function renderCustomer(
 }
 
 /** « Annulation gratuite jusqu'au … » ou, si le délai est passé, « contactez l'établissement ». */
+/** Phrase sur le délai d'annulation, et si le rendez-vous peut encore être modifié en ligne. */
 async function manageHint(
   tx: Transaction,
   t: Translator,
@@ -1152,9 +1160,14 @@ async function manageHint(
       ),
     );
   const deadline = addMinutes(info.appointment.startsAt, -(settings?.hours ?? 24) * 60);
-  return deadline > now
-    ? t("notifications.common.manageHint", { deadline: fmt.when(t, deadline) })
-    : t("notifications.common.tooLateHint");
+  const open = deadline > now;
+  return {
+    text: open
+      ? t("notifications.common.manageHint", { deadline: fmt.when(t, deadline) })
+      : t("notifications.common.tooLateHint"),
+    /** Délai d'annulation encore ouvert : le bouton propose de gérer, sinon de consulter. */
+    open,
+  };
 }
 
 /** Acompte réglé avec une carte cadeau, remis sur la carte à l'annulation ? */
@@ -2095,10 +2108,11 @@ async function renderAccount(
     title,
     paragraphs,
     action,
-    after:
+    // Site en ligne : l'espace de gestion en lien cliquable, sous le bouton « Voir mon site ».
+    links:
       template === "account.site_live"
-        ? [`${t("notifications.account.order_received.open")} : ${space}`]
-        : [],
+        ? [{ label: t("notifications.account.order_received.open"), url: space }]
+        : undefined,
     footer: [product],
   });
   return { kind: "email", to: [found.email], subject, html, text, fromName: product, replyTo: null };

@@ -26,7 +26,18 @@ export type EmailContent = {
   footer: string[];
   /** E-mails commerciaux : lien pour ne plus recevoir d'offres, sous le pied de page. */
   unsubscribe?: { label: string; url: string };
+  /**
+   * Texte d'aperçu affiché sous le sujet dans la boîte de réception (invisible dans l'e-mail).
+   * Par défaut : les détails (date, avec qui…) ou, à défaut, le premier paragraphe utile.
+   */
+  preheader?: string;
 };
+
+/** Aperçu par défaut : les valeurs des détails, sinon le premier paragraphe qui n'est pas un « Bonjour ». */
+function defaultPreheader(content: EmailContent) {
+  if (content.details?.length) return content.details.map((item) => item.value).join(" · ");
+  return content.paragraphs.find((text) => text.length > 30) ?? content.paragraphs[0] ?? "";
+}
 
 const DEFAULT_COLOR = "#0B1033";
 
@@ -81,12 +92,24 @@ export function renderEmail(content: EmailContent) {
       )
     : "";
 
+  const preheader = (content.preheader ?? defaultPreheader(content)).slice(0, 140);
+  // En-tête : encodage et largeur d'écran (sans quoi certaines messageries de téléphone
+  // affichent l'e-mail en tout petit) ; marges réduites sur téléphone ; texte d'aperçu caché.
   const html = `<!doctype html>
 <html lang="${escapeHtml(content.locale)}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<style>
+@media (max-width:480px){.hn-outer{padding:12px 8px!important}.hn-card{padding:24px 18px!important}}
+</style>
+</head>
 <body style="margin:0;background:#FAF7F2;font-family:Arial,Helvetica,sans-serif;color:#2B2B2B">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px">
+  ${preheader ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#FAF7F2;opacity:0">${escapeHtml(preheader)}${"&#847;&zwnj;&nbsp;".repeat(40)}</div>` : ""}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="hn-outer" style="padding:32px 16px">
     <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;padding:32px;border-top:5px solid ${color}">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="hn-card" style="max-width:560px;background:#ffffff;border-radius:14px;padding:32px;border-top:5px solid ${color}">
         ${
           content.logoUrl
             ? row(

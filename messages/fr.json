@@ -6195,6 +6195,7 @@
       "depositPaid": "Acompte payé",
       "discount": "Réduction",
       "manage": "Gérer mon rendez-vous",
+      "view": "Voir mon rendez-vous",
       "manageHint": "Vous pouvez annuler ou déplacer gratuitement ce rendez-vous jusqu'au {deadline}.",
       "tooLateHint": "Pour toute modification, contactez directement l'établissement.",
       "rebook": "Prendre un nouveau rendez-vous",

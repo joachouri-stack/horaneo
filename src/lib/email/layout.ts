@@ -32,12 +32,22 @@ export function renderActionEmail({
   code,
   footer,
 }: ActionEmail) {
+  // Encodage, largeur d'écran, marges réduites sur téléphone et texte d'aperçu (premier paragraphe).
   const html = `<!doctype html>
 <html lang="${escapeHtml(locale)}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<style>
+@media (max-width:480px){.hn-outer{padding:12px 8px!important}.hn-card{padding:24px 18px!important}}
+</style>
+</head>
 <body style="margin:0;background:#F7F8FC;font-family:Arial,Helvetica,sans-serif;color:#2B2B2B">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px">
+  ${paragraphs[0] ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#F7F8FC;opacity:0">${escapeHtml(paragraphs[0].slice(0, 140))}</div>` : ""}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="hn-outer" style="padding:32px 16px">
     <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;padding:32px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="hn-card" style="max-width:520px;background:#ffffff;border-radius:12px;padding:32px">
         <tr><td style="font-size:22px;font-weight:bold;color:#0B1033;padding-bottom:24px">${escapeHtml(brandName)}</td></tr>
         <tr><td style="font-size:20px;font-weight:bold;color:#0B1033;padding-bottom:16px">${escapeHtml(title)}</td></tr>
         ${paragraphs.map((p) => `<tr><td style="font-size:16px;line-height:1.5;padding-bottom:12px">${escapeHtml(p)}</td></tr>`).join("\n        ")}
