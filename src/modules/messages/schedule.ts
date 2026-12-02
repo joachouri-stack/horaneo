@@ -14,7 +14,7 @@ import {
   type PlanLimits,
 } from "@/db/schema";
 import { getTranslator, resolveLocale } from "@/i18n/translator";
-import { addDays, localToUtc, timeToMinutes, utcToLocal } from "@/modules/booking/time";
+import { addDays, isoWeekday, localToUtc, timeToMinutes, utcToLocal } from "@/modules/booking/time";
 import { birthdaysCelebratedOn } from "@/modules/customers/birthday";
 import { createPersonalPromoCode } from "@/modules/promo/codes";
 import { getPlatformSetting } from "@/modules/settings";
@@ -232,6 +232,30 @@ export async function queueAttendanceReminders(tx: Transaction, now: Date) {
       locale: business.defaultLocale,
       data: { date, count: row.count },
       dedupeKey: `manager.attendance_reminder:${business.id}:${date}`,
+    });
+    count += 1;
+  }
+  return count;
+}
+
+/**
+ * Bilan de la semaine passée (notification à la gérante), le lundi à l'heure réglée dans l'admin.
+ * Un seul par entreprise et par semaine.
+ */
+export async function queueWeeklySummaries(tx: Transaction, now: Date) {
+  const time = await getPlatformSetting(tx, "weekly_summary_time");
+  let count = 0;
+  for (const business of await activeBusinesses(tx)) {
+    const window = inWindow(now, business.timezone, time);
+    if (!window.open || isoWeekday(window.local.date) !== 1) continue;
+    const monday = addDays(window.local.date, -7);
+    await queueMessage(tx, {
+      tenantId: business.tenantId,
+      businessId: business.id,
+      template: "manager.weekly_summary",
+      locale: business.defaultLocale,
+      data: { monday },
+      dedupeKey: `manager.weekly_summary:${business.id}:${monday}`,
     });
     count += 1;
   }

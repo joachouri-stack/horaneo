@@ -86,6 +86,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
       "birthday_message_time",
       "winback_message_time",
       "attendance_reminder_time",
+      "weekly_summary_time",
       "legal_infrastructure",
       "social_youtube",
       "social_tiktok",
@@ -512,6 +513,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                 {field("daily_summary_time", "time")}
                 {field("monthly_summary_time", "time")}
                 {field("attendance_reminder_time", "time")}
+                {field("weekly_summary_time", "time")}
                 {field("sms_warning_percent", "number", t("smsWarningHint"))}
               </div>
             </Section>

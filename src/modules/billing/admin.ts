@@ -465,6 +465,7 @@ export const settingsInput = z.object({
   daily_summary_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   monthly_summary_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   attendance_reminder_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  weekly_summary_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   /** Heure locale de l'e-mail d'anniversaire (offre des entreprises qui l'ont activée). */
   birthday_message_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   /** Heure locale de l'e-mail de relance des clients qui ne sont pas revenus. */
