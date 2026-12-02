@@ -6236,7 +6236,8 @@
       },
       "reminder_sms": {
         "text": "Rappel : rendez-vous demain à {time} chez {business}.",
-        "phone": " Pour annuler ou déplacer : {phone}"
+        "phone": " Pour annuler ou déplacer : {phone}",
+        "link": " Gérer : {url}"
       },
       "cancelled": {
         "subject": "Votre rendez-vous du {date} est annulé",

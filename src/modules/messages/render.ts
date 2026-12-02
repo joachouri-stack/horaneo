@@ -59,7 +59,7 @@ import { shareLinkToken } from "@/lib/documents/share-link";
 import { formLinkToken } from "@/lib/documents/form-link";
 import { renderEmail } from "./layout";
 import type { MessageTemplate } from "./queue";
-import { fitSingleSms, smsSenderName, toGsm7 } from "./senders";
+import { fitSingleSms, smsSegments, smsSenderName, toGsm7 } from "./senders";
 import { dailyAgenda } from "./summaries";
 
 /**
@@ -138,6 +138,19 @@ type TenantInfo = NonNullable<Awaited<ReturnType<typeof loadTenant>>>;
 function logoUrlOf(tenant: TenantInfo, options: RenderOptions) {
   if (!tenant.logoKey || !options.mediaUrl) return null;
   return new URL(options.mediaUrl(tenant.logoKey), options.appUrl).href;
+}
+
+/**
+ * Téléphone de l'entreprise d'un rendez-vous, sur un site qui en regroupe plusieurs ; null sinon
+ * (site à une seule entreprise : c'est le numéro du site qui compte).
+ */
+async function businessPhone(tx: Transaction, tenantId: string, businessId: string) {
+  const rows = await tx
+    .select({ id: businesses.id, phone: businesses.phone })
+    .from(businesses)
+    .where(and(eq(businesses.tenantId, tenantId), eq(businesses.isActive, true)));
+  if (rows.length < 2) return null;
+  return rows.find((row) => row.id === businessId)?.phone || null;
 }
 
 async function loadAppointment(tx: Transaction, tenantId: string, appointmentId: string, locale: Locale) {
@@ -933,39 +946,32 @@ async function renderCustomer(
   )
     return { kind: "skip", reason: "past" };
 
-  if (template === "customer.confirmation_sms") {
+  if (template === "customer.confirmation_sms" || template === "customer.reminder_sms") {
     if (!info.customer.phone) return { kind: "skip", reason: "no_phone" };
-    const build = (name: string) =>
-      t("notifications.customer.confirmation_sms.text", {
-        date: fmt.date(a.startsAt),
-        time: fmt.time(a.startsAt),
-        business: name,
-      }) +
-      (tenant.phone
-        ? t("notifications.customer.reminder_sms.phone", { phone: formatPhone(tenant.phone, tenant.country) })
-        : "");
+    // Pour annuler ou déplacer : le numéro de la professionnelle du rendez-vous (site à plusieurs
+    // entreprises), sinon celui du site ; sans numéro, le lien de gestion du rendez-vous.
+    const smsPhone = (await businessPhone(tx, tenant.id, a.businessId)) ?? tenant.phone;
+    const manageLink = `${siteUrl}${SITE_PATHS.appointment}/${manageTokenFor(a.id)}`;
+    const ending = smsPhone
+      ? t("notifications.customer.reminder_sms.phone", { phone: formatPhone(smsPhone, tenant.country) })
+      : t("notifications.customer.reminder_sms.link", { url: manageLink });
+    const intro = (name: string) =>
+      template === "customer.confirmation_sms"
+        ? t("notifications.customer.confirmation_sms.text", {
+            date: fmt.date(a.startsAt),
+            time: fmt.time(a.startsAt),
+            business: name,
+          })
+        : t("notifications.customer.reminder_sms.text", { time: fmt.time(a.startsAt), business: name });
+    // Un seul SMS : alphabet standard (un « ê » doublerait le prix) et 160 caractères au plus (un nom
+    // très long est raccourci) ; si le lien ne tient toujours pas, le SMS part sans lui.
+    let text = fitSingleSms((name) => intro(name) + ending, business);
+    if (smsSegments(text) > 1) text = fitSingleSms(intro, business);
     return {
       kind: "sms",
       to: info.customer.phone,
       sender: smsSenderName(business, options.productName),
-      text: fitSingleSms(build, business),
-    };
-  }
-
-  if (template === "customer.reminder_sms") {
-    if (!info.customer.phone) return { kind: "skip", reason: "no_phone" };
-    const build = (name: string) =>
-      t("notifications.customer.reminder_sms.text", { time: fmt.time(a.startsAt), business: name }) +
-      (tenant.phone
-        ? t("notifications.customer.reminder_sms.phone", { phone: formatPhone(tenant.phone, tenant.country) })
-        : "");
-    return {
-      kind: "sms",
-      to: info.customer.phone,
-      sender: smsSenderName(business, options.productName),
-      // Un seul SMS par rappel : alphabet standard (un « ê » doublerait le prix) et 160 caractères au plus
-      // (un nom d'établissement très long est raccourci).
-      text: fitSingleSms(build, business),
+      text,
     };
   }
 

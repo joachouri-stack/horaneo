@@ -46,19 +46,56 @@ export interface MessageSenders {
  * Expéditeur d'un SMS : le nom de l'établissement, en lettres et chiffres
  * sans accent (contrainte des opérateurs), 11 caractères au plus.
  */
+/** Petits mots qu'un nom d'expéditeur raccourci ne doit pas garder à la fin (« Institut de »). */
+const SENDER_STOP_WORDS = new Set([
+  "de",
+  "du",
+  "des",
+  "la",
+  "le",
+  "les",
+  "l",
+  "d",
+  "et",
+  "a",
+  "au",
+  "aux",
+  "chez",
+  "by",
+]);
+
+/**
+ * Nom d'expéditeur des SMS : 11 caractères au plus, lettres et chiffres sans accent.
+ * Raccourci sans couper un mot : « Spa Démo Lyon » → « SpaDemoLyon » (espaces retirés),
+ * « Ma Beauté Institut » → « Ma Beaute » (mots entiers) ; sinon coupé net en dernier recours.
+ */
 export function smsSenderName(name: string, fallback: string): string {
-  const clean = (value: string) =>
+  const MAX = 11;
+  const words = (value: string) =>
     value
       .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
+      .replace(/[\u0300-\u036f]/g, "")
       .replace(/[^A-Za-z0-9 ]/g, "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 11)
-      .trim();
-  const candidate = clean(name);
+      .split(/\s+/)
+      .filter(Boolean);
+  const shorten = (value: string) => {
+    const parts = words(value);
+    const full = parts.join(" ");
+    if (full.length <= MAX) return full;
+    const joined = parts.map((part) => part[0].toUpperCase() + part.slice(1)).join("");
+    if (joined.length <= MAX) return joined;
+    const kept: string[] = [];
+    for (const part of parts) {
+      if ([...kept, part].join(" ").length > MAX) break;
+      kept.push(part);
+    }
+    while (kept.length > 1 && SENDER_STOP_WORDS.has(kept[kept.length - 1].toLowerCase())) kept.pop();
+    const byWords = kept.join(" ");
+    return byWords.length >= 3 ? byWords : full.slice(0, MAX).trim();
+  };
+  const candidate = shorten(name);
   if (candidate.length >= 3 && /[A-Za-z]/.test(candidate)) return candidate;
-  return clean(fallback) || "Info";
+  return shorten(fallback) || "Info";
 }
 
 /** Caractères accentués de l'alphabet SMS standard (GSM 03.38), gardés tels quels. */
