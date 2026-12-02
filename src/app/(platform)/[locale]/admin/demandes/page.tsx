@@ -32,6 +32,8 @@ export default async function RequestsAdminPage({
   ]);
 
   const tIntro = await getTranslations("admin.intro");
+  // Sujet de la demande préremplie « Relier ma fiche Google » (espace gérante).
+  const googleSubject = (await getTranslations("manager.requests"))("presets.google.subject");
   return (
     <main id="contenu" className="mx-auto max-w-4xl space-y-6 px-4 py-8 lg:mx-0 lg:px-8">
       <h1 className="text-3xl font-extrabold">{t("title")}</h1>
@@ -80,6 +82,15 @@ export default async function RequestsAdminPage({
                 </span>
               </div>
               <p className="mt-2 font-semibold">{request.subject}</p>
+              {/* Demande « Relier ma fiche Google » : droit au champ de la fiche de cette entreprise. */}
+              {request.subject === googleSubject && (
+                <Link
+                  href={`/admin/clients/${request.tenantId}/entreprises#place-${request.businessId}`}
+                  className={`${ui.primaryButton} mt-3 sm:w-auto`}
+                >
+                  {t("linkGoogle")}
+                </Link>
+              )}
               <p className="mt-1 whitespace-pre-line text-ink/80">{request.message}</p>
               <p className="mt-2 text-sm text-ink/70">
                 {t("from", {

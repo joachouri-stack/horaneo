@@ -2341,6 +2341,7 @@
       }
     },
     "requests": {
+      "linkGoogle": "Relier la fiche Google",
       "title": "Demandes de modification",
       "filter": "Statut",
       "open": "À traiter (reçues et en cours)",

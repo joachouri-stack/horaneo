@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, Section, SelectField, TextArea, TextField, ToggleField } from "@/components/admin/fields";
 import { MoreOptions } from "@/components/admin/MoreOptions";
+import { OpenHashTarget } from "@/components/admin/OpenHashTarget";
 import { pickLocalized } from "@/i18n/locales";
 import { adminQuery } from "@/lib/admin/mutation";
 import { listActiveAssets } from "@/modules/media/assets";
@@ -157,6 +158,8 @@ export default async function BusinessesPage({
 
   return (
     <>
+      {/* Lien depuis une demande (#place-…) : bloc de l'entreprise et « Plus d'options » dépliés. */}
+      <OpenHashTarget />
       <p className="text-ink/80">{t("intro")}</p>
       {noGoogleKey && <p className="text-sm font-semibold text-night">{tReviews("noKey")}</p>}
       {overview.businesses.map((business) => {
