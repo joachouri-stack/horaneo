@@ -33,6 +33,7 @@ const EXPECTED_TENANT_GRANTS: Record<string, string[]> = {
   invoice_counters: ["INSERT", "SELECT", "UPDATE"],
   quotes: ["INSERT", "SELECT"],
   quote_counters: ["INSERT", "SELECT", "UPDATE"],
+  manager_notes: ["DELETE", "INSERT", "SELECT", "UPDATE"],
   form_templates: ["DELETE", "INSERT", "SELECT", "UPDATE"],
   form_responses: ["INSERT", "SELECT", "UPDATE"],
   signature_requests: ["INSERT", "SELECT", "UPDATE"],

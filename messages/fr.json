@@ -3714,6 +3714,38 @@
         "resized": "Durée du rendez-vous modifiée."
       }
     },
+    "notes": {
+      "title": "Notes et rappels",
+      "intro": "Vos notes personnelles : une idée, une chose à commander, une cliente à rappeler. Vous seul les voyez, et vous pouvez les partager par e-mail ou WhatsApp.",
+      "form": {
+        "title": "Nouvelle note",
+        "body": "Note",
+        "bodyHint": "Par exemple : « Rappeler Mme Martin pour son devis ».",
+        "remindOn": "Me le rappeler le (facultatif)",
+        "remindOnHint": "La note remonte en tête de liste ce jour-là.",
+        "submit": "Ajouter la note"
+      },
+      "todo": "{count, plural, =0 {À faire} other {À faire (#)}}",
+      "doneTitle": "{count, plural, one {Faite (#)} other {Faites (#)}}",
+      "empty": "Aucune note pour l'instant. Écrivez la première ci-dessus.",
+      "badge": {
+        "overdue": "En retard · {date}",
+        "today": "Aujourd'hui",
+        "on": "Rappel le {date}"
+      },
+      "done": "Fait",
+      "undo": "À refaire",
+      "edit": "Modifier",
+      "save": "Enregistrer",
+      "delete": "Supprimer la note",
+      "deleteConfirm": "Supprimer cette note pour de bon ?",
+      "share": {
+        "email": "Partager par e-mail",
+        "whatsapp": "Partager sur WhatsApp",
+        "subject": "Note · {business}",
+        "remindOn": "Rappel : {date}"
+      }
+    },
     "unavailability": {
       "title": "Je ne suis pas disponible",
       "intro": "Ces moments ne seront plus proposés à la réservation en ligne.",
@@ -4167,6 +4199,7 @@
     },
     "more": {
       "title": "Plus",
+      "notes": "Notes et rappels",
       "stats": "Statistiques",
       "team": "Équipe",
       "unavailability": "Indisponibilités",
@@ -4194,6 +4227,7 @@
       "calendar": "Agenda sur mon téléphone",
       "subtitle": "Tous vos outils au même endroit, rangés par thème.",
       "desc": {
+        "notes": "Vos notes, rappels, et partage par e-mail ou WhatsApp.",
         "stats": "Chiffre d'affaires, objectifs et graphiques du mois.",
         "team": "Les membres de l'équipe et leurs horaires de travail.",
         "unavailability": "Congés, pauses et jours de fermeture.",

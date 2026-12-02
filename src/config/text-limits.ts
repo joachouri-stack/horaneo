@@ -10,4 +10,5 @@ export const TEXT_LIMITS = {
   staffBio: 2000,
   customerNotes: 2000,
   testimonialText: 1500,
+  managerNote: 2000,
 } as const;
