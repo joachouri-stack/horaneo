@@ -43,6 +43,7 @@ export function OrderChoices({
   display,
   vatPercent,
   trialDays,
+  offeredMonths = null,
   firstCharge,
   offers,
   labels,
@@ -59,6 +60,8 @@ export function OrderChoices({
   vatPercent: number;
   /** Essai gratuit à la première souscription (réglages, 0 = pas d'essai). */
   trialDays: number;
+  /** Essai offert à cette cliente (en mois), annoncé tel quel ; sinon l'essai habituel. */
+  offeredMonths?: number | null;
   /** Date du premier prélèvement (fin de l'essai), déjà mise en forme. */
   firstCharge: string;
   offers: ConfiguratorOffer[];
@@ -240,7 +243,11 @@ export function OrderChoices({
         {/* Essai gratuit : rien n'est prélevé à la commande d'un pack payant. */}
         {trialDays > 0 && (plan?.priceCents ?? 0) > 0 && (
           <p className="mt-2 rounded-[var(--radius-card)] bg-success/10 px-4 py-3 text-sm text-success">
-            <span className="font-semibold">{tOrder("trialNote", { days: trialDays })}</span>{" "}
+            <span className="font-semibold">
+              {offeredMonths
+                ? tOrder("trialOfferedNote", { months: offeredMonths })
+                : tOrder("trialNote", { days: trialDays })}
+            </span>{" "}
             {tOrder("firstCharge", {
               date: firstCharge,
               amount: money(ttcCents ?? totalCents),

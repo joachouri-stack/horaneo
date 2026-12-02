@@ -1,6 +1,8 @@
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
+import { CopyButton } from "@/components/admin/CopyButton";
+import { publicAppUrl } from "@/config/env";
 import { CheckboxField, Hidden, SelectField, TextArea, TextField } from "@/components/admin/fields";
 import { ui } from "@/components/ui/styles";
 import { pickLocalized } from "@/i18n/locales";
@@ -10,6 +12,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
 import { listClaims, listLaunchOffers } from "@/modules/billing/launch-offers";
 import { listTrialOffers, TRIAL_OFFER_MAX_MONTHS } from "@/modules/billing/trial-offers";
+import { listPublicPlans } from "@/modules/billing/plans";
 import { listPlans } from "@/modules/tenants/queries";
 import {
   deleteTrialOfferAction,
@@ -37,8 +40,10 @@ export default async function LaunchOffersPage({ params }: PageProps<"/[locale]/
     getTranslations("admin.trialOffers"),
     getTranslations("common"),
   ]);
-  const { offers, plans, trialOffers } = await adminQuery(async (tx) => ({
+  const { offers, plans, trialOffers, salePlans } = await adminQuery(async (tx) => ({
     trialOffers: await listTrialOffers(tx),
+    // Packs payants en vente : un lien de commande par pack pour l'essai offert.
+    salePlans: (await listPublicPlans(tx)).filter((plan) => plan.priceCents > 0),
     offers: await Promise.all(
       (await listLaunchOffers(tx)).map(async (offer) => ({ offer, claims: await listClaims(tx, offer.id) })),
     ),
@@ -91,6 +96,21 @@ export default async function LaunchOffersPage({ params }: PageProps<"/[locale]/
                         ? tTrial("ordering", { name: businessName })
                         : tTrial("waiting")}
                   </span>
+                  {!offer.usedAt && (
+                    <span className="mt-2 block">
+                      <span className="block text-ink/70">{tTrial("linkHint")}</span>
+                      <span className="mt-2 flex flex-wrap gap-2">
+                        {salePlans.map((plan) => (
+                          <CopyButton
+                            key={plan.code}
+                            value={`${publicAppUrl()}/${locale}/commander?pack=${encodeURIComponent(plan.code)}&essai=${offer.id}`}
+                            label={tTrial("copyLink", { plan: pickLocalized(plan.name, locale) })}
+                            copiedLabel={tTrial("copied")}
+                          />
+                        ))}
+                      </span>
+                    </span>
+                  )}
                 </span>
                 {!offer.usedAt && (
                   <ActionForm

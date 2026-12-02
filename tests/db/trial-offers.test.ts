@@ -4,7 +4,12 @@ import { withPlatform } from "@/db/access";
 import type { Transaction } from "@/db/client";
 import { orders, trialOffers, users } from "@/db/schema";
 import { getPlatformSetting } from "@/modules/settings";
-import { deleteTrialOffer, saveTrialOffer, trialDaysFor } from "@/modules/billing/trial-offers";
+import {
+  deleteTrialOffer,
+  findOpenTrialOffer,
+  saveTrialOffer,
+  trialDaysFor,
+} from "@/modules/billing/trial-offers";
 import { createOrder, markOrderPaid } from "@/modules/orders/orders";
 import { AppError } from "@/modules/errors";
 import { createFakeBilling } from "../setup/fake-billing";
@@ -112,5 +117,23 @@ describe.skipIf(!hasTestDatabase)("essai offert", () => {
     const { checkout } = await order(email, "c");
     const usual = Number(await platform((tx) => getPlatformSetting(tx, "trial_days")));
     expect(checkout.trialDays ?? 0).toBe(usual);
+  });
+
+  it("page de commande : l'offre se retrouve par son lien ou par l'adresse connectée", async () => {
+    const email = `lien-${run}@example.com`;
+    const offer = await platform((tx) => saveTrialOffer(tx, { email, months: 3 }));
+    const other = await platform((tx) =>
+      saveTrialOffer(tx, { email: `autre-${run}@example.com`, months: 2 }),
+    );
+    const find = (input: { offerId?: string | null; email?: string | null }) =>
+      platform((tx) => findOpenTrialOffer(tx, input));
+    expect((await find({ offerId: offer.id }))?.months).toBe(3);
+    expect((await find({ email: email.toUpperCase() }))?.id).toBe(offer.id);
+    // Connectée avec une autre adresse : le lien d'une autre cliente ne s'applique pas.
+    expect(await find({ offerId: offer.id, email: `personne-${run}@example.com` })).toBeNull();
+    expect(await find({ offerId: "pas-un-identifiant" })).toBeNull();
+    expect(await find({})).toBeNull();
+    await platform((tx) => deleteTrialOffer(tx, other.id));
+    expect(await find({ offerId: other.id })).toBeNull();
   });
 });
