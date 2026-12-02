@@ -14,6 +14,8 @@ import { customerTimeline } from "@/modules/customers/timeline";
 import { customerDocuments } from "@/modules/documents/documents";
 import { loyaltyForManager } from "@/modules/loyalty/loyalty";
 import { formatPhone } from "@/modules/phone";
+import { recentNoShows } from "@/modules/agenda/queries";
+import { NoShowWarning } from "@/components/manager/NoShowWarning";
 import { capitalize } from "@/lib/text";
 import { canAccess } from "@/modules/team/access";
 import {
@@ -74,6 +76,9 @@ export default async function CustomerPage({
     : [];
   const tDocuments = await getTranslations("manager.documents");
   const { customer, history, stats } = card;
+  // Client souvent absent ces derniers mois : avertissement sous son nom.
+  const recentAbsences =
+    (await page.db((tx) => recentNoShows(tx, page.tenantId, [customerId]))).get(customerId) ?? 0;
   const name = [customer.firstName, customer.lastName].filter(Boolean).join(" ");
   const tz = page.tenant.timezone;
   const dayOf = new Intl.DateTimeFormat(page.locale, { day: "numeric", timeZone: tz });
@@ -156,6 +161,7 @@ export default async function CustomerPage({
             {name}
           </h1>
         </div>
+        <NoShowWarning count={recentAbsences} />
         {/* Client bloqué : bien visible pour toute l'équipe. */}
         {customer.blockedAt && (
           <div role="status" className={ui.error}>

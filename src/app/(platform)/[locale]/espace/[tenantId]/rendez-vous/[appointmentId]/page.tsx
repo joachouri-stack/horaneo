@@ -12,7 +12,8 @@ import { publicAppUrl } from "@/config/env";
 import { calendarEventToken } from "@/lib/calendar/feed-token";
 import { agendaStaffFilter, canAccess } from "@/modules/team/access";
 import { isDeletable } from "@/modules/agenda/actions";
-import { getAppointmentDetail } from "@/modules/agenda/queries";
+import { getAppointmentDetail, recentNoShows } from "@/modules/agenda/queries";
+import { NoShowWarning } from "@/components/manager/NoShowWarning";
 import { loadBookingContext } from "@/modules/booking/availability";
 import { utcToLocal } from "@/modules/booking/time";
 import { customerMessagesOf } from "@/modules/messages/queue";
@@ -71,6 +72,9 @@ export default async function AppointmentPage({
   const deposit = await page.db((tx) =>
     depositSummary(tx, page.tenantId, item.isLead ? item.id : (item.groupId ?? item.id)),
   );
+  // Client souvent absent : avertissement à côté de son nom.
+  const noShows =
+    (await page.db((tx) => recentNoShows(tx, page.tenantId, [item.customerId]))).get(item.customerId) ?? 0;
   const staffChoices = ownStaff ? staff.filter((member) => member.id === ownStaff) : staff;
   const local = utcToLocal(item.startsAt, page.tenant.timezone);
   const active = item.status === "confirmed" || item.status === "pending_payment";
@@ -273,6 +277,7 @@ export default async function AppointmentPage({
           )}
         </p>
         {item.customerPhone && <p className="text-ink/70">{formatPhone(item.customerPhone)}</p>}
+        <NoShowWarning count={noShows} className="mt-3" />
         {(item.customerPhone || item.customerEmail) && (
           <div className="mt-4 flex gap-2">
             {item.customerPhone && (
