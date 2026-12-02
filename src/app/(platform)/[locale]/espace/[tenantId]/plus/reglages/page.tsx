@@ -80,8 +80,9 @@ export default async function SettingsPage({
         <p className="mt-1 text-ink-soft">{t("subtitle")}</p>
       </div>
       {/* Sommaire : aller directement à une rubrique. */}
-      <nav aria-label={t("nav.label")} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <ul className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
+      {/* Les raccourcis passent à la ligne sur téléphone : tous visibles, rien de caché à droite. */}
+      <nav aria-label={t("nav.label")}>
+        <ul className="flex flex-wrap gap-2">
           {(["booking", "deposit", "messages", "elsewhere"] as const).map((key) => (
             <li key={key}>
               <a

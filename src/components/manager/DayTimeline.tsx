@@ -91,6 +91,12 @@ export async function DayTimeline({
                       {t("today.next")}
                     </span>
                   )}
+                  {/* Petits téléphones : le statut passe sous le nom (toute la largeur au texte). */}
+                  <span
+                    className={`rounded-full px-2 py-px text-[0.8125rem] font-medium min-[400px]:hidden ${STATUS_STYLE[item.status] ?? ""}`}
+                  >
+                    {t(`status.${item.status}`)}
+                  </span>
                 </p>
                 <p className="truncate text-[0.9375rem] text-ink-soft">{item.services.join(" + ")}</p>
                 <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft">
@@ -108,7 +114,7 @@ export async function DayTimeline({
                 </p>
               </div>
               <span
-                className={`h-fit shrink-0 rounded-full px-2.5 py-1 text-[0.8125rem] font-medium ${STATUS_STYLE[item.status] ?? ""}`}
+                className={`h-fit shrink-0 rounded-full px-2.5 py-1 text-[0.8125rem] font-medium max-[399px]:hidden ${STATUS_STYLE[item.status] ?? ""}`}
               >
                 {t(`status.${item.status}`)}
               </span>
