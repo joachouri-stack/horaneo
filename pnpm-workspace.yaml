@@ -1,3 +1,9 @@
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+# Correctifs de sécurité d'outils de développement (non utilisés en production).
+overrides:
+  vite: ^8.3.3
+  cross-spawn@7: ^7.1.0
+  minimatch@10: ^11.0.8
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0
