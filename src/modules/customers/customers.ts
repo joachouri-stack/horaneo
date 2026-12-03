@@ -34,6 +34,7 @@ import {
   tenants,
   customerConsentEvents,
 } from "@/db/schema";
+import { setMarketingConsent } from "./consent";
 import { pickLocalized, type Locale } from "@/i18n/locales";
 import { AppError } from "@/modules/errors";
 import { normalizePhone } from "@/modules/phone";
@@ -513,7 +514,15 @@ export const customerInput = z.object({
   /** Anniversaire (jour et mois) : vide pour l'effacer. */
   birthMonth: z.union([z.string(), z.number()]).nullish(),
   birthDay: z.union([z.string(), z.number()]).nullish(),
+  /**
+   * Accord pour recevoir les offres, déclaré par l'établissement (la cliente le lui a dit) :
+   * absent = inchangé. Chaque changement est inscrit à l'historique.
+   */
+  marketingConsent: z.boolean().optional(),
 });
+
+/** Qui enregistre un changement d'accord : la gérante (ou son équipe) ou l'administratrice. */
+export type ConsentActor = { userId: string; admin: boolean };
 
 /** Crée ou modifie une fiche (le prénom suffit ; téléphone et e-mail facultatifs). La gérante peut fixer ou changer l'anniversaire. */
 export async function saveCustomer(
@@ -521,8 +530,18 @@ export async function saveCustomer(
   tenantId: string,
   raw: z.input<typeof customerInput>,
   customerId?: string,
+  actor?: ConsentActor,
 ) {
   const input = customerInput.parse(raw);
+  // Seulement si l'accord change : enregistrer la fiche sans toucher la case n'inscrit rien.
+  const consentChange = async (id: string, before: { granted: boolean }) => {
+    if (input.marketingConsent === undefined || input.marketingConsent === before.granted) return;
+    await setMarketingConsent(tx, tenantId, [id], {
+      granted: input.marketingConsent,
+      source: actor?.admin ? "admin" : "manager",
+      recordedBy: actor?.userId ?? null,
+    });
+  };
   // Champs absents (autre appel que le formulaire) : l'anniversaire n'est pas touché.
   const birthday =
     input.birthMonth === undefined && input.birthDay === undefined
@@ -546,12 +565,17 @@ export async function saveCustomer(
   };
   try {
     if (customerId) {
+      const [previous] = await tx
+        .select({ emailConsent: customers.emailConsent, optOut: customers.marketingOptOutAt })
+        .from(customers)
+        .where(and(eq(customers.id, customerId), eq(customers.tenantId, tenantId)));
       const [updated] = await tx
         .update(customers)
         .set(values)
         .where(and(eq(customers.id, customerId), eq(customers.tenantId, tenantId)))
         .returning();
       if (!updated) throw new AppError("not_found");
+      await consentChange(updated.id, { granted: Boolean(previous?.emailConsent && !previous.optOut) });
       return updated;
     }
     // Même personne déjà dans le fichier : pas de seconde fiche.
@@ -563,6 +587,7 @@ export async function saveCustomer(
       .insert(customers)
       .values({ tenantId, locale: tenant.locale, ...values })
       .returning();
+    await consentChange(created.id, { granted: false });
     return created;
   } catch (error) {
     const err = error as { code?: string; cause?: { code?: string } };

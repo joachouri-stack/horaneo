@@ -1197,7 +1197,11 @@ export function BookingFlow(props: Props) {
                 onChange={(event) => update("marketingConsent", event.target.checked)}
                 className="mt-1 h-5 w-5 accent-[var(--site-button)]"
               />
-              <span>{t("details.marketingConsent")}</span>
+              <span>
+                {t("details.marketingConsent", {
+                  name: props.siteName || t("details.marketingConsentFallback"),
+                })}
+              </span>
             </label>
             <p className="text-sm text-site-muted">
               {t("details.privacy")}{" "}

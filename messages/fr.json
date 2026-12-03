@@ -1651,6 +1651,13 @@
       "title": "Site de démonstration créé avec {product}.",
       "text": "Essayez tout : les réservations ne sont pas réelles, rien n'est payé ni envoyé.",
       "cta": "Créer mon site avec {product}"
+    },
+    "offersOptIn": {
+      "title": "Recevoir nos offres",
+      "intro": "Souhaitez-vous recevoir les offres et nouveautés de {name} par e-mail et SMS ? Vous pourrez vous désinscrire à tout moment, en un clic, depuis chaque message.",
+      "confirm": "Oui, je veux recevoir les offres",
+      "done": "Merci ! Vous recevrez désormais les offres de {name}.",
+      "invalid": "Ce lien n'est plus valable. Vous pouvez demander à {name} de vous inscrire."
     }
   },
   "emails": {
@@ -3205,7 +3212,7 @@
       "note": "Un message pour l'établissement ?",
       "beneficiary": "Ce rendez-vous est pour quelqu'un d'autre ?",
       "beneficiaryHint": "Indiquez son prénom (facultatif).",
-      "marketingConsent": "J'accepte de recevoir des offres de l'établissement par e-mail ou SMS.",
+      "marketingConsent": "Je souhaite recevoir les offres de {name} par e-mail et SMS (désinscription en un clic à tout moment).",
       "privacy": "Vos données servent à gérer vos rendez-vous. Elles ne sont jamais vendues.",
       "privacyLink": "En savoir plus",
       "summary": "Récapitulatif",
@@ -3252,7 +3259,8 @@
       },
       "birthdayDay": "Jour",
       "birthdayMonth": "Mois",
-      "phoneHintSmsReminder": "Pour vous envoyer un rappel par SMS la veille du rendez-vous."
+      "phoneHintSmsReminder": "Pour vous envoyer un rappel par SMS la veille du rendez-vous.",
+      "marketingConsentFallback": "l'établissement"
     },
     "payment": {
       "title": "Acompte à régler",
@@ -3936,7 +3944,10 @@
         "moreProblems": "D'autres lignes ont été ignorées pour les mêmes raisons.",
         "quotaReached": "La limite de clients de votre pack est atteinte : les clients suivants n'ont pas été importés.",
         "again": "Importer un autre fichier",
-        "back": "Voir mes clients"
+        "back": "Voir mes clients",
+        "updateExisting": "Mettre à jour les clients déjà présents",
+        "updateExistingHint": "Complète seulement les informations qui manquent dans leur fiche (nom, téléphone, e-mail, anniversaire, notes), sans rien remplacer. Si vous avez coché la case ci-dessus, leur accord pour les offres est aussi enregistré, sauf pour ceux qui se sont désinscrits.",
+        "updated": "{count, plural, one {# client déjà présent mis à jour} other {# clients déjà présents mis à jour}}"
       },
       "block": {
         "title": "Bloquer ce client",
@@ -4014,7 +4025,38 @@
           "unsubscribe": "par le lien de désinscription",
           "bounce": "adresse e-mail invalide",
           "complaint": "signalé comme indésirable"
-        }
+        },
+        "field": "A accepté de recevoir mes offres par e-mail et SMS",
+        "fieldHint": "Cochez seulement si la cliente vous l'a dit : la date est gardée dans sa fiche, comme preuve. Décochez si elle ne veut plus en recevoir."
+      },
+      "consentLink": "Accord pour les offres",
+      "consentBulk": {
+        "title": "Accord pour les offres",
+        "intro": "Vos offres par e-mail ne partent que vers les clientes qui ont accepté de les recevoir. C'est la loi (RGPD, règles de la CNIL), et cela protège la bonne réception de vos e-mails.",
+        "reachTitle": "Clientes joignables par e-mail",
+        "reachOf": "sur {total, plural, one {# fiche} other {# fiches}}",
+        "reachHint": "Elles ont une adresse e-mail et ont accepté de recevoir vos offres.",
+        "reason": {
+          "noConsent": "Pas d'accord pour les offres",
+          "noEmail": "Pas d'adresse e-mail",
+          "optedOut": "Désinscrites",
+          "blocked": "Bloquées par l'établissement"
+        },
+        "markTitle": "Marquer comme ayant accepté les offres",
+        "markIntro": "Pour les clientes qui vous ont dit oui (au salon, par écrit, sur votre ancien logiciel). Les clientes désinscrites ne sont jamais proposées : elles redonnent leur accord elles-mêmes, ou vous le cochez dans leur fiche.",
+        "scopeLegend": "Quelles clientes ?",
+        "scopeAll": "Toutes les clientes sans accord ({count})",
+        "scopeSelected": "Seulement celles que je coche",
+        "selectedCount": "{count, plural, =0 {Aucune cliente cochée} one {# cliente cochée} other {# clientes cochées}}",
+        "selectAll": "Tout cocher",
+        "selectNone": "Tout décocher",
+        "partial": "Les {shown} fiches les plus récentes sur {total}. Pour les autres, choisissez « Toutes ».",
+        "proof": "Je confirme que ces clientes m'ont donné leur accord pour recevoir mes offres et que je peux le prouver en cas de contrôle.",
+        "proofShort": "Confirmation",
+        "submit": "{count, plural, =0 {Marquer} one {Marquer # cliente} other {Marquer # clientes}}",
+        "confirm": "{count, plural, one {Marquer # cliente comme ayant accepté vos offres ?} other {Marquer # clientes comme ayant accepté vos offres ?}} La date et votre nom seront gardés dans chaque fiche, comme preuve.",
+        "done": "C'est fait : l'accord est enregistré dans la fiche de chaque cliente.",
+        "nothing": "Toutes vos clientes joignables ont déjà donné leur accord, ou se sont désinscrites."
       }
     },
     "site": {
@@ -6545,6 +6587,10 @@
       },
       "confirmation_sms": {
         "text": "Rendez-vous confirmé le {date} à {time} chez {business}."
+      },
+      "offersInvite": {
+        "text": "Envie de connaître les offres et nouveautés de {business} ?",
+        "label": "Recevoir nos offres"
       }
     },
     "manager": {

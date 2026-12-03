@@ -23,6 +23,7 @@ import { withPlatform } from "@/db/access";
 import { z } from "zod";
 import { canAccess } from "@/modules/team/access";
 import { setWinback } from "@/modules/promo/winback";
+import { bulkGrantConsent } from "@/modules/customers/consent";
 import { importCustomers, type importCustomersInput } from "@/modules/customers/import";
 import { redirect } from "@/i18n/navigation";
 import { resolveLocale } from "@/i18n/translator";
@@ -482,7 +483,7 @@ export async function saveCustomerAction(
     tenantId,
     "customers",
     id ? "customer.updated" : "customer.created",
-    (tx) =>
+    (tx, { userId, role }) =>
       saveCustomer(
         tx,
         tenantId,
@@ -495,8 +496,13 @@ export async function saveCustomerAction(
           // Jour et mois : vides tous les deux pour effacer l'anniversaire.
           birthMonth: form.text(data, "birthMonth"),
           birthDay: form.text(data, "birthDay"),
+          // Case « accepte mes offres » : le champ caché indique qu'elle était dans le formulaire.
+          marketingConsent: data.has("marketingConsentShown")
+            ? data.get("marketingConsent") === "on"
+            : undefined,
         },
         id,
+        { userId, admin: role === "admin" },
       ),
   );
   if (result.ok && !id)
@@ -525,6 +531,24 @@ export async function deleteCustomerAction(_previous: Previous, data: FormData) 
   if (!result.ok) return result;
   redirect({ href: `/espace/${tenantId}/clientes`, locale: resolveLocale(await getLocale()) });
   return result;
+}
+
+/**
+ * « Marquer comme ayant accepté les offres » (gérante principale seulement) : toutes les fiches
+ * proposées ou une sélection. La case de confirmation rappelle qu'elle doit pouvoir le prouver.
+ */
+export async function bulkConsentAction(_previous: Previous, data: FormData): Promise<ActionResult<unknown>> {
+  const tenantId = tenantIdOf(data);
+  if (data.get("proof") !== "on") return { ok: false, error: "invalid", field: "proof" };
+  const selected = data.getAll("customerId").map(String);
+  return managerMutation(tenantId, "owner", "customer.consent_bulk", (tx, { userId, role }) =>
+    bulkGrantConsent(
+      tx,
+      tenantId,
+      data.get("scope") === "selected" ? { scope: "selected", customerIds: selected } : { scope: "all" },
+      { userId, admin: role === "admin" },
+    ),
+  );
 }
 
 /**

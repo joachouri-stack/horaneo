@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { SelectField, TextArea, TextField } from "@/components/admin/fields";
+import { CheckboxField, SelectField, TextArea, TextField } from "@/components/admin/fields";
 import { birthMonthNames } from "@/modules/customers/birthday";
 import { TEXT_LIMITS } from "@/config/text-limits";
 
@@ -11,6 +11,8 @@ type Customer = {
   notes: string | null;
   birthMonth: number | null;
   birthDay: number | null;
+  emailConsent?: boolean;
+  marketingOptOutAt?: Date | null;
 };
 
 /**
@@ -41,6 +43,16 @@ export async function CustomerFields({ customer, quick }: { customer?: Customer;
         label={t("email")}
         defaultValue={customer?.email}
       />
+      {/* Accord pour les offres : déclaré par l'établissement, inscrit à l'historique de la fiche. */}
+      <div className="sm:col-span-2">
+        <input type="hidden" name="marketingConsentShown" value="1" />
+        <CheckboxField
+          name="marketingConsent"
+          label={tCustomers("offers.field")}
+          defaultChecked={Boolean(customer?.emailConsent && !customer.marketingOptOutAt)}
+        />
+        <p className="text-sm text-ink/70">{tCustomers("offers.fieldHint")}</p>
+      </div>
       <fieldset className="sm:col-span-2">
         <legend className="mb-2 block font-semibold text-night">{tCustomers("birthday")}</legend>
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4">

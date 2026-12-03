@@ -17,13 +17,16 @@ const UUID = /^[0-9a-f-]{36}$/i;
 
 type Target = { businessId: string; customerId: string };
 
-function sign({ businessId, customerId }: Target) {
-  const key = Buffer.from(hkdfSync("sha256", authSecret(), "marketing-unsubscribe", "v1", 32));
+/** Usage du lien : se désinscrire, ou s'inscrire aux offres (deux clés différentes). */
+type Purpose = "marketing-unsubscribe" | "marketing-optin";
+
+function sign({ businessId, customerId }: Target, purpose: Purpose = "marketing-unsubscribe") {
+  const key = Buffer.from(hkdfSync("sha256", authSecret(), purpose, "v1", 32));
   return createHmac("sha256", key).update(`${businessId}.${customerId}`).digest("base64url").slice(0, 32);
 }
 
-export function unsubscribeToken(target: Target) {
-  return `${target.businessId}.${target.customerId}.${sign(target)}`;
+export function unsubscribeToken(target: Target, purpose: Purpose = "marketing-unsubscribe") {
+  return `${target.businessId}.${target.customerId}.${sign(target, purpose)}`;
 }
 
 /**
@@ -39,11 +42,14 @@ export function unsubscribeUrls(siteUrl: string, target: Target) {
 }
 
 /** Entreprise et fiche du client désignées par le lien, ou null si le lien est faux. */
-export function readUnsubscribeToken(token: string): Target | null {
+export function readUnsubscribeToken(
+  token: string,
+  purpose: Purpose = "marketing-unsubscribe",
+): Target | null {
   const [businessId, customerId, signature] = token.split(".");
   if (!businessId || !customerId || !signature || !UUID.test(businessId) || !UUID.test(customerId))
     return null;
-  const expected = Buffer.from(sign({ businessId, customerId }));
+  const expected = Buffer.from(sign({ businessId, customerId }, purpose));
   const given = Buffer.from(signature);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
   return { businessId, customerId };
@@ -65,5 +71,36 @@ export async function optOutOfMarketing(
     .where(and(eq(customers.tenantId, tenantId), eq(customers.id, customerId)));
   if (!found) return false;
   await setMarketingConsent(tx, tenantId, [customerId], { granted: false, source: "unsubscribe" }, now);
+  return true;
+}
+
+/**
+ * Lien « Recevoir nos offres » des e-mails de rendez-vous (confirmation, rappel) : la cliente
+ * qui le suit puis confirme donne elle-même son accord, inscrit à l'historique.
+ */
+export function offersOptInUrl(siteUrl: string, target: Target) {
+  return `${siteUrl}${SITE_PATHS.offersOptIn}?t=${unsubscribeToken(target, "marketing-optin")}`;
+}
+
+export function readOffersOptInToken(token: string) {
+  return readUnsubscribeToken(token, "marketing-optin");
+}
+
+/**
+ * Accord donné par la cliente avec le lien « Recevoir nos offres ». Faux si la fiche n'existe
+ * pas, est effacée ou bloquée par l'établissement ; vrai aussi si elle était déjà d'accord.
+ */
+export async function optInToMarketing(
+  tx: Transaction,
+  tenantId: string,
+  customerId: string,
+  now = new Date(),
+) {
+  const [found] = await tx
+    .select({ blockedAt: customers.blockedAt, anonymizedAt: customers.anonymizedAt })
+    .from(customers)
+    .where(and(eq(customers.tenantId, tenantId), eq(customers.id, customerId)));
+  if (!found || found.blockedAt || found.anonymizedAt) return false;
+  await setMarketingConsent(tx, tenantId, [customerId], { granted: true, source: "offers_link" }, now);
   return true;
 }

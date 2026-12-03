@@ -45,7 +45,7 @@ import { loadShopOrder, orderReference } from "@/modules/shop/orders";
 import { addMinutes } from "@/modules/booking/time";
 import { depositSummary } from "@/modules/payments/refunds";
 import { formatPhone } from "@/modules/phone";
-import { unsubscribeUrls } from "@/modules/customers/unsubscribe";
+import { offersOptInUrl, unsubscribeUrls } from "@/modules/customers/unsubscribe";
 import { sameBooking } from "@/modules/booking/groups";
 import { formatDuration } from "@/modules/site/format";
 import { getPlatformSetting } from "@/modules/settings";
@@ -1122,6 +1122,20 @@ async function renderCustomer(
   if (hint && !hint.open && action === manageAction)
     action = { label: t("notifications.common.view"), url: manageUrl };
 
+  // Confirmation et rappel : une cliente qui n'a pas (encore) accepté les offres peut le faire
+  // d'un lien. Jamais pour une cliente désinscrite ou bloquée : son choix est respecté.
+  const customer = info.customer;
+  const offersInvite =
+    (template === "customer.confirmation" || template === "customer.reminder_email") &&
+    !customer.emailConsent &&
+    !customer.marketingOptOutAt &&
+    !customer.blockedAt
+      ? {
+          text: t("notifications.customer.offersInvite.text", { business }),
+          label: t("notifications.customer.offersInvite.label"),
+          url: offersOptInUrl(siteUrl, { businessId: customer.businessId, customerId: customer.id }),
+        }
+      : undefined;
   const { html, text } = renderEmail({
     locale,
     brandName: business,
@@ -1134,6 +1148,7 @@ async function renderCustomer(
     links,
     after: contact ? [...after, contact] : after,
     footer: tenantFooter(tenant),
+    optIn: offersInvite,
   });
   return {
     kind: "email",
