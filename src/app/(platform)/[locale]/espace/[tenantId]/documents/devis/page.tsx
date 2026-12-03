@@ -4,6 +4,8 @@ import { getTranslations } from "next-intl/server";
 import { panel } from "@/components/manager/DashboardWidgets";
 import { ui } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
+import { LiveSearch } from "@/components/manager/LiveSearch";
+import { MENU_ITEM, MoreMenu } from "@/components/manager/MoreMenu";
 import { managerPage } from "@/lib/manager/page";
 import { formatMoney } from "@/lib/format";
 import { listPublicPlans, planNamesWith } from "@/modules/billing/plans";
@@ -92,42 +94,34 @@ export default async function QuotesPage({
           )}
         </p>
       )}
+      {/* Une seule action en avant (nouveau devis), le modèle rangé sous « ⋯ ». */}
       {(ready || owner) && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center gap-2">
           {ready && (
-            <Link href={`${page.base}/documents/devis/nouveau`} className={`${ui.primaryButton} sm:w-auto`}>
+            <Link
+              href={`${page.base}/documents/devis/nouveau`}
+              className={`${ui.primaryButton} flex-1 sm:w-auto sm:flex-none`}
+            >
               {t("new")}
             </Link>
           )}
           {owner && (
-            <Link
-              href={`${page.base}/documents/factures/reglages`}
-              className={`${ui.secondaryButton} sm:w-auto`}
-            >
-              {t("templateLink")}
-            </Link>
+            <MoreMenu label={t("moreMenu")}>
+              <Link href={`${page.base}/documents/factures/reglages`} className={MENU_ITEM}>
+                {t("templateLink")}
+              </Link>
+            </MoreMenu>
           )}
         </div>
       )}
-      <form className="flex gap-2" action={`/${page.locale}${page.base}/documents/devis`}>
-        <label htmlFor="quote-search" className="sr-only">
-          {t("search")}
-        </label>
-        <input
-          id="quote-search"
-          name="q"
-          type="search"
-          defaultValue={q}
-          placeholder={t("search")}
-          className={`${ui.input} min-w-0 flex-1`}
-        />
-        <button
-          type="submit"
-          className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl border border-hairline bg-white px-5 font-medium text-night transition hover:border-accent-line hover:text-accent"
-        >
-          {t("searchButton")}
-        </button>
-      </form>
+      {/* Recherche pendant la frappe, sans bouton à toucher. */}
+      <LiveSearch
+        defaultValue={q}
+        placeholder={t("search")}
+        buttonLabel={t("searchButton")}
+        pageParam="page"
+        className="flex gap-2"
+      />
       {list.items.length === 0 ? (
         <div className={`${panel} text-center`}>
           <p className="font-medium text-night">{q ? t("emptySearch") : t("empty")}</p>
@@ -139,9 +133,9 @@ export default async function QuotesPage({
             <li key={item.id}>
               <Link
                 href={`${page.base}/documents/devis/${item.id}`}
-                className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-mist-50"
+                className="flex min-h-16 items-center gap-4 px-4 py-3 hover:bg-mist-50"
               >
-                <span className="min-w-0">
+                <span className="min-w-0 flex-1">
                   <span className="block font-medium text-night">
                     {t("quoteNumber", { number: item.number })}
                   </span>
@@ -149,12 +143,14 @@ export default async function QuotesPage({
                     {[item.customerName, page.fmt.short(item.issuedAt)].join(" · ")}
                   </span>
                 </span>
-                <span className="flex items-center gap-3">
+                <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row-reverse sm:items-center sm:gap-3">
+                  <span className="whitespace-nowrap font-medium tabular-nums text-night">
+                    {money(item.totalCents)}
+                  </span>
                   <QuoteStatusBadge
                     status={quoteExpired(item, page.tenant.timezone) ? "expired" : item.status}
                     label={t(`status.${quoteExpired(item, page.tenant.timezone) ? "expired" : item.status}`)}
                   />
-                  <span className="font-medium tabular-nums text-night">{money(item.totalCents)}</span>
                 </span>
               </Link>
             </li>

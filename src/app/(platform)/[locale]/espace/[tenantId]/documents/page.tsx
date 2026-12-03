@@ -18,6 +18,7 @@ import { documentFileUrl } from "@/lib/documents/link";
 import { DriveFolderMenu } from "@/components/manager/documents/DriveFolderMenu";
 import { customers } from "@/db/schema";
 import { Link } from "@/i18n/navigation";
+import { TOOL_ICONS } from "@/components/manager/tool-icons";
 import { formatBytes } from "@/lib/documents/format";
 import { managerPage } from "@/lib/manager/page";
 import { ensureDefaultCategories, listCategories, uncategorizedCount } from "@/modules/documents/categories";
@@ -102,7 +103,11 @@ export default async function DocumentsPage({
   searchParams,
 }: PageProps<"/[locale]/espace/[tenantId]/documents">) {
   const page = await managerPage(params, "documents");
-  const t = await getTranslations("manager.documents");
+  const [t, tBilling, tMore] = await Promise.all([
+    getTranslations("manager.documents"),
+    getTranslations("manager.documents.billingTabs"),
+    getTranslations("manager.more"),
+  ]);
   const query = await searchParams;
   const text = (key: string) => (typeof query[key] === "string" ? (query[key] as string) : "");
 
@@ -271,6 +276,34 @@ export default async function DocumentsPage({
           </Link>
         </div>
       </div>
+
+      {/* Accès rapides : factures, devis, formulaires et PDF, à un toucher du Drive. */}
+      {!category && !customer && !q && (
+        <nav aria-label={t("shortcuts")}>
+          <ul className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">
+            {(
+              [
+                { href: "/documents/factures", label: tBilling("invoices"), icon: TOOL_ICONS.billing },
+                { href: "/documents/devis", label: tBilling("quotes"), icon: TOOL_ICONS.subscription },
+                { href: "/documents/formulaires", label: tMore("forms"), icon: TOOL_ICONS.forms },
+                { href: "/documents/pdf", label: tMore("pdf"), icon: TOOL_ICONS.pdf },
+              ] as const
+            ).map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={`${page.base}${item.href}`}
+                  className="flex min-h-[4.5rem] flex-col items-center justify-center gap-1.5 rounded-2xl border border-hairline bg-white px-1 py-2 text-center text-[0.8125rem] font-medium text-night transition hover:border-accent-line hover:text-accent sm:min-h-12 sm:flex-row sm:gap-2 sm:rounded-full sm:px-4 sm:text-[0.9375rem]"
+                >
+                  <span className="flex size-8 items-center justify-center rounded-xl bg-accent-soft text-accent sm:size-auto sm:bg-transparent">
+                    <ToolIcon path={item.icon} />
+                  </span>
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
 
       <DriveDragDrop tenantId={page.tenantId} />
 
