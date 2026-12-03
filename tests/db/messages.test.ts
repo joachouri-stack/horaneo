@@ -579,7 +579,10 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
       const second = await book(s, { start: at("14:00") });
       await dispatch(s.id);
       fake.clear();
-      await asTenant(s.id, (tx) => cancelByManager(tx, s.id, first.appointmentId));
+      // Annulée avant l'heure du rendez-vous (sinon pas d'e-mail : date déjà passée).
+      await asTenant(s.id, (tx) =>
+        cancelByManager(tx, s.id, first.appointmentId, undefined, undefined, new Date(at("08:00"))),
+      );
       await asTenant(s.id, (tx) =>
         moveAppointment(tx, s.id, second.appointmentId, { start: at("16:00"), staffId: s.lea.id }),
       );

@@ -557,7 +557,8 @@ export default async function AppointmentPage({
           </ActionRow>
         )}
 
-        {active && (
+        {/* Rendez-vous déjà commencé : le pointer (venu ou absent), pas l'annuler. */}
+        {active && item.startsAt > new Date() && (
           <ActionRow group="appointment-actions" title={t("appointment.cancel")} danger>
             <div className="space-y-6">
               {/* Rendez-vous répété : annuler aussi tous les suivants, d'un coup. */}

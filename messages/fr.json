@@ -3800,6 +3800,8 @@
       "noShows": "Absences",
       "visitsStat": "{count, plural, one {Visite} other {Visites}}",
       "noShowsStat": "{count, plural, one {Absence} other {Absences}}",
+      "toCheck": "Dont à pointer (venu ou absent)",
+      "toCheckCount": "{count, plural, one {# rendez-vous} other {# rendez-vous}}",
       "spent": "Dépensé",
       "notes": "Notes",
       "notesHint": "Préférences, habitudes… Visible uniquement par vous. Évitez les informations de santé.",
@@ -4376,7 +4378,8 @@
           "ahead": "En bonne voie",
           "behind": "En retard sur le rythme",
           "reached": "Atteint",
-          "missed": "Non atteint"
+          "missed": "Non atteint",
+          "early": "Début de mois"
         }
       },
       "dailyTitle": "Rendez-vous par jour",

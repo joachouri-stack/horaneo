@@ -1065,7 +1065,10 @@ export default async function AgendaPage({
                         const blocked = [...column.closed, ...column.timeOff].some(
                           (gap) => gap.from < to && gap.to > from,
                         );
-                        if (blocked) return null;
+                        // Déjà passé : pas de « + » (un rendez-vous dans le passé par un clic involontaire).
+                        const past =
+                          column.slot!.date < today || (column.slot!.date === today && to <= nowMinute);
+                        if (blocked || past) return null;
                         const time = `${String(Math.floor(from / 60)).padStart(2, "0")}:${String(from % 60).padStart(2, "0")}`;
                         const search = new URLSearchParams({ date: column.slot!.date, heure: time });
                         if (column.slot!.staffId) search.set("membre", column.slot!.staffId);

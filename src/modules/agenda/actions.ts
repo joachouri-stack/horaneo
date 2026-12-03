@@ -92,6 +92,7 @@ export async function cancelByManager(
   appointmentId: string,
   reason?: string,
   payment: { refund: boolean; gateway: PaymentGateway | null } = { refund: false, gateway: null },
+  now = new Date(),
 ) {
   const part = await loadAppointment(tx, tenantId, appointmentId, true);
   if (!["confirmed", "pending_payment"].includes(part.status)) throw new AppError("booking_not_modifiable");
@@ -120,6 +121,9 @@ export async function cancelByManager(
     : null;
   // Acompte réglé avec une carte cadeau : le montant est remis sur la carte.
   if (payment.refund) await creditBackForAppointment(tx, tenantId, appointment.id);
+  // Rendez-vous déjà commencé (passé, pas encore pointé) : pas d'e-mail « annulé » pour une date passée.
+  if (appointment.startsAt <= now)
+    return { depositCents: appointment.depositCents, refundedCents: refund?.amountCents ?? 0 };
   await queueMessage(tx, {
     tenantId,
     template: "customer.cancelled",

@@ -354,6 +354,12 @@ export default async function CustomerPage({
           ))}
         </dl>
         <dl className="-mt-2 space-y-1 text-sm">
+          {stats.toCheck > 0 && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-ink-soft">{t("toCheck")}</dt>
+              <dd className="font-medium text-warning-ink">{t("toCheckCount", { count: stats.toCheck })}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-3">
             <dt className="text-ink-soft">{t("lastVisit")}</dt>
             <dd className="font-medium text-night">
