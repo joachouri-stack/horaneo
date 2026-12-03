@@ -19,6 +19,9 @@ import { tenantDomains } from "@/db/schema";
 import { tenantSiteUrl } from "@/lib/tenancy/urls";
 import { getSubscription } from "@/modules/billing/subscriptions";
 import { unseenNotificationCount } from "@/modules/notifications/feed";
+import { dataExportAllowed } from "@/modules/export/business-data";
+import { referralRewardMonths } from "@/modules/billing/referrals";
+import { visibleToolGroups } from "@/lib/manager/tools";
 
 /** Jamais référencé ; installable sur l'écran d'accueil (notifications sur iPhone). */
 export async function generateMetadata({
@@ -57,7 +60,7 @@ export default async function ManagerLayout({
   const isOwner = canAccess(space, "owner");
   const t = await getTranslations("manager");
   const several = role !== "admin" && (await managedTenantIds(userId)).length > 1;
-  const [subscription, unseen, [primary]] = await Promise.all([
+  const [subscription, unseen, [primary], canExport, referralMonths] = await Promise.all([
     withTenant(tenantId, (tx) => getSubscription(tx, tenantId)),
     withTenant(tenantId, (tx) => unseenNotificationCount(tx, tenantId, { userId }), undefined, businessId),
     // Adresse du site, pour le lien « Voir mon site » de la barre latérale (site en ligne seulement).
@@ -67,7 +70,16 @@ export default async function ManagerLayout({
         .from(tenantDomains)
         .where(and(eq(tenantDomains.tenantId, tenantId), eq(tenantDomains.isPrimary, true))),
     ),
+    // Barre latérale : mêmes rubriques que « Plus » (export et parrainage selon le pack et l'admin).
+    isOwner ? withTenant(tenantId, (tx) => dataExportAllowed(tx, tenantId, tenant.features)) : false,
+    isOwner ? withTenant(tenantId, (tx) => referralRewardMonths(tx)) : 0,
   ]);
+  const tools = visibleToolGroups({
+    space,
+    features: tenant.features,
+    canExport,
+    referralOn: referralMonths > 0,
+  });
   const siteUrl = primary && tenant.status === "active" ? tenantSiteUrl(primary.hostname) : null;
 
   return (
@@ -112,7 +124,13 @@ export default async function ManagerLayout({
         </div>
       )}
       <div className="min-h-dvh bg-mist-50 lg:flex">
-        <ManagerTabs tenantId={tenantId} siteUrl={siteUrl} siteLabel={t("viewSite")} areas={areas} />
+        <ManagerTabs
+          tenantId={tenantId}
+          siteUrl={siteUrl}
+          siteLabel={t("viewSite")}
+          areas={areas}
+          tools={tools}
+        />
         <div className="min-w-0 flex-1">
           <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 lg:px-8 lg:pt-6">
             <div className="flex items-center justify-between gap-3">

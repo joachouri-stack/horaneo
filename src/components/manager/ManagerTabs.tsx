@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { ManagerArea } from "@/modules/team/access";
+import type { VisibleToolGroups } from "@/lib/manager/tools";
+import { TOOL_ICONS } from "@/components/manager/tool-icons";
 
 const ICONS = {
   today: "M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
@@ -11,16 +13,6 @@ const ICONS = {
     "M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 19v-1a4 4 0 0 0-3-3.87M16 2.13a4 4 0 0 1 0 7.75",
   site: "M3 5h18v12H3zM8 21h8M12 17v4",
   more: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
-  stats: "M4 20h16M7 16.5v-4M11.5 16.5V8M16 16.5v-6.5",
-  team: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1",
-  payments: "M3 6h18v12H3zM3 10h18M7 15h3",
-  subscription: "M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 15.5h5",
-  settings: "M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4",
-  documents:
-    "M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z",
-  forms: "M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M8 11h8M8 15h8M8 19h5",
-  pdf: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 18l2.5-.5 5-5a1.4 1.4 0 0 0-2-2l-5 5z",
-  billing: "M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4",
 } as const;
 
 /** `area` : partie de l'espace ; un onglet que la gérante n'a pas ouvert au collaborateur est masqué. */
@@ -31,22 +23,6 @@ const MAIN = [
   { key: "site", path: "/site", area: "site" },
   { key: "more", path: "/plus", area: "agenda" },
 ] as const satisfies readonly { key: string; path: string; area: ManagerArea }[];
-
-/** Raccourcis de la barre latérale (ordinateur) vers les pages de « Plus ». */
-const SECONDARY = [
-  { key: "stats", path: "/plus/statistiques", area: "stats", group: "activity" },
-  { key: "team", path: "/plus/equipe", area: "owner", group: "activity" },
-  { key: "billing", path: "/documents/factures", area: "documents", group: "documents" },
-  { key: "documents", path: "/documents", area: "documents", group: "documents" },
-  { key: "forms", path: "/documents/formulaires", area: "documents", group: "documents" },
-  { key: "pdf", path: "/documents/pdf", area: "documents", group: "documents" },
-  { key: "payments", path: "/plus/paiements", area: "owner", group: "account" },
-  { key: "subscription", path: "/plus/abonnement", area: "owner", group: "account" },
-  { key: "settings", path: "/plus/reglages", area: "owner", group: "account" },
-] as const satisfies readonly { key: string; path: string; area: ManagerArea; group: string }[];
-
-/** Rubriques de la barre latérale, dans l'ordre de l'onglet « Plus ». */
-const SIDE_GROUPS = ["activity", "documents", "account"] as const;
 
 /** Grille des onglets du bas selon leur nombre (classes écrites en entier pour Tailwind). */
 const COLUMNS = ["", "grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-4", "grid-cols-5"] as const;
@@ -70,23 +46,25 @@ function Icon({ d, className }: { d: string; className: string }) {
 
 /**
  * Navigation de l'espace gérante : barre fixe en bas sur téléphone (à portée
- * de pouce), barre latérale sur ordinateur avec les raccourcis de « Plus » et
- * le lien vers le site.
+ * de pouce), barre latérale sur ordinateur avec les mêmes rubriques que « Plus »
+ * (mêmes groupes, même ordre) et le lien vers le site.
  */
 export function ManagerTabs({
   tenantId,
   siteUrl,
   siteLabel,
   areas,
+  tools,
 }: {
   tenantId: string;
   siteUrl: string | null;
   siteLabel: string;
   /** Parties de l'espace ouvertes à la personne connectée. */
   areas: ManagerArea[];
+  /** Rubriques de « Plus » ouvertes à cette personne, rangées par thème. */
+  tools: VisibleToolGroups;
 }) {
   const main = MAIN.filter((tab) => areas.includes(tab.area));
-  const secondary = SECONDARY.filter((tab) => areas.includes(tab.area));
   const t = useTranslations("manager.tabs");
   const tMore = useTranslations("manager.more");
   const pathname = usePathname();
@@ -159,31 +137,27 @@ export function ManagerTabs({
             ))}
         </ul>
         <div className="-mr-2 min-h-0 flex-1 space-y-5 overflow-y-auto pr-2">
-          {SIDE_GROUPS.map((group) => {
-            const items = secondary.filter((item) => item.group === group);
-            if (items.length === 0) return null;
-            return (
-              <div key={group}>
-                <p className="px-3 pb-1.5 text-[0.75rem] font-medium uppercase tracking-[0.08em] text-ink-soft">
-                  {tMore(`groups.${group}`)}
-                </p>
-                <ul className="space-y-0.5">
-                  {items.map((item) => (
-                    <li key={item.key}>
-                      <Link
-                        href={`${base}${item.path}`}
-                        aria-current={isActive(item.path) ? "page" : undefined}
-                        className={sideLink}
-                      >
-                        <Icon d={ICONS[item.key]} className="h-5 w-5 shrink-0" />
-                        {tMore(item.key)}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
+          {tools.map((group) => (
+            <div key={group.key}>
+              <p className="px-3 pb-1 text-[0.75rem] font-medium uppercase tracking-[0.08em] text-ink-soft">
+                {tMore(`groups.${group.key}`)}
+              </p>
+              <ul className="space-y-px">
+                {group.items.map((item) => (
+                  <li key={item.key}>
+                    <Link
+                      href={`${base}${item.href}`}
+                      aria-current={isActive(item.href) ? "page" : undefined}
+                      className={sideLink.replace("min-h-11", "min-h-10")}
+                    >
+                      <Icon d={TOOL_ICONS[item.key]} className="h-[18px] w-[18px] shrink-0" />
+                      {tMore(item.key)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
           <Link
             href={`${base}/plus`}
             aria-current={isActive("/plus") ? "page" : undefined}
