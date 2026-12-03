@@ -35,27 +35,31 @@ export function WeekStrip({
               href={`${base}/agenda?date=${day.date}`}
               aria-label={dayLabel(index)}
               aria-current={day.today ? "date" : undefined}
-              className="group flex h-full flex-col items-center gap-1 rounded-xl px-0.5 py-2 transition hover:bg-mist-50 aria-[current=date]:bg-accent-soft"
+              className="group flex h-full flex-col items-center gap-1 rounded-xl px-0.5 py-2 transition hover:bg-mist-50 aria-[current=date]:ring-1 aria-[current=date]:ring-accent/35 aria-[current=date]:ring-inset"
             >
               <span className="text-[0.75rem] font-medium uppercase text-ink-soft group-aria-[current=date]:text-accent-strong">
                 {day.weekday}
               </span>
-              <span className="text-[0.9375rem] font-semibold tabular-nums text-night">{day.day}</span>
-              {/* Pastille : nombre de rendez-vous du jour, plus foncée les jours chargés. */}
-              <span aria-hidden="true" className="mt-1 flex h-12 flex-col items-center justify-center gap-0.5">
+              <span className="text-[0.9375rem] font-semibold tabular-nums text-night group-aria-[current=date]:text-accent-strong">
+                {day.day}
+              </span>
+              {/* Pastille : nombre de rendez-vous du jour ; dégradé de la marque pour le jour le plus chargé. */}
+              <span aria-hidden="true" className="mt-1.5 flex h-[3.25rem] flex-col items-center justify-start gap-1">
                 {day.count > 0 ? (
                   <>
                     <span
-                      className={`grid size-8 place-items-center rounded-full text-[0.875rem] font-semibold tabular-nums transition group-hover:scale-105 ${
-                        day.count === max ? "bg-accent text-white shadow-sm" : "bg-accent-soft text-accent-strong group-aria-[current=date]:bg-white"
+                      className={`grid size-9 place-items-center rounded-full text-[0.9375rem] font-semibold tabular-nums text-white transition group-hover:-translate-y-0.5 ${
+                        day.count === max && max > 1
+                          ? "bg-[linear-gradient(135deg,var(--color-violet),var(--color-azure-dark))] shadow-[0_4px_12px_-4px_rgba(80,70,229,0.55)]"
+                          : "bg-night"
                       }`}
                     >
                       {day.count}
                     </span>
-                    <span className="text-[0.6875rem] font-medium text-ink-soft">{countLabel(day.count)}</span>
+                    <span className="text-[0.6875rem] font-medium leading-none text-ink-soft">{countLabel(day.count)}</span>
                   </>
                 ) : (
-                  <span className="size-1.5 rounded-full bg-hairline" />
+                  <span className="size-9 rounded-full border border-dashed border-hairline" />
                 )}
               </span>
             </Link>
