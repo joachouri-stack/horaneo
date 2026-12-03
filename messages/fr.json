@@ -3982,8 +3982,16 @@
       "winbackTitle": "À relancer",
       "winbackHint": "Pas revenu depuis {weeks} semaines, et aucun rendez-vous prévu.",
       "winbackSms": "Lui écrire un SMS",
-      "winbackSmsBody": "Bonjour {name}, cela fait un moment ! Envie de vous faire du bien ? Au plaisir de vous revoir chez {business} !",
-      "followUp": "Messages et suivi ({count})"
+      "followUp": "Messages et suivi ({count})",
+      "filterPill": {
+        "all": "Tous",
+        "loyal": "Fidèles",
+        "new": "Nouveaux",
+        "inactive": "Pas revenus",
+        "absent": "Souvent absents",
+        "blocked": "Bloqués"
+      },
+      "moreInfo": "Plus d'infos : nom, e-mail…"
     },
     "site": {
       "title": "Mon site",
@@ -4913,7 +4921,10 @@
       "hiddenNeedsStripeLink": "Ouvrir mon compte de paiement",
       "hiddenPlatformOff": "Votre boutique n'est pas encore visible sur votre site : elle ouvrira dès que le paiement en ligne sera disponible sur la plateforme.",
       "hiddenNoPayment": "Votre boutique n'est pas visible sur votre site : le paiement en ligne n'est pas inclus dans votre pack.",
-      "hiddenNoProduct": "Ajoutez un premier produit : votre boutique apparaîtra sur votre site."
+      "hiddenNoProduct": "Ajoutez un premier produit : votre boutique apparaîtra sur votre site.",
+      "emptyTitle": "Votre boutique est encore vide",
+      "emptyText": "Ajoutez vos produits (soins, coffrets, accessoires…) : vos clients pourront les commander depuis votre site.",
+      "firstProduct": "Ajouter mon premier produit"
     },
     "promotions": {
       "title": "Promotions",
@@ -6149,7 +6160,8 @@
           "vatNumber": "TVA {value}",
           "logoAlt": "Logo de l'entreprise",
           "noLogo": "Pas de logo"
-        }
+        },
+        "moreMenu": "Autres actions"
       },
       "quotes": {
         "backList": "Devis",
@@ -6233,7 +6245,8 @@
         "replacedBy": "Ce devis a été remplacé par le devis {number}.",
         "openReplacement": "Ouvrir la nouvelle version",
         "redoLocked": "Ce devis est déjà facturé ou remplacé : il ne peut plus être modifié.",
-        "templateLink": "Modèle et réglages"
+        "templateLink": "Modèle et réglages",
+        "moreMenu": "Autres actions"
       },
       "forms": {
         "back": "Documents",
@@ -6354,7 +6367,7 @@
         "tabs": {
           "label": "Rubriques de PDF Pro",
           "tools": "Outils",
-          "signatures": "Mes signatures",
+          "signatures": "Signatures",
           "stamps": "Tampons"
         },
         "step1": "Que voulez-vous faire ?",
@@ -6398,7 +6411,8 @@
         "upsell": "Les tampons électroniques sont inclus dans un pack supérieur."
       },
       "scanShort": "Scanner",
-      "sortCurrent": "Trier : {sort}"
+      "sortCurrent": "Trier : {sort}",
+      "shortcuts": "Accès rapides"
     }
   },
   "notifications": {

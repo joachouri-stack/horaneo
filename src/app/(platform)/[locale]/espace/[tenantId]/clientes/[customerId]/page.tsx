@@ -20,6 +20,7 @@ import { capitalize } from "@/lib/text";
 import { CUSTOMER_SEGMENTS } from "@/config/customers";
 import { TEXT_LIMITS } from "@/config/text-limits";
 import { canAccess } from "@/modules/team/access";
+import { siteBookingUrl } from "@/modules/site/booking-url";
 import {
   adjustLoyaltyAction,
   deleteCustomerAction,
@@ -131,6 +132,16 @@ export default async function CustomerPage({
         ? now.getTime() - customer.createdAt.getTime() < newDays * DAY_MS && stats.visits < loyalVisits
         : toWinBack,
   );
+  // À relancer : SMS déjà écrit, avec le lien de réservation (même texte que la liste).
+  const bookingUrl =
+    toWinBack && page.tenant.status === "active"
+      ? await page.db((tx) => siteBookingUrl(tx, page.tenantId))
+      : null;
+  const winbackSms = t(bookingUrl ? "winback.sms" : "winback.smsNoLink", {
+    name: customer.firstName,
+    business: page.business.name,
+    link: bookingUrl ?? "",
+  });
   // Fidélité : compteur et bon en cours, en tête de fiche.
   const loyaltyCard =
     loyalty?.summary && (loyalty.summary.active || loyalty.summary.reward) ? loyalty.summary : null;
@@ -288,9 +299,7 @@ export default async function CustomerPage({
               </p>
               {customer.phone && (
                 <a
-                  href={`sms:${customer.phone}?&body=${encodeURIComponent(
-                    t("winbackSmsBody", { name: customer.firstName, business: page.business.name }),
-                  )}`}
+                  href={`sms:${customer.phone}?&body=${encodeURIComponent(winbackSms)}`}
                   className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-[#f0d9b5] bg-white px-4 text-[0.9375rem] font-medium text-[#8a5212] transition hover:bg-[#fdf3e2]"
                 >
                   {t("winbackSms")}

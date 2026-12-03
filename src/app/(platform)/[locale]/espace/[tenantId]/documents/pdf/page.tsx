@@ -108,9 +108,12 @@ export default async function PdfProPage({
 
       <section aria-labelledby="pdf-step-1" className="space-y-3">
         <h2 id="pdf-step-1" className="font-display text-[1.15rem] font-semibold text-night">
-          <span className="mr-2 inline-flex size-7 items-center justify-center rounded-full bg-brand text-sm text-white">
-            1
-          </span>
+          {/* Numéro d'étape seulement quand la deuxième apparaît (outil choisi). */}
+          {chosen && list && (
+            <span className="mr-2 inline-flex size-7 items-center justify-center rounded-full bg-brand text-sm text-white">
+              1
+            </span>
+          )}
           {t("pdfPro.step1")}
         </h2>
         <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
