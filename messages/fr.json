@@ -3800,6 +3800,8 @@
       "noShows": "Absences",
       "visitsStat": "{count, plural, one {Visite} other {Visites}}",
       "noShowsStat": "{count, plural, one {Absence} other {Absences}}",
+      "toCheck": "Dont à pointer (venu ou absent)",
+      "toCheckCount": "{count, plural, one {# rendez-vous} other {# rendez-vous}}",
       "spent": "Dépensé",
       "notes": "Notes",
       "notesHint": "Préférences, habitudes… Visible uniquement par vous. Évitez les informations de santé.",

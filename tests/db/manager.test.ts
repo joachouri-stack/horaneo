@@ -691,7 +691,13 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       const byPhone = await asManager(s.id, (tx) => searchCustomers(tx, s.id, "06 12 34"));
       expect(byPhone).toHaveLength(1);
       const card = await asManager(s.id, (tx) => getCustomer(tx, s.id, byName[0].id, "fr"));
-      expect(card?.stats).toEqual({ visits: 1, noShows: 0, spentCents: 7000, lastVisitAt: at("10:00") });
+      expect(card?.stats).toEqual({
+        visits: 1,
+        noShows: 0,
+        toCheck: 0,
+        spentCents: 7000,
+        lastVisitAt: at("10:00"),
+      });
       expect(card?.history[0].services).toEqual(["Massage"]);
     });
 

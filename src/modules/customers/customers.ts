@@ -298,6 +298,9 @@ export async function getCustomer(tx: Transaction, tenantId: string, customerId:
     .select({
       visits: sql<number>`count(distinct coalesce(${appointments.groupId}, ${appointments.id})) filter (where ${past})`,
       noShows: sql<number>`count(distinct coalesce(${appointments.groupId}, ${appointments.id})) filter (where ${appointments.status} = 'no_show')`,
+      // Comptés comme visites, mais pas encore pointés (venue ou absente) : la fidélité, elle,
+      // ne compte que les visites pointées « venue ».
+      toCheck: sql<number>`count(distinct coalesce(${appointments.groupId}, ${appointments.id})) filter (where ${appointments.status} = 'confirmed' and ${appointments.startsAt} <= now())`,
       spentCents: sql<number>`coalesce(sum(${appointments.totalCents}) filter (where ${past}), 0)`,
       lastVisitAt: sql<string | null>`max(${appointments.startsAt}) filter (where ${past})`,
     })
@@ -321,6 +324,7 @@ export async function getCustomer(tx: Transaction, tenantId: string, customerId:
     stats: {
       visits: Number(totals.visits),
       noShows: Number(totals.noShows),
+      toCheck: Number(totals.toCheck),
       spentCents: Number(totals.spentCents),
       lastVisitAt: totals.lastVisitAt ? new Date(totals.lastVisitAt) : null,
     },
