@@ -5075,6 +5075,8 @@
         "iosStep1": "Ouvrez cette page dans Safari (pas depuis WhatsApp, Gmail ou Instagram), puis touchez le bouton Partager (le carré avec une flèche vers le haut).",
         "iosStep2": "Faites défiler la liste et choisissez « Sur l'écran d'accueil ». Si l'option « Ouvrir en tant qu'app web » apparaît, laissez-la activée. Touchez « Ajouter ».",
         "iosStep3": "Quittez Safari : sur l'écran d'accueil de l'iPhone, une nouvelle icône « {product} » est apparue (glissez vers la gauche si elle est sur une autre page). Touchez-la : l'espace s'ouvre en plein écran, sans barre d'adresse. Allez dans Notifications et touchez « Activer les notifications ».",
+        "siteAppTitle": "Vous êtes dans l'application de votre site (celle de vos clientes) : les notifications de l'espace pro ne peuvent pas s'activer ici. Installez l'application {product} de votre espace :",
+        "siteAppStep1": "Ouvrez Safari et allez sur {url}, puis touchez le bouton Partager (le carré avec une flèche vers le haut).",
         "working": "Un instant…",
         "error": "L'activation n'a pas abouti. Réessayez dans un instant.",
         "sound": "Son à chaque notification",

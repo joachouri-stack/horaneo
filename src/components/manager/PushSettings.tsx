@@ -13,8 +13,9 @@ import {
 } from "@/app/(platform)/[locale]/admin/reglages/actions";
 import { ui } from "@/components/ui/styles";
 import { chimeEnabled, playChime, setChimeEnabled, unlockChime } from "@/lib/push/chime";
+import { openedFromSite } from "@/lib/push/opened-from-site";
 
-type State = "loading" | "unsupported" | "install" | "denied" | "iosDenied" | "off" | "on";
+type State = "loading" | "unsupported" | "install" | "siteApp" | "denied" | "iosDenied" | "off" | "on";
 
 type Labels = Record<
   | "title"
@@ -32,6 +33,8 @@ type Labels = Record<
   | "iosStep1"
   | "iosStep2"
   | "iosStep3"
+  | "siteAppTitle"
+  | "siteAppStep1"
   | "working"
   | "error"
   | "sound"
@@ -122,6 +125,8 @@ export function PushSettings({
       // iPhone : les notifications ne marchent que depuis l'icône de l'écran d'accueil, jamais dans
       // un onglet Safari ni dans le navigateur d'une autre app (WhatsApp, Gmail…).
       if (isIos() && !isInstalled()) return "install";
+      // Espace ouvert depuis l'application du site de l'établissement : il faut celle de l'espace pro.
+      if (isIos() && openedFromSite()) return "siteApp";
       if (!supported) return "unsupported";
       if (Notification.permission === "denied") return isIos() ? "iosDenied" : "denied";
       const { subscription } = await currentSubscription();
@@ -228,6 +233,16 @@ export function PushSettings({
           <p className="font-semibold">{labels.iosTitle}</p>
           <ol className="mt-1 list-decimal space-y-1 pl-5">
             <li>{labels.iosStep1}</li>
+            <li>{labels.iosStep2}</li>
+            <li>{labels.iosStep3}</li>
+          </ol>
+        </div>
+      )}
+      {state === "siteApp" && (
+        <div className="mt-3 rounded-[var(--radius-card)] bg-accent-soft/60 p-3 text-sm text-ink">
+          <p className="font-semibold">{labels.siteAppTitle}</p>
+          <ol className="mt-1 list-decimal space-y-1 pl-5">
+            <li>{labels.siteAppStep1}</li>
             <li>{labels.iosStep2}</li>
             <li>{labels.iosStep3}</li>
           </ol>
