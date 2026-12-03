@@ -122,7 +122,7 @@ export default async function CustomersPage({
         <LiveSearch defaultValue={q} placeholder={t("search")} buttonLabel={tCommon("search")} />
       </div>
 
-      {/* Groupe affiché et ordre de la liste : deux petits menus. */}
+      {/* Groupes en pastilles, puis l'ordre de la liste. */}
       <CustomerListControls
         showLabel={t("show")}
         sortLabel={t("sortLabel")}
@@ -133,7 +133,8 @@ export default async function CustomersPage({
           (key) => (key !== "blocked" && key !== "absent") || counts[key] > 0 || segment === key,
         ).map((key) => ({
           value: key,
-          label: `${t(`filter.${key}`, { months: inactiveMonths })} (${counts[key]})`,
+          label: t(`filterPill.${key}`),
+          count: counts[key],
           href: href(key),
         }))}
         sorts={CUSTOMER_SORT_KEYS.map((key) => ({
