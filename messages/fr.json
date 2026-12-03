@@ -3466,7 +3466,7 @@
         "later": "Plus tard",
         "iosHowTo": "Dans Safari, touchez le bouton Partager (le carré avec une flèche vers le haut), puis « Sur l'écran d'accueil » et « Ajouter ». Ouvrez ensuite l'application depuis cette icône."
       },
-      "checkIn": "Le client est venu ?",
+      "checkIn": "Client venu ?",
       "ordersOpen": "{count, plural, one {# commande de la boutique à traiter.} other {# commandes de la boutique à traiter.}}",
       "ordersLink": "Voir les commandes",
       "tomorrow": "Demain"
@@ -5313,7 +5313,8 @@
       "card": {
         "title": "Mise en route de votre site",
         "step": "Étape {current} sur {total} : {label}",
-        "open": "Voir la mise en route"
+        "open": "Voir la mise en route",
+        "continue": "Continuer"
       },
       "state": {
         "done": "faite",

@@ -137,6 +137,26 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
           : null
       : null;
 
+  // Chiffres clés : en haut sur téléphone, à côté de l'agenda du jour sur ordinateur.
+  const keyFigures = (
+    <>
+      <StatCard
+        icon={DASH_ICONS.euro}
+        tone="green"
+        label={t("revenue")}
+        value={page.fmt.money(summary.revenueCents)}
+        sub={t("todayOnline", { count: online })}
+      />
+      <StatCard
+        icon={DASH_ICONS.chart}
+        tone="violet"
+        label={t("weekRevenue")}
+        value={page.fmt.money(stats.weekCents)}
+        sub={<Trend value={trendPercent(stats.weekCents, stats.previousWeekCents)} label={t("trendLabel")} />}
+      />
+    </>
+  );
+
   const todos = [
     ...(toMark.count > 0
       ? [
@@ -215,28 +235,33 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
         </div>
       </div>
 
+      {/* Mise en route du site : une fine barre de progression, toute la carte ouvre la page. */}
       {setup && setupCurrent >= 0 && (
-        <section
-          aria-labelledby="mise-en-route"
-          className={`${panel} !py-4 border-accent-line bg-accent-soft/60 text-night`}
+        <Link
+          href={`${page.base}/mise-en-route`}
+          className="group flex items-center gap-4 rounded-2xl border border-accent-line bg-accent-soft/60 px-4 py-3 transition hover:bg-accent-soft"
         >
-          <h2 id="mise-en-route" className="font-semibold">
-            {tSetup("card.title")}
-          </h2>
-          <p className="mt-1 text-ink-soft">
-            {tSetup("card.step", {
-              current: setupCurrent + 1,
-              total: setup.steps.length,
-              label: tSetup(`steps.${setup.steps[setupCurrent].key}.title`),
-            })}
-          </p>
-          <Link
-            href={`${page.base}/mise-en-route`}
-            className="mt-2 inline-flex min-h-11 items-center font-medium text-accent underline"
-          >
-            {tSetup("card.open")}
-          </Link>
-        </section>
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium text-night">{tSetup("card.title")}</span>
+            <span className="block truncate text-sm text-ink-soft">
+              {tSetup("card.step", {
+                current: setupCurrent + 1,
+                total: setup.steps.length,
+                label: tSetup(`steps.${setup.steps[setupCurrent].key}.title`),
+              })}
+            </span>
+            <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white">
+              <span
+                className="block h-full rounded-full bg-accent"
+                style={{ width: `${Math.round((setupCurrent / setup.steps.length) * 100)}%` }}
+              />
+            </span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 text-[0.9375rem] font-medium text-accent">
+            {tSetup("card.continue")}
+            <DashIcon d={DASH_ICONS.arrow} className="h-4 w-4 transition group-hover:translate-x-0.5" />
+          </span>
+        </Link>
       )}
 
       {next && (
@@ -290,6 +315,17 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
             ))}
           </ul>
         </section>
+      )}
+
+      {/* Téléphone : les deux chiffres clés en haut, avant la semaine (sur ordinateur : à côté de l'agenda). */}
+      {showStats && (
+        <Link
+          href={`${page.base}/plus/statistiques`}
+          aria-label={t("keyFigures")}
+          className="grid grid-cols-2 gap-3 lg:hidden"
+        >
+          {keyFigures}
+        </Link>
       )}
 
       <WeekStrip
@@ -362,28 +398,8 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
 
         {/* Deux chiffres clés, sans graphique (le nombre de rendez-vous est déjà dans l'agenda). */}
         {showStats && (
-          <aside aria-label={t("keyFigures")} className="min-w-0 space-y-3">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-              <StatCard
-                icon={DASH_ICONS.euro}
-                tone="green"
-                label={t("revenue")}
-                value={page.fmt.money(summary.revenueCents)}
-                sub={t("todayOnline", { count: online })}
-              />
-              <StatCard
-                icon={DASH_ICONS.chart}
-                tone="violet"
-                label={t("weekRevenue")}
-                value={page.fmt.money(stats.weekCents)}
-                sub={
-                  <Trend
-                    value={trendPercent(stats.weekCents, stats.previousWeekCents)}
-                    label={t("trendLabel")}
-                  />
-                }
-              />
-            </div>
+          <aside aria-label={t("keyFigures")} className="hidden min-w-0 space-y-3 lg:block">
+            <div className="grid gap-3">{keyFigures}</div>
             <Link
               href={`${page.base}/plus/statistiques`}
               className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl border border-hairline bg-white px-4 text-[0.95rem] font-medium text-accent transition hover:border-accent-line"
@@ -395,51 +411,39 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
         )}
       </div>
 
-      {/* Besoin d'aide ? Toujours à portée de main, en bas de l'accueil. */}
+      {/* Besoin d'aide ? Une ligne discrète, toujours en bas de l'accueil. */}
       {(canAsk || whatsappHref) && (
         <section
           aria-labelledby="aide"
-          className={`${panel} flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between`}
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-hairline bg-white px-4 py-3"
         >
-          <div className="flex items-start gap-3">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#fdf1e0] text-[#8a5212]">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="size-[22px]"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-              </svg>
-            </span>
-            <div>
-              <h2 id="aide" className="font-medium text-night">
-                {tHelp("title")}
-              </h2>
-              <p className="mt-0.5 text-sm text-ink-soft">{tHelp("homeText")}</p>
-            </div>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <h2 id="aide" className="font-medium text-night">
+            {tHelp("title")}
+          </h2>
+          <div className="flex items-center gap-2">
             {canAsk && (
               <Link
                 href={`${page.base}/plus/demandes`}
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-hairline bg-white px-5 font-medium text-night transition hover:border-accent-line hover:text-accent"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-hairline bg-white px-4 text-[0.9375rem] font-medium text-night transition hover:border-accent-line hover:text-accent"
               >
                 {tHelp("homeAsk")}
               </Link>
             )}
-            {whatsappHref && <WhatsAppButton href={whatsappHref} label={tHelp("whatsappShort")} />}
+            {whatsappHref && (
+              <WhatsAppButton
+                href={whatsappHref}
+                label={tHelp("whatsappShort")}
+                className="!min-h-10 !px-4"
+              />
+            )}
           </div>
         </section>
       )}
 
       {/* Rappels tant que l'application ou les notifications ne sont pas activées (gérante seulement). */}
       {page.role !== "admin" && (
-        <div className="space-y-6 empty:hidden">
+        // Un seul rappel à la fois (le premier encore affiché) : l'accueil reste court.
+        <div className="empty:hidden [&>*+*]:hidden">
           <InstallAppCard
             iconUrl="/api/app/icon/192"
             labels={{
