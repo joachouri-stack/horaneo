@@ -39,6 +39,10 @@ import { ConnectPhoneCalendar } from "@/components/manager/ConnectPhoneCalendar"
 import { publicAppUrl } from "@/config/env";
 import { calendarEventToken } from "@/lib/calendar/feed-token";
 import { capitalize } from "@/lib/text";
+import { agendaReminders } from "@/modules/notes/notes";
+import { ActionForm } from "@/components/admin/ActionForm";
+import { Hidden } from "@/components/admin/fields";
+import { setNoteDoneAction } from "../plus/notes/actions";
 import { calendarFeedState } from "@/modules/agenda/calendar-feed";
 
 /** Initiales d'une prestation pour les cases étroites : « Massage relaxant » → « MR ». */
@@ -158,6 +162,9 @@ export default async function AgendaPage({
         : date;
   const days = view === "week" ? 7 : view === "month" ? monthWeeks * 7 : 1;
   const range = dayRange(start, tz, days);
+  // Rappels de « Notes et rappels » sur la période affichée (le mois : ses seuls jours).
+  const remindFrom = view === "month" ? monthFirst : start;
+  const remindTo = view === "month" ? addDays(addMonths(date, 1), -1) : addDays(start, days - 1);
 
   const {
     appointments: loadedAppointments,
@@ -169,7 +176,14 @@ export default async function AgendaPage({
     photos,
     found,
     phoneCalendar,
+    reminders,
   } = await page.db(async (tx) => ({
+    // Notes et rappels de la personne connectée (chacun ne voit que les siens).
+    reminders: await agendaReminders(tx, page.tenantId, page.userId, {
+      from: remindFrom,
+      to: remindTo,
+      today,
+    }),
     // Agenda du téléphone pas encore relié : on le propose (gérante seulement).
     phoneCalendar: canAccess(page.space, "owner")
       ? (await calendarFeedState(tx, page.tenantId)).version > 0
@@ -427,6 +441,61 @@ export default async function AgendaPage({
           <span>{t("newAppointment")}</span>
         </Link>
       </div>
+      {/* Notes et rappels : ceux de la période affichée (et en retard), bien en vue au-dessus de l'agenda. */}
+      {reminders.length > 0 && (
+        <section
+          aria-labelledby="rappels-agenda"
+          className="rounded-[var(--radius-card)] border border-[#f1d9b5] bg-[#fdf6ea] p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="rappels-agenda" className="flex items-center gap-2 font-semibold text-[#8a5212]">
+              <DashIcon
+                d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"
+                className="h-5 w-5"
+              />
+              {t("reminders.title", { count: reminders.length, view })}
+            </h2>
+            <Link
+              href={`${page.base}/plus/notes`}
+              className="inline-flex min-h-11 items-center text-sm font-medium text-[#8a5212] underline underline-offset-4"
+            >
+              {t("reminders.all")}
+            </Link>
+          </div>
+          <ul className="mt-2 divide-y divide-[#f1d9b5]">
+            {reminders.map((note) => {
+              const late = note.remindOn! < today;
+              const when = fmt({ weekday: "short", day: "numeric", month: "short" }).format(
+                instant(note.remindOn!),
+              );
+              return (
+                <li key={note.id} className="flex items-start gap-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-3 whitespace-pre-line break-words text-[0.9375rem] text-night">
+                      {note.body}
+                    </p>
+                    {(late || note.remindOn !== today) && (
+                      <p
+                        className={`mt-0.5 text-xs font-semibold ${late ? "text-danger" : "text-[#8a5212]"}`}
+                      >
+                        {late ? t("reminders.late", { date: when }) : when}
+                      </p>
+                    )}
+                  </div>
+                  <ActionForm
+                    action={setNoteDoneAction}
+                    submitLabel={t("reminders.done")}
+                    variant="secondary"
+                    className=""
+                  >
+                    <Hidden values={{ tenantId: page.tenantId, noteId: note.id, done: "1" }} />
+                  </ActionForm>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       {/* Agenda du téléphone pas encore relié : le proposer, discrètement. */}
       {!phoneCalendar && (
         <ConnectPhoneCalendar
