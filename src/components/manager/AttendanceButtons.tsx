@@ -21,7 +21,9 @@ export function AttendanceButtons({ tenantId, appointmentId }: { tenantId: strin
   };
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="min-w-0 flex-1 whitespace-nowrap text-sm text-ink-soft">{t("manager.today.checkIn")}</span>
+      <span className="min-w-0 flex-1 whitespace-nowrap text-sm text-ink-soft">
+        {t("manager.today.checkIn")}
+      </span>
       <button
         type="button"
         disabled={pending}
