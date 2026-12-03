@@ -571,6 +571,27 @@ export async function saveCustomer(
   }
 }
 
+export const customerNoteInput = z.object({
+  notes: z.string().trim().max(TEXT_LIMITS.customerNotes).optional(),
+});
+
+/** Note de la fiche seule (modifiée depuis la fiche, sans repasser par tout le formulaire). */
+export async function saveCustomerNote(
+  tx: Transaction,
+  tenantId: string,
+  customerId: string,
+  raw: z.input<typeof customerNoteInput>,
+) {
+  const { notes } = customerNoteInput.parse(raw);
+  const [updated] = await tx
+    .update(customers)
+    .set({ notes: notes || null })
+    .where(and(eq(customers.id, customerId), eq(customers.tenantId, tenantId)))
+    .returning({ id: customers.id });
+  if (!updated) throw new AppError("not_found");
+  return updated;
+}
+
 export const blockInput = z.object({
   blocked: z.boolean(),
   reason: z.string().trim().max(300).optional(),
