@@ -91,6 +91,7 @@ import {
   deleteCustomer,
   mergeCustomers,
   saveCustomer,
+  saveCustomerNote,
   searchCustomers,
   setCustomerBlocked,
 } from "@/modules/customers/customers";
@@ -504,6 +505,14 @@ export async function saveCustomerAction(
       locale: resolveLocale(await getLocale()),
     });
   return result;
+}
+
+/** Note de la fiche client, modifiée sur place. */
+export async function saveCustomerNoteAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "customers", "customer.updated", (tx) =>
+    saveCustomerNote(tx, tenantId, idOf(data)!, { notes: form.optional(data, "notes") }),
+  );
 }
 
 /** Suppression d'un client (gérante seulement), puis retour à la liste des clients. */

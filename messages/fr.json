@@ -3970,7 +3970,18 @@
       },
       "summaryNext": "{visits} · prochaine visite le {date}",
       "summaryLast": "{visits} · dernière visite le {date}",
-      "summaryNever": "Pas encore venu"
+      "summaryNever": "Pas encore venu",
+      "noteEmpty": "Aucune note pour l'instant : ses préférences, ses habitudes…",
+      "noteAdd": "Ajouter une note",
+      "noteEdit": "Modifier",
+      "noteSaved": "Note enregistrée.",
+      "bookShort": "RDV",
+      "nextAppointment": "Prochain rendez-vous : {date}",
+      "winbackTitle": "À relancer",
+      "winbackHint": "Pas revenu depuis {weeks} semaines, et aucun rendez-vous prévu.",
+      "winbackSms": "Lui écrire un SMS",
+      "winbackSmsBody": "Bonjour {name}, cela fait un moment ! Envie de vous faire du bien ? Au plaisir de vous revoir chez {business} !",
+      "followUp": "Messages et suivi ({count})"
     },
     "site": {
       "title": "Mon site",
@@ -5021,7 +5032,10 @@
         "preview": "Aperçu du message",
         "sampleName": "Camille",
         "unavailable": "La relance automatique des clients est incluse {plan, select, none {dans un pack supérieur} other {à partir du pack {plan}}}."
-      }
+      },
+      "remaining": "{count, plural, one {Plus qu'une visite} other {Plus que # visites}} avant sa récompense",
+      "rewardIs": "Récompense : {label}",
+      "manage": "Ajuster et voir les mouvements"
     },
     "customerData": {
       "title": "Demandes des clients (données)",
