@@ -1,7 +1,7 @@
 import { Link } from "@/i18n/navigation";
 
 /**
- * Accueil : les 7 prochains jours en un coup d'œil (nombre de rendez-vous, barre proportionnelle).
+ * Accueil : les 7 prochains jours en un coup d'œil (pastille avec le nombre de rendez-vous).
  * Un toucher ouvre l'agenda à ce jour.
  */
 export function WeekStrip({
@@ -16,6 +16,7 @@ export function WeekStrip({
   title: string;
   /** Nom accessible d'un jour : « mercredi 2 décembre, 4 rendez-vous ». */
   dayLabel: (index: number) => string;
+  /** Mot sous le nombre : « rdv ». */
   countLabel: (count: number) => string;
 }) {
   const max = Math.max(1, ...days.map((day) => day.count));
@@ -40,18 +41,22 @@ export function WeekStrip({
                 {day.weekday}
               </span>
               <span className="text-[0.9375rem] font-semibold tabular-nums text-night">{day.day}</span>
-              {/* Barre : hauteur selon le nombre de rendez-vous du jour. */}
-              <span aria-hidden="true" className="flex h-10 w-full items-end justify-center">
-                <span
-                  className={`w-3 rounded-full sm:w-4 ${day.count > 0 ? "bg-accent" : "bg-hairline"}`}
-                  style={{ height: day.count > 0 ? `${Math.max(18, (day.count / max) * 100)}%` : "4px" }}
-                />
-              </span>
-              <span
-                aria-hidden="true"
-                className={`text-[0.8125rem] font-medium tabular-nums ${day.count > 0 ? "text-night" : "text-ink-soft/60"}`}
-              >
-                {day.count > 0 ? countLabel(day.count) : "–"}
+              {/* Pastille : nombre de rendez-vous du jour, plus foncée les jours chargés. */}
+              <span aria-hidden="true" className="mt-1 flex h-12 flex-col items-center justify-center gap-0.5">
+                {day.count > 0 ? (
+                  <>
+                    <span
+                      className={`grid size-8 place-items-center rounded-full text-[0.875rem] font-semibold tabular-nums transition group-hover:scale-105 ${
+                        day.count === max ? "bg-accent text-white shadow-sm" : "bg-accent-soft text-accent-strong group-aria-[current=date]:bg-white"
+                      }`}
+                    >
+                      {day.count}
+                    </span>
+                    <span className="text-[0.6875rem] font-medium text-ink-soft">{countLabel(day.count)}</span>
+                  </>
+                ) : (
+                  <span className="size-1.5 rounded-full bg-hairline" />
+                )}
               </span>
             </Link>
           </li>
