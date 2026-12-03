@@ -14,6 +14,7 @@ import {
   DOCUMENT_TRASH_DAYS,
 } from "@/config/documents";
 import { DriveFileMenu } from "@/components/manager/documents/DriveFileMenu";
+import { documentFileUrl } from "@/lib/documents/link";
 import { DriveFolderMenu } from "@/components/manager/documents/DriveFolderMenu";
 import { customers } from "@/db/schema";
 import { Link } from "@/i18n/navigation";
@@ -197,6 +198,18 @@ export default async function DocumentsPage({
       noFolderLabel={t("noCategory")}
       currentFolderId={item.categoryId}
       editHref={`${page.base}/documents/${item.id}/modifier`}
+      // Le fichier lui-même : partagé seul depuis un téléphone (sans lien dessous).
+      fileUrl={
+        item.currentVersionId
+          ? documentFileUrl({
+              tenantId: page.tenantId,
+              businessId: item.businessId,
+              versionId: item.currentVersionId,
+              disposition: "attachment",
+              userId: page.userId,
+            })
+          : null
+      }
       trashDays={DOCUMENT_TRASH_DAYS}
       shareDays={DOCUMENT_QUICK_SHARE_DAYS}
       className={className}
