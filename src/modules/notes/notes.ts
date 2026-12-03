@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { TEXT_LIMITS } from "@/config/text-limits";
 import type { Transaction } from "@/db/client";
@@ -113,4 +113,35 @@ export async function dueNotesCount(tx: Transaction, tenantId: string, userId: s
       ),
     );
   return row?.count ?? 0;
+}
+
+/**
+ * Rappels à montrer en haut de l'agenda : notes à faire dont le jour de rappel tombe dans la
+ * période affichée (jour, semaine ou mois), plus celles en retard si la période contient
+ * aujourd'hui. Les plus anciennes d'abord.
+ */
+export async function agendaReminders(
+  tx: Transaction,
+  tenantId: string,
+  userId: string,
+  range: { from: string; to: string; today: string },
+) {
+  const { from, to, today } = range;
+  const withToday = from <= today && today <= to;
+  return tx
+    .select()
+    .from(managerNotes)
+    .where(
+      and(
+        eq(managerNotes.tenantId, tenantId),
+        eq(managerNotes.userId, userId),
+        eq(managerNotes.isDone, false),
+        isNotNull(managerNotes.remindOn),
+        withToday
+          ? sql`${managerNotes.remindOn} <= ${to}`
+          : sql`${managerNotes.remindOn} between ${from} and ${to}`,
+      ),
+    )
+    .orderBy(asc(managerNotes.remindOn), asc(managerNotes.createdAt))
+    .limit(20);
 }

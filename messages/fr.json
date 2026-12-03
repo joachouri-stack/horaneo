@@ -3715,6 +3715,12 @@
         "done": "Rendez-vous déplacé.",
         "confirmResize": "Rendez-vous de {name} : {start} – {end} ?",
         "resized": "Durée du rendez-vous modifiée."
+      },
+      "reminders": {
+        "title": "{view, select, week {Rappels de la semaine} month {Rappels du mois} other {Rappels du jour}} ({count})",
+        "all": "Toutes mes notes",
+        "done": "Fait",
+        "late": "En retard · {date}"
       }
     },
     "notes": {
