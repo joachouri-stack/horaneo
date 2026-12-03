@@ -4921,7 +4921,10 @@
       "hiddenNeedsStripeLink": "Ouvrir mon compte de paiement",
       "hiddenPlatformOff": "Votre boutique n'est pas encore visible sur votre site : elle ouvrira dès que le paiement en ligne sera disponible sur la plateforme.",
       "hiddenNoPayment": "Votre boutique n'est pas visible sur votre site : le paiement en ligne n'est pas inclus dans votre pack.",
-      "hiddenNoProduct": "Ajoutez un premier produit : votre boutique apparaîtra sur votre site."
+      "hiddenNoProduct": "Ajoutez un premier produit : votre boutique apparaîtra sur votre site.",
+      "emptyTitle": "Votre boutique est encore vide",
+      "emptyText": "Ajoutez vos produits (soins, coffrets, accessoires…) : vos clients pourront les commander depuis votre site.",
+      "firstProduct": "Ajouter mon premier produit"
     },
     "promotions": {
       "title": "Promotions",
