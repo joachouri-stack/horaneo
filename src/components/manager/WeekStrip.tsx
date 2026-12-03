@@ -5,7 +5,12 @@ import { Link } from "@/i18n/navigation";
  * Un toucher ouvre l'agenda à ce jour.
  */
 /** Teintes des pastilles, de la plus claire (peu de rendez-vous) au bleu nuit (jour le plus chargé). */
-const LEVELS = ["bg-[#8a84ee]", "bg-accent", "bg-accent-strong", "bg-night shadow-[0_4px_12px_-4px_rgba(14,18,48,0.6)]"];
+const LEVELS = [
+  "bg-[#8a84ee]",
+  "bg-accent",
+  "bg-accent-strong",
+  "bg-night shadow-[0_4px_12px_-4px_rgba(14,18,48,0.6)]",
+];
 
 /** Niveau de 0 à 3 selon la charge du jour comparée au jour le plus chargé. */
 function level(count: number, max: number) {
@@ -54,7 +59,10 @@ export function WeekStrip({
                 {day.day}
               </span>
               {/* Pastille : nombre de rendez-vous du jour, d'autant plus foncée que le jour est chargé. */}
-              <span aria-hidden="true" className="mt-1.5 flex h-[3.25rem] flex-col items-center justify-start gap-1">
+              <span
+                aria-hidden="true"
+                className="mt-1.5 flex h-[3.25rem] flex-col items-center justify-start gap-1"
+              >
                 {day.count > 0 ? (
                   <>
                     <span
@@ -62,7 +70,9 @@ export function WeekStrip({
                     >
                       {day.count}
                     </span>
-                    <span className="text-[0.6875rem] font-medium leading-none text-ink-soft">{countLabel(day.count)}</span>
+                    <span className="text-[0.6875rem] font-medium leading-none text-ink-soft">
+                      {countLabel(day.count)}
+                    </span>
                   </>
                 ) : (
                   <span className="size-9 rounded-full border border-dashed border-hairline" />
