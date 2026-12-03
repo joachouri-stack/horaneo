@@ -6,6 +6,7 @@ import { panel } from "@/components/manager/DashboardWidgets";
 import { ui } from "@/components/ui/styles";
 import { documents } from "@/db/schema";
 import { Link } from "@/i18n/navigation";
+import { SendPdf } from "@/components/manager/documents/SendPdf";
 import { BackLink } from "@/components/manager/BackLink";
 import { documentFileUrl } from "@/lib/documents/link";
 import { formatMoney } from "@/lib/format";
@@ -30,6 +31,7 @@ export default async function InvoicePage({
       ? await tx
           .select({
             id: documents.id,
+            title: documents.title,
             versionId: documents.currentVersionId,
             businessId: documents.businessId,
           })
@@ -183,6 +185,12 @@ export default async function InvoicePage({
             </>
           ) : (
             <p className="text-sm text-ink-soft">{t("noEmail")}</p>
+          )}
+          {/* Envoyer soi-même le PDF (WhatsApp, SMS…) : le fichier seul, jamais un lien. */}
+          {document && file("attachment") && (
+            <div className="mt-5 border-t border-hairline pt-5">
+              <SendPdf fileUrl={file("attachment")!} title={document.title} />
+            </div>
           )}
         </section>
 
