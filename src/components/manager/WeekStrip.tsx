@@ -4,6 +4,16 @@ import { Link } from "@/i18n/navigation";
  * Accueil : les 7 prochains jours en un coup d'œil (pastille avec le nombre de rendez-vous).
  * Un toucher ouvre l'agenda à ce jour.
  */
+/** Teintes des pastilles, de la plus claire (peu de rendez-vous) au bleu nuit (jour le plus chargé). */
+const LEVELS = ["bg-[#8a84ee]", "bg-accent", "bg-accent-strong", "bg-night shadow-[0_4px_12px_-4px_rgba(14,18,48,0.6)]"];
+
+/** Niveau de 0 à 3 selon la charge du jour comparée au jour le plus chargé. */
+function level(count: number, max: number) {
+  if (count >= max) return 3;
+  const ratio = count / max;
+  return ratio > 2 / 3 ? 2 : ratio > 1 / 3 ? 1 : 0;
+}
+
 export function WeekStrip({
   days,
   base,
@@ -43,16 +53,12 @@ export function WeekStrip({
               <span className="text-[0.9375rem] font-semibold tabular-nums text-night group-aria-[current=date]:text-accent-strong">
                 {day.day}
               </span>
-              {/* Pastille : nombre de rendez-vous du jour ; dégradé de la marque pour le jour le plus chargé. */}
+              {/* Pastille : nombre de rendez-vous du jour, d'autant plus foncée que le jour est chargé. */}
               <span aria-hidden="true" className="mt-1.5 flex h-[3.25rem] flex-col items-center justify-start gap-1">
                 {day.count > 0 ? (
                   <>
                     <span
-                      className={`grid size-9 place-items-center rounded-full text-[0.9375rem] font-semibold tabular-nums text-white transition group-hover:-translate-y-0.5 ${
-                        day.count === max && max > 1
-                          ? "bg-[linear-gradient(135deg,var(--color-violet),var(--color-azure-dark))] shadow-[0_4px_12px_-4px_rgba(80,70,229,0.55)]"
-                          : "bg-night"
-                      }`}
+                      className={`grid size-9 place-items-center rounded-full text-[0.9375rem] font-semibold tabular-nums text-white transition group-hover:-translate-y-0.5 ${LEVELS[level(day.count, max)]}`}
                     >
                       {day.count}
                     </span>
