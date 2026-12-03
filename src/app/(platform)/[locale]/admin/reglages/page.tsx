@@ -22,7 +22,7 @@ import { adminQuery } from "@/lib/admin/mutation";
 import { requireAdmin } from "@/lib/auth/session";
 import { centsToInput } from "@/lib/format";
 import { getPlatformSetting } from "@/modules/settings";
-import { env } from "@/config/env";
+import { env, publicAppUrl } from "@/config/env";
 import { recentEmails } from "@/modules/messages/health";
 import { demoTenantWarning } from "@/modules/site/demo";
 import { listShowcase, SHOWCASE_MAX, SHOWCASE_QUOTE_MAX } from "@/modules/showcase/showcase";
@@ -487,6 +487,11 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
               iosStep1: tPush("iosStep1"),
               iosStep2: tPush("iosStep2"),
               iosStep3: tPush("iosStep3", { product: env().PRODUCT_NAME }),
+              siteAppTitle: tPush("siteAppTitle", { product: env().PRODUCT_NAME }),
+              // Adresse à ouvrir dans Safari, sans « https:// » (plus simple à lire et à taper).
+              siteAppStep1: tPush("siteAppStep1", {
+                url: `${publicAppUrl().replace(/^https?:\/\//, "")}/${locale}/admin`,
+              }),
               working: tPush("working"),
               error: tPush("error"),
               sound: tPush("sound"),

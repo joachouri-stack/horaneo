@@ -12,7 +12,7 @@ import {
   type NotificationKind,
 } from "@/modules/notifications/feed";
 import { capitalize } from "@/lib/text";
-import { env } from "@/config/env";
+import { env, publicAppUrl } from "@/config/env";
 
 /** Pictogramme et couleur de chaque type de notification. */
 const STYLE: Record<NotificationKind, { icon: string; tone: string }> = {
@@ -119,6 +119,11 @@ export default async function NotificationsPage({
             iosStep1: t("push.iosStep1"),
             iosStep2: t("push.iosStep2"),
             iosStep3: t("push.iosStep3", { product: env().PRODUCT_NAME }),
+            siteAppTitle: t("push.siteAppTitle", { product: env().PRODUCT_NAME }),
+            // Adresse à ouvrir dans Safari, sans « https:// » (plus simple à lire et à taper).
+            siteAppStep1: t("push.siteAppStep1", {
+              url: `${publicAppUrl().replace(/^https?:\/\//, "")}/${page.locale}/espace`,
+            }),
             working: t("push.working"),
             error: t("push.error"),
             sound: t("push.sound"),

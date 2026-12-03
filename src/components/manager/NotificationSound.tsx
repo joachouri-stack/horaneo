@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { chimeEnabled, playChime, unlockChime } from "@/lib/push/chime";
+import { rememberOpenedFromSite } from "@/lib/push/opened-from-site";
 
 /**
  * Espace ouvert : à chaque notification reçue, le service worker demande à la page de jouer le
@@ -12,6 +13,8 @@ import { chimeEnabled, playChime, unlockChime } from "@/lib/push/chime";
 export function NotificationSound() {
   const router = useRouter();
   useEffect(() => {
+    // Arrivée depuis l'application du site de l'établissement : retenue pour la page des notifications.
+    rememberOpenedFromSite();
     if (!("serviceWorker" in navigator)) return;
     const onMessage = (event: MessageEvent) => {
       if (event.data?.type !== "notification-sound") return;
