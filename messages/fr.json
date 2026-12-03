@@ -2194,7 +2194,7 @@
         "number": "Photo {n}"
       },
       "testimonials": {
-        "title": "Témoignages",
+        "title": "Avis clients",
         "new": "Nouveau témoignage",
         "author": "Prénom de la cliente",
         "text": "Témoignage",
@@ -4282,7 +4282,8 @@
       },
       "profilePage": {
         "title": "Mon profil",
-        "subtitle": "Votre photo et votre présentation, telles que vos clients les voient sur votre site."
+        "subtitle": "Votre photo et votre présentation, telles que vos clients les voient sur votre site.",
+        "subtitleSpace": "Votre photo, affichée dans votre espace."
       },
       "search": {
         "placeholder": "Rechercher un outil",
@@ -4796,7 +4797,7 @@
     },
     "payments": {
       "title": "Paiements en ligne",
-      "intro": "Les acomptes de vos clients sont versés directement sur votre compte Stripe, puis sur votre compte bancaire. {percent, plural, =0 {{product} ne prend aucune commission.} other {{product} prélève une commission de # % sur chaque acompte.}} Stripe prélève ses propres frais bancaires.",
+      "intro": "Les acomptes de vos clients sont versés directement sur votre compte Stripe, puis sur votre compte bancaire. {percent, plural, =0 {{product} ne prend aucune commission.} other {{product} prélève une commission de # % sur chaque acompte.}}",
       "state": {
         "unavailable": "Le paiement en ligne n'est pas inclus dans votre pack.",
         "not_started": "Votre compte Stripe n'est pas encore ouvert.",

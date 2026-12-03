@@ -58,7 +58,10 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/espac
         <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
           {t("profilePage.title")}
         </h1>
-        <p className="mt-1 text-ink-soft">{t("profilePage.subtitle")}</p>
+        <p className="mt-1 text-ink-soft">
+          {/* Sans présentation sur le site (équipe) : la photo ne sert qu'ici, le sous-titre le dit. */}
+          {t(withTexts ? "profilePage.subtitle" : "profilePage.subtitleSpace")}
+        </p>
       </div>
 
       <section aria-labelledby="profile-photo" className={`${panel} flex items-center gap-4 !p-4 sm:!p-5`}>
