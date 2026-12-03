@@ -13,8 +13,11 @@ type Customer = {
   birthDay: number | null;
 };
 
-/** Champs d'une fiche cliente (création et modification). */
-export async function CustomerFields({ customer }: { customer?: Customer }) {
+/**
+ * Champs d'une fiche cliente (création et modification).
+ * `quick` : création rapide, prénom et téléphone d'abord, le reste replié sous « Plus d'infos ».
+ */
+export async function CustomerFields({ customer, quick }: { customer?: Customer; quick?: boolean }) {
   const t = await getTranslations("manager.manual");
   const tCustomers = await getTranslations("manager.customers");
   const locale = await getLocale();
@@ -28,11 +31,9 @@ export async function CustomerFields({ customer }: { customer?: Customer }) {
     empty,
     ...birthMonthNames(locale).map((item) => ({ value: String(item.month), label: item.name })),
   ];
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <TextField name="firstName" label={t("firstName")} defaultValue={customer?.firstName} required />
-      <TextField name="lastName" label={t("lastName")} defaultValue={customer?.lastName} />
-      <TextField name="phone" type="tel" inputMode="tel" label={t("phone")} defaultValue={customer?.phone} />
+  const lastName = <TextField name="lastName" label={t("lastName")} defaultValue={customer?.lastName} />;
+  const details = (
+    <>
       <TextField
         name="email"
         type="email"
@@ -68,6 +69,41 @@ export async function CustomerFields({ customer }: { customer?: Customer }) {
           rows={3}
         />
       </div>
+    </>
+  );
+  if (quick)
+    return (
+      <div className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField name="firstName" label={t("firstName")} defaultValue={customer?.firstName} required />
+          <TextField
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            label={t("phone")}
+            defaultValue={customer?.phone}
+          />
+        </div>
+        <details className="group rounded-xl border border-hairline px-4">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 font-medium text-night [&::-webkit-details-marker]:hidden">
+            {tCustomers("moreInfo")}
+            <span aria-hidden="true" className="text-ink-soft transition group-open:rotate-180">
+              ▾
+            </span>
+          </summary>
+          <div className="grid gap-4 pb-4 pt-1 sm:grid-cols-2">
+            {lastName}
+            {details}
+          </div>
+        </details>
+      </div>
+    );
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <TextField name="firstName" label={t("firstName")} defaultValue={customer?.firstName} required />
+      {lastName}
+      <TextField name="phone" type="tel" inputMode="tel" label={t("phone")} defaultValue={customer?.phone} />
+      {details}
     </div>
   );
 }

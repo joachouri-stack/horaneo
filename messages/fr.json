@@ -3982,8 +3982,16 @@
       "winbackTitle": "À relancer",
       "winbackHint": "Pas revenu depuis {weeks} semaines, et aucun rendez-vous prévu.",
       "winbackSms": "Lui écrire un SMS",
-      "winbackSmsBody": "Bonjour {name}, cela fait un moment ! Envie de vous faire du bien ? Au plaisir de vous revoir chez {business} !",
-      "followUp": "Messages et suivi ({count})"
+      "followUp": "Messages et suivi ({count})",
+      "filterPill": {
+        "all": "Tous",
+        "loyal": "Fidèles",
+        "new": "Nouveaux",
+        "inactive": "Pas revenus",
+        "absent": "Souvent absents",
+        "blocked": "Bloqués"
+      },
+      "moreInfo": "Plus d'infos : nom, e-mail…"
     },
     "site": {
       "title": "Mon site",
