@@ -6157,7 +6157,8 @@
           "vatNumber": "TVA {value}",
           "logoAlt": "Logo de l'entreprise",
           "noLogo": "Pas de logo"
-        }
+        },
+        "moreMenu": "Autres actions"
       },
       "quotes": {
         "backList": "Devis",
@@ -6241,7 +6242,8 @@
         "replacedBy": "Ce devis a été remplacé par le devis {number}.",
         "openReplacement": "Ouvrir la nouvelle version",
         "redoLocked": "Ce devis est déjà facturé ou remplacé : il ne peut plus être modifié.",
-        "templateLink": "Modèle et réglages"
+        "templateLink": "Modèle et réglages",
+        "moreMenu": "Autres actions"
       },
       "forms": {
         "back": "Documents",
@@ -6362,7 +6364,7 @@
         "tabs": {
           "label": "Rubriques de PDF Pro",
           "tools": "Outils",
-          "signatures": "Mes signatures",
+          "signatures": "Signatures",
           "stamps": "Tampons"
         },
         "step1": "Que voulez-vous faire ?",
@@ -6406,7 +6408,8 @@
         "upsell": "Les tampons électroniques sont inclus dans un pack supérieur."
       },
       "scanShort": "Scanner",
-      "sortCurrent": "Trier : {sort}"
+      "sortCurrent": "Trier : {sort}",
+      "shortcuts": "Accès rapides"
     }
   },
   "notifications": {
