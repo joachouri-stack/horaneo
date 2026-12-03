@@ -40,7 +40,9 @@
     "confirmDelete": "Confirmer la suppression ?",
     "quoted": "« {text} »",
     "moreOptions": "Plus d'options",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "unsaved": "Modifications non enregistrées",
+    "unsavedLeave": "Vos modifications ne sont pas enregistrées. Quitter quand même ?"
   },
   "languages": {
     "fr": "Français",
@@ -4202,7 +4204,9 @@
           "aboutTitle": "Ex. : Notre institut",
           "storyTitle": "Ex. : À propos de moi",
           "storyBody": "Votre parcours, vos formations, ce qui vous anime… Astuce : écrivez votre prénom suivi de « : » seul sur une ligne pour en faire un sous-titre, puis votre métier et vos points forts en lignes courtes (« 13 ans d'expérience »). Laissez une ligne vide entre les paragraphes ; une dernière phrase courte est mise en valeur."
-        }
+        },
+        "manage": "Gérer",
+        "settingsTitle": "Réglages du site"
       }
     },
     "photos": {

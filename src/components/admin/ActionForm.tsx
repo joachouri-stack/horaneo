@@ -30,6 +30,11 @@ type Props = {
    * champs à compléter, affichés en français sous chaque champ.
    */
   noValidate?: boolean;
+  /**
+   * Prévient avant de quitter la page avec une saisie non enregistrée (message de confirmation),
+   * et l'indique à côté du bouton.
+   */
+  warnUnsaved?: string;
 };
 
 /** Champs en erreur du résultat (un seul ou plusieurs). */
@@ -67,12 +72,38 @@ export function ActionForm({
   stickySubmit,
   stickyBottomClass = "bottom-0",
   noValidate,
+  warnUnsaved,
 }: Props) {
   const t = useTranslations();
   const locale = useLocale();
   const [state, formAction, pending] = useActionState(action, null);
   const formRef = useRef<HTMLFormElement>(null);
   const [labels, setLabels] = useState<string[]>([]);
+
+  // Saisie non enregistrée : modifiée depuis le dernier résultat, ou dernier envoi refusé.
+  const [editedAt, setEditedAt] = useState<ActionResult<unknown> | null | undefined>(undefined);
+  const dirty = editedAt !== undefined && (editedAt === state || (!!state && !state.ok));
+
+  useEffect(() => {
+    if (!warnUnsaved || !dirty) return;
+    const beforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+    // Liens de l'application (sans rechargement) : on demande avant de partir.
+    const click = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.("a[href]");
+      if (!(link instanceof HTMLAnchorElement) || link.target === "_blank") return;
+      if (link.getAttribute("href")?.startsWith("#")) return;
+      if (!window.confirm(warnUnsaved)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    document.addEventListener("click", click, true);
+    return () => {
+      window.removeEventListener("beforeunload", beforeUnload);
+      document.removeEventListener("click", click, true);
+    };
+  }, [warnUnsaved, dirty]);
 
   const fields = useMemo(() => invalidFields(state), [state]);
   const errorText = state && !state.ok ? t(`errors.${state.error}`) : "";
@@ -174,6 +205,7 @@ export function ActionForm({
       action={formAction}
       noValidate={noValidate}
       className={className ?? "space-y-4"}
+      onInput={warnUnsaved ? () => setEditedAt(state) : undefined}
       onSubmit={(event) => {
         // Envoi géré ici plutôt que par React : sinon le formulaire est vidé après
         // chaque envoi, et la personne perd sa saisie en cas d'erreur.
@@ -191,10 +223,18 @@ export function ActionForm({
         >
           {feedback}
           {submitLabel && (
-            <button type="submit" disabled={pending} className={buttonClass}>
-              {submitIcon}
-              {submitLabel}
-            </button>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <button type="submit" disabled={pending} className={buttonClass}>
+                {submitIcon}
+                {submitLabel}
+              </button>
+              {warnUnsaved && dirty && !pending && (
+                <span className="inline-flex items-center gap-2 text-sm font-medium text-[#8a5212]">
+                  <span aria-hidden="true" className="size-2 rounded-full bg-[#e0a526]" />
+                  {t("common.unsaved")}
+                </span>
+              )}
+            </div>
           )}
         </div>
       ) : (
