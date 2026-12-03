@@ -10,6 +10,22 @@ import {
 } from "@/app/(platform)/[locale]/espace/[tenantId]/documents/actions";
 import { Link, useRouter } from "@/i18n/navigation";
 import { driveToast } from "./drive-toast";
+import { pdfFileName } from "./ShareFileButton";
+
+/** Le navigateur sait-il partager un fichier (téléphone) ? */
+function canShareFiles() {
+  if (typeof navigator === "undefined" || typeof navigator.canShare !== "function") return false;
+  return navigator.canShare({
+    files: [new File([new Uint8Array(1)], "document.pdf", { type: "application/pdf" })],
+  });
+}
+
+/** Nom du fichier partagé : le nom du document, avec l'extension de son type. */
+function sharedFileName(title: string, type: string) {
+  if (type === "application/pdf") return pdfFileName(title);
+  const extension = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[type];
+  return extension ? pdfFileName(title).replace(/\.pdf$/, `.${extension}`) : pdfFileName(title);
+}
 
 type Folder = { id: string; name: string; color: string | null };
 type View = "main" | "share" | "move";
@@ -64,6 +80,7 @@ export function DriveFileMenu({
   noFolderLabel,
   currentFolderId,
   editHref,
+  fileUrl,
   trashDays,
   shareDays,
   className = "absolute right-2 top-2 z-20",
@@ -77,6 +94,8 @@ export function DriveFileMenu({
   noFolderLabel: string;
   currentFolderId: string | null;
   editHref: string;
+  /** Adresse du fichier (téléchargement signé), pour le partager tel quel depuis un téléphone. */
+  fileUrl: string | null;
   trashDays: number;
   shareDays: number;
   /** Place du bouton sur la carte ou la ligne. */
@@ -89,6 +108,8 @@ export function DriveFileMenu({
   const [view, setView] = useState<View>("main");
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<string | null>(null);
+  // Téléphone : le fichier lui-même, partagé seul (ni texte ni lien sous le document).
+  const [file, setFile] = useState<File | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -112,14 +133,28 @@ export function DriveFileMenu({
     if (!error) router.refresh();
   };
 
+  /** Lien de partage (valable quelques jours), créé seulement quand il sert. */
+  const createLink = async () => {
+    if (link) return link;
+    const result = await quickShareAction(tenantId, documentId);
+    if (!result.ok || !result.data) return null;
+    setLink(result.data.url);
+    return result.data.url;
+  };
+
   const openShare = async () => {
     setView("share");
-    if (link) return;
     setBusy(true);
     try {
-      const result = await quickShareAction(tenantId, documentId);
-      if (result.ok && result.data) setLink(result.data.url);
-      else done(t("failed"), true);
+      if (canShareFiles() && fileUrl) {
+        // Téléphone : le fichier lui-même, prêt à partager dès le toucher.
+        if (!file) {
+          const response = await fetch(fileUrl, { credentials: "same-origin" });
+          if (!response.ok) throw new Error("file");
+          const blob = await response.blob();
+          setFile(new File([blob], sharedFileName(title, blob.type), { type: blob.type }));
+        }
+      } else if (!(await createLink())) done(t("failed"), true);
     } catch {
       done(t("failed"), true);
     } finally {
@@ -151,7 +186,43 @@ export function DriveFileMenu({
   if (view === "share") {
     // Le menu ne s'affiche qu'après un clic : le navigateur est connu.
     const canShareApps = typeof navigator.share === "function";
-    panel = (
+    const phone = canShareFiles() && Boolean(fileUrl);
+    panel = phone ? (
+      <>
+        {back}
+        <p className="px-3 pb-1 text-[0.8125rem] text-ink-soft">
+          {busy || !file ? t("fileLoading") : t("shareFileHint")}
+        </p>
+        <button
+          type="button"
+          disabled={!file}
+          onClick={() => {
+            if (!file) return;
+            // Le fichier seul : la messagerie n'affiche que le document, sans lien dessous.
+            navigator.share({ files: [file] }).catch(() => undefined);
+            setOpen(false);
+          }}
+          className={ITEM}
+        >
+          <Icon path={ICONS.share} className="text-accent" />
+          {t("shareFile")}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            void createLink()
+              .then((url) => (url ? navigator.clipboard?.writeText(url) : Promise.reject()))
+              .then(() => done(t("linkCopied")))
+              .catch(() => done(t("failed"), true));
+          }}
+          className={ITEM}
+        >
+          <Icon path={ICONS.link} className="text-accent" />
+          {t("copyLink")}
+        </button>
+      </>
+    ) : (
       <>
         {back}
         <p className="px-3 pb-1 text-[0.8125rem] text-ink-soft">

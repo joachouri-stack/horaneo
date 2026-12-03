@@ -450,6 +450,8 @@ export async function listDocuments(tx: Transaction, tenantId: string, raw: z.in
       customerLastName: customers.lastName,
       starredAt: documents.starredAt,
       lockedReason: documents.lockedReason,
+      businessId: documents.businessId,
+      currentVersionId: documents.currentVersionId,
     })
     .from(documents)
     .leftJoin(documentCategories, eq(documentCategories.id, documents.categoryId))
