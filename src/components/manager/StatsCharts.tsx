@@ -406,14 +406,21 @@ export function StackedBarChart({
   );
 }
 
-/** Où en est un objectif : en avance, en retard, atteint, ou non atteint (mois terminé). */
-export type GoalStatus = "ahead" | "behind" | "reached" | "missed";
+/**
+ * Où en est un objectif : en avance, en retard, atteint, non atteint (mois terminé), ou trop
+ * tôt pour le dire (début du mois en cours, pas encore « en retard »).
+ */
+export type GoalStatus = "ahead" | "behind" | "reached" | "missed" | "early";
 
 const STATUS_STYLE: Record<GoalStatus, { className: string; icon: string }> = {
   ahead: { className: "bg-success-soft text-success-ink", icon: "M5 12l4 4 10-10" },
   reached: { className: "bg-success-soft text-success-ink", icon: "M5 12l4 4 10-10" },
   behind: { className: "bg-warning-soft text-warning-ink", icon: "M12 8v5m0 3.5v.01" },
   missed: { className: "bg-[#eef0f5] text-ink-soft", icon: "M7 12h10" },
+  early: {
+    className: "bg-[#eef0f5] text-ink-soft",
+    icon: "M12 7.5V12l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
+  },
 };
 
 /**

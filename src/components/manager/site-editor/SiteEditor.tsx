@@ -17,7 +17,7 @@ import { LogoUpload } from "@/components/manager/LogoUpload";
 import { PhotoCropUpload } from "@/components/manager/PhotoCropUpload";
 import { PaletteChooser, type PaletteOption } from "@/components/manager/site-editor/PaletteChooser";
 import { SiteBlock, SiteBlockLink } from "@/components/manager/site-editor/SiteBlock";
-import { STORY_ANCHOR } from "@/components/manager/site-editor/anchors";
+import { BRAND_ANCHOR, GALLERY_ANCHOR, STORY_ANCHOR } from "@/components/manager/site-editor/anchors";
 import { SiteEditorShell } from "@/components/manager/site-editor/SiteEditorShell";
 import { SiteGallery } from "@/components/manager/site-editor/SiteGallery";
 import { ui } from "@/components/ui/styles";
@@ -606,6 +606,7 @@ export async function SiteEditor({
         <SiteBlock
           title={t("gallery.title")}
           previewPath={SITE_PATHS.gallery}
+          anchorId={GALLERY_ANCHOR}
           icon={<CameraLine className={ICON} />}
           summary={
             gallery.length > 0 ? (
@@ -671,6 +672,7 @@ export async function SiteEditor({
         <SiteBlock
           title={t("brand.title")}
           previewPath={SITE_PATHS.home}
+          anchorId={BRAND_ANCHOR}
           icon={<PaletteLine className={ICON} />}
           summary={t("brand.summary")}
         >
