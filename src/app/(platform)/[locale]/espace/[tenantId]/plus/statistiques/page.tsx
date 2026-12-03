@@ -45,6 +45,8 @@ const ONLINE = "#5046e5";
 const SALON = "#0f9a92";
 const REVENUE = "#5046e5";
 const MONDAY = "2024-01-01"; // un lundi, pour nommer les jours de la semaine
+/** Jour du mois à partir duquel le mois en cours se compare au précédent. */
+const TREND_FROM_DAY = 10;
 
 /**
  * Statistiques du mois : chiffres clés comparés au mois précédent ; avec le pack
@@ -122,6 +124,11 @@ export default async function StatsPage({
       : 0;
   const onlineRate = share(stats.online, stats.online + stats.manual);
   const vs = t("vsPrevious");
+  // Évolution par rapport au mois précédent : pas pour un mois qui vient de commencer
+  // (le 3 du mois, « −100 % nouveaux clients » inquiète pour rien).
+  const showTrends = period !== current || Number(today.slice(8)) >= TREND_FROM_DAY;
+  const trend = (value: number, before: number) =>
+    showTrends ? <Trend value={trendPercent(value, before)} label={vs} /> : null;
   const money = (cents: number) => page.fmt.money(cents);
   const monthNames = Array.from({ length: 12 }, (_, index) =>
     new Intl.DateTimeFormat(page.locale, { month: "long", timeZone: "UTC" }).format(
@@ -390,7 +397,7 @@ export default async function StatsPage({
           tone="green"
           label={t("revenue")}
           value={money(stats.revenueCents)}
-          trend={<Trend value={trendPercent(stats.revenueCents, previous.revenueCents)} label={vs} />}
+          trend={trend(stats.revenueCents, previous.revenueCents)}
           sub={
             <>
               {stats.upcomingRevenueCents > 0 && (
@@ -410,7 +417,7 @@ export default async function StatsPage({
           tone="indigo"
           label={t("appointments")}
           value={String(stats.appointments)}
-          trend={<Trend value={trendPercent(stats.appointments, previous.appointments)} label={vs} />}
+          trend={trend(stats.appointments, previous.appointments)}
           sub={`${t("cancelled")} : ${stats.cancelled}`}
         />
         <StatCard
@@ -418,14 +425,14 @@ export default async function StatsPage({
           tone="amber"
           label={t("averageBasket")}
           value={money(details.averageBasketCents)}
-          trend={<Trend value={trendPercent(details.averageBasketCents, previousBasket)} label={vs} />}
+          trend={trend(details.averageBasketCents, previousBasket)}
         />
         <StatCard
           icon={DASH_ICONS.users}
           tone="violet"
           label={t("newCustomers")}
           value={String(stats.newCustomers)}
-          trend={<Trend value={trendPercent(stats.newCustomers, previous.newCustomers)} label={vs} />}
+          trend={trend(stats.newCustomers, previous.newCustomers)}
         />
         <StatCard
           icon={DASH_ICONS.globe}
