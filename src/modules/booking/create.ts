@@ -11,6 +11,7 @@ import { createDepositIntent, onlinePaymentReady } from "@/modules/payments/depo
 import type { PaymentGateway } from "@/modules/payments/gateway";
 import { queueBookingConfirmed, queueMessage } from "@/modules/messages/queue";
 import { isValidBirthday } from "@/modules/customers/birthday";
+import { recordConsentEvents, setMarketingConsent } from "@/modules/customers/consent";
 import { normalizePhone } from "@/modules/phone";
 import { redeemPromo } from "@/modules/promo/codes";
 import { currentPeriod } from "@/modules/tenants/queries";
@@ -194,9 +195,11 @@ async function upsertCustomer(
     .from(customers)
     .where(and(eq(customers.tenantId, context.tenant.id), sql`lower(${customers.email}) = ${input.email}`));
   // Accord redonné en réservant : il remplace une ancienne demande de ne plus recevoir d'offres.
+  // Inscrit à l'historique : case cochée par la cliente en ligne, ou déclaré par la gérante.
   const consent = input.marketingConsent
     ? { emailConsent: true, smsConsent: true, consentAt: now, marketingOptOutAt: null }
     : {};
+  const consentEvent = { granted: true, source: source === "online" ? "booking" : "manager" } as const;
   // Anniversaire saisi (facultatif) : les deux ou rien, une date qui existe. Gardé même sans
   // offre d'anniversaire active, pour que l'entreprise puisse la proposer plus tard.
   const given = input.birthMonth != null || input.birthDay != null;
@@ -226,11 +229,12 @@ async function upsertCustomer(
               phone,
               phoneDisputed: false,
               locale,
-              ...consent,
               ...(birthday ?? {}),
             },
       )
       .where(eq(customers.id, existing.id));
+    if (source === "manual" && input.marketingConsent)
+      await setMarketingConsent(tx, context.tenant.id, [existing.id], consentEvent, now);
     return existing.id;
   }
   // Nombre de fiches clients limité par le pack (ex. Basic) : au-delà, la cliente est invitée à appeler.
@@ -253,8 +257,18 @@ async function upsertCustomer(
       ...(birthday ?? {}),
     })
     .onConflictDoNothing()
-    .returning({ id: customers.id });
-  if (created[0]) return created[0].id;
+    .returning({ id: customers.id, businessId: customers.businessId });
+  if (created[0]) {
+    if (input.marketingConsent)
+      await recordConsentEvents(
+        tx,
+        context.tenant.id,
+        [{ customerId: created[0].id, businessId: created[0].businessId }],
+        consentEvent,
+        now,
+      );
+    return created[0].id;
+  }
   const [concurrent] = await tx
     .select({ id: customers.id })
     .from(customers)

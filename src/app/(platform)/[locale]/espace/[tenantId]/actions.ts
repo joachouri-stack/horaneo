@@ -457,8 +457,8 @@ export async function deleteTimeOffAction(_previous: Previous, data: FormData) {
 
 /** Import d'un fichier clients, par lots (le navigateur découpe les gros fichiers). */
 export async function importCustomersAction(tenantId: string, input: z.input<typeof importCustomersInput>) {
-  return managerMutation(uuid.parse(tenantId), "customers", "customer.imported", (tx) =>
-    importCustomers(tx, tenantId, input),
+  return managerMutation(uuid.parse(tenantId), "customers", "customer.imported", (tx, { userId }) =>
+    importCustomers(tx, tenantId, input, new Date(), userId),
   );
 }
 

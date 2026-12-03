@@ -32,6 +32,7 @@ import {
   promoCodes,
   staffMembers,
   tenants,
+  customerConsentEvents,
 } from "@/db/schema";
 import { pickLocalized, type Locale } from "@/i18n/locales";
 import { AppError } from "@/modules/errors";
@@ -750,6 +751,11 @@ export async function mergeCustomers(
     .update(signatureSigners)
     .set(moved)
     .where(and(eq(signatureSigners.tenantId, tenantId), eq(signatureSigners.customerId, removeId)));
+  // Historique de l'accord pour les offres : la preuve suit la fiche gardée.
+  await tx
+    .update(customerConsentEvents)
+    .set({ customerId: keepId })
+    .where(and(eq(customerConsentEvents.tenantId, tenantId), eq(customerConsentEvents.customerId, removeId)));
   // Supprimée avant de compléter la fiche gardée (l'e-mail est unique).
   await tx.delete(customers).where(eq(customers.id, removeId));
   const birthday =

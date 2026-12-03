@@ -195,6 +195,7 @@ async function processOne(
         text: rendered.text,
         fromName: rendered.fromName,
         replyTo: rendered.replyTo,
+        unsubscribeUrl: rendered.unsubscribeUrl ?? null,
       });
       delivered = true;
       await platform(async (tx) => {

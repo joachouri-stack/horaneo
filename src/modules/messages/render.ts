@@ -45,7 +45,7 @@ import { loadShopOrder, orderReference } from "@/modules/shop/orders";
 import { addMinutes } from "@/modules/booking/time";
 import { depositSummary } from "@/modules/payments/refunds";
 import { formatPhone } from "@/modules/phone";
-import { unsubscribeToken } from "@/modules/customers/unsubscribe";
+import { unsubscribeUrls } from "@/modules/customers/unsubscribe";
 import { sameBooking } from "@/modules/booking/groups";
 import { formatDuration } from "@/modules/site/format";
 import { getPlatformSetting } from "@/modules/settings";
@@ -79,6 +79,8 @@ export type Rendered =
       text: string;
       fromName: string;
       replyTo: string | null;
+      /** E-mail d'offres : désinscription en un clic par la messagerie. */
+      unsubscribeUrl?: string;
     }
   | { kind: "sms"; to: string; sender: string; text: string }
   | {
@@ -775,6 +777,7 @@ async function renderBirthday(
   const locale = resolveLocale(row.locale);
   const t = await getTranslator(locale);
   const siteUrl = tenant.siteUrl ?? options.appUrl;
+  const unsubscribe = unsubscribeUrls(siteUrl, { businessId: customer.businessId, customerId: customer.id });
   // Site à plusieurs entreprises : l'entreprise de la cliente, présélectionnée à la réservation.
   const business = found.multi ? found.businessName : tenant.name;
   const bookingUrl = `${siteUrl}${SITE_PATHS.booking}${found.multi ? `?avec=${code.businessId}` : ""}`;
@@ -799,10 +802,7 @@ async function renderBirthday(
     action: { label: t("notifications.customer.birthday.action"), url: bookingUrl },
     after: until ? [t("notifications.customer.birthday.validity", { date: until })] : [],
     footer: tenantFooter(tenant),
-    unsubscribe: {
-      label: t("notifications.customer.winback.unsubscribe"),
-      url: `${siteUrl}${SITE_PATHS.unsubscribe}?t=${unsubscribeToken({ businessId: customer.businessId, customerId: customer.id })}`,
-    },
+    unsubscribe: { label: t("notifications.customer.winback.unsubscribe"), url: unsubscribe.page },
   });
   return {
     kind: "email",
@@ -812,6 +812,7 @@ async function renderBirthday(
     text,
     fromName: tenant.name,
     replyTo: tenant.email,
+    unsubscribeUrl: unsubscribe.oneClick,
   };
 }
 
@@ -863,6 +864,7 @@ async function renderWinback(
   const locale = resolveLocale(row.locale);
   const t = await getTranslator(locale);
   const siteUrl = tenant.siteUrl ?? options.appUrl;
+  const unsubscribe = unsubscribeUrls(siteUrl, { businessId: customer.businessId, customerId: customer.id });
   const business = found.multi ? found.businessName : tenant.name;
   const bookingUrl = `${siteUrl}${SITE_PATHS.booking}${found.multi ? `?avec=${found.businessId}` : ""}`;
   const lastDay = code?.validUntil ? new Date(code.validUntil.getTime() - 60_000) : null;
@@ -888,10 +890,7 @@ async function renderWinback(
     action: { label: t("notifications.customer.winback.action"), url: bookingUrl },
     after: until ? [t("notifications.customer.winback.validity", { date: until })] : [],
     footer: tenantFooter(tenant),
-    unsubscribe: {
-      label: t("notifications.customer.winback.unsubscribe"),
-      url: `${siteUrl}${SITE_PATHS.unsubscribe}?t=${unsubscribeToken({ businessId: customer.businessId, customerId: customer.id })}`,
-    },
+    unsubscribe: { label: t("notifications.customer.winback.unsubscribe"), url: unsubscribe.page },
   });
   return {
     kind: "email",
@@ -901,6 +900,7 @@ async function renderWinback(
     text,
     fromName: tenant.name,
     replyTo: tenant.email,
+    unsubscribeUrl: unsubscribe.oneClick,
   };
 }
 

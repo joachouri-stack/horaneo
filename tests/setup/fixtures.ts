@@ -264,6 +264,10 @@ export async function createTenantWithData(db: TestDb, label: string) {
     tokenHash: tag.padEnd(64, "b"),
     expiresAt: soon,
   });
+  // Historique de l'accord pour les offres (preuve CNIL).
+  await db
+    .insert(s.customerConsentEvents)
+    .values({ businessId, tenantId, customerId: customer.id, granted: true, source: "booking" });
   await db.insert(s.loyaltyEvents).values({
     businessId,
     tenantId,

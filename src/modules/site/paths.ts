@@ -24,6 +24,8 @@ export const SITE_PATHS = {
   account: "/mes-rendez-vous",
   /** Lien des e-mails d'offres : ne plus en recevoir (/desabonnement?t=<jeton>). */
   unsubscribe: "/desabonnement",
+  /** Désinscription en un clic par la messagerie (POST, en-tête List-Unsubscribe-Post). */
+  unsubscribeOneClick: "/desabonnement/un-clic",
   /** Accès des professionnelles à leur espace de gestion (renvoie vers la connexion). */
   pro: "/espace-pro",
 } as const;

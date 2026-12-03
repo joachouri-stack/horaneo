@@ -6,6 +6,7 @@ import { AppError } from "@/modules/errors";
 import { normalizePhone } from "@/modules/phone";
 import { countUsage, getTenantPlan } from "@/modules/quotas";
 import { isValidBirthday } from "./birthday";
+import { recordConsentEvents } from "./consent";
 import { findSamePerson } from "./customers";
 
 /**
@@ -51,6 +52,8 @@ export async function importCustomers(
   tenantId: string,
   raw: z.input<typeof importCustomersInput>,
   now = new Date(),
+  /** Compte qui importe (gérante ou administratrice), gardé dans l'historique de l'accord. */
+  recordedBy: string | null = null,
 ): Promise<ImportReport> {
   const input = importCustomersInput.parse(raw);
   const [tenant] = await tx
@@ -117,17 +120,29 @@ export async function importCustomers(
       row.birthMonth !== null && row.birthDay !== null && isValidBirthday(row.birthMonth, row.birthDay)
         ? { birthMonth: row.birthMonth, birthDay: row.birthDay }
         : {};
-    await tx.insert(customers).values({
-      tenantId,
-      locale: tenant.locale,
-      firstName: row.firstName,
-      lastName: row.lastName || null,
-      phone,
-      email,
-      notes: row.notes || null,
-      ...birthday,
-      ...consent,
-    });
+    const [created] = await tx
+      .insert(customers)
+      .values({
+        tenantId,
+        locale: tenant.locale,
+        firstName: row.firstName,
+        lastName: row.lastName || null,
+        phone,
+        email,
+        notes: row.notes || null,
+        ...birthday,
+        ...consent,
+      })
+      .returning({ customerId: customers.id, businessId: customers.businessId });
+    // Accord confirmé par la gérante pour tout le fichier : une ligne d'historique par fiche.
+    if (input.consent && created)
+      await recordConsentEvents(
+        tx,
+        tenantId,
+        [created],
+        { granted: true, source: "import", recordedBy },
+        now,
+      );
     report.created += 1;
     count += 1;
   }

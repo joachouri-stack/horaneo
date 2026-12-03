@@ -19,6 +19,8 @@ export type Email = {
   text: string;
   fromName?: string;
   replyTo?: string | null;
+  /** E-mail d'offres : désinscription en un clic (en-têtes List-Unsubscribe, RFC 8058). */
+  unsubscribeUrl?: string | null;
 };
 
 export const testOutbox: Email[] = [];
@@ -56,6 +58,12 @@ export async function sendEmail(email: Email): Promise<{ id: string | null }> {
       sender: { name: fromName, email: fromAddress },
       to: recipients.map((address) => ({ email: address })),
       replyTo: email.replyTo ? { email: email.replyTo } : undefined,
+      headers: email.unsubscribeUrl
+        ? {
+            "List-Unsubscribe": `<${email.unsubscribeUrl}>`,
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+          }
+        : undefined,
       subject: email.subject,
       htmlContent: email.html,
       textContent: email.text,

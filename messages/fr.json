@@ -3991,7 +3991,31 @@
         "absent": "Souvent absents",
         "blocked": "Bloqués"
       },
-      "moreInfo": "Plus d'infos : nom, e-mail…"
+      "moreInfo": "Plus d'infos : nom, e-mail…",
+      "offers": {
+        "title": "Offres par e-mail et SMS",
+        "granted": "A accepté de recevoir vos offres depuis le {date}.",
+        "grantedNoDate": "A accepté de recevoir vos offres.",
+        "optedOut": "S'est désinscrite le {date} : elle ne reçoit plus vos offres.",
+        "none": "N'a pas donné son accord : elle ne reçoit pas vos offres.",
+        "history": "Historique de l'accord",
+        "historyHint": "La preuve de chaque accord et de chaque retrait, à présenter en cas de contrôle.",
+        "historyEmpty": "Aucun changement enregistré depuis la mise en place de l'historique.",
+        "event": {
+          "granted": "Accord donné",
+          "withdrawn": "Accord retiré"
+        },
+        "source": {
+          "booking": "en réservant en ligne",
+          "manager": "déclaré par l'établissement",
+          "admin": "déclaré par l'administratrice",
+          "import": "lors d'un import de fichier",
+          "offers_link": "par le lien « Recevoir nos offres »",
+          "unsubscribe": "par le lien de désinscription",
+          "bounce": "adresse e-mail invalide",
+          "complaint": "signalé comme indésirable"
+        }
+      }
     },
     "site": {
       "title": "Mon site",

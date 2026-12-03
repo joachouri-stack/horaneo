@@ -9,6 +9,7 @@ import { ui } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
 import { managerPage } from "@/lib/manager/page";
 import { formatBirthday } from "@/modules/customers/birthday";
+import { consentHistory } from "@/modules/customers/consent";
 import { getCustomer, possibleDuplicates } from "@/modules/customers/customers";
 import { customerTimeline } from "@/modules/customers/timeline";
 import { customerDocuments } from "@/modules/documents/documents";
@@ -81,6 +82,7 @@ export default async function CustomerPage({
   if (!card) notFound();
   const loyalty = await page.db((tx) => loyaltyForManager(tx, page.tenantId, customerId));
   const timeline = await page.db((tx) => customerTimeline(tx, page.tenantId, customerId));
+  const consentEvents = await page.db((tx) => consentHistory(tx, page.tenantId, customerId));
   const tLoyalty = await getTranslations("manager.loyalty");
   // Documents rattachés à la fiche : si le pack comprend la rubrique et que la personne y a accès.
   const showDocuments = Boolean(page.tenant.features.documents) && canAccess(page.space, "documents");
@@ -365,6 +367,52 @@ export default async function CustomerPage({
             <dd className="font-medium text-night">{capitalize(sinceFormat.format(customer.createdAt))}</dd>
           </div>
         </dl>
+        {/* Accord pour les offres (e-mail et SMS) et sa preuve : chaque accord, chaque retrait. */}
+        <details className="group rounded-2xl border border-hairline p-4">
+          <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-night">{t("offers.title")}</span>
+              <span className="mt-0.5 block text-sm text-ink/80">
+                {customer.emailConsent && !customer.marketingOptOutAt
+                  ? customer.consentAt
+                    ? t("offers.granted", { date: page.fmt.short(customer.consentAt) })
+                    : t("offers.grantedNoDate")
+                  : customer.marketingOptOutAt
+                    ? t("offers.optedOut", { date: page.fmt.short(customer.marketingOptOutAt) })
+                    : t("offers.none")}
+              </span>
+            </span>
+            <span className="shrink-0 text-sm font-medium text-accent underline underline-offset-4 group-open:hidden">
+              {t("offers.history")}
+            </span>
+          </summary>
+          <div className="mt-3 border-t border-hairline pt-3">
+            <p className="text-[0.8125rem] text-ink-soft">{t("offers.historyHint")}</p>
+            {consentEvents.length === 0 ? (
+              <p className="mt-2 text-sm text-ink-soft">{t("offers.historyEmpty")}</p>
+            ) : (
+              <ol className="mt-2 space-y-2 text-sm">
+                {consentEvents.map((event) => (
+                  <li key={event.id} className="flex gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className={`mt-1.5 size-2 shrink-0 rounded-full ${event.granted ? "bg-[#2f9e6b]" : "bg-ink-soft"}`}
+                    />
+                    <span className="min-w-0">
+                      <span className="font-medium text-night">
+                        {t(event.granted ? "offers.event.granted" : "offers.event.withdrawn")}
+                      </span>{" "}
+                      <span className="text-ink/80">{t(`offers.source.${event.source}`)}</span>
+                      <span className="block text-[0.8125rem] text-ink-soft">
+                        {page.fmt.short(event.createdAt)}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </details>
         {/* Fidélité : où en est le client, et son bon quand il l'a gagné. */}
         {loyaltyCard && (
           <section aria-labelledby="fidelite" className="space-y-3 rounded-2xl border border-hairline p-4">

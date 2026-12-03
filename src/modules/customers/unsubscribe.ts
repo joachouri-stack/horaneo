@@ -3,6 +3,8 @@ import { and, eq } from "drizzle-orm";
 import { authSecret } from "@/config/env";
 import type { Transaction } from "@/db/client";
 import { customers } from "@/db/schema";
+import { SITE_PATHS } from "@/modules/site/paths";
+import { setMarketingConsent } from "./consent";
 
 /**
  * Lien « Ne plus recevoir nos offres » des e-mails commerciaux (relance, anniversaire) : il porte
@@ -24,6 +26,18 @@ export function unsubscribeToken(target: Target) {
   return `${target.businessId}.${target.customerId}.${sign(target)}`;
 }
 
+/**
+ * Adresses de désinscription d'un e-mail d'offres, sur le site de l'établissement : la page
+ * (lien en bas de l'e-mail, un bouton à confirmer) et l'adresse en un clic des messageries.
+ */
+export function unsubscribeUrls(siteUrl: string, target: Target) {
+  const token = unsubscribeToken(target);
+  return {
+    page: `${siteUrl}${SITE_PATHS.unsubscribe}?t=${token}`,
+    oneClick: `${siteUrl}${SITE_PATHS.unsubscribeOneClick}?t=${token}`,
+  };
+}
+
 /** Entreprise et fiche du client désignées par le lien, ou null si le lien est faux. */
 export function readUnsubscribeToken(token: string): Target | null {
   const [businessId, customerId, signature] = token.split(".");
@@ -35,17 +49,21 @@ export function readUnsubscribeToken(token: string): Target | null {
   return { businessId, customerId };
 }
 
-/** Retire l'accord du client pour recevoir des offres. Faux si la fiche n'existe pas. */
+/**
+ * Retire l'accord du client pour recevoir des offres, inscrit à l'historique (origine
+ * « désinscription »). Faux si la fiche n'existe pas ; vrai aussi s'il était déjà désinscrit.
+ */
 export async function optOutOfMarketing(
   tx: Transaction,
   tenantId: string,
   customerId: string,
   now = new Date(),
 ) {
-  const updated = await tx
-    .update(customers)
-    .set({ emailConsent: false, smsConsent: false, marketingOptOutAt: now })
-    .where(and(eq(customers.tenantId, tenantId), eq(customers.id, customerId)))
-    .returning({ id: customers.id });
-  return updated.length > 0;
+  const [found] = await tx
+    .select({ id: customers.id })
+    .from(customers)
+    .where(and(eq(customers.tenantId, tenantId), eq(customers.id, customerId)));
+  if (!found) return false;
+  await setMarketingConsent(tx, tenantId, [customerId], { granted: false, source: "unsubscribe" }, now);
+  return true;
 }

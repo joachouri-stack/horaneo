@@ -182,6 +182,8 @@ describe.skipIf(!hasTestDatabase)("relance des clients qui ne reviennent plus", 
     expect(link).not.toBeNull();
     expect(readUnsubscribeToken(link![1])).toEqual({ businessId: s.businessId, customerId: camille.id });
     expect(readUnsubscribeToken(`${s.businessId}.${camille.id}.faux`)).toBeNull();
+    // Désinscription en un clic par la messagerie (en-têtes List-Unsubscribe).
+    expect(email.unsubscribeUrl).toBe(`http://${s.slug}.localhost:3000/desabonnement/un-clic?t=${link![1]}`);
 
     // Désinscription : plus d'accord pour les offres, plus de relance.
     expect(await withTenant(s.id, (tx) => optOutOfMarketing(tx, s.id, camille.id), app, s.businessId)).toBe(
