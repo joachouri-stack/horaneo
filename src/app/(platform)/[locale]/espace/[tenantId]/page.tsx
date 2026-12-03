@@ -297,7 +297,7 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
         base={page.base}
         title={t("weekStrip.title")}
         dayLabel={(index) => t("weekStrip.day", { day: weekDays[index].full, count: weekDays[index].count })}
-        countLabel={(count) => String(count)}
+        countLabel={(count) => t("weekStrip.count", { count })}
       />
 
       <div className={`grid gap-6 ${showStats ? "lg:grid-cols-3" : ""}`}>
