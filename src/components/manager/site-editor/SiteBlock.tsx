@@ -112,11 +112,14 @@ export function SiteBlockLink({
   summary,
   icon,
   href,
+  actionLabel,
 }: {
   title: string;
   summary?: ReactNode;
   icon: ReactNode;
   href: string;
+  /** « Gérer » : distingue une page à part d'un bloc qui s'ouvre sur place. */
+  actionLabel?: string;
 }) {
   return (
     <section className={CARD}>
@@ -124,10 +127,15 @@ export function SiteBlockLink({
         <Link href={href} className={`${HEAD} rounded-[1.4rem] hover:bg-mist-50`}>
           <Icon>{icon}</Icon>
           <Heading title={title} summary={summary} />
+          {actionLabel && (
+            <span className="flex-none rounded-full bg-accent-soft px-3 py-1 text-sm font-semibold text-accent-strong">
+              {actionLabel}
+            </span>
+          )}
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"
-            className="size-5 flex-none text-ink/50"
+            className="-ml-1 size-5 flex-none text-ink/50"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.8"
