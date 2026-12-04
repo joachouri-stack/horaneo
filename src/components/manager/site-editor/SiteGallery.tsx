@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden } from "@/components/admin/fields";
 import { PhotoCropUpload } from "@/components/manager/PhotoCropUpload";
+import { GalleryPhotoActions } from "./GalleryPhotoActions";
 import { pickLocalized } from "@/i18n/locales";
 import type { ActionResult } from "@/lib/actions/result";
 import { formatDate } from "@/lib/format";
@@ -57,21 +58,14 @@ export async function SiteGallery({
                 loading="lazy"
                 className="aspect-square w-full rounded-xl object-cover"
               />
-              <div className="flex flex-wrap items-center gap-x-3 text-sm">
-                {index > 0 && (
-                  <ActionForm action={photoAction} submitLabel={`← ${tPhotos("moveUp")}`} variant="link">
-                    <Hidden values={{ tenantId, id: photo.id, operation: "up" }} />
-                  </ActionForm>
-                )}
-                {index < photos.length - 1 && (
-                  <ActionForm action={photoAction} submitLabel={`${tPhotos("moveDown")} →`} variant="link">
-                    <Hidden values={{ tenantId, id: photo.id, operation: "down" }} />
-                  </ActionForm>
-                )}
-                <ActionForm action={photoAction} submitLabel={t("remove")} variant="danger">
-                  <Hidden values={{ tenantId, id: photo.id, operation: "retire" }} />
-                </ActionForm>
-              </div>
+              <GalleryPhotoActions
+                action={photoAction}
+                tenantId={tenantId}
+                photoId={photo.id}
+                canBack={index > 0}
+                canForward={index < photos.length - 1}
+                labels={{ back: t("back"), forward: t("forward"), remove: t("removePhoto") }}
+              />
             </li>
           ))}
         </ul>

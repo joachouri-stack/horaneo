@@ -2197,7 +2197,7 @@
       },
       "testimonials": {
         "title": "Avis clients",
-        "new": "Nouveau témoignage",
+        "new": "Ajouter un avis",
         "author": "Prénom de la cliente",
         "text": "Témoignage",
         "rating": "Note",
@@ -4003,9 +4003,9 @@
     "site": {
       "title": "Mon site",
       "intro": "Modifiez vous-même vos prestations, horaires, photos, témoignages, textes de présentation, votre logo et vos couleurs.",
-      "services": "Prestations et prix",
+      "services": "Prestations et tarifs",
       "hours": "Horaires d'ouverture",
-      "photos": "Photos",
+      "photos": "Galerie",
       "testimonials": "Témoignages",
       "view": "Voir mon site",
       "requestTitle": "Mise en page sur mesure",
@@ -4109,7 +4109,7 @@
           "removeSecondConfirm": "Retirer la petite photo ? Le site reprendra celle de « Votre établissement »."
         },
         "about": {
-          "title": "Votre établissement",
+          "title": "L'établissement",
           "summary": "Présentez votre lieu et votre façon de travailler"
         },
         "story": {
@@ -4124,17 +4124,20 @@
           "removeConfirm": "Retirer la photo de la page « À propos » ?"
         },
         "gallery": {
-          "title": "Photos",
+          "title": "Galerie",
           "summaryEmpty": "Ajoutez des photos de votre lieu et de vos réalisations",
           "empty": "Pas encore de photo dans votre galerie.",
           "add": "Ajouter une photo",
           "added": "Photo ajoutée : l'aperçu est à jour.",
           "remove": "Retirer",
-          "orderHint": "Les flèches changent l'ordre des photos sur votre site.",
+          "back": "Mettre cette photo avant",
+          "forward": "Mettre cette photo après",
+          "removePhoto": "Retirer cette photo (récupérable quelques jours)",
+          "orderHint": "Les flèches changent l'ordre des photos sur votre site ; la corbeille retire une photo.",
           "retired": "{count, plural, one {# photo retirée, récupérable quelques jours} other {# photos retirées, récupérables quelques jours}}"
         },
         "services": {
-          "title": "Prestations et prix",
+          "title": "Prestations et tarifs",
           "summary": "{count, plural, =0 {Ajoutez vos prestations} one {# prestation} other {# prestations}}"
         },
         "hours": {
