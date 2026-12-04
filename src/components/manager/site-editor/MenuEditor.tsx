@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { sameName } from "@/modules/site/menu-names";
+import { ORDER_BUTTON, OrderIcon } from "@/components/ui/order";
 
 export type MenuEditorItem = {
   key: string;
@@ -22,23 +23,6 @@ export type MenuEditorItem = {
   /** Bloc de « Mon site » où se modifie la page (ex. « À propos »). */
   editHref?: string;
 };
-
-function Arrow({ d }: { d: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="size-4"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={d} />
-    </svg>
-  );
-}
 
 /** Sous le nom d'un lien : où il mène, et pour « À propos », le lien pour écrire la page. */
 function Destination({ item }: { item: MenuEditorItem }) {
@@ -116,8 +100,7 @@ export function MenuEditor({ items: initial }: { items: MenuEditorItem[] }) {
       return rest;
     });
 
-  const arrow =
-    "flex size-9 items-center justify-center rounded-lg text-ink-soft transition hover:bg-mist-50 hover:text-night disabled:opacity-25 disabled:hover:bg-transparent";
+  const arrow = ORDER_BUTTON;
 
   return (
     <div className="space-y-5">
@@ -152,9 +135,9 @@ export function MenuEditor({ items: initial }: { items: MenuEditorItem[] }) {
               return (
                 <li key={item.key} className="flex items-center gap-1 px-2 py-1.5">
                   {item.last ? (
-                    <span className="w-[4.5rem] shrink-0" aria-hidden="true" />
+                    <span className="w-[5.375rem] shrink-0" aria-hidden="true" />
                   ) : (
-                    <span className="flex shrink-0">
+                    <span className="flex shrink-0 gap-1.5">
                       <button
                         type="button"
                         onClick={() => move(item.key, -1)}
@@ -162,7 +145,7 @@ export function MenuEditor({ items: initial }: { items: MenuEditorItem[] }) {
                         aria-label={t("moveUp", { name })}
                         className={arrow}
                       >
-                        <Arrow d="m6 15 6-6 6 6" />
+                        <OrderIcon direction="up" />
                       </button>
                       <button
                         type="button"
@@ -171,7 +154,7 @@ export function MenuEditor({ items: initial }: { items: MenuEditorItem[] }) {
                         aria-label={t("moveDown", { name })}
                         className={arrow}
                       >
-                        <Arrow d="m6 9 6 6 6-6" />
+                        <OrderIcon direction="down" />
                       </button>
                     </span>
                   )}

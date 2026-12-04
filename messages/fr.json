@@ -2212,7 +2212,7 @@
       },
       "testimonials": {
         "title": "Avis clients",
-        "new": "Nouveau témoignage",
+        "new": "Ajouter un avis",
         "author": "Prénom de la cliente",
         "text": "Témoignage",
         "rating": "Note",
@@ -2741,6 +2741,7 @@
           "no_place": "Fiche Google non renseignée.",
           "no_user": "Compte introuvable.",
           "no_admin": "Aucune administratrice à prévenir.",
+          "no_note": "Note faite, supprimée ou déplacée entre-temps.",
           "unknown_template": "Type de message inconnu."
         },
         "templates": {
@@ -2782,6 +2783,7 @@
           "manager_data_request": "Demande de données d'une cliente (gérante)",
           "manager_push_test": "Notification de test (gérante)",
           "manager_attendance_reminder": "Rappel de pointer les présences (gérante)",
+          "manager_note_reminder": "Rappel d'une note (gérante ou collaborateur)",
           "manager_stripe_invite": "Invitation à activer les paiements (gérante)",
           "manager_refund_failed": "Remboursement échoué (gérante)",
           "manager_site_review": "Site prêt à relire (gérante)",
@@ -3688,12 +3690,14 @@
       "tomorrow": "Demain",
       "otherDate": "Autre date",
       "todayShort": "Auj.",
+      "closedDay": "Fermé",
+      "closedDayHint": "Vous êtes fermée ce jour-là. Pour un rendez-vous exceptionnel, indiquez l'heure à la main ci-dessous.",
       "recap": "{date} à {time} avec {name} · {duration}",
       "recapNoService": "Choisissez une prestation, puis une heure.",
       "recapNoTime": "Choisissez une heure pour enregistrer le rendez-vous.",
       "recapOutside": "{date} à {time} avec {name} · {duration} (hors créneaux libres)",
       "notInStaffServices": "« {services} » n'est pas dans les prestations de {name} : le rendez-vous sera quand même enregistré avec {name}.",
-      "tapToChooseOrNew": "Touchez le client dans la liste, ou enregistrez directement : « {name} » sera créé comme nouveau client.",
+      "tapToChooseOrNew": "Touchez le client dans la liste. S'il n'y est pas, créez « {name} » comme nouveau client.",
       "willCreate": "Nouveau client : « {name} » sera ajouté à votre fichier à l'enregistrement.",
       "splitTitle": "Qui fait chaque prestation ? (dans cet ordre, à la suite)",
       "then": "Puis",
@@ -3758,7 +3762,8 @@
       "closedDay": {
         "title": "Établissement fermé le {weekday}",
         "hint": "Vos clients ne peuvent pas réserver en ligne ce jour-là, mais vous pouvez ajouter un rendez-vous.",
-        "editHours": "Modifier mes horaires d'ouverture"
+        "editHours": "Modifier mes horaires d'ouverture",
+        "short": "Fermé"
       },
       "emptyDay": {
         "title": "Aucun rendez-vous ce jour",
@@ -3810,7 +3815,7 @@
         "body": "Note",
         "bodyHint": "Par exemple : « Rappeler Mme Martin pour son devis ».",
         "remindOn": "Me le rappeler le (facultatif)",
-        "remindOnHint": "La note remonte en tête de liste ce jour-là.",
+        "remindOnHint": "Ce jour-là, vers {time}, vous recevez une notification sur votre téléphone (si vous les avez activées) et la note remonte en tête de liste.",
         "submit": "Ajouter la note"
       },
       "todo": "{count, plural, =0 {À faire} other {À faire (#)}}",
@@ -3876,6 +3881,8 @@
       "noShows": "Absences",
       "visitsStat": "{count, plural, one {Visite} other {Visites}}",
       "noShowsStat": "{count, plural, one {Absence} other {Absences}}",
+      "toCheck": "Dont à pointer (venu ou absent)",
+      "toCheckCount": "{count, plural, one {# rendez-vous} other {# rendez-vous}}",
       "spent": "Dépensé",
       "notes": "Notes",
       "notesHint": "Préférences, habitudes… Visible uniquement par vous. Évitez les informations de santé.",
@@ -4130,9 +4137,9 @@
     "site": {
       "title": "Mon site",
       "intro": "Modifiez vous-même vos prestations, horaires, photos, témoignages, textes de présentation, votre logo et vos couleurs.",
-      "services": "Prestations et prix",
+      "services": "Prestations et tarifs",
       "hours": "Horaires d'ouverture",
-      "photos": "Photos",
+      "photos": "Galerie",
       "testimonials": "Témoignages",
       "view": "Voir mon site",
       "requestTitle": "Mise en page sur mesure",
@@ -4236,7 +4243,7 @@
           "removeSecondConfirm": "Retirer la petite photo ? Le site reprendra celle de « Votre établissement »."
         },
         "about": {
-          "title": "Votre établissement",
+          "title": "L'établissement",
           "summary": "Présentez votre lieu et votre façon de travailler"
         },
         "story": {
@@ -4251,17 +4258,20 @@
           "removeConfirm": "Retirer la photo de la page « À propos » ?"
         },
         "gallery": {
-          "title": "Photos",
+          "title": "Galerie",
           "summaryEmpty": "Ajoutez des photos de votre lieu et de vos réalisations",
           "empty": "Pas encore de photo dans votre galerie.",
           "add": "Ajouter une photo",
           "added": "Photo ajoutée : l'aperçu est à jour.",
           "remove": "Retirer",
-          "orderHint": "Les flèches changent l'ordre des photos sur votre site.",
+          "back": "Mettre cette photo avant",
+          "forward": "Mettre cette photo après",
+          "removePhoto": "Retirer cette photo (récupérable quelques jours)",
+          "orderHint": "Les flèches changent l'ordre des photos sur votre site ; la corbeille retire une photo.",
           "retired": "{count, plural, one {# photo retirée, récupérable quelques jours} other {# photos retirées, récupérables quelques jours}}"
         },
         "services": {
-          "title": "Prestations et prix",
+          "title": "Prestations et tarifs",
           "summary": "{count, plural, =0 {Ajoutez vos prestations} one {# prestation} other {# prestations}}"
         },
         "hours": {
@@ -4512,7 +4522,8 @@
           "ahead": "En bonne voie",
           "behind": "En retard sur le rythme",
           "reached": "Atteint",
-          "missed": "Non atteint"
+          "missed": "Non atteint",
+          "early": "Début de mois"
         }
       },
       "dailyTitle": "Rendez-vous par jour",
@@ -6906,6 +6917,9 @@
       },
       "attendance_reminder": {
         "body": "{count, plural, one {# rendez-vous d'aujourd'hui à pointer : venu ou absent ?} other {# rendez-vous d'aujourd'hui à pointer : venus ou absents ?}}"
+      },
+      "note_reminder": {
+        "body": "Rappel : {text}"
       },
       "stripe_invite": {
         "subject": "Activez les acomptes en ligne sur votre site",

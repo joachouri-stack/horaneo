@@ -39,6 +39,7 @@ export function HeaderShell({
   return (
     <div
       data-scrolled={scrolled}
+      data-app-header
       className={`group/hdr sticky top-0 z-40 text-mk-body bg-deep text-white transition-shadow duration-300 ${
         scrolled || open ? "shadow-[0_1px_0_rgba(255,255,255,.08),0_10px_30px_rgba(5,8,30,.35)]" : ""
       }`}

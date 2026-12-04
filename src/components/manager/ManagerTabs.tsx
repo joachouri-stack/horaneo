@@ -1,7 +1,9 @@
 "use client";
 
+import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
+import { useFitSidebar } from "@/components/layout/useFitSidebar";
 import type { ManagerArea } from "@/modules/team/access";
 import type { VisibleToolGroups } from "@/lib/manager/tools";
 import { TOOL_ICONS } from "@/components/manager/tool-icons";
@@ -67,6 +69,8 @@ export function ManagerTabs({
   const main = MAIN.filter((tab) => areas.includes(tab.area));
   const t = useTranslations("manager.tabs");
   const tMore = useTranslations("manager.more");
+  const sideNav = useRef<HTMLElement>(null);
+  useFitSidebar(sideNav);
   const pathname = usePathname();
   const base = `/espace/${tenantId}`;
   // Les pages de /documents forment quatre rubriques du menu : Devis & factures, Formulaires,
@@ -117,6 +121,7 @@ export function ManagerTabs({
 
       {/* Ordinateur : barre latérale. */}
       <nav
+        ref={sideNav}
         aria-label={t("nav")}
         className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 border-r border-hairline bg-mist-50 px-4 py-6 lg:flex"
       >

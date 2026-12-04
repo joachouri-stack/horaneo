@@ -6,6 +6,9 @@ import type { LocalizedText } from "@/i18n/locales";
  * modifiables depuis l'espace admin : le code lit toujours la base.
  */
 
+/** Heure (locale de l'entreprise) de la notification du jour de rappel d'une note. */
+export const NOTE_REMINDER_TIME = "08:30";
+
 export const DEFAULT_PLATFORM_SETTINGS = {
   /** "TTC" ou "HT" : affichage des prix des packs. */
   prices_display: "HT",

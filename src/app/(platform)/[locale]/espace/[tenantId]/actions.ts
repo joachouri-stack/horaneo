@@ -339,8 +339,11 @@ export async function freeSlotsAction(
   date: string,
   /** Membre de chaque prestation (même ordre), quand elles sont réparties entre plusieurs membres. */
   staffPlan?: string[],
+  /** Rendez-vous déplacé : son créneau actuel compte comme libre. */
+  excludeAppointmentId?: string,
 ) {
   const ids = z.array(uuid).min(1).max(10).parse(serviceIds);
+  const exclude = excludeAppointmentId ? uuid.parse(excludeAppointmentId) : undefined;
   const member = uuid.parse(staffId);
   const plan = staffPlan ? z.array(uuid).length(ids.length).parse(staffPlan) : null;
   const day = z.string().regex(DATE_PATTERN).parse(date);
@@ -364,7 +367,15 @@ export async function freeSlotsAction(
           : item,
       ),
     };
-    const options = { serviceIds: ids, fromDate: day, days: 1, now: new Date(), onlineOnly: false };
+    const options = {
+      serviceIds: ids,
+      fromDate: day,
+      days: 1,
+      now: new Date(),
+      onlineOnly: false,
+      excludeAppointmentId: exclude,
+      excludeAppointmentIds: exclude ? [exclude] : undefined,
+    };
     const slots =
       plan && new Set(plan).size > 1
         ? ((await getPlanSlotsForRange(tx, context, { ...options, staffPlan: plan })).get(day) ?? [])

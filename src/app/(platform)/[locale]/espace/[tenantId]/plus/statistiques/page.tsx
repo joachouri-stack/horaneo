@@ -507,7 +507,10 @@ export default async function StatsPage({
                           ? "missed"
                           : ratio >= pace * 0.95
                             ? "ahead"
-                            : "behind";
+                            : // Avant le 10 : trop tôt pour dire « en retard » (comme les tendances).
+                              showTrends
+                              ? "behind"
+                              : "early";
                     return (
                       <GoalBar
                         key={ring.key}
@@ -674,7 +677,7 @@ export default async function StatsPage({
                 ) : (
                   <Donut
                     items={details.staff.map((member) => ({
-                      label: `${member.name} · ${shortMoney(member.revenueCents)}`,
+                      label: `${member.name} · ${member.count} ${t("teamUnit", { count: member.count })} · ${shortMoney(member.revenueCents)}`,
                       value: member.count,
                       color: member.color,
                     }))}

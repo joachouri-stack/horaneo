@@ -15,6 +15,7 @@ import {
   invoicingSettings,
   shopOrderInvoiceDraft,
 } from "@/modules/documents/invoices";
+import { quoteCatalog } from "@/modules/documents/quotes";
 import { canAccess } from "@/modules/team/access";
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -60,7 +61,13 @@ export default async function NewInvoicePage({
           customerAddress: invoice.customerAddress ?? "",
           lines: invoice.lines,
         };
-        return { settings, existing: null, draft, corrects: { id: invoice.id, number: invoice.number } };
+        return {
+          settings,
+          existing: null,
+          draft,
+          catalog: await quoteCatalog(tx, page.tenantId, page.locale),
+          corrects: { id: invoice.id, number: invoice.number },
+        };
       }
       const existing = appointmentId
         ? await invoiceFor(tx, page.tenantId, { appointmentId })
@@ -72,11 +79,17 @@ export default async function NewInvoicePage({
         : orderId
           ? await shopOrderInvoiceDraft(tx, page.tenantId, orderId)
           : { customerId: null, customerName: "", customerEmail: null, customerAddress: "", lines: [] };
-      return { settings, existing, draft, corrects: null };
+      return {
+        settings,
+        existing,
+        draft,
+        catalog: await quoteCatalog(tx, page.tenantId, page.locale),
+        corrects: null,
+      };
     })
     .catch(() => null);
   if (!data) notFound();
-  const { settings, existing, draft, corrects } = data;
+  const { settings, existing, draft, catalog, corrects } = data;
   const back = `${page.base}/documents/factures`;
   const logo = await invoiceLogoDataUrl(settings.seller.logoKey);
 
@@ -132,6 +145,7 @@ export default async function NewInvoicePage({
             defaultVatRate={settings.vatRate}
             currency={settings.currency}
             locale={page.locale}
+            catalog={catalog}
             customerLabel={draft.customerId ? draft.customerName : null}
             correctsInvoiceId={corrects?.id ?? null}
           />

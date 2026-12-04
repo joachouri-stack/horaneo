@@ -293,6 +293,23 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       });
     });
 
+    it("annulation d'un rendez-vous déjà passé : pas d'e-mail « annulé » à la cliente", async () => {
+      const s = await setup();
+      const future = await onlineBooking(s.id, s.massage.id, at("10:00"));
+      const past = await onlineBooking(s.id, s.massage.id, at("14:00"));
+      await asManager(s.id, (tx) =>
+        cancelByManager(tx, s.id, future.appointmentId, undefined, undefined, new Date(at("08:00"))),
+      );
+      await asManager(s.id, (tx) =>
+        cancelByManager(tx, s.id, past.appointmentId, undefined, undefined, new Date(at("15:00"))),
+      );
+      const sent = await owner
+        .select({ appointmentId: messageLog.appointmentId })
+        .from(messageLog)
+        .where(and(eq(messageLog.tenantId, s.id), eq(messageLog.templateKey, "customer.cancelled")));
+      expect(sent.map((row) => row.appointmentId)).toEqual([future.appointmentId]);
+    });
+
     it("déplacer : nouvel horaire ; refus si conflit ou si le membre ne fait pas la prestation", async () => {
       const s = await setup();
       const a = await onlineBooking(s.id, s.massage.id, at("10:00"));
@@ -674,7 +691,13 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       const byPhone = await asManager(s.id, (tx) => searchCustomers(tx, s.id, "06 12 34"));
       expect(byPhone).toHaveLength(1);
       const card = await asManager(s.id, (tx) => getCustomer(tx, s.id, byName[0].id, "fr"));
-      expect(card?.stats).toEqual({ visits: 1, noShows: 0, spentCents: 7000, lastVisitAt: at("10:00") });
+      expect(card?.stats).toEqual({
+        visits: 1,
+        noShows: 0,
+        toCheck: 0,
+        spentCents: 7000,
+        lastVisitAt: at("10:00"),
+      });
       expect(card?.history[0].services).toEqual(["Massage"]);
     });
 

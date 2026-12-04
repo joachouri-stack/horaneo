@@ -2,7 +2,7 @@ import { ActionRow } from "@/components/manager/ActionRow";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { CheckboxField, Hidden, SelectField, TextArea, TextField } from "@/components/admin/fields";
+import { CheckboxField, Hidden, TextArea, TextField } from "@/components/admin/fields";
 import { ui } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
 import { managerPage } from "@/lib/manager/page";
@@ -12,7 +12,8 @@ import { publicAppUrl } from "@/config/env";
 import { calendarEventToken } from "@/lib/calendar/feed-token";
 import { agendaStaffFilter, canAccess } from "@/modules/team/access";
 import { isDeletable } from "@/modules/agenda/actions";
-import { getAppointmentDetail, recentNoShows } from "@/modules/agenda/queries";
+import { getAppointmentDetail, moveChoices, recentNoShows } from "@/modules/agenda/queries";
+import { MoveAppointmentForm } from "@/components/manager/MoveAppointmentForm";
 import { NoShowWarning } from "@/components/manager/NoShowWarning";
 import { NO_SHOW_ALERT } from "@/config/customers";
 import { loadBookingContext } from "@/modules/booking/availability";
@@ -27,7 +28,6 @@ import {
   cancelAppointmentAction,
   cancelSeriesAction,
   deleteAppointmentAction,
-  moveAppointmentAction,
   setAttendanceAction,
   updateNoteAction,
   updateTotalAction,
@@ -54,7 +54,7 @@ export default async function AppointmentPage({
   const invoicing = Boolean(page.tenant.features.documentInvoicing) && canAccess(page.space, "documents");
   const quotes = Boolean(page.tenant.features.documentQuotes) && canAccess(page.space, "documents");
   const formsEnabled = Boolean(page.tenant.features.documentForms) && canAccess(page.space, "documents");
-  const { item, staff, messages, invoice, forms } = await page.db(async (tx) => ({
+  const { item, staff, messages, invoice, forms, move } = await page.db(async (tx) => ({
     invoice: invoicing ? await invoiceFor(tx, page.tenantId, { appointmentId }) : null,
     forms: formsEnabled
       ? {
@@ -65,6 +65,7 @@ export default async function AppointmentPage({
     messages: await customerMessagesOf(tx, page.tenantId, appointmentId),
     item: await getAppointmentDetail(tx, page.tenantId, appointmentId, page.locale),
     staff: (await loadBookingContext(tx, page.tenantId)).staff,
+    move: await moveChoices(tx, page.tenantId, appointmentId),
   }));
   // Collaborateur limité à son agenda : les rendez-vous des autres membres n'existent pas pour lui.
   const ownStaff = agendaStaffFilter(page.space);
@@ -518,46 +519,31 @@ export default async function AppointmentPage({
 
         {item.status === "confirmed" && (
           <ActionRow group="appointment-actions" title={t("appointment.move")}>
-            <ActionForm
-              action={moveAppointmentAction}
-              submitLabel={t("appointment.move")}
-              className="space-y-4"
-            >
-              <Hidden values={hidden} />
-              <div className="grid grid-cols-2 gap-3">
-                <TextField
-                  name="date"
-                  type="date"
-                  label={t("appointment.date")}
-                  defaultValue={local.date}
-                  required
-                />
-                <TextField
-                  name="time"
-                  type="time"
-                  label={t("appointment.time")}
-                  defaultValue={local.time}
-                  required
-                />
-              </div>
-              <SelectField
-                name="staffId"
-                label={t("appointment.staff")}
-                defaultValue={item.staffId}
-                // La personne du rendez-vous reste proposée même désactivée : sans elle, le
-                // rendez-vous passerait sans le dire à la première personne de la liste.
-                options={[
-                  ...(staffChoices.some((member) => member.id === item.staffId)
-                    ? []
-                    : [{ value: item.staffId, label: item.staffName }]),
-                  ...staffChoices.map((member) => ({ value: member.id, label: member.name })),
-                ]}
-              />
-            </ActionForm>
+            <MoveAppointmentForm
+              tenantId={page.tenantId}
+              appointmentId={item.id}
+              serviceIds={move.serviceIds}
+              // La personne du rendez-vous reste proposée même désactivée : sans elle, le
+              // rendez-vous passerait sans le dire à la première personne de la liste.
+              staff={[
+                ...(staffChoices.some((member) => member.id === item.staffId)
+                  ? []
+                  : [{ id: item.staffId, name: item.staffName }]),
+                ...staffChoices.map((member) => ({ id: member.id, name: member.name })),
+              ]}
+              defaults={{
+                staffId: item.staffId,
+                date: local.date,
+                time: local.time,
+                today: utcToLocal(new Date(), page.tenant.timezone).date,
+                closedWeekdays: move.closedWeekdays,
+              }}
+            />
           </ActionRow>
         )}
 
-        {active && (
+        {/* Rendez-vous déjà commencé : le pointer (venu ou absent), pas l'annuler. */}
+        {active && item.startsAt > new Date() && (
           <ActionRow group="appointment-actions" title={t("appointment.cancel")} danger>
             <div className="space-y-6">
               {/* Rendez-vous répété : annuler aussi tous les suivants, d'un coup. */}
