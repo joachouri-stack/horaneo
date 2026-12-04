@@ -31,7 +31,8 @@ export function CustomerImport({ tenantId, listHref }: { tenantId: string; listH
   const fileId = useId();
   const [parsed, setParsed] = useState<Parsed | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
-  const [consent, setConsent] = useState(false);
+  // Offres proposées par défaut aux clients importés (décochable avant l'import).
+  const [consent, setConsent] = useState(true);
   const [updateExisting, setUpdateExisting] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [report, setReport] = useState<ImportReport | null>(null);

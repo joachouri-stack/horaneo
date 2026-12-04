@@ -83,7 +83,8 @@ export async function CustomerFields({
         <CheckboxField
           name="marketingConsent"
           label={tCustomers("offers.field")}
-          defaultChecked={Boolean(customer?.emailConsent && !customer.marketingOptOutAt)}
+          // Nouveau client : offres proposées par défaut (décochable) ; fiche existante : son accord actuel.
+          defaultChecked={customer ? Boolean(customer.emailConsent && !customer.marketingOptOutAt) : true}
         />
         <p className="text-sm text-ink/70">{tCustomers("offers.fieldHint")}</p>
       </div>
