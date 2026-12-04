@@ -507,6 +507,8 @@ export async function saveCustomerAction(
         tx,
         tenantId,
         {
+          // Champ « Madame / Monsieur » présent dans le formulaire : vide si rien n'est choisi.
+          civility: data.has("civilityShown") ? ((form.optional(data, "civility") ?? "") as "") : undefined,
           firstName: form.text(data, "firstName"),
           lastName: form.optional(data, "lastName"),
           phone: form.optional(data, "phone"),

@@ -222,6 +222,7 @@ export async function customerDirectory(
   const rows = await tx
     .select({
       id: customers.id,
+      civility: customers.civility,
       firstName: customers.firstName,
       lastName: customers.lastName,
       phone: customers.phone,
@@ -542,6 +543,11 @@ export const birthdayInput = z
   );
 
 export const customerInput = z.object({
+  /** Madame ou Monsieur ; vide : non précisé. Absent : inchangé. */
+  civility: z
+    .enum(["mr", "mrs", ""])
+    .optional()
+    .transform((value) => (value === undefined ? undefined : value || null)),
   firstName: z.string().trim().min(1).max(80),
   lastName: z.string().trim().max(80).optional(),
   phone: z.string().trim().max(40).optional(),
@@ -596,6 +602,7 @@ export async function saveCustomer(
   if (!tenant) throw new AppError("not_found");
   const phone = normalizePhone(input.phone, tenant.country, "phone");
   const values = {
+    ...(input.civility !== undefined && { civility: input.civility }),
     firstName: input.firstName,
     lastName: input.lastName || null,
     phone,

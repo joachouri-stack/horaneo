@@ -4,6 +4,7 @@ import { birthMonthNames } from "@/modules/customers/birthday";
 import { TEXT_LIMITS } from "@/config/text-limits";
 
 type Customer = {
+  civility?: "mr" | "mrs" | null;
   firstName: string;
   lastName: string | null;
   phone: string | null;
@@ -42,6 +43,30 @@ export async function CustomerFields({
     empty,
     ...birthMonthNames(locale).map((item) => ({ value: String(item.month), label: item.name })),
   ];
+  // Madame / Monsieur : deux boutons à toucher, rien de choisi = non précisé.
+  const civility = (
+    <fieldset className="sm:col-span-2">
+      <legend className="mb-2 block font-semibold text-night">{tCustomers("civility.legend")}</legend>
+      <input type="hidden" name="civilityShown" value="1" />
+      <div className="grid grid-cols-3 gap-2">
+        {(["mrs", "mr", ""] as const).map((value) => (
+          <label
+            key={value || "none"}
+            className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-hairline bg-white px-3 text-center text-[0.95rem] font-medium text-night transition has-[:checked]:border-night has-[:checked]:bg-night has-[:checked]:text-white"
+          >
+            <input
+              type="radio"
+              name="civility"
+              value={value}
+              defaultChecked={(customer?.civility ?? "") === value}
+              className="sr-only"
+            />
+            {tCustomers(`civility.${value || "none"}`)}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
   const lastName = <TextField name="lastName" label={t("lastName")} defaultValue={customer?.lastName} />;
   const details = (
     <>
@@ -98,6 +123,7 @@ export async function CustomerFields({
     return (
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
+          {civility}
           <TextField name="firstName" label={t("firstName")} defaultValue={customer?.firstName} required />
           <TextField
             name="phone"
@@ -123,6 +149,7 @@ export async function CustomerFields({
     );
   return (
     <div className="grid gap-4 sm:grid-cols-2">
+      {civility}
       <TextField name="firstName" label={t("firstName")} defaultValue={customer?.firstName} required />
       {lastName}
       <TextField name="phone" type="tel" inputMode="tel" label={t("phone")} defaultValue={customer?.phone} />
