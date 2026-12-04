@@ -6,6 +6,7 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { ui } from "@/components/ui/styles";
 import { saveCampaignAction } from "@/app/(platform)/[locale]/espace/[tenantId]/actions";
 import { TEXT_LIMITS } from "@/config/text-limits";
+import type { AudienceCounts } from "@/modules/campaigns/recipients";
 
 export type CampaignDraft = {
   id: string;
@@ -24,6 +25,10 @@ export type CampaignDraft = {
 export type CampaignChoices = {
   offers: { value: string; label: string }[];
   photos: { id: string; url: string; alt: string }[];
+  /** Destinataires de chaque groupe, à cet instant (« Pas revenues » : pour chaque choix de mois). */
+  audience: AudienceCounts;
+  monthsChoices: readonly number[];
+  defaultMonths: number;
 };
 
 const TOKEN = "{prénom}";
@@ -64,6 +69,10 @@ export function CampaignEditor({
   const [offer, setOffer] = useState(draft?.offer ?? "");
   const [image, setImage] = useState(draft?.imageAssetId ?? "");
   const [segment, setSegment] = useState(draft?.segment ?? "all");
+  const [months, setMonths] = useState(draft?.inactiveMonths ?? choices.defaultMonths);
+  const countOf = (key: CampaignDraft["segment"]) =>
+    key === "inactive" ? (choices.audience.inactive[months] ?? 0) : choices.audience[key];
+  const total = countOf(segment);
   const subjectRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const tokenButton =
@@ -298,7 +307,10 @@ export function CampaignEditor({
                 onChange={() => setSegment(key)}
                 className="h-5 w-5 accent-navy"
               />
-              <span>{t(`segment.${key}`)}</span>
+              <span className="flex-1">{t(`segment.${key}`)}</span>
+              <span className="shrink-0 text-sm text-ink-soft tabular-nums">
+                {t("segmentCount", { count: countOf(key) })}
+              </span>
             </label>
           ))}
         </div>
@@ -307,18 +319,28 @@ export function CampaignEditor({
             <label htmlFor="campaign-months" className={ui.label}>
               {t("inactiveMonths")}
             </label>
-            <input
+            <select
               id="campaign-months"
               name="inactiveMonths"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={36}
-              defaultValue={draft?.inactiveMonths ?? 3}
+              value={months}
+              onChange={(event) => setMonths(Number(event.target.value))}
               className={ui.input}
-            />
+            >
+              {choices.monthsChoices.map((value) => (
+                <option key={value} value={value}>
+                  {t("monthsOption", { count: value })}
+                </option>
+              ))}
+            </select>
           </div>
         )}
+        {/* Nombre exact à cet instant ; recalculé au moment de l'envoi. */}
+        <p
+          aria-live="polite"
+          className={`rounded-xl px-4 py-3 font-medium ${total > 0 ? "bg-accent-soft/50 text-night" : "bg-[#fdf3e2] text-[#8a5212]"}`}
+        >
+          {total > 0 ? t("audienceTotal", { count: total }) : t("audienceEmpty")}
+        </p>
       </section>
     </ActionForm>
   );

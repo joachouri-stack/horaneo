@@ -15,6 +15,7 @@ export default async function NewCampaignPage({
     editorChoices(
       tx,
       page.tenantId,
+      page.businessId,
       page.locale,
       page.tenant.timezone,
       Boolean(page.tenant.features.giftCards),

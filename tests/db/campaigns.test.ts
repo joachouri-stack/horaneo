@@ -9,6 +9,7 @@ import {
   queueCampaignTest,
   saveCampaignDraft,
 } from "@/modules/campaigns/campaigns";
+import { audienceCounts, countRecipients, listRecipients } from "@/modules/campaigns/recipients";
 import { dispatchMessages } from "@/modules/messages/dispatch";
 import { buildCampaignEmail } from "@/modules/messages/render";
 import { createFakeSenders } from "../setup/fake-senders";
@@ -196,6 +197,92 @@ describe.skipIf(!hasTestDatabase)("campagnes e-mail", () => {
     expect(codes).toContain("VALIDE");
     expect(codes).not.toContain("EXPIRE");
     expect(codes).not.toContain("PERSO");
+  });
+
+  it("destinataires : seulement les clientes d'accord, avec une adresse, ni bloquées, ni désinscrites, ni anonymisées", async () => {
+    const { tenant, business, customer, staff, asTenant } = await setup("campaign-recipients");
+    const now = new Date("2026-12-03T10:00:00Z");
+    const old = new Date("2026-01-10T10:00:00Z");
+    // Fiche du jeu d'essai : sans accord.
+    await owner.update(s.customers).set({ emailConsent: false }).where(eq(s.customers.id, customer.id));
+    const consent = { emailConsent: true, consentAt: old };
+    const people = await owner
+      .insert(s.customers)
+      .values(
+        [
+          { firstName: "Alice", email: "alice@example.com", ...consent, createdAt: old },
+          { firstName: "Bea", email: "bea@example.com", createdAt: old },
+          {
+            firstName: "Chloé",
+            email: "chloe@example.com",
+            ...consent,
+            marketingOptOutAt: old,
+            createdAt: old,
+          },
+          { firstName: "Dina", email: "dina@example.com", ...consent, blockedAt: old, createdAt: old },
+          { firstName: "Emma", phone: "+33611223344", ...consent, createdAt: old },
+          { firstName: "Fanny", email: "fanny@example.com", ...consent, anonymizedAt: old, createdAt: old },
+          // Nouvelle : fiche de la semaine.
+          {
+            firstName: "Gaëlle",
+            email: "gaelle@example.com",
+            ...consent,
+            createdAt: new Date("2026-11-28T10:00:00Z"),
+          },
+          // Fidèle et pas revenue depuis quatre mois.
+          { firstName: "Hélène", email: "helene@example.com", ...consent, createdAt: old },
+        ].map((row) => ({ tenantId: tenant.id, businessId: business.id, locale: "fr", ...row })),
+      )
+      .returning();
+    const helene = people.find((row) => row.firstName === "Hélène")!;
+    const alice = people.find((row) => row.firstName === "Alice")!;
+    const visit = (customerId: string, day: string) => ({
+      tenantId: tenant.id,
+      businessId: business.id,
+      customerId,
+      staffId: staff.id,
+      startsAt: new Date(`${day}T09:00:00Z`),
+      endsAt: new Date(`${day}T10:00:00Z`),
+      blockedUntil: new Date(`${day}T10:00:00Z`),
+      status: "attended" as const,
+      source: "manual" as const,
+      totalCents: 5000,
+      depositCents: 0,
+    });
+    await owner
+      .insert(s.appointments)
+      .values([
+        visit(helene.id, "2026-06-02"),
+        visit(helene.id, "2026-07-02"),
+        visit(helene.id, "2026-08-02"),
+        visit(alice.id, "2026-11-20"),
+      ]);
+
+    const names = async (audience: Parameters<typeof listRecipients>[3]) =>
+      (await asTenant((tx) => listRecipients(tx, tenant.id, business.id, audience, now))).map(
+        (row) => row.firstName,
+      );
+    expect(await names({ segment: "all" })).toEqual(["Alice", "Gaëlle", "Hélène"]);
+    expect(await names({ segment: "loyal" })).toEqual(["Hélène"]);
+    expect(await names({ segment: "new" })).toEqual(["Gaëlle"]);
+    expect(await names({ segment: "inactive", inactiveMonths: 3 })).toEqual(["Hélène"]);
+    expect(await names({ segment: "inactive", inactiveMonths: 6 })).toEqual([]);
+    expect(await asTenant((tx) => countRecipients(tx, tenant.id, business.id, { segment: "all" }, now))).toBe(
+      3,
+    );
+    expect(await asTenant((tx) => audienceCounts(tx, tenant.id, business.id, now, [3, 6]))).toEqual({
+      all: 3,
+      loyal: 1,
+      new: 1,
+      inactive: { 3: 1, 6: 0 },
+    });
+  });
+
+  it("« Pas revenues depuis » : seulement un des choix proposés", async () => {
+    const { tenant, asTenant } = await setup("campaign-months");
+    await expect(
+      asTenant((tx) => saveCampaignDraft(tx, tenant.id, { ...draft, inactiveMonths: 5 })),
+    ).rejects.toThrow();
   });
 
   it("« M'envoyer un test » : l'e-mail réel, marqué [Test], à l'adresse de la personne connectée", async () => {

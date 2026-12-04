@@ -119,15 +119,11 @@ export type CustomerSegment = (typeof CUSTOMER_SEGMENT_KEYS)[number];
 const toDate = (value: unknown) => (value == null ? null : new Date(value as string));
 
 /**
- * Fichier clientes de la page « Clientes » : chaque fiche avec ses visites passées, le total
- * dépensé, la dernière et la prochaine visite, ses groupes (fidèle, nouvelle, à relancer),
- * filtrable par groupe et par recherche ; plus le nombre de fiches de chaque groupe.
+ * Activité de chaque fiche (visites passées, montant, dernière et prochaine visite, absences)
+ * et groupes de la page « Clientes » : fidèle, nouvelle, à relancer, souvent absente, bloquée.
+ * Partagé avec les campagnes e-mail, pour que « Fidèles » désigne partout les mêmes clientes.
  */
-export async function customerDirectory(
-  tx: Transaction,
-  tenantId: string,
-  input: { query?: string; segment?: CustomerSegment; sort?: CustomerSort; now: Date; limit?: number },
-) {
+export function customerActivity(tx: Transaction, tenantId: string, input: { now: Date }) {
   const { loyalVisits, newDays, inactiveDays } = CUSTOMER_SEGMENTS;
   // Souvent absent : même seuil et même période que l'avertissement de l'agenda.
   const absentSince = new Date(input.now);
@@ -175,6 +171,26 @@ export async function customerDirectory(
     absent: sql`coalesce(${stats.recentNoShows}, 0) >= ${NO_SHOW_ALERT.count}`,
     blocked: sql`${customers.blockedAt} is not null`,
   };
+  /** « Pas revenue depuis X mois » : déjà venue, aucune visite depuis, aucun rendez-vous prévu. */
+  const inactiveSinceMonths = (months: number) => {
+    const before = new Date(input.now);
+    before.setMonth(before.getMonth() - months);
+    return sql`${visits} > 0 and ${stats.lastVisit} < ${before.toISOString()}::timestamptz and ${stats.nextVisit} is null`;
+  };
+  return { stats, visits, segments, inactiveSinceMonths };
+}
+
+/**
+ * Fichier clientes de la page « Clientes » : chaque fiche avec ses visites passées, le total
+ * dépensé, la dernière et la prochaine visite, ses groupes (fidèle, nouvelle, à relancer),
+ * filtrable par groupe et par recherche ; plus le nombre de fiches de chaque groupe.
+ */
+export async function customerDirectory(
+  tx: Transaction,
+  tenantId: string,
+  input: { query?: string; segment?: CustomerSegment; sort?: CustomerSort; now: Date; limit?: number },
+) {
+  const { stats, visits, segments } = customerActivity(tx, tenantId, input);
 
   const q = input.query?.trim() ?? "";
   const pattern = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;

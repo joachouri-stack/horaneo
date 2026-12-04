@@ -6537,14 +6537,18 @@
         "buttonPlaceholder": "Ex. Découvrir",
         "buttonUrl": "Lien du bouton",
         "audienceTitle": "Destinataires",
-        "audienceHint": "Seules les clientes qui ont accepté vos offres et ont une adresse e-mail reçoivent la campagne. Le nombre exact s'affiche avant l'envoi.",
+        "audienceHint": "Seules les clientes qui ont accepté vos offres, ont une adresse e-mail et ne sont pas bloquées reçoivent la campagne. Une même adresse ne reçoit qu'un e-mail.",
         "segment": {
           "all": "Toutes mes clientes joignables",
           "loyal": "Fidèles",
           "new": "Nouvelles",
           "inactive": "Pas revenues depuis…"
         },
-        "inactiveMonths": "Nombre de mois sans visite"
+        "inactiveMonths": "Sans visite depuis",
+        "segmentCount": "{count, plural, =0 {aucune} one {# cliente} other {# clientes}}",
+        "monthsOption": "{count, plural, one {# mois} other {# mois}}",
+        "audienceTotal": "{count, plural, one {Cette campagne partira à # cliente.} other {Cette campagne partira à # clientes.}}",
+        "audienceEmpty": "Aucune cliente joignable dans ce groupe pour l'instant : choisissez-en un autre."
       },
       "preview": {
         "title": "Aperçu",
@@ -6560,7 +6564,22 @@
       },
       "delete": "Supprimer le brouillon",
       "deleteConfirm": "Supprimer ce brouillon ?",
-      "readOnly": "Cette campagne est partie : elle ne peut plus être modifiée."
+      "readOnly": "Cette campagne est partie : elle ne peut plus être modifiée.",
+      "recipients": {
+        "title": "Destinataires",
+        "count": "{count, plural, one {# cliente recevra cette campagne.} other {# clientes recevront cette campagne.}}",
+        "none": "Aucune cliente joignable dans ce groupe pour l'instant.",
+        "segment": {
+          "all": "Toutes vos clientes joignables par e-mail.",
+          "loyal": "Vos clientes fidèles joignables par e-mail.",
+          "new": "Vos nouvelles clientes joignables par e-mail.",
+          "inactive": "Vos clientes joignables qui ne sont pas revenues depuis {months} mois."
+        },
+        "exact": "Le nombre est recalculé au moment de l'envoi.",
+        "show": "Voir les destinataires",
+        "more": "{count, plural, one {et # autre cliente} other {et # autres clientes}}",
+        "why": "Pourquoi certaines clientes ne sont pas joignables ?"
+      }
     }
   },
   "notifications": {

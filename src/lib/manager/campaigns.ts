@@ -6,7 +6,9 @@ import { pickLocalized, type Locale } from "@/i18n/locales";
 import { getTranslator } from "@/i18n/translator";
 import { storage } from "@/lib/storage";
 import { utcToLocal } from "@/modules/booking/time";
+import { CAMPAIGN_AUDIENCE } from "@/config/campaigns";
 import { campaignChoices } from "@/modules/campaigns/campaigns";
+import { audienceCounts, countRecipients, listRecipients } from "@/modules/campaigns/recipients";
 import { buildCampaignEmail } from "@/modules/messages/render";
 import type { CampaignChoices, CampaignDraft } from "@/components/manager/campaigns/CampaignEditor";
 
@@ -14,13 +16,17 @@ import type { CampaignChoices, CampaignDraft } from "@/components/manager/campai
 export async function editorChoices(
   tx: Transaction,
   tenantId: string,
+  businessId: string,
   locale: Locale,
   timezone: string,
   giftCards: boolean,
 ): Promise<CampaignChoices> {
   const t = await getTranslator(locale);
-  const today = utcToLocal(new Date(), timezone).date;
-  const found = await campaignChoices(tx, tenantId, today);
+  const now = new Date();
+  const today = utcToLocal(now, timezone).date;
+  // L'une après l'autre : elles partagent la connexion de la transaction.
+  const found = await campaignChoices(tx, tenantId, today, now);
+  const audience = await audienceCounts(tx, tenantId, businessId, now);
   const store = storage();
   return {
     offers: [
@@ -39,7 +45,25 @@ export async function editorChoices(
       url: store.publicUrl(photo.storageKey),
       alt: pickLocalized(photo.alt, locale),
     })),
+    audience,
+    monthsChoices: CAMPAIGN_AUDIENCE.inactiveMonthsChoices,
+    defaultMonths: CAMPAIGN_AUDIENCE.defaultInactiveMonths,
   };
+}
+
+/** Destinataires d'un brouillon : le nombre exact et les premiers noms (« Voir les destinataires »). */
+export async function recipientsPreview(tx: Transaction, campaign: typeof campaigns.$inferSelect) {
+  const now = new Date();
+  const count = await countRecipients(tx, campaign.tenantId, campaign.businessId, campaign.audience, now);
+  const rows = await listRecipients(
+    tx,
+    campaign.tenantId,
+    campaign.businessId,
+    campaign.audience,
+    now,
+    CAMPAIGN_AUDIENCE.previewLimit,
+  );
+  return { count, rows };
 }
 
 /** Brouillon enregistré → valeurs de l'éditeur. */

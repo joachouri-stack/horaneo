@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gt, gte, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
+import { CAMPAIGN_AUDIENCE } from "@/config/campaigns";
 import { TEXT_LIMITS } from "@/config/text-limits";
 import type { Transaction } from "@/db/client";
 import {
@@ -66,7 +67,12 @@ export const campaignInput = z.object({
     .transform((value) => value || ""),
   firstNameFallback: optionalText(40),
   segment: z.enum(["all", "loyal", "new", "inactive"]).default("all"),
-  inactiveMonths: z.coerce.number().int().min(1).max(36).optional(),
+  /** Un des choix proposés (configuration), pour que le nombre affiché soit celui envoyé. */
+  inactiveMonths: z.coerce
+    .number()
+    .int()
+    .refine((months) => CAMPAIGN_AUDIENCE.inactiveMonthsChoices.includes(months))
+    .optional(),
 });
 
 /** Les campagnes e-mail sont comprises dans le pack (configuration des packs). */
@@ -142,7 +148,10 @@ export async function saveCampaignDraft(
   await assertOwned(tx, tenantId, content);
   const audience: CampaignAudience =
     input.segment === "inactive"
-      ? { segment: "inactive", inactiveMonths: input.inactiveMonths ?? 3 }
+      ? {
+          segment: "inactive",
+          inactiveMonths: input.inactiveMonths ?? CAMPAIGN_AUDIENCE.defaultInactiveMonths,
+        }
       : { segment: input.segment };
   const values = { subject: input.subject, content, audience };
   if (campaignId) {
