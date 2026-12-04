@@ -1,5 +1,7 @@
+import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Transaction } from "@/db/client";
+import { businesses } from "@/db/schema";
 import type { Locale } from "@/i18n/locales";
 import { AppError } from "@/modules/errors";
 import { getPlatformSetting } from "@/modules/settings";
@@ -26,6 +28,8 @@ export const chatInput = z
   .object({
     /** Jeton de conversation remis par le serveur (absent à la première question). */
     conversation: z.string().max(200).optional(),
+    /** Établissement choisi (site à plusieurs établissements) ; sinon le seul du site. */
+    business: z.uuid().optional(),
     messages: z
       .array(
         z.object({
@@ -124,13 +128,28 @@ export async function prepareChat(
 }
 
 /**
- * Le chatbot est-il proposé sur ce site ? (pack qui le comprend, laissé activé par la gérante,
- * et conversations du mois pas toutes utilisées : sinon la bulle disparaît jusqu'au mois suivant)
+ * Établissements du site où l'assistant est proposé (pack qui le comprend, laissé activé
+ * par la gérante de l'établissement, conversations du mois pas toutes utilisées), dans
+ * l'ordre du site. Site à plusieurs établissements : le visiteur choisit d'abord lequel.
  */
+export async function chatbotBusinesses(tx: Transaction, tenantId: string) {
+  const rows = await tx
+    .select({ id: businesses.id, name: businesses.name })
+    .from(businesses)
+    .where(and(eq(businesses.tenantId, tenantId), eq(businesses.isActive, true)))
+    .orderBy(desc(businesses.isPrimary), asc(businesses.sortOrder), asc(businesses.createdAt));
+  const offered: { id: string; name: string }[] = [];
+  for (const row of rows) {
+    const settings = await chatbotSettings(tx, tenantId, row.id).catch(() => null);
+    if (settings?.active && (settings.usage?.remaining ?? 1) > 0) offered.push(row);
+  }
+  return offered;
+}
+
+/** Le chatbot est-il proposé sur ce site ? (au moins un établissement où il l'est) */
 export async function chatbotOffered(tx: Transaction, tenantId: string) {
   try {
-    const settings = await chatbotSettings(tx, tenantId);
-    return settings.active && (settings.usage?.remaining ?? 1) > 0;
+    return (await chatbotBusinesses(tx, tenantId)).length > 0;
   } catch {
     return false;
   }
