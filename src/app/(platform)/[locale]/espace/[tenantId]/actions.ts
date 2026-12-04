@@ -23,6 +23,7 @@ import { withPlatform } from "@/db/access";
 import { z } from "zod";
 import { canAccess } from "@/modules/team/access";
 import { setWinback } from "@/modules/promo/winback";
+import { deleteCampaignDraft, queueCampaignTest, saveCampaignDraft } from "@/modules/campaigns/campaigns";
 import { bulkGrantConsent } from "@/modules/customers/consent";
 import { importCustomers, type importCustomersInput } from "@/modules/customers/import";
 import { redirect } from "@/i18n/navigation";
@@ -560,6 +561,69 @@ export async function mergeCustomerAction(_previous: Previous, data: FormData) {
   const keepId = idOf(data)!;
   return managerPlatformMutation(tenantId, "customer.merged", (tx, { businessId }) =>
     mergeCustomers(tx, tenantId, { keepId, removeId: form.text(data, "removeId"), businessId }),
+  );
+}
+
+// ─── Campagnes e-mail ─────────────────────────────────────────────────────────
+
+/** Enregistre le brouillon d'une campagne ; une nouvelle campagne ouvre sa page (aperçu, test). */
+export async function saveCampaignAction(
+  _previous: Previous,
+  data: FormData,
+): Promise<ActionResult<unknown>> {
+  const tenantId = tenantIdOf(data);
+  const id = idOf(data);
+  const result = await managerMutation(
+    tenantId,
+    "marketing",
+    id ? "campaign.updated" : "campaign.created",
+    (tx, { userId }) =>
+      saveCampaignDraft(
+        tx,
+        tenantId,
+        {
+          subject: form.text(data, "subject"),
+          title: form.optional(data, "title"),
+          body: form.text(data, "body"),
+          imageAssetId: form.optional(data, "imageAssetId"),
+          buttonLabel: form.optional(data, "buttonLabel"),
+          buttonUrl: form.optional(data, "buttonUrl"),
+          offer: form.optional(data, "offer"),
+          firstNameFallback: form.optional(data, "firstNameFallback"),
+          segment: (form.optional(data, "segment") ?? "all") as "all",
+          inactiveMonths: form.optional(data, "inactiveMonths"),
+        },
+        id,
+        userId,
+      ),
+  );
+  if (result.ok && !id)
+    redirect({
+      href: `/espace/${tenantId}/plus/campagnes/${(result.data as { id: string }).id}`,
+      locale: resolveLocale(await getLocale()),
+    });
+  return result;
+}
+
+/** Supprime un brouillon de campagne. */
+export async function deleteCampaignAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const result = await managerMutation(tenantId, "marketing", "campaign.deleted", (tx) =>
+    deleteCampaignDraft(tx, tenantId, idOf(data)!),
+  );
+  if (result.ok)
+    redirect({ href: `/espace/${tenantId}/plus/campagnes`, locale: resolveLocale(await getLocale()) });
+  return result;
+}
+
+/** « M'envoyer un test » : la campagne arrive dans la boîte de la personne connectée. */
+export async function sendCampaignTestAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "marketing", "campaign.test_sent", (tx, { userEmail, userName }) =>
+    queueCampaignTest(tx, tenantId, idOf(data)!, {
+      email: userEmail ?? "",
+      firstName: userName?.split(" ")[0] ?? null,
+    }),
   );
 }
 

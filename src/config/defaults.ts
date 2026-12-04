@@ -515,6 +515,8 @@ const GRID_BUSINESS = {
   setupAssistance: true,
   advancedCrm: true,
   marketingAutomation: true,
+  // Campagnes e-mail aux clientes qui acceptent les offres : réservées au Business.
+  emailCampaigns: true,
   loyalty: true,
   monthlySummary: true,
   advancedSeo: true,

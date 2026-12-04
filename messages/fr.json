@@ -2481,7 +2481,8 @@
         "documentInvoicing": "Factures et avoirs numérotés (Documents)",
         "documentQuotes": "Devis préremplis (Documents)",
         "documentForms": "Formulaires et décharges à signer avant le rendez-vous (Documents)",
-        "documentAiSort": "Drive rangé par l'IA (Documents)"
+        "documentAiSort": "Drive rangé par l'IA (Documents)",
+        "emailCampaigns": "Campagnes e-mail aux clientes"
       },
       "description": "Accroche",
       "descriptionHint": "Affichée sous le nom du pack sur le site commercial.",
@@ -3398,7 +3399,8 @@
         "quotes": "Devis",
         "forms": "Formulaires",
         "pdf": "PDF Pro",
-        "assistant": "Assistant IA"
+        "assistant": "Assistant IA",
+        "campaigns": "Campagnes e-mail"
       },
       "included": {
         "documents": "{plan, select, none {La rubrique Documents n'est pas comprise dans votre pack.} other {La rubrique Documents est comprise dès le pack {plan}.}}",
@@ -3406,7 +3408,8 @@
         "quotes": "{plan, select, none {Les devis préremplis ne sont pas compris dans votre pack.} other {Les devis préremplis sont compris dès le pack {plan}.}}",
         "forms": "{plan, select, none {Les formulaires ne sont pas compris dans votre pack.} other {Les formulaires sont compris dès le pack {plan}.}}",
         "pdf": "{plan, select, none {PDF Pro n'est pas compris dans votre pack.} other {PDF Pro est compris dès le pack {plan}.}}",
-        "assistant": "{plan, select, none {L'assistant IA n'est pas compris dans votre pack.} other {L'assistant IA est compris dès le pack {plan}.}}"
+        "assistant": "{plan, select, none {L'assistant IA n'est pas compris dans votre pack.} other {L'assistant IA est compris dès le pack {plan}.}}",
+        "campaigns": "{plan, select, none {Les campagnes e-mail ne sont pas comprises dans votre pack.} other {Les campagnes e-mail sont comprises dès le pack {plan}.}}"
       },
       "texts": {
         "documents": "Importez vos factures, contrats et décharges, classez-les et retrouvez-les en un instant, même depuis la fiche d'un client.",
@@ -3414,7 +3417,8 @@
         "quotes": "Préparez un devis depuis vos prestations, envoyez-le par e-mail et transformez-le en facture une fois accepté.",
         "forms": "Fiches et décharges à faire remplir et signer par vos clients avant le rendez-vous, rangées automatiquement dans leur fiche.",
         "pdf": "Modifiez, signez, tamponnez et exportez vos PDF directement depuis votre espace, sur téléphone comme sur ordinateur.",
-        "assistant": "Un assistant répond à vos clients sur votre site, jour et nuit : prestations, prix, horaires, réservation."
+        "assistant": "Un assistant répond à vos clients sur votre site, jour et nuit : prestations, prix, horaires, réservation.",
+        "campaigns": "Écrivez un e-mail une seule fois et envoyez-le à toutes vos clientes qui acceptent vos offres : promotion du moment, nouvelle prestation, fermeture pour les vacances, carte cadeau pour la fête des mères."
       }
     },
     "today": {
@@ -4346,7 +4350,8 @@
         "documents": "Classés automatiquement.",
         "billing": "Faits en quelques clics.",
         "forms": "Fiches et décharges à signer.",
-        "pdf": "Modifier, signer, tamponner."
+        "pdf": "Modifier, signer, tamponner.",
+        "campaigns": "Un e-mail à toutes vos clientes, en un geste."
       },
       "badge": {
         "orders": "{count, plural, =0 {Aucune en cours} one {# en cours} other {# en cours}}",
@@ -4396,7 +4401,8 @@
         "availabilityHint": "Ex. « Du lundi au samedi ».",
         "save": "Enregistrer",
         "saved": "Enregistré : votre site affiche déjà les nouveaux textes."
-      }
+      },
+      "campaigns": "Campagnes e-mail"
     },
     "stats": {
       "title": "Statistiques",
@@ -6479,6 +6485,81 @@
       "scanShort": "Scanner",
       "sortCurrent": "Trier : {sort}",
       "shortcuts": "Accès rapides"
+    },
+    "campaigns": {
+      "title": "Campagnes e-mail",
+      "intro": "Écrivez un e-mail une seule fois et envoyez-le à vos clientes qui acceptent vos offres.",
+      "new": "Nouvelle campagne",
+      "empty": "Aucune campagne pour le moment. Une promotion, une nouvelle prestation, une fermeture pour les vacances ? Écrivez votre première campagne.",
+      "reach": "{count, plural, =0 {Aucune cliente joignable par e-mail pour l'instant.} one {# cliente joignable par e-mail.} other {# clientes joignables par e-mail.}}",
+      "reachLink": "Voir pourquoi les autres ne le sont pas",
+      "status": {
+        "draft": "Brouillon",
+        "scheduled": "Programmée",
+        "sending": "Envoi en cours",
+        "sent": "Envoyée",
+        "cancelled": "Annulée"
+      },
+      "untitled": "Sans objet",
+      "createdOn": "Créée le {date}",
+      "newTitle": "Nouvelle campagne",
+      "editTitle": "Campagne",
+      "back": "Campagnes",
+      "editor": {
+        "save": "Enregistrer le brouillon",
+        "saved": "Brouillon enregistré. L'aperçu est à jour.",
+        "subjectTitle": "Objet de l'e-mail",
+        "subject": "Objet",
+        "subjectPlaceholder": "Ex. {token}, -20 % sur les soins visage ce mois-ci",
+        "insertFirstName": "Prénom de la cliente",
+        "contentTitle": "Contenu",
+        "title": "Titre (facultatif)",
+        "titlePlaceholder": "Ex. Les beaux jours arrivent",
+        "body": "Texte",
+        "bodyDefault": "Bonjour {token},\n\n",
+        "bodyHint": "Laissez une ligne vide entre deux paragraphes. {token} est remplacé par le prénom de chaque cliente.",
+        "fallback": "Si le prénom manque",
+        "fallbackPlaceholder": "Ex. chère cliente",
+        "fallbackHint": "Remplace {token} quand la fiche n'a pas de prénom. Laissé vide : « Bonjour, ».",
+        "image": "Image",
+        "noImage": "Sans image",
+        "noPhotos": "Ajoutez des photos à votre site (Mon site) pour en mettre une dans vos campagnes.",
+        "offerTitle": "Offre et bouton",
+        "offer": "Mettre en avant",
+        "offerNone": "Rien, ou un lien de mon choix",
+        "offerHint": "Le bouton mène à la bonne page de votre site. Vous pouvez changer son texte.",
+        "offerEmptyHint": "Choisissez une promotion, un code promo ou les cartes cadeaux déjà créés dans votre espace.",
+        "offerPromotion": "Promotion : {name}",
+        "offerCode": "Code promo : {code}",
+        "offerGiftCard": "Cartes cadeaux",
+        "buttonLabel": "Texte du bouton",
+        "buttonAuto": "Automatique (ex. Réserver)",
+        "buttonPlaceholder": "Ex. Découvrir",
+        "buttonUrl": "Lien du bouton",
+        "audienceTitle": "Destinataires",
+        "audienceHint": "Seules les clientes qui ont accepté vos offres et ont une adresse e-mail reçoivent la campagne. Le nombre exact s'affiche avant l'envoi.",
+        "segment": {
+          "all": "Toutes mes clientes joignables",
+          "loyal": "Fidèles",
+          "new": "Nouvelles",
+          "inactive": "Pas revenues depuis…"
+        },
+        "inactiveMonths": "Nombre de mois sans visite"
+      },
+      "preview": {
+        "title": "Aperçu",
+        "device": "Appareil",
+        "phone": "Téléphone",
+        "desktop": "Ordinateur",
+        "frame": "Aperçu de l'e-mail",
+        "sample": "Exemple avec le prénom « {firstName} ». Le lien « Se désinscrire » est personnel pour chaque cliente.",
+        "test": "M'envoyer un test",
+        "testHint": "L'e-mail arrive à {email}, tel que vos clientes le recevront.",
+        "testDone": "C'est parti : l'e-mail de test arrive dans quelques instants."
+      },
+      "delete": "Supprimer le brouillon",
+      "deleteConfirm": "Supprimer ce brouillon ?",
+      "readOnly": "Cette campagne est partie : elle ne peut plus être modifiée."
     }
   },
   "notifications": {
@@ -6937,6 +7018,16 @@
       "introAppointment": "Avant votre rendez-vous du {date}, {business} vous demande de remplir « {title} ».",
       "how": "Cela prend une minute, depuis votre téléphone, sans créer de compte.",
       "open": "Remplir le formulaire"
+    },
+    "campaign": {
+      "offer": "Offre",
+      "codeOffer": "Votre réduction",
+      "until": "Jusqu'au",
+      "book": "Réserver",
+      "giftCard": "Offrir une carte cadeau",
+      "why": "Vous recevez cet e-mail car vous avez accepté de recevoir les offres de {business}.",
+      "unsubscribe": "Se désinscrire",
+      "testSubject": "[Test] {subject}"
     }
   },
   "legal": {

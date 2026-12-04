@@ -7,6 +7,8 @@ import type { Transaction } from "@/db/client";
 import {
   appointmentItems,
   assets,
+  campaigns,
+  promotions,
   appointments,
   customers,
   memberships,
@@ -57,6 +59,7 @@ import { isDemoTenant } from "@/modules/site/demo";
 import { signerLinkToken } from "@/lib/documents/signer-link";
 import { shareLinkToken } from "@/lib/documents/share-link";
 import { formLinkToken } from "@/lib/documents/form-link";
+import { personalize } from "@/modules/campaigns/campaigns";
 import { renderEmail } from "./layout";
 import type { MessageTemplate } from "./queue";
 import { fitSingleSms, smsSegments, smsSenderName, toGsm7 } from "./senders";
@@ -441,6 +444,7 @@ export async function renderMessage(
     return renderSigner(tx, row, template, tenant, options);
   if (template === "customer.invoice") return renderInvoice(tx, row, tenant, options);
   if (template === "customer.quote") return renderQuote(tx, row, tenant, options);
+  if (template === "campaign.test") return renderCampaignTest(tx, row, tenant, options);
   if (template === "customer.form_request") return renderFormRequest(tx, row, tenant, options);
   if (template.startsWith("manager.")) return renderManager(tx, row, template, tenant, options);
   return renderCustomer(tx, row, template, tenant, options);
@@ -901,6 +905,160 @@ async function renderWinback(
     fromName: tenant.name,
     replyTo: tenant.email,
     unsubscribeUrl: unsubscribe.oneClick,
+  };
+}
+
+// ─── Campagnes e-mail ─────────────────────────────────────────────────────────
+
+/**
+ * E-mail d'une campagne, aux couleurs de l'établissement (jamais la marque de la plateforme) :
+ * prénom de la cliente, image, offre mise en avant, bouton, adresse de l'établissement et lien
+ * de désinscription en bas. Sert à l'envoi, à l'e-mail de test et à l'aperçu de l'espace.
+ */
+export async function buildCampaignEmail(
+  tx: Transaction,
+  tenantId: string,
+  campaign: typeof campaigns.$inferSelect,
+  recipient: { firstName: string | null; unsubscribe: { page: string; oneClick: string } | null },
+  options: RenderOptions,
+) {
+  const tenant = await loadTenant(tx, tenantId);
+  if (!tenant) return null;
+  const locale = resolveLocale(tenant.defaultLocale);
+  const t = await getTranslator(locale);
+  const fmt = formatters(locale, tenant.timezone);
+  const siteUrl = tenant.siteUrl ?? options.appUrl;
+  const content = campaign.content;
+  const fallback = content.firstNameFallback ?? "";
+  const write = (text: string) => personalize(text, recipient.firstName, fallback);
+
+  let highlight: string | undefined;
+  let details: { label: string; value: string }[] | undefined;
+  let action: { label: string; url: string } | null = null;
+  const offer = content.offer;
+  if (offer?.kind === "promotion") {
+    const [promotion] = await tx
+      .select()
+      .from(promotions)
+      .where(and(eq(promotions.tenantId, tenantId), eq(promotions.id, offer.id)));
+    if (promotion) {
+      const discount =
+        promotion.discountType === "percent"
+          ? `-${promotion.discountValue} %`
+          : `-${formatMoney(promotion.discountValue, tenant.currency, locale, { cents: true })}`;
+      details = [
+        {
+          label: t("notifications.campaign.offer"),
+          value: `${pickLocalized(promotion.title, locale)} · ${discount}`,
+        },
+        {
+          label: t("notifications.campaign.until"),
+          value: fmt.date(new Date(`${promotion.endsOn}T12:00:00Z`)),
+        },
+      ];
+      action = { label: t("notifications.campaign.book"), url: `${siteUrl}${SITE_PATHS.booking}` };
+    }
+  } else if (offer?.kind === "promo_code") {
+    const [code] = await tx
+      .select()
+      .from(promoCodes)
+      .where(and(eq(promoCodes.tenantId, tenantId), eq(promoCodes.id, offer.id)));
+    if (code) {
+      highlight = code.code;
+      details = [
+        {
+          label: t("notifications.campaign.codeOffer"),
+          value:
+            code.discountType === "percent"
+              ? `-${code.discountValue} %`
+              : `-${formatMoney(code.discountValue, tenant.currency, locale, { cents: true })}`,
+        },
+        ...(code.validUntil
+          ? [
+              {
+                label: t("notifications.campaign.until"),
+                value: fmt.date(new Date(code.validUntil.getTime() - 1)),
+              },
+            ]
+          : []),
+      ];
+      action = { label: t("notifications.campaign.book"), url: `${siteUrl}${SITE_PATHS.booking}` };
+    }
+  } else if (offer?.kind === "gift_card") {
+    action = { label: t("notifications.campaign.giftCard"), url: `${siteUrl}${SITE_PATHS.giftCard}` };
+  }
+  // Libellé choisi par la gérante ; lien libre quand aucune offre n'est mise en avant.
+  if (action && content.buttonLabel) action = { ...action, label: content.buttonLabel };
+  if (!action && content.buttonLabel && content.buttonUrl)
+    action = { label: content.buttonLabel, url: content.buttonUrl };
+
+  let image: { url: string; alt: string } | null = null;
+  if (content.imageAssetId && options.mediaUrl) {
+    const [photo] = await tx
+      .select({ storageKey: assets.storageKey, alt: assets.alt })
+      .from(assets)
+      .where(and(eq(assets.tenantId, tenantId), eq(assets.id, content.imageAssetId)));
+    if (photo)
+      image = {
+        url: new URL(options.mediaUrl(photo.storageKey), options.appUrl).href,
+        alt: pickLocalized(photo.alt, locale) || tenant.name,
+      };
+  }
+
+  const paragraphs = write(content.body ?? "")
+    .split(/\n\s*\n/)
+    .map((text) => text.trim())
+    .filter(Boolean);
+  const { html, text } = renderEmail({
+    locale,
+    brandName: tenant.name,
+    logoUrl: logoUrlOf(tenant, options),
+    color: tenant.color,
+    title: write(content.title || campaign.subject),
+    image,
+    paragraphs,
+    highlight,
+    details,
+    action,
+    footer: [...tenantFooter(tenant), t("notifications.campaign.why", { business: tenant.name })],
+    unsubscribe: recipient.unsubscribe
+      ? { label: t("notifications.campaign.unsubscribe"), url: recipient.unsubscribe.page }
+      : { label: t("notifications.campaign.unsubscribe"), url: `${siteUrl}${SITE_PATHS.unsubscribe}` },
+  });
+  return { subject: write(campaign.subject), html, text, tenant };
+}
+
+/** « M'envoyer un test » : l'e-mail tel que les clientes le recevront, à l'adresse de la gérante. */
+async function renderCampaignTest(
+  tx: Transaction,
+  row: MessageRow,
+  tenant: TenantInfo,
+  options: RenderOptions,
+): Promise<Rendered> {
+  const data = row.data as { campaignId?: string; to?: string; firstName?: string };
+  if (!data.campaignId || !data.to) return { kind: "skip", reason: "no_recipient" };
+  const [campaign] = await tx
+    .select()
+    .from(campaigns)
+    .where(and(eq(campaigns.tenantId, tenant.id), eq(campaigns.id, data.campaignId)));
+  if (!campaign) return { kind: "skip", reason: "no_campaign" };
+  const email = await buildCampaignEmail(
+    tx,
+    tenant.id,
+    campaign,
+    { firstName: data.firstName ?? null, unsubscribe: null },
+    options,
+  );
+  if (!email) return { kind: "skip", reason: "no_tenant" };
+  const t = await getTranslator(resolveLocale(tenant.defaultLocale));
+  return {
+    kind: "email",
+    to: [data.to],
+    subject: t("notifications.campaign.testSubject", { subject: email.subject }),
+    html: email.html,
+    text: email.text,
+    fromName: tenant.name,
+    replyTo: tenant.email,
   };
 }
 

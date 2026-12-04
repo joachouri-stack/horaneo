@@ -14,7 +14,10 @@ export type EmailContent = {
   /** Couleur principale (titres, bouton). Rendue assez foncée pour rester lisible. */
   color?: string | null;
   title: string;
+  /** Retours à la ligne gardés (texte écrit par l'établissement). */
   paragraphs: string[];
+  /** Image sous le titre (photo du site d'une campagne). */
+  image?: { url: string; alt: string } | null;
   /** Valeur mise en avant sous les paragraphes (ex. un code promo personnel). */
   highlight?: string;
   details?: { label: string; value: string }[];
@@ -124,7 +127,8 @@ export function renderEmail(content: EmailContent) {
               )
         }
         ${row(escapeHtml(content.title), "font-size:22px;line-height:1.3;font-weight:bold;color:#2B2B2B;padding-bottom:16px")}
-        ${content.paragraphs.map((text) => row(escapeHtml(text))).join("\n        ")}
+        ${content.image ? row(`<img src="${escapeHtml(content.image.url)}" alt="${escapeHtml(content.image.alt)}" width="520" style="display:block;width:100%;max-width:520px;height:auto;border-radius:14px">`, "padding-bottom:18px") : ""}
+        ${content.paragraphs.map((text) => row(escapeHtml(text).replace(/\n/g, "<br>"))).join("\n        ")}
         ${highlight}
         ${details}
         ${list}

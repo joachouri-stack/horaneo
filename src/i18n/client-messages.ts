@@ -27,6 +27,8 @@ export const CLIENT_MESSAGE_PATHS = [
   "manager.agenda.phoneCalendar",
   "manager.appointment",
   "manager.back",
+  "manager.campaigns.editor",
+  "manager.campaigns.preview",
   "manager.customers",
   "manager.documents.assets",
   "manager.documents.categories",

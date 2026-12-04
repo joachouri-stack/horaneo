@@ -12,3 +12,4 @@ export * from "./shop";
 export * from "./documents";
 export * from "./notes";
 export * from "./consent";
+export * from "./campaigns";
