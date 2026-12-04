@@ -70,6 +70,8 @@ function serviceInitials(name: string) {
     .join("");
 }
 
+/** Décalage (en % de la colonne) de chaque rendez-vous en cascade dans une colonne partagée. */
+const CASCADE = 35;
 const HOUR_HEIGHT = 72; // pixels par heure dans les vues jour et semaine
 const VIEW_PARAM = { day: "jour", week: "semaine", month: "mois" } as const;
 const MONTH_PREVIEW = 3; // rendez-vous écrits dans une case du mois (écran large)
@@ -86,11 +88,17 @@ type GridColumn = {
   key: string;
   header: ReactNode;
   appointments: AgendaAppointment[];
-  timeOff: { id: string; kind: string; from: number; to: number }[];
+  timeOff: { id: string; kind: string; from: number; to: number; staffName: string | null }[];
   /** Plages fermées (minutes depuis minuit), grisées. */
   closed: { from: number; to: number }[];
   /** Créneaux vides cliquables : nouveau rendez-vous ce jour-là (et pour ce membre). */
   slot?: { date: string; staffId: string | null; staffName?: string };
+  /**
+   * Colonne partagée par plusieurs membres (semaine, toute l'équipe) : chaque rendez-vous dit
+   * avec qui, et une absence est un fond hachuré derrière les rendez-vous (les autres membres
+   * travaillent), pas une carte qui les recouvre.
+   */
+  shared?: boolean;
 };
 
 /** Coche (client venu). */
@@ -919,6 +927,7 @@ export default async function AgendaPage({
       .map((off) => ({
         id: off.id,
         kind: off.kind,
+        staffName: off.staffName ?? null,
         // Limitée aux heures affichées : une absence jusqu'à minuit ne dépasse pas de la grille.
         from: Math.max(firstHour * 60, off.startsAt <= dayStart ? firstHour * 60 : minutesOf(off.startsAt)),
         to: Math.min(lastHour * 60, off.endsAt >= dayEnd ? lastHour * 60 : minutesOf(off.endsAt)),
@@ -1126,45 +1135,69 @@ export default async function AgendaPage({
                         </div>
                       );
                     })}
-                    {column.timeOff.map((off) => (
-                      <Link
-                        key={off.id}
-                        href={`${page.base}/indisponibilites/${off.id}`}
-                        className="absolute inset-x-1 z-[5] flex items-start gap-2 overflow-hidden rounded-xl border border-accent-line bg-gradient-to-br from-accent-soft via-accent-soft/70 to-white py-2 pr-2.5 pl-3.5 leading-tight shadow-[0_2px_8px_-2px_rgba(15,24,48,.12)] transition before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-gradient-to-b before:from-violet before:to-azure hover:shadow-[0_4px_14px_-4px_rgba(15,24,48,.2)]"
-                        style={{
-                          top: top(off.from) + 1,
-                          height: Math.max(top(off.to) - top(off.from) - 2, 20),
-                        }}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-violet to-azure text-white shadow-[0_2px_6px_-1px_rgba(91,52,201,.45)]"
+                    {column.shared &&
+                      column.timeOff.map((off) => (
+                        <Link
+                          key={off.id}
+                          href={`${page.base}/indisponibilites/${off.id}`}
+                          title={`${t(`timeOff.${off.kind}` as "timeOff.leave")}${off.staffName ? ` · ${off.staffName}` : ""} · ${clock(off.from)}–${clock(off.to)}`}
+                          className="absolute inset-x-0 z-[5] overflow-hidden border-y border-accent-line/60 bg-[repeating-linear-gradient(135deg,rgba(91,63,228,.07)_0_6px,transparent_6px_12px)] px-1.5 pt-0.5 text-[0.6875rem] leading-tight font-medium text-accent-strong hover:bg-accent-soft/60"
+                          style={{
+                            top: top(off.from),
+                            height: Math.max(top(off.to) - top(off.from), 16),
+                          }}
                         >
-                          <svg
-                            viewBox="0 0 24 24"
-                            className="size-3.5"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth={2}
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d={TIME_OFF_ICONS[off.kind] ?? TIME_OFF_ICONS.block} />
-                          </svg>
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block truncate text-[0.8125rem] font-semibold text-night">
+                          <span className="block truncate">
                             {t(`timeOff.${off.kind}` as "timeOff.leave")}
+                            {off.staffName ? ` · ${off.staffName}` : ""}
                           </span>
-                          {/* Heures de l'absence, sauf si elle couvre toute la journée affichée. */}
                           {(off.from > firstHour * 60 || off.to < lastHour * 60) && (
-                            <span className="block truncate text-[0.75rem] font-medium tabular-nums text-accent-strong">
+                            <span className="block truncate tabular-nums">
                               {clock(off.from)}–{clock(off.to)}
                             </span>
                           )}
-                        </span>
-                      </Link>
-                    ))}
+                        </Link>
+                      ))}
+                    {!column.shared &&
+                      column.timeOff.map((off) => (
+                        <Link
+                          key={off.id}
+                          href={`${page.base}/indisponibilites/${off.id}`}
+                          className="absolute inset-x-1 z-[5] flex items-start gap-2 overflow-hidden rounded-xl border border-accent-line bg-gradient-to-br from-accent-soft via-accent-soft/70 to-white py-2 pr-2.5 pl-3.5 leading-tight shadow-[0_2px_8px_-2px_rgba(15,24,48,.12)] transition before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-gradient-to-b before:from-violet before:to-azure hover:shadow-[0_4px_14px_-4px_rgba(15,24,48,.2)]"
+                          style={{
+                            top: top(off.from) + 1,
+                            height: Math.max(top(off.to) - top(off.from) - 2, 20),
+                          }}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-violet to-azure text-white shadow-[0_2px_6px_-1px_rgba(91,52,201,.45)]"
+                          >
+                            <svg
+                              viewBox="0 0 24 24"
+                              className="size-3.5"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={2}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d={TIME_OFF_ICONS[off.kind] ?? TIME_OFF_ICONS.block} />
+                            </svg>
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-[0.8125rem] font-semibold text-night">
+                              {t(`timeOff.${off.kind}` as "timeOff.leave")}
+                            </span>
+                            {/* Heures de l'absence, sauf si elle couvre toute la journée affichée. */}
+                            {(off.from > firstHour * 60 || off.to < lastHour * 60) && (
+                              <span className="block truncate text-[0.75rem] font-medium tabular-nums text-accent-strong">
+                                {clock(off.from)}–{clock(off.to)}
+                              </span>
+                            )}
+                          </span>
+                        </Link>
+                      ))}
                     {column.appointments.map((item) => {
                       const place = lanes.get(item.id) ?? { lane: 0, lanes: 1 };
                       const from = top(minutesOf(item.startsAt));
@@ -1177,6 +1210,18 @@ export default async function AgendaPage({
                           key={item.id}
                           href={`${page.base}/rendez-vous/${item.id}`}
                           draggable={false}
+                          title={
+                            column.shared
+                              ? [
+                                  `${page.fmt.time(item.startsAt)}–${page.fmt.time(item.endsAt)}`,
+                                  item.customerName,
+                                  item.services.join(" + "),
+                                  item.staffName,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")
+                              : undefined
+                          }
                           // Rendez-vous confirmé : on peut le faire glisser (heure, membre).
                           {...(item.status === "confirmed"
                             ? {
@@ -1188,14 +1233,23 @@ export default async function AgendaPage({
                                 "data-drag-end": minutesOf(item.endsAt),
                               }
                             : {})}
-                          className={`group/appt @container absolute z-10 overflow-hidden rounded-lg border-l-4 [-webkit-touch-callout:none] ${item.status === "confirmed" ? "cursor-grab active:cursor-grabbing" : ""} ${place.lanes > 2 ? "px-1" : "px-2"} py-1 text-[0.8125rem] leading-tight shadow-[0_1px_2px_rgba(15,24,48,.06)] transition hover:z-20 hover:shadow-[0_8px_20px_-10px_rgba(15,24,48,.35)] ${
+                          className={`group/appt @container absolute z-10 overflow-hidden rounded-lg border-l-4 [-webkit-touch-callout:none] ${item.status === "confirmed" ? "cursor-grab active:cursor-grabbing" : ""} ${place.lanes > 2 && !column.shared ? "px-1" : "px-2"} ${column.shared && place.lane > 0 ? "z-[11] ring-1 ring-white" : ""} py-1 text-[0.8125rem] leading-tight shadow-[0_1px_2px_rgba(15,24,48,.06)] transition hover:z-20 hover:shadow-[0_8px_20px_-10px_rgba(15,24,48,.35)] ${
                             item.status === "no_show" ? NO_SHOW_CLASS : ""
                           }`}
                           style={{
                             top: from + 1,
                             height: size - 2,
-                            left: `calc(${(place.lane / place.lanes) * 100}% + 3px)`,
-                            width: `calc(${100 / place.lanes}% - 6px)`,
+                            // Colonne partagée : rendez-vous en cascade (le suivant décalé et par-dessus)
+                            // plutôt qu'en bandes étroites : le nom du premier reste lisible en haut.
+                            ...(column.shared
+                              ? {
+                                  left: `calc(${place.lane * CASCADE}% + 3px)`,
+                                  width: `calc(${100 - place.lane * CASCADE}% - 6px)`,
+                                }
+                              : {
+                                  left: `calc(${(place.lane / place.lanes) * 100}% + 3px)`,
+                                  width: `calc(${100 / place.lanes}% - 6px)`,
+                                }),
                             borderLeftColor: item.staffColor ?? DEFAULT_COLOR,
                             backgroundColor: tints.get(item.id),
                           }}
@@ -1222,7 +1276,23 @@ export default async function AgendaPage({
                           )}
                           {/* Prénom, puis la prestation : en entier dès qu'elle tient dans la place
                               restante, sinon en initiales (« MR » pour « Massage relaxant »). */}
-                          {item.services.length > 0 && !tall ? (
+                          {column.shared ? (
+                            // Semaine, toute l'équipe : prénom en entier sur sa ligne, puis avec qui
+                            // et la prestation écrite (jamais en sigles) ; le détail au survol.
+                            <>
+                              <span className={`block truncate ${nameClass}`}>
+                                {place.lane > 0 ? item.customerName.split(/\s+/)[0] : item.customerName}
+                              </span>
+                              {size >= 34 && (
+                                <span className="block truncate text-[0.75rem] text-ink-soft">
+                                  <span className="font-semibold text-night/80">
+                                    {item.staffName.split(/\s+/)[0]}
+                                  </span>
+                                  {item.services.length > 0 && ` · ${item.services.join(" + ")}`}
+                                </span>
+                              )}
+                            </>
+                          ) : item.services.length > 0 && !tall ? (
                             <AppointmentLabel
                               name={place.lanes > 1 ? item.customerName.split(/\s+/)[0] : item.customerName}
                               firstName={item.customerName.split(/\s+/)[0]}
@@ -1236,7 +1306,7 @@ export default async function AgendaPage({
                               {place.lanes > 1 ? item.customerName.split(/\s+/)[0] : item.customerName}
                             </span>
                           )}
-                          {item.services.length > 0 && tall && (
+                          {!column.shared && item.services.length > 0 && tall && (
                             <ServiceLabel
                               full={item.services.join(" + ")}
                               initials={item.services.map(serviceInitials).join("+")}
@@ -1307,6 +1377,7 @@ export default async function AgendaPage({
       closed: closedOf(day),
       // Un seul membre affiché : le nouveau rendez-vous est pour lui.
       slot: { date: day, staffId: ownStaff ?? (selected?.size === 1 ? [...selected][0] : null) },
+      shared: !ownStaff && selected?.size !== 1 && staff.length > 1,
     }));
     return (
       <div className="flex flex-col gap-5">
@@ -1361,8 +1432,20 @@ export default async function AgendaPage({
                           className="flex min-h-11 items-center gap-3 px-4 py-2 text-[0.9375rem] text-ink-soft hover:bg-mist-50"
                         >
                           <span aria-hidden="true" className="h-6 w-1 shrink-0 rounded-full bg-[#d5d9e2]" />
-                          {t(`timeOff.${off.kind}`)}
-                          {off.staffName ? ` · ${off.staffName}` : ""}
+                          <span className="min-w-0 flex-1 truncate">
+                            {t(`timeOff.${off.kind}`)}
+                            {off.staffName ? ` · ${off.staffName}` : ""}
+                          </span>
+                          {/* Heures de l'absence ce jour-là (rien si elle couvre toute la journée). */}
+                          {(utcToLocal(off.startsAt, tz).date === day ||
+                            utcToLocal(new Date(off.endsAt.getTime() - 1), tz).date === day) && (
+                            <span className="shrink-0 text-sm tabular-nums">
+                              {utcToLocal(off.startsAt, tz).date === day ? page.fmt.time(off.startsAt) : ""}–
+                              {utcToLocal(new Date(off.endsAt.getTime() - 1), tz).date === day
+                                ? page.fmt.time(off.endsAt)
+                                : ""}
+                            </span>
+                          )}
                         </Link>
                       </li>
                     ))}
