@@ -69,7 +69,7 @@ export default async function TradePage({ params }: PageProps<"/[locale]/metiers
   const ctaLabel = !data.salesOpen
     ? tHome("plans.callback")
     : data.trialDays > 0
-      ? tHome("hero.ctaTrial")
+      ? tHome("hero.ctaTrial", { days: data.trialDays })
       : tHome("cta");
   const key = trade.key;
   const name = t(`items.${key}.name`);

@@ -1,7 +1,7 @@
 {
   "metadata": {
     "title": "{product} : votre activité, un seul outil",
-    "description": "Votre site pro clé en main, que vous modifiez vous-même : réservation en ligne 24 h/24, rappels automatiques et acomptes si votre activité en a besoin."
+    "description": "Le site et la réservation en ligne des instituts de beauté et du bien-être : site créé pour vous, réservation 24 h/24, rappels automatiques et acomptes."
   },
   "platformErrors": {
     "notFoundTitle": "Page introuvable",
@@ -63,19 +63,22 @@
     },
     "cta": "Créer mon site",
     "hero": {
-      "badge": "Site web + réservation en ligne",
-      "title": "Plus de clients,",
-      "titleAccent": "moins de gestion.",
-      "subtitle": "Nous créons votre site professionnel, clé en main. Vos clients réservent seuls, et vous gérez tout depuis votre téléphone.",
-      "ctaTrial": "Essayer gratuitement",
-      "trialNote": "{days, plural, =30 {1 mois d'essai gratuit} =60 {2 mois d'essai gratuit} one {# jour gratuit} other {# jours gratuits}} · carte bancaire demandée, rien n'est prélevé pendant l'essai · annulable avant la fin, sans frais.",
+      "badge": "Pour les instituts de beauté et le bien-être",
+      "title": "Vos clientes réservent seules.",
+      "titleAccent": "Vous, vous prenez soin d'elles.",
+      "subtitle": "Notre équipe crée votre site à votre image. Vos clientes réservent 24 h/24, reçoivent un rappel la veille, et vous gérez tout depuis votre téléphone.",
+      "ctaTrial": "{days, plural, =30 {Essayer 1 mois gratuitement} =60 {Essayer 2 mois gratuitement} one {Essayer # jour gratuitement} other {Essayer # jours gratuitement}}",
+      "trialNote": "{days, plural, =30 {1 mois offert} =60 {2 mois offerts} one {# jour offert} other {# jours offerts}} · sans engagement · carte demandée, rien n'est prélevé pendant l'essai.",
       "offer": "Dès {price} {display} par mois",
       "offerTtc": "soit {price} TTC",
       "goLive": "{days, plural, =0 {} one {Site en ligne en # jour ouvré} other {Site en ligne en # jours ouvrés}}",
-      "demo": "Voir la démonstration",
+      "demo": "Voir un vrai site exemple",
       "pricing": "Voir les tarifs",
-      "points": ["Hébergement et sécurité inclus", "Assistance humaine sur WhatsApp"],
-      "pointChatbot": "Un assistant IA répond à vos clients, jour et nuit",
+      "points": [
+        "Votre site créé pour vous, sans rien de technique à faire",
+        "Assistance humaine sur WhatsApp"
+      ],
+      "pointChatbot": "Un assistant IA répond à vos clientes, jour et nuit",
       "visualAlt": "Aperçu de l'espace de gestion sur téléphone : rendez-vous du jour (données d'exemple)",
       "float": {
         "bookingTitle": "Nouvelle réservation",
@@ -103,9 +106,9 @@
           "name": "Réservation",
           "short": "Rendez-vous, prestations, planning et paiements",
           "badge": "Solution Réservation",
-          "title": "Simplifiez vos rendez-vous.",
-          "titleAccent": "Gagnez du temps.",
-          "text": "Un site où vos clients réservent seuls, et un espace simple pour gérer tout le reste.",
+          "title": "Moins de téléphone,",
+          "titleAccent": "plus de rendez-vous.",
+          "text": "Vos clientes réservent sur votre site, même le soir et le dimanche. Rappels, acomptes et fichier clientes se gèrent tout seuls.",
           "floating": {
             "title": "Rappels automatiques",
             "text": "E-mail inclus, SMS en option"
@@ -146,28 +149,28 @@
           },
           "strip": [
             {
-              "title": "Réservation en ligne 24 h/24",
-              "text": "Vos clients réservent seuls, même le soir et le dimanche."
+              "title": "Réservation en ligne 24 h/24",
+              "text": "Vos clientes choisissent leur soin et leur créneau, même quand l'institut est fermé."
             },
             {
-              "title": "Rappels automatiques",
-              "text": "Vos clients reçoivent un rappel avant leur rendez-vous : moins d'oublis, moins de places perdues."
+              "title": "Moins d'oublis",
+              "text": "Un rappel part automatiquement avant chaque rendez-vous : moins de places perdues."
             },
             {
-              "title": "Acomptes et paiements en ligne",
-              "text": "Moins de rendez-vous manqués, l'argent arrive sur votre compte."
+              "title": "Acomptes contre les absences",
+              "text": "Un acompte à la réservation : les rendez-vous non honorés deviennent rares."
             },
             {
-              "title": "Agenda d'équipe",
-              "text": "Vos rendez-vous et ceux de vos collaborateurs, sur ordinateur et téléphone."
+              "title": "Agenda de toute l'équipe",
+              "text": "Vos rendez-vous et ceux de vos collaboratrices, sur téléphone et ordinateur."
             },
             {
-              "title": "Fichier clients",
-              "text": "L'historique et les notes de chaque client."
+              "title": "Fichier clientes",
+              "text": "L'historique, les soins et les notes de chaque cliente, à portée de main."
             },
             {
-              "title": "Statistiques",
-              "text": "Chiffre d'affaires et réservations en un coup d'œil."
+              "title": "Votre activité en chiffres",
+              "text": "Chiffre d'affaires et réservations, en un coup d'œil."
             }
           ],
           "mock": {
@@ -181,19 +184,10 @@
           },
           "targets": {
             "beauty": "Instituts de beauté",
-            "hair": "Coiffeurs et barbiers",
-            "wellness": "Bien-être",
-            "garage": "Garages",
-            "craft": "Artisans",
-            "consulting": "Consultants",
-            "events": "Événementiel",
-            "artists": "Artistes",
-            "lessons": "Cours particuliers",
-            "liberal": "Professions libérales",
-            "coaching": "Coachs",
-            "photo": "Photographes"
+            "wellness": "Spas et bien-être",
+            "hair": "Coiffeurs et barbiers"
           },
-          "targetsTitle": "Pensé pour votre métier"
+          "targetsTitle": "Pensé pour les métiers de la beauté et du bien-être"
         },
         "commerce": {
           "name": "Commerce",
@@ -549,7 +543,6 @@
         "next": "Pack suivant",
         "goTo": "Voir le pack"
       },
-      "withNextPlan": "Avec le pack {plan} : {items}.",
       "showAllCount": "{count, plural, one {+ # autre fonction} other {+ # autres fonctions}}"
     },
     "grid": {
@@ -887,11 +880,11 @@
         },
         "create": {
           "title": "Nous créons votre site",
-          "text": "Envoyez-nous vos photos, vos prestations et vos horaires : votre site est en ligne {days, plural, =0 {en quelques jours} one {en # jour ouvré} other {en # jours ouvrés}}."
+          "text": "Envoyez-nous vos photos, vos soins et vos horaires : votre site est en ligne {days, plural, =0 {en quelques jours} one {en # jour ouvré} other {en # jours ouvrés}}."
         },
         "book": {
           "title": "Votre site est en ligne",
-          "text": "Vos clients vous trouvent, vous contactent ou réservent en ligne, et vous gérez tout depuis votre téléphone."
+          "text": "Vos clientes vous trouvent et réservent en ligne, et vous gérez tout depuis votre téléphone."
         }
       }
     },
@@ -904,15 +897,27 @@
     },
     "example": {
       "badge": "Exemple de site",
-      "title": "Un site à votre image,",
+      "title": "Un site à l'image de votre institut,",
       "titleAccent": "qui donne envie de réserver.",
-      "text": "Vos prestations, vos photos, vos avis et la réservation en ligne : nous créons tout pour vous, dans un design qui vous ressemble.",
+      "text": "Vos soins, vos photos, vos avis et la réservation en ligne : notre équipe crée tout pour vous, dans un design qui vous ressemble.",
       "alt": "Exemple de site d'un institut de beauté, sur ordinateur et téléphone : prestations, photos, avis clients et bouton de réservation en ligne"
     },
     "growth": {
       "title": "Tout pour faire grandir",
       "titleAccent": "votre activité.",
-      "text": "Vous modifiez votre site vous-même, et vous faites revenir vos clients."
+      "text": "Vous gardez la main sur votre site, et vous faites revenir vos clientes.",
+      "tiles": {
+        "catalog": "Soins et prix à jour",
+        "photos": "Vos plus belles photos",
+        "logo": "Vos couleurs et votre logo",
+        "texts": "Vos textes, modifiables",
+        "hours": "Horaires et congés",
+        "testimonials": "Les avis de vos clientes",
+        "promotions": "Promos et codes promo",
+        "marketing": "Clientes qui reviennent",
+        "reviews": "Plus d'avis Google",
+        "dataExport": "Vos données, à vous"
+      }
     },
     "selfService": {
       "badge": "Votre site, en autonomie",
@@ -1080,14 +1085,18 @@
         "data": {
           "q": "Mes données m'appartiennent-elles ?",
           "a": "Oui. {exportPlan, select, none {Vous téléchargez vous-même en un clic, depuis votre espace, votre fichier clients, vos rendez-vous et vos paiements, y compris si vous quittez {product}.} other {Dès le pack {exportPlan}, vous téléchargez vous-même en un clic, depuis votre espace, votre fichier clients, vos rendez-vous et vos paiements. Sur les autres packs, ils vous sont remis sur simple demande, y compris si vous quittez {product}.}}"
+        },
+        "tech": {
+          "q": "Je ne suis pas à l'aise avec l'informatique : est-ce pour moi ?",
+          "a": "Oui. Notre équipe crée votre site pour vous à partir de vos photos, de vos soins et de vos horaires. Ensuite, tout se gère depuis votre téléphone, et une vraie personne vous aide si besoin."
         }
       },
       "more": "{count, plural, one {Voir # autre question} other {Voir les # autres questions}}",
       "less": "Masquer les autres questions"
     },
     "final": {
-      "title": "Prêt à lancer votre site ?",
-      "text": "Nous créons votre site à votre image, puis vous le gérez vous-même, sans compétence technique.",
+      "title": "Et si vos clientes réservaient en ligne dès la semaine prochaine ?",
+      "text": "Notre équipe crée votre site à l'image de votre institut. Vous n'avez rien de technique à faire.",
       "cta": "Créer mon site",
       "noCommitment": "Sans engagement : résiliable chaque mois",
       "updates": "Mises à jour et maintenance incluses",
@@ -1128,8 +1137,8 @@
     },
     "showcase": {
       "badge": "Ils nous font confiance",
-      "title": "Des professionnels",
-      "titleAccent": "comme vous.",
+      "title": "Des instituts",
+      "titleAccent": "comme le vôtre.",
       "visit": "Voir le site de {name}",
       "allReviews": "Voir tous les avis"
     },
@@ -1150,9 +1159,17 @@
     },
     "sampleData": "Exemple : données fictives",
     "activities": {
-      "title": "Vous vendez aussi des produits ou des formations ?",
-      "text": "Votre site les présente aussi, sans supplément. Hébergement, maintenance et mises à jour sont inclus."
-    }
+      "title": "Vous vendez aussi des produits de soin ?",
+      "text": "Votre site les présente et les vend aussi, sans supplément. Hébergement, maintenance et mises à jour sont inclus."
+    },
+    "guarantees": {
+      "title": "Nos engagements",
+      "creation": "Votre site créé par notre équipe",
+      "noCommitment": "Sans engagement, résiliable chaque mois",
+      "data": "Vos données exportables à tout moment",
+      "support": "Une vraie personne pour vous aider, sur WhatsApp"
+    },
+    "stickyCta": "Essayer gratuitement"
   },
   "site": {
     "chat": {
