@@ -1397,7 +1397,7 @@
       "data": "Données collectées",
       "dataText": "Lors d'une réservation : vos nom, prénom, adresse e-mail, numéro de téléphone, votre date d'anniversaire si vous la donnez (jour et mois) et, le cas échéant, votre message, ainsi que l'historique de vos rendez-vous et votre fidélité. Lors d'un achat (carte cadeau, boutique) : les nom et coordonnées de l'acheteur, du bénéficiaire et l'adresse de livraison s'il y a lieu. Pour l'espace client : votre e-mail ou numéro, utilisé seulement pour vous connecter. Si vous posez une question à l'assistant du site, votre message est traité pour y répondre, puis n'est pas conservé.",
       "purpose": "Utilisation",
-      "purposeText": "Ces données servent à gérer vos rendez-vous (confirmation, rappel, modification ou annulation), vos achats et vos avantages (fidélité, carte cadeau). Elles ne sont jamais vendues. Les offres commerciales ne vous sont envoyées qu'avec votre accord, et chacune contient un lien pour ne plus en recevoir.",
+      "purposeText": "Ces données servent à gérer vos rendez-vous (confirmation, rappel, modification ou annulation), vos achats et vos avantages (fidélité, carte cadeau). Elles ne sont jamais vendues. En tant que client, vous pouvez recevoir les offres de l'établissement sur ses propres prestations, sauf si vous l'avez refusé ; chacune contient un lien pour ne plus en recevoir.",
       "processor": "Sous-traitant",
       "processorText": "Le site et les réservations sont gérés par le service {product}, qui agit pour le compte de l'établissement. Les paiements sont traités par Stripe, les e-mails et SMS sont envoyés par Brevo, les questions posées à l'assistant du site, et le texte des documents que l'établissement fait ranger automatiquement, sont traités par Anthropic (États-Unis, avec les garanties prévues par le RGPD). La carte du plan d'accès est fournie par OpenStreetMap.",
       "retention": "Durée de conservation",
@@ -3311,7 +3311,7 @@
       "note": "Un message pour l'établissement ?",
       "beneficiary": "Ce rendez-vous est pour quelqu'un d'autre ?",
       "beneficiaryHint": "Indiquez son prénom (facultatif).",
-      "marketingConsent": "Je souhaite recevoir les offres de {name} par e-mail et SMS (désinscription en un clic à tout moment).",
+      "marketingConsent": "Recevoir les offres de {name} par e-mail et SMS (désinscription en un clic à tout moment).",
       "privacy": "Vos données servent à gérer vos rendez-vous. Elles ne sont jamais vendues.",
       "privacyLink": "En savoir plus",
       "summary": "Récapitulatif",
@@ -4037,8 +4037,8 @@
         },
         "previewTitle": "Aperçu des premières lignes",
         "birthdayNote": "Seuls le jour et le mois de l'anniversaire sont gardés, jamais l'année.",
-        "consent": "Ces clients ont accepté de recevoir mes offres par e-mail et SMS",
-        "consentHint": "Cochez seulement si c'est vrai. Sinon, ils ne recevront que les messages liés à leurs rendez-vous (confirmations, rappels).",
+        "consent": "Ces clients reçoivent mes offres par e-mail et SMS",
+        "consentHint": "Cochée par défaut : prévenez vos clients qu'ils recevront vos offres ; ils peuvent se désinscrire en un clic dans chaque e-mail. Décochez si vous ne voulez pas leur en envoyer.",
         "submit": "{count, plural, one {Importer # client} other {Importer # clients}}",
         "progress": "Import en cours… {done} sur {total}",
         "doneTitle": "Import terminé",
@@ -4137,8 +4137,8 @@
           "bounce": "adresse e-mail invalide",
           "complaint": "signalé comme indésirable"
         },
-        "field": "A accepté de recevoir mes offres par e-mail et SMS",
-        "fieldHint": "Cochez seulement si la cliente vous l'a dit : la date est gardée dans sa fiche, comme preuve. Décochez si elle ne veut plus en recevoir."
+        "field": "Reçoit mes offres par e-mail et SMS",
+        "fieldHint": "Cochée par défaut : vos clients reçoivent vos offres et peuvent se désinscrire en un clic dans chaque e-mail. Décochez si le client ne veut pas en recevoir."
       },
       "consentLink": "Accord pour les offres",
       "consentBulk": {
@@ -7271,7 +7271,7 @@
       "until": "Jusqu'au",
       "book": "Réserver",
       "giftCard": "Offrir une carte cadeau",
-      "why": "Vous recevez cet e-mail car vous avez accepté de recevoir les offres de {business}.",
+      "why": "Vous recevez cet e-mail car vous êtes client de {business}.",
       "unsubscribe": "Se désinscrire",
       "testSubject": "[Test] {subject}"
     }
