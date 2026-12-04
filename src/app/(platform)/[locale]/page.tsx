@@ -141,6 +141,7 @@ const TARGET_ICONS: Record<string, typeof CheckLine> = {
   liberal: ScaleLine,
   coaching: AwardLine,
   photo: CameraLine,
+  others: BriefcaseLine,
   shops: StoreLine,
   makers: PaletteLine,
   food: ForkKnifeLine,
@@ -620,14 +621,16 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                     {Object.entries(t.raw(`solutions.items.${code}.targets`) as Record<string, string>).map(
                       ([key, label]) => {
                         const Icon = TARGET_ICONS[key] ?? CheckLine;
-                        const trade = TRADE_PAGES.find((item) => item.key === key);
+                        // « Et d'autres métiers » : la liste de toutes les pages métier.
+                        const trade =
+                          key === "others" ? { slug: "" } : TRADE_PAGES.find((item) => item.key === key);
                         const chip =
                           "inline-flex min-h-11 items-center gap-2 rounded-full border border-hairline bg-white px-4 text-mk-small font-medium text-night shadow-[0_6px_16px_-12px_rgba(15,24,48,.35)]";
                         return (
                           <li key={key}>
                             {trade ? (
                               <Link
-                                href={`/metiers/${trade.slug}`}
+                                href={trade.slug ? `/metiers/${trade.slug}` : "/metiers"}
                                 className={`${chip} transition hover:border-violet/40 hover:text-violet`}
                               >
                                 <Icon className="size-4 text-coral" />
