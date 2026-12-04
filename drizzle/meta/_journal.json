@@ -904,6 +904,13 @@
       "when": 1796398746601,
       "tag": "0128_customer_civility",
       "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1796399629778,
+      "tag": "0129_private_business_isolation",
+      "breakpoints": true
     }
   ]
 }
