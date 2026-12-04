@@ -1198,7 +1198,10 @@
       "contactHint": "Vous pouvez aussi nous joindre au {contact}.",
       "book": "Réserver : {service}",
       "disclaimer": "Assistant automatique : les réponses peuvent contenir des erreurs. Ne partagez pas d'informations personnelles.",
-      "networkError": "La connexion a été interrompue. Vérifiez votre réseau puis renvoyez votre question."
+      "networkError": "La connexion a été interrompue. Vérifiez votre réseau puis renvoyez votre question.",
+      "chooseBusiness": "Bonjour ! Pour quel établissement avez-vous une question ?",
+      "withBusiness": "Vos questions concernent : {name}.",
+      "changeBusiness": "Changer"
     },
     "account": {
       "title": "Mes rendez-vous",
