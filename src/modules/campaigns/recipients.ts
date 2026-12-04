@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { CAMPAIGN_AUDIENCE } from "@/config/campaigns";
 import type { Transaction } from "@/db/client";
 import { customers, type CampaignAudience } from "@/db/schema";
@@ -34,6 +34,9 @@ function audienceSql(
       return activity.segments.new;
     case "inactive":
       return activity.inactiveSinceMonths(audience.inactiveMonths ?? CAMPAIGN_AUDIENCE.defaultInactiveMonths);
+    case "selected":
+      // Clientes cochées dans la liste ; aucune cochée : personne.
+      return audience.customerIds?.length ? inArray(customers.id, audience.customerIds) : sql`false`;
     default:
       return undefined;
   }

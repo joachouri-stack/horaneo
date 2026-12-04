@@ -35,7 +35,7 @@ import {
   customerConsentEvents,
   campaignRecipients,
 } from "@/db/schema";
-import { setMarketingConsent } from "./consent";
+import { hasMarketingConsent, setMarketingConsent } from "./consent";
 import { pickLocalized, type Locale } from "@/i18n/locales";
 import { AppError } from "@/modules/errors";
 import { normalizePhone } from "@/modules/phone";
@@ -227,6 +227,8 @@ export async function customerDirectory(
       phone: customers.phone,
       email: customers.email,
       blocked: sql<boolean>`${customers.blockedAt} is not null`,
+      // Joignable par e-mail pour les offres (campagnes) : adresse, accord, pas bloqué.
+      reachable: sql<boolean>`(nullif(trim(${customers.email}), '') is not null and ${customers.blockedAt} is null and coalesce(${hasMarketingConsent}, false))`,
       visits,
       spentCents: sql<number>`coalesce(${stats.spentCents}, 0)`,
       lastVisit: stats.lastVisit,

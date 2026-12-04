@@ -18,8 +18,12 @@ export type CampaignDraft = {
   buttonUrl: string;
   offer: string;
   firstNameFallback: string;
-  segment: "all" | "loyal" | "new" | "inactive";
+  segment: "all" | "loyal" | "new" | "inactive" | "selected";
   inactiveMonths: number;
+  /** Clientes cochées dans la liste Clients (groupe « selected »). */
+  customerIds: string[];
+  /** Parmi elles, celles qui recevront l'e-mail (joignables), à cet instant. */
+  selectedCount: number;
 };
 
 export type CampaignChoices = {
@@ -65,13 +69,24 @@ export function CampaignEditor({
 }) {
   const t = useTranslations("manager.campaigns.editor");
   const [subject, setSubject] = useState(draft?.subject ?? "");
-  const [body, setBody] = useState(draft?.body ?? t("bodyDefault", { token: TOKEN }));
+  // Brouillon créé depuis la liste Clients : texte encore vide, on propose le début habituel.
+  const [body, setBody] = useState(draft?.body || t("bodyDefault", { token: TOKEN }));
   const [offer, setOffer] = useState(draft?.offer ?? "");
   const [image, setImage] = useState(draft?.imageAssetId ?? "");
   const [segment, setSegment] = useState(draft?.segment ?? "all");
   const [months, setMonths] = useState(draft?.inactiveMonths ?? choices.defaultMonths);
   const countOf = (key: CampaignDraft["segment"]) =>
-    key === "inactive" ? (choices.audience.inactive[months] ?? 0) : choices.audience[key];
+    key === "selected"
+      ? (draft?.selectedCount ?? 0)
+      : key === "inactive"
+        ? (choices.audience.inactive[months] ?? 0)
+        : choices.audience[key];
+  // Clientes cochées dans la liste : ce choix d'abord, tant qu'il y en a.
+  const selectedIds = draft?.customerIds ?? [];
+  const segments = [
+    ...(selectedIds.length > 0 ? (["selected"] as const) : []),
+    ...(["all", "loyal", "new", "inactive"] as const),
+  ];
   const total = countOf(segment);
   const subjectRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
@@ -297,7 +312,7 @@ export function CampaignEditor({
         </h2>
         <p className="text-sm text-ink-soft">{t("audienceHint")}</p>
         <div className="space-y-2">
-          {(["all", "loyal", "new", "inactive"] as const).map((key) => (
+          {segments.map((key) => (
             <label key={key} className={choice}>
               <input
                 type="radio"
@@ -307,13 +322,24 @@ export function CampaignEditor({
                 onChange={() => setSegment(key)}
                 className="h-5 w-5 accent-navy"
               />
-              <span className="flex-1">{t(`segment.${key}`)}</span>
+              <span className="flex-1">
+                {key === "selected"
+                  ? t("segment.selected", { count: selectedIds.length })
+                  : t(`segment.${key}`)}
+              </span>
               <span className="shrink-0 text-sm text-ink-soft tabular-nums">
                 {t("segmentCount", { count: countOf(key) })}
               </span>
             </label>
           ))}
         </div>
+        {segment === "selected" &&
+          selectedIds.map((id) => <input key={id} type="hidden" name="customerIds" value={id} />)}
+        {segment === "selected" && selectedIds.length > countOf("selected") && (
+          <p className="text-sm text-ink-soft">
+            {t("selectedSkipped", { count: selectedIds.length - countOf("selected") })}
+          </p>
+        )}
         {segment === "inactive" && (
           <div className="max-w-xs">
             <label htmlFor="campaign-months" className={ui.label}>

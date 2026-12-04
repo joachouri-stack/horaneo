@@ -24,7 +24,12 @@ import { withPlatform } from "@/db/access";
 import { z } from "zod";
 import { canAccess } from "@/modules/team/access";
 import { setWinback } from "@/modules/promo/winback";
-import { deleteCampaignDraft, queueCampaignTest, saveCampaignDraft } from "@/modules/campaigns/campaigns";
+import {
+  deleteCampaignDraft,
+  queueCampaignTest,
+  saveCampaignDraft,
+  startCampaignForCustomers,
+} from "@/modules/campaigns/campaigns";
 import { cancelScheduledCampaign, scheduleCampaign } from "@/modules/campaigns/sending";
 import { bulkGrantConsent } from "@/modules/customers/consent";
 import { importCustomers, type importCustomersInput } from "@/modules/customers/import";
@@ -605,12 +610,30 @@ export async function saveCampaignAction(
           firstNameFallback: form.optional(data, "firstNameFallback"),
           segment: (form.optional(data, "segment") ?? "all") as "all",
           inactiveMonths: form.optional(data, "inactiveMonths"),
+          customerIds: data.getAll("customerIds").map(String),
         },
         id,
         userId,
       ),
   );
   if (result.ok && !id)
+    redirect({
+      href: `/espace/${tenantId}/plus/campagnes/${(result.data as { id: string }).id}`,
+      locale: resolveLocale(await getLocale()),
+    });
+  return result;
+}
+
+/** Liste Clientes : écrit une campagne aux clientes cochées (brouillon, puis l'éditeur). */
+export async function startCampaignForCustomersAction(
+  _previous: Previous,
+  data: FormData,
+): Promise<ActionResult<unknown>> {
+  const tenantId = tenantIdOf(data);
+  const result = await managerMutation(tenantId, "marketing", "campaign.created", (tx, { userId }) =>
+    startCampaignForCustomers(tx, tenantId, { customerIds: data.getAll("customerIds").map(String) }, userId),
+  );
+  if (result.ok)
     redirect({
       href: `/espace/${tenantId}/plus/campagnes/${(result.data as { id: string }).id}`,
       locale: resolveLocale(await getLocale()),
