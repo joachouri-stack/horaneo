@@ -78,6 +78,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
       "campaign_daily_cap",
       "brevo_monthly_emails",
       "brevo_warning_percent",
+      "campaign_max_per_day",
       "go_live_delay_days",
       "trial_days",
       "referral_reward_months",
@@ -546,6 +547,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
               <div className="grid gap-4 sm:grid-cols-2">
                 {field("campaign_monthly_cap", "number", t("campaignMonthlyHint"))}
                 {field("campaign_daily_cap", "number", t("campaignDailyHint"))}
+                {field("campaign_max_per_day", "number", t("campaignMaxPerDayHint"))}
                 {field("brevo_monthly_emails", "number", t("brevoPlanHint"))}
                 {field("brevo_warning_percent", "number", t("brevoWarningHint"))}
               </div>

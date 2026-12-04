@@ -45,6 +45,8 @@ export type AppErrorCode =
   | "campaign_not_draft"
   | "campaign_already_started"
   | "campaign_over_cap"
+  | "campaign_daily_limit"
+  | "campaigns_suspended"
   | "quota_reached"
   | "last_free_plan"
   | "twin_rule"

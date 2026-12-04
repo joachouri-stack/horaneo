@@ -15,7 +15,14 @@ import { utcToLocal } from "@/modules/booking/time";
 import { getCampaign } from "@/modules/campaigns/campaigns";
 import { campaignSendPlan, platformDailyAllowance, tenantAllowance } from "@/modules/campaigns/quota";
 import { campaignProgress } from "@/modules/campaigns/sending";
-import { cancelCampaignAction, deleteCampaignAction, sendCampaignTestAction } from "../../../actions";
+import { campaignStats, campaignsSuspension } from "@/modules/campaigns/tracking";
+import { CampaignStatsRow } from "@/components/manager/campaigns/CampaignStatsRow";
+import {
+  cancelCampaignAction,
+  deleteCampaignAction,
+  duplicateCampaignAction,
+  sendCampaignTestAction,
+} from "../../../actions";
 
 /**
  * Une campagne : l'éditeur (brouillon), l'aperçu sur téléphone et sur ordinateur, et
@@ -27,11 +34,12 @@ export default async function CampaignPage({
   const page = await managerPage(params, "marketing");
   if (!page.tenant.features.emailCampaigns) notFound();
   const { campaignId } = await params;
-  const [t, tPreview, tRecipients, tSend] = await Promise.all([
+  const [t, tPreview, tRecipients, tSend, tStats] = await Promise.all([
     getTranslations("manager.campaigns"),
     getTranslations("manager.campaigns.preview"),
     getTranslations("manager.campaigns.recipients"),
     getTranslations("manager.campaigns.send"),
+    getTranslations("manager.campaigns.stats"),
   ]);
   const campaign = await page.db((tx) => getCampaign(tx, page.tenantId, campaignId));
   if (!campaign) notFound();
@@ -39,36 +47,40 @@ export default async function CampaignPage({
   const draft = campaign.status === "draft";
   const now = new Date();
   // L'une après l'autre : elles partagent la connexion de la transaction.
-  const { choices, preview, recipients, progress, plans, waiting } = await page.db(async (tx) => {
-    const recipients = draft ? await recipientsPreview(tx, campaign) : null;
-    return {
-      choices: await editorChoices(
-        tx,
-        page.tenantId,
-        page.businessId,
-        page.locale,
-        page.tenant.timezone,
-        Boolean(page.tenant.features.giftCards),
-      ),
-      preview: await previewCampaign(tx, page.tenantId, campaign, sampleName),
-      recipients,
-      progress: draft ? null : await campaignProgress(tx, page.tenantId, campaign.id),
-      // Plafonds : la gérante voit avant d'envoyer si la campagne devra être étalée.
-      plans: recipients
-        ? {
-            now: await campaignSendPlan(tx, page.tenantId, recipients.count, true, now),
-            later: await campaignSendPlan(tx, page.tenantId, recipients.count, false, now),
-          }
-        : null,
-      waiting:
-        campaign.status === "sending"
+  const { choices, preview, recipients, progress, plans, waiting, stats, suspension } = await page.db(
+    async (tx) => {
+      const recipients = draft ? await recipientsPreview(tx, campaign) : null;
+      return {
+        choices: await editorChoices(
+          tx,
+          page.tenantId,
+          page.businessId,
+          page.locale,
+          page.tenant.timezone,
+          Boolean(page.tenant.features.giftCards),
+        ),
+        preview: await previewCampaign(tx, page.tenantId, campaign, sampleName),
+        recipients,
+        progress: draft ? null : await campaignProgress(tx, page.tenantId, campaign.id),
+        stats: draft ? null : (await campaignStats(tx, [campaign.id])).get(campaign.id),
+        suspension: await campaignsSuspension(tx, page.tenantId),
+        // Plafonds : la gérante voit avant d'envoyer si la campagne devra être étalée.
+        plans: recipients
           ? {
-              tenant: await tenantAllowance(tx, page.tenantId, now),
-              daily: await platformDailyAllowance(tx, now),
+              now: await campaignSendPlan(tx, page.tenantId, recipients.count, true, now),
+              later: await campaignSendPlan(tx, page.tenantId, recipients.count, false, now),
             }
           : null,
-    };
-  });
+        waiting:
+          campaign.status === "sending"
+            ? {
+                tenant: await tenantAllowance(tx, page.tenantId, now),
+                daily: await platformDailyAllowance(tx, now),
+              }
+            : null,
+      };
+    },
+  );
   const today = utcToLocal(now, page.tenant.timezone).date;
 
   return (
@@ -159,23 +171,49 @@ export default async function CampaignPage({
                 })}
               </p>
             )}
-            {progress && progress.total > 0 && campaign.status !== "scheduled" && (
-              <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {(["sent", "skipped", "failed", "bounced", "complained", "unsubscribed"] as const)
-                  .filter((key) => key === "sent" || (progress[key] ?? 0) > 0)
-                  .map((key) => (
-                    <div key={key} className="rounded-xl bg-mist-50 px-3 py-2">
-                      <dt className="text-[0.8125rem] text-ink-soft">{tSend(`results.${key}`)}</dt>
-                      <dd className="font-display text-[1.25rem] font-semibold text-night tabular-nums">
-                        {progress[key] ?? 0}
-                      </dd>
-                    </div>
-                  ))}
-              </dl>
+            {campaign.status === "cancelled" && (
+              <p className="text-[1.05rem] font-medium text-night">{tSend("stopped")}</p>
+            )}
+            {suspension && (campaign.status === "sending" || campaign.status === "scheduled") && (
+              <div role="status" className="rounded-xl border border-danger-line bg-danger-soft px-3 py-2">
+                <p className="font-medium text-night">{t("suspended.title")}</p>
+                <p className="mt-1 text-sm text-ink">{t(`suspended.${suspension.reason}`)}</p>
+              </div>
+            )}
+            {stats && progress && progress.total > 0 && campaign.status !== "scheduled" && (
+              <div className="space-y-2">
+                <h3 className="font-medium text-night">{tStats("title")}</h3>
+                <CampaignStatsRow stats={stats} locale={page.locale} />
+                <p className="text-sm text-ink-soft">
+                  {tStats("waiting")} {tStats("openedNote")}
+                </p>
+                {/* Adresses écartées, en échec ou invalides : seulement s'il y en a. */}
+                {(["skipped", "failed", "bounced", "complained"] as const).some(
+                  (key) => (progress[key] ?? 0) > 0,
+                ) && (
+                  <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {(["skipped", "failed", "bounced", "complained"] as const)
+                      .filter((key) => (progress[key] ?? 0) > 0)
+                      .map((key) => (
+                        <div key={key} className="rounded-xl border border-hairline px-3 py-2">
+                          <dt className="text-[0.8125rem] text-ink-soft">{tSend(`results.${key}`)}</dt>
+                          <dd className="font-display text-[1.1rem] font-semibold text-night tabular-nums">
+                            {progress[key] ?? 0}
+                          </dd>
+                        </div>
+                      ))}
+                  </dl>
+                )}
+              </div>
             )}
             <p className="text-sm text-ink-soft">
               {campaign.status === "scheduled" ? t("readOnlyScheduled") : t("readOnly")}
             </p>
+            {/* Repartir de cette campagne : nouveau brouillon avec le même contenu. */}
+            <ActionForm action={duplicateCampaignAction} submitLabel={t("duplicate")} variant="secondary">
+              <Hidden values={{ tenantId: page.tenantId, id: campaign.id }} />
+              <p className="text-sm text-ink-soft">{t("duplicateHint")}</p>
+            </ActionForm>
           </section>
         )}
         {draft && (
@@ -263,13 +301,20 @@ export default async function CampaignPage({
             <h2 id="campaign-send" className="font-display text-[1.1rem] font-semibold text-night">
               {tSend("title")}
             </h2>
-            <CampaignSend
-              tenantId={page.tenantId}
-              campaignId={campaign.id}
-              count={recipients.count}
-              plans={plans}
-              today={today}
-            />
+            {suspension ? (
+              <div role="status" className="rounded-xl border border-danger-line bg-danger-soft px-3 py-2">
+                <p className="font-medium text-night">{t("suspended.title")}</p>
+                <p className="mt-1 text-sm text-ink">{t(`suspended.${suspension.reason}`)}</p>
+              </div>
+            ) : (
+              <CampaignSend
+                tenantId={page.tenantId}
+                campaignId={campaign.id}
+                count={recipients.count}
+                plans={plans}
+                today={today}
+              />
+            )}
           </section>
         )}
       </div>

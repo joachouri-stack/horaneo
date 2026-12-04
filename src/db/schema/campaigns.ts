@@ -78,6 +78,8 @@ export const campaigns = pgTable(
     scheduledBy: uuid().references(() => users.id, { onDelete: "set null" }),
     /** Nombre exact de destinataires, figé au départ de l'envoi. */
     recipientsCount: integer().notNull().default(0),
+    /** Taux de plaintes ou d'adresses invalides trop élevé : signalée une fois aux admins. */
+    flaggedAt: utc(),
     createdBy: uuid().references(() => users.id, { onDelete: "set null" }),
     ...timestamps(),
   },

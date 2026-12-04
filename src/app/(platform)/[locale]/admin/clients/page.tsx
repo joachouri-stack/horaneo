@@ -1,4 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { ui } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
@@ -60,7 +61,7 @@ export default async function ClientsPage({ params, searchParams }: PageProps<"/
           {t("newClient")}
         </Link>
       </div>
-      <p className="text-ink/70">{tIntro("clients")}</p>
+      <AdminSubNav group="clients" current="/admin/clients" intro={tIntro("clients")} />
 
       <form method="get" className={`${ui.card} space-y-4`}>
         {/* Sur téléphone, le bouton passe sous le champ (sinon le champ est écrasé). */}

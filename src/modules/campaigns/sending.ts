@@ -28,6 +28,12 @@ import {
   tenantAllowance,
 } from "./quota";
 import { countRecipients, listRecipients } from "./recipients";
+import {
+  assertCampaignsNotSuspended,
+  assertDailyCampaignLimit,
+  checkCampaignHealth,
+  notSuspended,
+} from "./tracking";
 
 /**
  * Envoi d'une campagne e-mail :
@@ -74,6 +80,7 @@ export async function scheduleCampaign(
   if (!campaign) throw new AppError("not_found");
   if (campaign.status !== "draft") throw new AppError("campaign_not_draft");
   if (!campaign.subject.trim() || !campaign.content.body?.trim()) throw new AppError("invalid", "subject");
+  await assertCampaignsNotSuspended(tx, tenantId);
 
   let sendAt = now;
   if (input.when === "later") {
@@ -88,6 +95,8 @@ export async function scheduleCampaign(
       throw new AppError("campaign_date_far", "date");
   }
 
+  // Pas plus de campagnes le même jour que ce que prévoient les réglages.
+  await assertDailyCampaignLimit(tx, tenantId, sendAt);
   const count = await countRecipients(tx, tenantId, campaign.businessId, campaign.audience, now);
   if (count === 0) throw new AppError("campaign_no_recipients");
   // Le nombre a changé depuis l'affichage (désinscription, nouvelle cliente) : on le redit.
@@ -156,7 +165,8 @@ async function startDueCampaigns(tx: Transaction, now: Date) {
   const due = await tx
     .select()
     .from(campaigns)
-    .where(and(eq(campaigns.status, "scheduled"), lte(campaigns.scheduledAt, now)))
+    // Campagnes suspendues (plaintes, adresses invalides) : elles attendent la levée.
+    .where(and(eq(campaigns.status, "scheduled"), lte(campaigns.scheduledAt, now), notSuspended))
     .orderBy(asc(campaigns.scheduledAt))
     .limit(10)
     .for("update", { skipLocked: true });
@@ -369,7 +379,7 @@ export async function runCampaigns(
     tx
       .select({ id: campaigns.id, tenantId: campaigns.tenantId })
       .from(campaigns)
-      .where(eq(campaigns.status, "sending"))
+      .where(and(eq(campaigns.status, "sending"), notSuspended))
       .orderBy(asc(campaigns.startedAt), asc(campaigns.id)),
   );
   // Plafond du mois de chaque client : au-delà, la suite part le mois suivant.
@@ -410,9 +420,11 @@ export async function runCampaigns(
     }
   }
   result.finished = await platform((tx) => finishCampaigns(tx, now));
+  // Trop de plaintes ou d'adresses invalides : campagnes de l'établissement suspendues, admins alertées.
+  const flagged = await platform((tx) => checkCampaignHealth(tx, now));
   // Forfait Brevo presque épuisé : alerte aux administratrices (une fois par mois).
   await platform((tx) => queueEmailQuotaAlert(tx, now));
-  return result;
+  return { ...result, flagged: flagged.length };
 }
 
 // ─── Retours de la messagerie ─────────────────────────────────────────────────

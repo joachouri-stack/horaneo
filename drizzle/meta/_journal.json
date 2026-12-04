@@ -890,6 +890,13 @@
       "when": 1796347641441,
       "tag": "0126_campaign_daily_count",
       "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1796354746905,
+      "tag": "0127_campaign_tracking",
+      "breakpoints": true
     }
   ]
 }

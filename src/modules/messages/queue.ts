@@ -76,6 +76,7 @@ export const MESSAGE_TEMPLATES = [
   "admin.setup_submitted",
   "admin.disk_alert",
   "admin.email_quota",
+  "admin.campaign_suspended",
   // Notifications sur les appareils de l'administratrice (sans e-mail)
   "admin.update_request",
   "admin.push_test",
@@ -123,6 +124,7 @@ export const ADMIN_PUSH_TEMPLATES: readonly MessageTemplate[] = [
   "admin.setup_submitted",
   "admin.disk_alert",
   "admin.email_quota",
+  "admin.campaign_suspended",
 ];
 
 export async function queueMessage(

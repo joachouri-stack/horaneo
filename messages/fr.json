@@ -1777,7 +1777,9 @@
       "launchOffers": "Offres de lancement",
       "referrals": "Parrainages",
       "newClient": "Nouveau client",
-      "viewSite": "Voir le site commercial"
+      "viewSite": "Voir le site commercial",
+      "campaigns": "Campagnes",
+      "clientsList": "Clients"
     },
     "dashboard": {
       "activeClients": "Clients en ligne",
@@ -2001,7 +2003,11 @@
           "needsSubscription": "Possible une fois que le client s'est abonné par carte (essai compris)."
         },
         "emailsSent": "E-mails envoyés ce mois-ci (messages automatiques)",
-        "campaignEmails": "E-mails de campagne ce mois-ci"
+        "campaignEmails": "E-mails de campagne ce mois-ci",
+        "campaignsTitle": "Campagnes e-mail",
+        "campaignsActive": "Les campagnes de ce client peuvent partir.",
+        "campaignsSuspended": "Campagnes suspendues depuis le {date} ({reason}).",
+        "campaignsSee": "Voir toutes les campagnes"
       },
       "identity": {
         "title": "Coordonnées",
@@ -2813,7 +2819,9 @@
       "brevo_warning_percent": "Alerte Brevo à partir de (% du forfait utilisé)",
       "brevoWarningHint": "Les administratrices reçoivent un e-mail et une notification, une fois par mois.",
       "emailUsage": "Ce mois-ci : {total, number} e-mails envoyés ({messages, number} messages automatiques, {campaigns, number} e-mails de campagne).",
-      "emailUsagePlan": "{percent} % du forfait de {plan, number} e-mails."
+      "emailUsagePlan": "{percent} % du forfait de {plan, number} e-mails.",
+      "campaign_max_per_day": "Campagnes au plus par établissement et par jour",
+      "campaignMaxPerDayHint": "Pour ne pas lasser les clientes : au-delà, la gérante choisit un autre jour."
     },
     "billing": {
       "title": "Paiements des abonnements",
@@ -2907,7 +2915,8 @@
       "settings": "Vos prix, vos messages automatiques et les règles communes à tous les sites.",
       "clients": "Tous les sites de vos clients. Cliquez sur un nom pour ouvrir sa fiche.",
       "billing": "Les abonnements de vos clients et leur état de paiement.",
-      "plans": "Le contenu et le prix de chaque pack proposé à la vente."
+      "plans": "Le contenu et le prix de chaque pack proposé à la vente.",
+      "campaigns": "Les campagnes e-mail de tous les clients, les plus récentes d'abord : résultats, plaintes et adresses invalides."
     },
     "options": {
       "title": "Options à la carte",
@@ -3007,6 +3016,39 @@
       "linkHint": "Envoyez-lui son lien : la commande s'ouvre avec son adresse déjà remplie et l'essai offert affiché.",
       "copyLink": "Copier son lien {plan}",
       "copied": "Lien copié"
+    },
+    "campaigns": {
+      "title": "Campagnes e-mail",
+      "safety": "Les campagnes d'un client sont suspendues automatiquement au-delà de {complaints} % de plaintes ou de {bounces} % d'adresses invalides (à partir de {min} e-mails envoyés). Vous recevez alors un e-mail et une notification.",
+      "suspendedTitle": "{count, plural, =0 {Aucun client suspendu} one {# client suspendu} other {# clients suspendus}}",
+      "suspendedNone": "Tous les clients peuvent envoyer leurs campagnes.",
+      "reason": {
+        "complaints": "Trop de plaintes",
+        "bounces": "Trop d'adresses invalides",
+        "admin": "Suspendu par l'équipe"
+      },
+      "since": "depuis le {date}",
+      "empty": "Aucune campagne envoyée pour le moment.",
+      "flagged": "Seuil dépassé",
+      "tenantSuspended": "Client suspendu",
+      "percent": "{value} %",
+      "figures": {
+        "recipients": "Destinataires",
+        "sent": "Envoyés",
+        "delivered": "Livrés",
+        "opened": "Ouvertures*",
+        "clicked": "Clics",
+        "unsubscribed": "Désinscriptions",
+        "bounces": "Adresses invalides",
+        "complaints": "Plaintes"
+      },
+      "stop": "Arrêter la campagne",
+      "stopConfirm": "Arrêter définitivement cette campagne ? Les e-mails pas encore partis ne partiront pas.",
+      "suspend": "Suspendre les campagnes de ce client",
+      "suspendConfirm": "Suspendre les campagnes de {name} ? Plus aucun e-mail ne part et aucune nouvelle campagne n'est possible jusqu'à la levée.",
+      "resume": "Lever la suspension",
+      "resumeConfirm": "Lever la suspension de {name} ? Les envois en attente reprennent dans les minutes qui suivent.",
+      "openedNote": "* Ouvertures : estimation (certaines messageries ouvrent les e-mails d'elles-mêmes, d'autres cachent l'ouverture)."
     }
   },
   "errors": {
@@ -3153,7 +3195,9 @@
     "campaign_date_far": "L'envoi ne peut pas être programmé aussi loin.",
     "campaign_not_draft": "Cette campagne n'est plus un brouillon : elle ne peut pas être envoyée à nouveau. Dupliquez-la pour repartir de son contenu.",
     "campaign_already_started": "L'envoi a déjà commencé : une campagne partie ne peut plus être annulée.",
-    "campaign_over_cap": "Cette campagne dépasse ce qui peut partir d'un coup : cochez « J'accepte que l'envoi soit étalé » pour la confirmer."
+    "campaign_over_cap": "Cette campagne dépasse ce qui peut partir d'un coup : cochez « J'accepte que l'envoi soit étalé » pour la confirmer.",
+    "campaign_daily_limit": "Vous avez déjà le nombre maximum de campagnes prévu pour ce jour-là. Choisissez un autre jour pour ne pas lasser vos clientes.",
+    "campaigns_suspended": "Vos campagnes sont suspendues pour le moment : trop d'e-mails sont revenus en plainte ou à une adresse invalide. Notre équipe vous recontacte."
   },
   "status": {
     "draft": "En création",
@@ -6638,10 +6682,32 @@
         "spread": "J'accepte que l'envoi soit étalé.",
         "spreadShort": "Accepter l'envoi étalé",
         "waitingMonth": "Plafond du mois atteint : la suite part à partir du {date}.",
-        "waitingDay": "Nombre d'e-mails du jour atteint : la suite part demain."
+        "waitingDay": "Nombre d'e-mails du jour atteint : la suite part demain.",
+        "stopped": "Envoi arrêté par notre équipe : les e-mails qui n'étaient pas encore partis ne partiront pas."
       },
       "readOnlyScheduled": "Annulez l'envoi pour modifier la campagne.",
-      "monthUsage": "E-mails de campagne ce mois-ci : {used} sur {cap}."
+      "monthUsage": "E-mails de campagne ce mois-ci : {used} sur {cap}.",
+      "startedOn": "Partie le {date}",
+      "scheduledOn": "Prévue le {date}",
+      "duplicate": "Dupliquer",
+      "stats": {
+        "title": "Résultats",
+        "recipients": "Destinataires",
+        "delivered": "Livrés",
+        "opened": "Ouvertures*",
+        "clicked": "Clics",
+        "unsubscribed": "Désinscriptions",
+        "share": "({percent} %)",
+        "openedNote": "* Ouvertures : estimation. Certaines messageries ouvrent les e-mails d'elles-mêmes, d'autres cachent l'ouverture. Les clics sont plus fiables.",
+        "waiting": "Les livraisons, ouvertures et clics arrivent au fil des heures."
+      },
+      "suspended": {
+        "title": "Vos campagnes sont suspendues pour le moment",
+        "complaints": "Trop de clientes ont signalé une campagne comme courrier indésirable. Pour protéger vos envois, plus rien ne part : notre équipe regarde avec vous et réactive vos campagnes.",
+        "bounces": "Trop d'e-mails sont revenus à des adresses invalides. Pour protéger vos envois, plus rien ne part : notre équipe regarde avec vous et réactive vos campagnes.",
+        "admin": "Notre équipe a mis vos campagnes en pause. Elle vous recontacte pour les réactiver."
+      },
+      "duplicateHint": "Crée un nouveau brouillon avec le même objet, le même contenu et les mêmes destinataires, à relire avant l'envoi."
     }
   },
   "notifications": {
@@ -7005,6 +7071,13 @@
         "title": "Le forfait d'e-mails Brevo est presque épuisé",
         "intro": "{total} e-mails ont été envoyés ce mois-ci, sur les {plan} du forfait Brevo ({percent} %), dont {campaigns} e-mails de campagne.",
         "action": "À faire : passer à un forfait Brevo supérieur avant qu'il soit épuisé, ou baisser le plafond des campagnes dans l'admin (Réglages, Messages). Pensez à mettre à jour la taille du forfait dans l'admin."
+      },
+      "campaign_suspended": {
+        "subject": "Campagnes suspendues : {name}",
+        "title": "Les campagnes d'un client ont été suspendues",
+        "intro": "Une campagne de {name} a dépassé le seuil {reason, select, complaints {de plaintes (courrier indésirable)} other {d'adresses invalides}} : {complaints} % de plaintes et {bounces} % d'adresses invalides sur {sent} e-mails envoyés. Ses envois sont arrêtés et aucune nouvelle campagne ne peut partir.",
+        "action": "À faire : regarder la campagne et sa liste de clientes, prendre contact avec le client, puis lever la suspension ou arrêter la campagne depuis l'admin (Clients, Campagnes).",
+        "open": "Voir les campagnes"
       }
     },
     "giftCard": {

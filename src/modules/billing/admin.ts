@@ -415,6 +415,7 @@ export const settingsInput = z.object({
   campaign_daily_cap: settingNumber(z.number().int().min(1).max(10_000_000)),
   brevo_monthly_emails: settingNumber(z.number().int().min(0).max(100_000_000)),
   brevo_warning_percent: settingNumber(z.number().int().min(1).max(99)),
+  campaign_max_per_day: settingNumber(z.number().int().min(1).max(20)),
   price_change_notice_days: settingNumber(z.number().int().min(0).max(180)),
   /** Rachat du site à la sortie : activé ou non, et son prix en euros. */
   site_buyout_enabled: z.boolean(),

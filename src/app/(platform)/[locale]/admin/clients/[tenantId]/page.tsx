@@ -1,4 +1,5 @@
 import { getPlatformSetting } from "@/modules/settings";
+import { resumeCampaignsAction, suspendCampaignsAction } from "../../campagnes/actions";
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, Section, SelectField, TextField } from "@/components/admin/fields";
@@ -86,6 +87,7 @@ export default async function TenantOverviewPage({
   const regionName = new Intl.DisplayNames(locale, { type: "region" });
   const currencyName = new Intl.DisplayNames(locale, { type: "currency" });
   // Plafond des campagnes e-mail par client (réglages de la plateforme).
+  const tCampaigns = await getTranslations("admin.campaigns");
   const campaignCap = Number(await adminQuery((tx) => getPlatformSetting(tx, "campaign_monthly_cap")));
   const usageLine = (used: number, limit: number | null | undefined) =>
     t("usageOf", { used, limit: limit === null || limit === undefined ? t("unlimited") : limit });
@@ -417,6 +419,32 @@ export default async function TenantOverviewPage({
                 </div>
               ))}
             </dl>
+            {/* Campagnes e-mail : suspendues (plaintes, adresses invalides, décision de l'équipe) ou non. */}
+            <div className="mt-6 space-y-2 border-t border-hairline pt-4">
+              <h3 className="font-bold">{t("campaignsTitle")}</h3>
+              <p className="text-ink/80">
+                {tenant.campaignsSuspendedAt
+                  ? t("campaignsSuspended", {
+                      date: formatDate(tenant.campaignsSuspendedAt, locale),
+                      reason: tCampaigns(`reason.${tenant.campaignsSuspendedReason ?? "admin"}`),
+                    })
+                  : t("campaignsActive")}
+              </p>
+              <ActionForm
+                action={tenant.campaignsSuspendedAt ? resumeCampaignsAction : suspendCampaignsAction}
+                submitLabel={tCampaigns(tenant.campaignsSuspendedAt ? "resume" : "suspend")}
+                variant="secondary"
+                confirm={tCampaigns(tenant.campaignsSuspendedAt ? "resumeConfirm" : "suspendConfirm", {
+                  name: tenant.name,
+                })}
+                className="flex flex-wrap items-center gap-x-6 gap-y-3"
+              >
+                <Hidden values={{ tenantId }} />
+                <Link href="/admin/campagnes" className="font-semibold text-night underline">
+                  {t("campaignsSee")}
+                </Link>
+              </ActionForm>
+            </div>
             {sms.packs.length > 0 && (
               <div className="mt-4 border-t border-navy/10 pt-4 text-sm">
                 <p className="font-semibold">{t("smsPacks")}</p>

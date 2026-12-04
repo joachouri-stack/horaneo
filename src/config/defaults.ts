@@ -126,6 +126,8 @@ export const DEFAULT_PLATFORM_SETTINGS = {
   brevo_monthly_emails: 0,
   /** Alerte aux administratrices quand les e-mails du mois atteignent ce pourcentage du forfait Brevo. */
   brevo_warning_percent: 80,
+  /** Campagnes e-mail au plus par établissement et par jour (date d'envoi). */
+  campaign_max_per_day: 2,
   /** Délai de mise en ligne annoncé après une commande, en jours ouvrés. */
   go_live_delay_days: 5,
   /** Commission prélevée sur les acomptes, en pourcentage (0 = aucune). */

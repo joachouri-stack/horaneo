@@ -401,6 +401,7 @@ async function renderAdminPush(
     body = email.subject;
     if (template === "admin.new_order") url = `${admin}/commandes`;
     if (template === "admin.setup_submitted" && row.tenantId) url = `${admin}/clients/${row.tenantId}`;
+    if (template === "admin.campaign_suspended") url = `${admin}/campagnes`;
   }
   return { kind: "push", devices, title: options.productName, body, url, tag: row.id };
 }
@@ -417,6 +418,7 @@ export async function renderMessage(
   if (template === "admin.setup_submitted") return renderSetupSubmitted(tx, row, options);
   if (template === "admin.disk_alert") return renderDiskAlert(tx, row, options);
   if (template === "admin.email_quota") return renderEmailQuota(tx, row, options);
+  if (template === "admin.campaign_suspended") return renderCampaignSuspended(tx, row, options);
   if (template.startsWith("account.") || template.startsWith("admin."))
     return renderAccount(tx, row, template, options);
   if (!row.tenantId) return { kind: "skip", reason: "no_tenant" };
@@ -2179,6 +2181,53 @@ async function renderDiskAlert(tx: Transaction, row: MessageRow, options: Render
 }
 
 // ─── Forfait Brevo presque épuisé (à l'administratrice) ───────────────────────
+
+/** Campagnes d'un établissement suspendues (plaintes ou adresses invalides) : alerte aux admins. */
+async function renderCampaignSuspended(
+  tx: Transaction,
+  row: MessageRow,
+  options: RenderOptions,
+): Promise<Rendered> {
+  const admins = await tx.select({ email: users.email }).from(users).where(eq(users.isPlatformAdmin, true));
+  if (admins.length === 0) return { kind: "skip", reason: "no_admin" };
+  if (!row.tenantId) return { kind: "skip", reason: "no_tenant" };
+  const [tenant] = await tx.select({ name: tenants.name }).from(tenants).where(eq(tenants.id, row.tenantId));
+  if (!tenant) return { kind: "skip", reason: "no_tenant" };
+  const data = row.data as { reason?: string; sent?: number; complaints?: number; bounces?: number };
+  const locale = resolveLocale("fr");
+  const t = await getTranslator(locale);
+  const number = new Intl.NumberFormat(locale);
+  const values = {
+    name: tenant.name,
+    reason: data.reason === "complaints" ? "complaints" : "bounces",
+    sent: number.format(data.sent ?? 0),
+    complaints: number.format(data.complaints ?? 0),
+    bounces: number.format(data.bounces ?? 0),
+  };
+  const { html, text } = renderEmail({
+    locale,
+    brandName: options.productName,
+    title: t("notifications.admin.campaign_suspended.title"),
+    paragraphs: [
+      t("notifications.admin.campaign_suspended.intro", values),
+      t("notifications.admin.campaign_suspended.action"),
+    ],
+    action: {
+      label: t("notifications.admin.campaign_suspended.open"),
+      url: `${options.appUrl}/${locale}/admin/campagnes`,
+    },
+    footer: [options.productName],
+  });
+  return {
+    kind: "email",
+    to: admins.map((admin) => admin.email),
+    subject: t("notifications.admin.campaign_suspended.subject", values),
+    html,
+    text,
+    fromName: options.productName,
+    replyTo: null,
+  };
+}
 
 async function renderEmailQuota(tx: Transaction, row: MessageRow, options: RenderOptions): Promise<Rendered> {
   const admins = await tx.select({ email: users.email }).from(users).where(eq(users.isPlatformAdmin, true));

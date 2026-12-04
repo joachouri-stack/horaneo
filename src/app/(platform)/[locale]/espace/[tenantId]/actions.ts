@@ -1,5 +1,6 @@
 "use server";
 
+import { duplicateCampaign } from "@/modules/campaigns/tracking";
 import { categoryFields } from "@/modules/catalog/icons";
 import { redeemOnSite, updateGiftCardSettings } from "@/modules/giftcards/giftcards";
 import { deletePromotion, savePromotion } from "@/modules/promotions/promotions";
@@ -644,6 +645,20 @@ export async function cancelCampaignAction(_previous: Previous, data: FormData) 
   return managerMutation(tenantId, "marketing", "campaign.cancelled", (tx) =>
     cancelScheduledCampaign(tx, tenantId, idOf(data)!),
   );
+}
+
+/** Duplique une campagne (même envoyée) : nouveau brouillon ouvert dans l'éditeur. */
+export async function duplicateCampaignAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const result = await managerMutation(tenantId, "marketing", "campaign.duplicated", (tx, { userId }) =>
+    duplicateCampaign(tx, tenantId, idOf(data)!, userId),
+  );
+  if (result.ok && result.data)
+    redirect({
+      href: `/espace/${tenantId}/plus/campagnes/${result.data.id}`,
+      locale: resolveLocale(await getLocale()),
+    });
+  return result;
 }
 
 export async function sendCampaignTestAction(_previous: Previous, data: FormData) {

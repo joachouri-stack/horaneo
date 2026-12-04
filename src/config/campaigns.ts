@@ -26,3 +26,21 @@ export const CAMPAIGN_SENDING = {
   /** Programmation au plus tard, en jours. */
   maxScheduleDays: 90,
 } as const;
+
+/**
+ * Protection de la réputation des envois : une campagne dont trop d'e-mails reviennent en
+ * plainte (« courrier indésirable ») ou en adresse invalide suspend les campagnes de
+ * l'établissement et alerte les administratrices. Seuils usuels des messageries.
+ */
+export const CAMPAIGN_SAFETY = {
+  /** E-mails envoyés avant de juger une campagne (en dessous, quelques retours ne disent rien). */
+  minSent: 50,
+  /** Plaintes : au-delà de ce pourcentage des e-mails envoyés. */
+  maxComplaintPercent: 0.3,
+  /** Adresses invalides : au-delà de ce pourcentage des e-mails envoyés. */
+  maxBouncePercent: 5,
+  /** Campagnes surveillées encore ce nombre de jours après la fin de l'envoi (retours tardifs). */
+  watchDays: 7,
+  /** Campagnes montrées dans la vue admin. */
+  adminListLimit: 100,
+} as const;
