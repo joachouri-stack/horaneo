@@ -1,4 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
+import { z } from "zod";
+import { SMS_GIFT } from "@/config/billing";
 import type { Transaction } from "@/db/client";
 import { getTranslator, resolveLocale } from "@/i18n/translator";
 import { plans, smsPacks, tenants } from "@/db/schema";
@@ -129,4 +131,27 @@ export async function syncSmsPackPayment(
     await confirmSmsPack(tx, { checkoutId, smsPackId: pack.id });
   }
   return pack;
+}
+
+export const giftSmsInput = z.object({ count: z.coerce.number().int().min(1).max(SMS_GIFT.max) });
+
+/**
+ * Geste commercial (rôle plateforme) : SMS offerts à un client, comme une recharge gratuite.
+ * Ils servent une fois les SMS du mois épuisés (ou tout de suite si son pack n'en comprend pas),
+ * et restent disponibles tant que son abonnement est actif.
+ */
+export async function giftSmsPack(
+  tx: Transaction,
+  tenantId: string,
+  raw: z.input<typeof giftSmsInput>,
+  now = new Date(),
+) {
+  const { count } = giftSmsInput.parse(raw);
+  const [tenant] = await tx.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, tenantId));
+  if (!tenant) throw new AppError("not_found");
+  const [pack] = await tx
+    .insert(smsPacks)
+    .values({ tenantId, status: "paid", quantity: count, remaining: count, priceCents: 0, paidAt: now })
+    .returning({ id: smsPacks.id });
+  return { smsPackId: pack.id, count };
 }

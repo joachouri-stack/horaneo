@@ -1,4 +1,5 @@
 import { getPlatformSetting } from "@/modules/settings";
+import { SMS_GIFT } from "@/config/billing";
 import { resumeCampaignsAction, suspendCampaignsAction } from "../../campagnes/actions";
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
@@ -28,6 +29,7 @@ import {
   cancelDeletionAction,
   changePlanAction,
   giftMonthsAction,
+  giftSmsAction,
   changeStatusAction,
   domainAction,
   requestSiteReviewAction,
@@ -445,6 +447,29 @@ export default async function TenantOverviewPage({
                 </Link>
               </ActionForm>
             </div>
+            {/* Geste commercial : SMS offerts (recharge gratuite), pour ce client seulement. */}
+            <ActionForm
+              action={giftSmsAction}
+              submitLabel={t("smsGift.submit")}
+              confirm={t("smsGift.confirm", { name: tenant.name })}
+              successMessage={t("smsGift.done")}
+              variant="secondary"
+              className="mt-6 space-y-3 border-t border-hairline pt-4"
+            >
+              <Hidden values={{ tenantId }} />
+              <h3 className="font-bold">{t("smsGift.title")}</h3>
+              <p className="text-ink/70">{t("smsGift.hint")}</p>
+              <div className="max-w-48">
+                <TextField
+                  name="count"
+                  type="number"
+                  inputMode="numeric"
+                  label={t("smsGift.count")}
+                  defaultValue={SMS_GIFT.default}
+                  required
+                />
+              </div>
+            </ActionForm>
             {sms.packs.length > 0 && (
               <div className="mt-4 border-t border-navy/10 pt-4 text-sm">
                 <p className="font-semibold">{t("smsPacks")}</p>
@@ -454,7 +479,10 @@ export default async function TenantOverviewPage({
                       {t("smsPackLine", {
                         date: pack.paidAt ? formatDate(pack.paidAt, locale) : "",
                         count: pack.quantity,
-                        amount: formatMoney(pack.priceCents, pack.currency, locale),
+                        amount:
+                          pack.priceCents > 0
+                            ? formatMoney(pack.priceCents, pack.currency, locale)
+                            : t("smsGift.free"),
                         remaining: pack.remaining,
                         status: pack.status,
                       })}

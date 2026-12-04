@@ -435,7 +435,8 @@ export default async function SubscriptionPage({
                       {t("smsPackLine", {
                         date: pack.paidAt ? page.fmt.short(pack.paidAt) : "",
                         count: pack.quantity,
-                        amount: page.fmt.money(pack.priceCents),
+                        // SMS offerts par notre équipe : « offerts » plutôt que « 0,00 € ».
+                        amount: pack.priceCents > 0 ? page.fmt.money(pack.priceCents) : t("smsPackFree"),
                       })}
                     </span>
                     <span className="text-ink/70">
