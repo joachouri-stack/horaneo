@@ -2,7 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 import { withPlatform, withTenant } from "@/db/access";
 import type { Transaction } from "@/db/client";
-import { users } from "@/db/schema";
+import { memberships, messageLog, pushSubscriptions, tenants, users } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
+import { renderMessage } from "@/modules/messages/render";
+import { queueNoteReminders } from "@/modules/messages/schedule";
+import { localToUtc } from "@/modules/booking/time";
 import { AppError } from "@/modules/errors";
 import {
   createNote,
@@ -55,7 +59,7 @@ describe.skipIf(!hasTestDatabase)("notes et rappels de l'espace gérante", () =>
       createTenant(tx, { name: `Institut ${n}`, slug, planCode: "pro", managerEmail: `${slug}@example.com` }),
     );
     const as = <T>(fn: (tx: Transaction) => Promise<T>) => withTenant(tenant.id, fn, app, business.id);
-    return { tenantId: tenant.id, as };
+    return { tenantId: tenant.id, businessId: business.id, timezone: tenant.timezone, as };
   }
 
   it("écrire, lister (à faire d'abord, rappel le plus proche en tête), modifier, faire, supprimer", async () => {
@@ -133,6 +137,57 @@ describe.skipIf(!hasTestDatabase)("notes et rappels de l'espace gérante", () =>
         other.as((tx) => setNoteDone(tx, other.tenantId, { userId: laila, noteId: note.id, done: true })),
       ),
     ).toBe("not_found");
+  });
+
+  it("le matin du jour choisi : notification sur les seuls appareils de la personne qui a écrit la note", async () => {
+    const s = await setup();
+    const [member] = await owner
+      .select({ userId: memberships.userId })
+      .from(memberships)
+      .where(eq(memberships.tenantId, s.tenantId));
+    const laila = member.userId;
+    // Seuls les sites en ligne reçoivent leurs rappels.
+    await owner.update(tenants).set({ status: "active" }).where(eq(tenants.id, s.tenantId));
+    const ines = await makeUser("ines");
+    await owner
+      .insert(memberships)
+      .values({ tenantId: s.tenantId, businessId: s.businessId, userId: ines, role: "collaborator" });
+    await owner.insert(pushSubscriptions).values([
+      { userId: laila, endpoint: "https://push.example.test/laila", p256dh: "p", auth: "a" },
+      { userId: ines, endpoint: "https://push.example.test/ines", p256dh: "p", auth: "a" },
+    ]);
+    const day = "2030-05-02";
+    const due = await s.as((tx) =>
+      createNote(tx, s.tenantId, { userId: laila, body: "Commander les cires chaudes", remindOn: day }),
+    );
+    await s.as((tx) => createNote(tx, s.tenantId, { userId: laila, body: "Demain", remindOn: "2030-05-03" }));
+    const done = await s.as((tx) =>
+      createNote(tx, s.tenantId, { userId: laila, body: "Fait", remindOn: day }),
+    );
+    await s.as((tx) => setNoteDone(tx, s.tenantId, { userId: laila, noteId: done.id, done: true }));
+
+    // Avant l'heure : rien ; à l'heure : une seule notification, même si la tâche repasse.
+    expect(await platform((tx) => queueNoteReminders(tx, localToUtc(day, "07:00", s.timezone)))).toBe(0);
+    const at = localToUtc(day, "08:40", s.timezone);
+    await platform((tx) => queueNoteReminders(tx, at));
+    await platform((tx) => queueNoteReminders(tx, at));
+    const rows = await owner
+      .select()
+      .from(messageLog)
+      .where(and(eq(messageLog.tenantId, s.tenantId), eq(messageLog.templateKey, "manager.note_reminder")));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ channel: "push", data: { noteId: due.id, userId: laila, date: day } });
+
+    const options = { appUrl: "https://sirine.test", productName: "Sirine", now: at };
+    const rendered = await platform((tx) => renderMessage(tx, rows[0], options));
+    expect(rendered).toMatchObject({ kind: "push", body: "Rappel : Commander les cires chaudes" });
+    if (rendered.kind === "push") {
+      expect(rendered.devices.map((device) => device.endpoint)).toEqual(["https://push.example.test/laila"]);
+      expect(rendered.url).toBe(`https://sirine.test/fr/espace/${s.tenantId}/plus/notes`);
+    }
+    // Note faite entre-temps : plus de notification.
+    await s.as((tx) => setNoteDone(tx, s.tenantId, { userId: laila, noteId: due.id, done: true }));
+    expect(await platform((tx) => renderMessage(tx, rows[0], options))).toMatchObject({ kind: "skip" });
   });
 
   it("note vide, trop longue ou date mal écrite : refusée", async () => {

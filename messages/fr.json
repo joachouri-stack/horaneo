@@ -2725,6 +2725,7 @@
           "no_place": "Fiche Google non renseignée.",
           "no_user": "Compte introuvable.",
           "no_admin": "Aucune administratrice à prévenir.",
+          "no_note": "Note faite, supprimée ou déplacée entre-temps.",
           "unknown_template": "Type de message inconnu."
         },
         "templates": {
@@ -2766,6 +2767,7 @@
           "manager_data_request": "Demande de données d'une cliente (gérante)",
           "manager_push_test": "Notification de test (gérante)",
           "manager_attendance_reminder": "Rappel de pointer les présences (gérante)",
+          "manager_note_reminder": "Rappel d'une note (gérante ou collaborateur)",
           "manager_stripe_invite": "Invitation à activer les paiements (gérante)",
           "manager_refund_failed": "Remboursement échoué (gérante)",
           "manager_site_review": "Site prêt à relire (gérante)",
@@ -3734,7 +3736,7 @@
         "body": "Note",
         "bodyHint": "Par exemple : « Rappeler Mme Martin pour son devis ».",
         "remindOn": "Me le rappeler le (facultatif)",
-        "remindOnHint": "La note remonte en tête de liste ce jour-là.",
+        "remindOnHint": "Ce jour-là, vers {time}, vous recevez une notification sur votre téléphone (si vous les avez activées) et la note remonte en tête de liste.",
         "submit": "Ajouter la note"
       },
       "todo": "{count, plural, =0 {À faire} other {À faire (#)}}",
@@ -6610,6 +6612,9 @@
       },
       "attendance_reminder": {
         "body": "{count, plural, one {# rendez-vous d'aujourd'hui à pointer : venu ou absent ?} other {# rendez-vous d'aujourd'hui à pointer : venus ou absents ?}}"
+      },
+      "note_reminder": {
+        "body": "Rappel : {text}"
       },
       "stripe_invite": {
         "subject": "Activez les acomptes en ligne sur votre site",
