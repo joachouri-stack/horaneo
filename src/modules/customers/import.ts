@@ -27,6 +27,7 @@ const rowInput = z.object({
   phone: z.string().trim().max(40),
   email: z.string().trim().max(200),
   notes: z.string().trim().max(2000),
+  civility: z.enum(["mr", "mrs"]).nullable().default(null),
   birthMonth: z.number().int().nullable(),
   birthDay: z.number().int().nullable(),
 });
@@ -151,6 +152,7 @@ export async function importCustomers(
         phone,
         email,
         notes: row.notes || null,
+        civility: row.civility,
         ...birthday,
         ...consent,
       })
@@ -211,6 +213,7 @@ async function updateExisting(
     if (!taken) fill.email = email;
   }
   if (!current.notes && row.notes) fill.notes = row.notes;
+  if (!current.civility && row.civility) fill.civility = row.civility;
   if (
     current.birthMonth === null &&
     row.birthMonth !== null &&

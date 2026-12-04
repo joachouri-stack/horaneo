@@ -6,6 +6,7 @@ import { chatModel } from "@/lib/ai/anthropic";
 import { managerPage } from "@/lib/manager/page";
 import { chatbotSettings } from "@/modules/chatbot/settings";
 import { saveChatbotSettingsAction } from "../../actions";
+import { dateFormatter } from "@/lib/format";
 
 /** Assistant du site (chatbot) : activé ou coupé par la gérante, conversations du mois. */
 export default async function AssistantPage({
@@ -20,7 +21,7 @@ export default async function AssistantPage({
   const usage = settings.usage;
   const allowed = usage && usage.included !== null ? usage.included + usage.extra : null;
   const resetsOn = usage
-    ? new Intl.DateTimeFormat(page.locale, { day: "numeric", month: "long" }).format(
+    ? dateFormatter(page.locale, { day: "numeric", month: "long", timeZone: "UTC" })(
         new Date(`${usage.resetsOn}T12:00:00Z`),
       )
     : "";

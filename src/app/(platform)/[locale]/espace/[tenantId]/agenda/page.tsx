@@ -1051,7 +1051,8 @@ export default async function AgendaPage({
                     data-drop-staff={column.slot?.staffId ?? ""}
                     data-drop-staff-name={column.slot?.staffName ?? ""}
                   >
-                    {options.scrollTo !== undefined && column.key === columns[0].key && (
+                    {/* Pas pendant une recherche : les résultats sont en haut de la page. */}
+                    {options.scrollTo !== undefined && !searchText && column.key === columns[0].key && (
                       <ScrollToHour top={Math.max(0, top(options.scrollTo))} />
                     )}
                     {/* Lignes des heures et demi-heures. */}

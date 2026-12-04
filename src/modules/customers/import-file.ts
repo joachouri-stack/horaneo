@@ -11,6 +11,7 @@ export const IMPORT_FIELDS = [
   "fullName",
   "phone",
   "email",
+  "civility",
   "birthday",
   "notes",
 ] as const;
@@ -111,6 +112,7 @@ const SYNONYMS: Record<ImportField, string[]> = {
     "date of birth",
     "ddn",
   ],
+  civility: ["civilite", "civ", "titre", "genre", "sexe", "title", "gender"],
   notes: ["notes", "note", "remarques", "remarque", "commentaire", "commentaires", "observations", "infos"],
 };
 
@@ -120,7 +122,16 @@ export function guessColumns(headers: string[]): Record<ImportField, number | nu
   const used = new Set<number>();
   const result = {} as Record<ImportField, number | null>;
   // Ordre : les champs aux titres les plus précis d'abord (« prénom » avant « nom »).
-  for (const field of ["firstName", "email", "phone", "birthday", "notes", "fullName", "lastName"] as const) {
+  for (const field of [
+    "firstName",
+    "email",
+    "phone",
+    "civility",
+    "birthday",
+    "notes",
+    "fullName",
+    "lastName",
+  ] as const) {
     let found: number | null = null;
     for (const synonym of SYNONYMS[field]) {
       const index = simple.findIndex((header, i) => !used.has(i) && header === synonym);
@@ -166,6 +177,15 @@ function checked(day: number, month: number) {
   return day <= max ? { birthMonth: month, birthDay: day } : null;
 }
 
+/** Civilité lue dans le fichier (« Mme », « Madame », « M. », « Monsieur », « F », « H »…), sinon null. */
+export function parseCivility(value: string): "mr" | "mrs" | null {
+  const text = simplify(value);
+  if (["mme", "madame", "mlle", "mademoiselle", "f", "femme", "mrs", "ms", "miss"].includes(text))
+    return "mrs";
+  if (["m", "mr", "monsieur", "h", "homme"].includes(text)) return "mr";
+  return null;
+}
+
 /** Ligne du fichier prête à importer (avant contrôle du téléphone et de l'e-mail côté serveur). */
 export type ImportRow = {
   line: number;
@@ -174,6 +194,7 @@ export type ImportRow = {
   phone: string;
   email: string;
   notes: string;
+  civility: "mr" | "mrs" | null;
   birthMonth: number | null;
   birthDay: number | null;
 };
@@ -208,6 +229,7 @@ export function mapRows(rows: CsvRows, columns: Record<ImportField, number | nul
       phone: cell(row, "phone").slice(0, 40),
       email: cell(row, "email").slice(0, 200),
       notes: cell(row, "notes").slice(0, 2000),
+      civility: parseCivility(cell(row, "civility")),
       birthMonth: birthday?.birthMonth ?? null,
       birthDay: birthday?.birthDay ?? null,
     };

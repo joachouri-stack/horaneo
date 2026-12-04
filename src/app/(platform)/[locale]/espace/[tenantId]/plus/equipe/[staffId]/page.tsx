@@ -187,6 +187,8 @@ export default async function StaffSchedulePage({
         <Section title={t("schedule")}>
           <p className="mb-4 text-sm text-ink/70">{t("scheduleHint")}</p>
           <OpeningHoursEditor
+            staff
+            manager
             action={saveStaffScheduleAction}
             tenantId={page.tenantId}
             extra={{ staffId }}
