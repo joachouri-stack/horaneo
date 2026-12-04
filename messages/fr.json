@@ -3612,12 +3612,14 @@
       "tomorrow": "Demain",
       "otherDate": "Autre date",
       "todayShort": "Auj.",
+      "closedDay": "Fermé",
+      "closedDayHint": "Vous êtes fermée ce jour-là. Pour un rendez-vous exceptionnel, indiquez l'heure à la main ci-dessous.",
       "recap": "{date} à {time} avec {name} · {duration}",
       "recapNoService": "Choisissez une prestation, puis une heure.",
       "recapNoTime": "Choisissez une heure pour enregistrer le rendez-vous.",
       "recapOutside": "{date} à {time} avec {name} · {duration} (hors créneaux libres)",
       "notInStaffServices": "« {services} » n'est pas dans les prestations de {name} : le rendez-vous sera quand même enregistré avec {name}.",
-      "tapToChooseOrNew": "Touchez le client dans la liste, ou enregistrez directement : « {name} » sera créé comme nouveau client.",
+      "tapToChooseOrNew": "Touchez le client dans la liste. S'il n'y est pas, créez « {name} » comme nouveau client.",
       "willCreate": "Nouveau client : « {name} » sera ajouté à votre fichier à l'enregistrement.",
       "splitTitle": "Qui fait chaque prestation ? (dans cet ordre, à la suite)",
       "then": "Puis",
@@ -3682,7 +3684,8 @@
       "closedDay": {
         "title": "Établissement fermé le {weekday}",
         "hint": "Vos clients ne peuvent pas réserver en ligne ce jour-là, mais vous pouvez ajouter un rendez-vous.",
-        "editHours": "Modifier mes horaires d'ouverture"
+        "editHours": "Modifier mes horaires d'ouverture",
+        "short": "Fermé"
       },
       "emptyDay": {
         "title": "Aucun rendez-vous ce jour",

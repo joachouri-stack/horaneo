@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { ui } from "@/components/ui/styles";
+import { isoWeekday } from "@/modules/booking/time";
 
 /** Jour suivant d'une date AAAA-MM-JJ. */
 export const addDays = (day: string, count: number) => {
@@ -23,6 +24,7 @@ export function DayStrip({
   today,
   value,
   onChange,
+  closedWeekdays = [],
 }: {
   name: string;
   id: string;
@@ -33,6 +35,8 @@ export function DayStrip({
   today: string;
   value: string;
   onChange: (day: string) => void;
+  /** Jours de fermeture habituels (1 = lundi … 7 = dimanche) : marqués « Fermé », toujours choisissables. */
+  closedWeekdays?: number[];
 }) {
   const t = useTranslations("manager.manual");
   const locale = useLocale();
@@ -46,29 +50,36 @@ export function DayStrip({
     <div>
       <p className={ui.label}>{label}</p>
       <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:thin]">
-        {days.map((day, index) => (
-          <button
-            key={day}
-            type="button"
-            onClick={() => {
-              onChange(day);
-              setOther(false);
-            }}
-            aria-pressed={!showCalendar && value === day}
-            aria-label={format(day, { weekday: "long", day: "numeric", month: "long" })}
-            className="flex min-h-16 w-14 flex-none snap-start flex-col items-center justify-center rounded-2xl border-2 border-navy/15 text-night aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white"
-          >
-            <span className="text-xs font-medium uppercase opacity-80">
-              {day === today ? t("todayShort") : format(day, { weekday: "short" })}
-            </span>
-            <span className="text-lg leading-tight font-semibold tabular-nums">
-              {format(day, { day: "numeric" })}
-            </span>
-            {(index === 0 || day.endsWith("-01")) && (
-              <span className="text-[0.75rem] opacity-70">{format(day, { month: "short" })}</span>
-            )}
-          </button>
-        ))}
+        {days.map((day, index) => {
+          const closed = closedWeekdays.includes(isoWeekday(day));
+          return (
+            <button
+              key={day}
+              type="button"
+              onClick={() => {
+                onChange(day);
+                setOther(false);
+              }}
+              aria-pressed={!showCalendar && value === day}
+              aria-label={`${format(day, { weekday: "long", day: "numeric", month: "long" })}${closed ? ` · ${t("closedDay")}` : ""}`}
+              className={`flex min-h-16 w-14 flex-none snap-start flex-col items-center justify-center rounded-2xl border-2 aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white ${closed ? "border-dashed border-navy/15 bg-mist-50 text-ink-soft" : "border-navy/15 text-night"}`}
+            >
+              <span className="text-xs font-medium uppercase opacity-80">
+                {day === today ? t("todayShort") : format(day, { weekday: "short" })}
+              </span>
+              <span className="text-lg leading-tight font-semibold tabular-nums">
+                {format(day, { day: "numeric" })}
+              </span>
+              {closed ? (
+                <span className="text-[0.75rem] opacity-80">{t("closedDay")}</span>
+              ) : (
+                (index === 0 || day.endsWith("-01")) && (
+                  <span className="text-[0.75rem] opacity-70">{format(day, { month: "short" })}</span>
+                )
+              )}
+            </button>
+          );
+        })}
         <button
           type="button"
           onClick={() => setOther(true)}
