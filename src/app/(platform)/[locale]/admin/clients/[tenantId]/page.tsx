@@ -88,9 +88,10 @@ export default async function TenantOverviewPage({
   const shownOptions = optionRows.catalog.filter((option) => {
     const active = optionRows.active.some((item) => item.option.id === option.id);
     const granted = Object.entries(option.features).filter(([, on]) => on);
-    const included =
-      granted.length > 0 && granted.every(([key]) => plan.features[key as keyof typeof plan.features]);
-    return option.priceCents !== null ? !included || active : active && !included;
+    // Fonctions de l'option toutes comprises dans le pack (une option sans fonction n'en apporte aucune).
+    const extra = granted.some(([key]) => !plan.features[key as keyof typeof plan.features]);
+    const included = granted.length > 0 && !extra;
+    return option.priceCents !== null ? !included || active : active && extra;
   });
   // Pays et devise en toutes lettres plutôt qu'en codes (FR, EUR).
   const regionName = new Intl.DisplayNames(locale, { type: "region" });
