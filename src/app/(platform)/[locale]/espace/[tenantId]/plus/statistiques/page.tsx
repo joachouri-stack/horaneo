@@ -214,7 +214,14 @@ export default async function StatsPage({
     label: monthAbbr.format(new Date(`${shift(period, index - 5)}-15T12:00:00Z`)).replace(".", ""),
     revenueCents: month.revenueCents,
   }));
-  const sixMonthsAverage = Math.round(sixMonths.reduce((sum, month) => sum + month.revenueCents, 0) / 6);
+  // Moyenne des mois terminés qui ont eu de l'activité : le mois en cours (pas fini)
+  // et les mois vides (avant l'ouverture, fermeture) la fausseraient.
+  const averaged = sixMonths.filter(
+    (month, index) => month.revenueCents > 0 && !(index === 5 && period === current),
+  );
+  const sixMonthsAverage = averaged.length
+    ? Math.round(averaged.reduce((sum, month) => sum + month.revenueCents, 0) / averaged.length)
+    : 0;
   const pastValue = (key: string, month: (typeof pastMonths)[number]["stats"]) =>
     key === "revenue" ? month.revenueCents : key === "appointments" ? month.appointments : month.newCustomers;
   const percent = (rate: number | null) =>

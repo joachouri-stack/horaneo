@@ -46,12 +46,8 @@ export default async function SettingsPage({
   );
   // Heures d'envoi des résumés (réglages de la plateforme), écrites à la française : « 19 h ».
   const hourLabel = (time: string) => {
-    const [hours, minutes] = time.split(":").map(Number);
-    return new Intl.DateTimeFormat(page.locale, {
-      hour: "numeric",
-      minute: minutes ? "2-digit" : undefined,
-      timeZone: "UTC",
-    }).format(new Date(Date.UTC(2000, 0, 1, hours, minutes)));
+    const [hours, minutes = "00"] = time.split(":");
+    return tCommon("clock", { hours: Number(hours), minutes: minutes.padStart(2, "0") });
   };
   /** « 30 minutes avant », « 2 heures avant », « jusqu'au dernier moment ». */
   const delayLabel = (minutes: number) =>

@@ -15,14 +15,22 @@ export function OpeningHoursEditor({
   initial,
   action,
   extra,
+  staff = false,
+  manager = false,
 }: {
   tenantId: string;
   initial: Range[];
   action: (previous: ActionResult<unknown> | null, data: FormData) => Promise<ActionResult<unknown>>;
   /** Champs cachés supplémentaires (ex. identifiant du membre). */
   extra?: Record<string, string>;
+  /** Horaires d'un membre de l'équipe : « Travaille / Repos » au lieu de « Ouvert / Fermé ». */
+  staff?: boolean;
+  /** Espace gérante : bouton collé au-dessus des onglets, alerte si on quitte sans enregistrer. */
+  manager?: boolean;
 }) {
-  const t = useTranslations("admin.tenant.hours");
+  const tBusiness = useTranslations("admin.tenant.hours");
+  const tStaff = useTranslations("admin.tenant.staffHours");
+  const t = staff ? tStaff : tBusiness;
   const tDays = useTranslations("weekdays");
   const tCommon = useTranslations("common");
   const [ranges, setRanges] = useState<(Range & { key: number })[]>(
@@ -34,7 +42,15 @@ export function OpeningHoursEditor({
     setRanges((all) => all.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
   return (
-    <ActionForm action={action} submitLabel={tCommon("save")}>
+    <ActionForm
+      action={action}
+      submitLabel={tCommon("save")}
+      stickySubmit={manager}
+      stickyBottomClass={
+        manager ? "bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] lg:bottom-0" : undefined
+      }
+      warnUnsaved={manager ? tCommon("unsavedLeave") : undefined}
+    >
       <Hidden values={{ tenantId, ...extra }} />
       <p className="text-sm text-ink/70">{t("hint")}</p>
       <ul className="divide-y divide-navy/10">

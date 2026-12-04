@@ -24,6 +24,8 @@ export function CustomerSelectBar({
   const tErrors = useTranslations();
   const [state, action, pending] = useActionState(startCampaignForCustomersAction, null);
   const [count, setCount] = useState(0);
+  // Cases cochables (clients joignables par e-mail) ; null avant l'affichage.
+  const [available, setAvailable] = useState<number | null>(null);
 
   const boxes = () =>
     Array.from(
@@ -33,7 +35,11 @@ export function CustomerSelectBar({
     );
 
   useEffect(() => {
-    const update = () => setCount(boxes().filter((box) => box.checked).length);
+    const update = () => {
+      const all = boxes();
+      setCount(all.filter((box) => box.checked).length);
+      setAvailable(all.length);
+    };
     update();
     document.addEventListener("change", update);
     return () => document.removeEventListener("change", update);
@@ -58,15 +64,17 @@ export function CustomerSelectBar({
       <input type="hidden" name="tenantId" value={tenantId} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p aria-live="polite" className="min-w-0 flex-1 font-medium text-night tabular-nums">
-          {t("count", { count })}
+          {available === 0 ? t("noneReachable") : t("count", { count })}
         </p>
-        <button
-          type="button"
-          onClick={() => toggleAll(!allChecked)}
-          className="inline-flex min-h-11 items-center rounded-full border border-hairline bg-white px-4 text-sm font-medium text-night transition hover:border-accent-line hover:text-accent"
-        >
-          {allChecked ? t("none") : t("all")}
-        </button>
+        {available !== 0 && (
+          <button
+            type="button"
+            onClick={() => toggleAll(!allChecked)}
+            className="inline-flex min-h-11 items-center rounded-full border border-hairline bg-white px-4 text-sm font-medium text-night transition hover:border-accent-line hover:text-accent"
+          >
+            {allChecked ? t("none") : t("all")}
+          </button>
+        )}
         <Link
           href={cancelHref}
           className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-ink-soft transition hover:text-night"

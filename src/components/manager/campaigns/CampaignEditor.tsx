@@ -211,7 +211,7 @@ export function CampaignEditor({
         </div>
 
         {/* Photo du site */}
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className={ui.label}>{t("image")}</legend>
           <input type="hidden" name="imageAssetId" value={image} />
           {choices.photos.length === 0 ? (

@@ -61,6 +61,8 @@ export default async function CampaignsPage({
         : t("createdOn", { date: page.fmt.short(campaign.createdAt) });
   const showsStats = rows.some((row) => stats.has(row.id));
 
+  // Aucune fiche n'a d'e-mail : le lien mène à la liste des clients pour en ajouter.
+  const noEmailAtAll = reach.total > 0 && reach.noEmail === reach.total;
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -83,10 +85,10 @@ export default async function CampaignsPage({
         <p className="font-medium text-night">{t("reach", { count: reach.reachable })}</p>
         {canAccess(page.space, "owner") && (
           <Link
-            href={`${page.base}/clientes/accord-offres`}
+            href={noEmailAtAll ? `${page.base}/clientes` : `${page.base}/clientes/accord-offres`}
             className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline underline-offset-4"
           >
-            {t("reachLink")}
+            {noEmailAtAll ? t("reachLinkNone") : t("reachLink")}
           </Link>
         )}
       </div>
