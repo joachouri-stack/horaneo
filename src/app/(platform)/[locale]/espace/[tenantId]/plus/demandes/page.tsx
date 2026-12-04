@@ -15,7 +15,9 @@ export default async function RequestsPage({
   const page = await managerPage(params, "site");
   const t = await getTranslations("manager.requests");
   // Demande déjà écrite (ex. relier la fiche Google depuis « À faire ») : la gérante l'envoie telle quelle.
-  const preset = (await searchParams).sujet === "google" ? "google" : null;
+  const PRESETS = ["google", "site"] as const;
+  const sujet = (await searchParams).sujet;
+  const preset = PRESETS.find((item) => item === sujet) ?? null;
   // Contact direct par WhatsApp : numéro réglé dans l'admin, sinon celui de l'assistance.
   const [requests, whatsappHref] = await page.db((tx) =>
     Promise.all([

@@ -14,6 +14,9 @@ import {
   CalendarLine,
   GlobeLine,
   CardLine,
+  ChartLine,
+  HeadsetLine,
+  ShieldLine,
   CheckLine,
   ClockLine,
   DownloadLine,
@@ -48,11 +51,12 @@ import { AllFeatures } from "@/components/marketing/AllFeatures";
 import { TestimonialCard } from "@/components/marketing/TestimonialCard";
 import { PlanCards } from "@/components/marketing/PlanCards";
 import { RevealOnScroll } from "@/components/marketing/RevealOnScroll";
-import { TargetsMarquee } from "@/components/marketing/TargetsMarquee";
+import { StickyCta } from "@/components/marketing/StickyCta";
 import { BillingToggle, SolutionScope, SolutionTabs } from "@/components/marketing/SolutionScope";
 import { SolutionVisual } from "@/components/marketing/SolutionVisual";
 import { listShowcase } from "@/modules/showcase/showcase";
 import { env, publicAppUrl } from "@/config/env";
+import { TRADE_PAGES } from "@/config/trades";
 import { withPlatform } from "@/db/access";
 import { ENABLED_LOCALES } from "@/i18n/enabled";
 import { Link } from "@/i18n/navigation";
@@ -101,6 +105,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
  * utiles d'abord ; au-delà de FAQ_SHOWN, les autres se déplient (« Voir plus »).
  */
 const FAQ = [
+  "tech",
   "prices",
   "commitment",
   "cancel",
@@ -136,6 +141,7 @@ const TARGET_ICONS: Record<string, typeof CheckLine> = {
   liberal: ScaleLine,
   coaching: AwardLine,
   photo: CameraLine,
+  others: BriefcaseLine,
   shops: StoreLine,
   makers: PaletteLine,
   food: ForkKnifeLine,
@@ -145,7 +151,10 @@ const TARGET_ICONS: Record<string, typeof CheckLine> = {
   courseCreators: PlayLine,
 };
 
-/** Pictogrammes des quatre usages de l'espace de gestion (dans l'ordre des textes). */
+/** Pictogrammes des atouts d'une solution (dans l'ordre de `solutions.items.<solution>.strip`). */
+const STRIP_ICONS: Partial<Record<Solution, (typeof CheckLine)[]>> = {
+  booking: [CalendarLine, BellLine, CardLine, UsersLine, FileLine, ChartLine],
+};
 
 /** Tuiles des fonctionnalités : une icône et quelques mots, toutes présentées de la même façon. */
 const FEATURE_TILES = [
@@ -154,7 +163,7 @@ const FEATURE_TILES = [
   { key: "logo", Icon: PaletteLine, label: "selfService.items.logo.title" },
   { key: "texts", Icon: FileLine, label: "selfService.items.texts.title" },
   { key: "hours", Icon: ClockLine, label: "selfService.items.hours.title" },
-  { key: "testimonials", Icon: StarLine, label: "selfService.items.testimonials.title" },
+  { key: "testimonials", Icon: MessageLine, label: "selfService.items.testimonials.title" },
   { key: "promotions", Icon: PercentLine, label: "selfService.items.promotions.title" },
   { key: "marketing", Icon: MegaphoneLine, label: "benefits.items.marketing.title" },
   { key: "reviews", Icon: StarLine, label: "benefits.items.reviews.title" },
@@ -300,6 +309,37 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
     !soon.has("aiChatbot") && data.plans.some((plan) => plan.features.aiChatbot)
       ? [t("hero.pointChatbot")]
       : [];
+  // Nos engagements (sous les packs) : seulement ceux que le premier pack et les réglages tiennent.
+  const guarantees = [
+    // Création du site par l'équipe : comprise dans tous les packs (grille des packs).
+    first && { key: "creation", Icon: GlobeLine, text: t("guarantees.creation") },
+    data.goLiveDays > 0 && {
+      key: "golive",
+      Icon: ClockLine,
+      text: t("hero.goLive", { days: data.goLiveDays }),
+    },
+    data.noCommitment && { key: "free", Icon: CheckLine, text: t("guarantees.noCommitment") },
+    first?.features.dataExport && { key: "data", Icon: ShieldLine, text: t("guarantees.data") },
+    first?.features.whatsappSupport && { key: "support", Icon: HeadsetLine, text: t("guarantees.support") },
+  ].filter((item) => item !== false && item !== undefined && item !== null);
+  // Bouton principal (accroche et bouton collé en bas sur téléphone) : l'essai et sa durée.
+  const heroCta = !data.salesOpen
+    ? t("plans.callback")
+    : data.trialDays > 0
+      ? t("hero.ctaTrial", { days: data.trialDays })
+      : t("cta");
+  const heroPoints = (
+    <ul className="mt-6 flex flex-col gap-3 text-mk-body text-white/85 sm:mt-8">
+      {[...heroExtras, ...(t.raw("hero.points") as string[])].map((point) => (
+        <li key={point} className="flex items-center gap-3">
+          <span className="flex size-6 flex-none items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--color-violet),var(--color-azure-dark))] text-white shadow-[0_6px_16px_-6px_rgba(123,63,228,.9)]">
+            <CheckLine className="size-3.5" />
+          </span>
+          {point}
+        </li>
+      ))}
+    </ul>
+  );
 
   // Questions affichées seulement quand elles s'appliquent : outils d'IA encore annoncés
   // « Bientôt », offre de lancement ouverte.
@@ -426,26 +466,13 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                 </p>
                 <div className="hn-up-4 mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:items-center">
                   <Link
+                    id="accroche-essai"
                     href={data.salesOpen ? startHref : "/rappel"}
                     className={`${HERO_PRIMARY} justify-center`}
                   >
-                    {!data.salesOpen
-                      ? t("plans.callback")
-                      : data.trialDays > 0
-                        ? t("hero.ctaTrial")
-                        : t("cta")}
+                    {heroCta}
                     <ArrowLine className="size-[18px] transition-transform group-hover:translate-x-0.5" />
                   </Link>
-                  {/* Sur téléphone, un simple lien sous le bouton, vers les tarifs. */}
-                  {first && (
-                    <a
-                      href="#tarifs"
-                      className={`-mt-1 flex min-h-11 items-center justify-center gap-1 text-mk-small font-medium sm:hidden ${ON_DARK_ACCENT}`}
-                    >
-                      {t("hero.pricing")}
-                      <ArrowLine className="size-4" />
-                    </a>
-                  )}
                   {/* La démonstration n'apparaît que si une adresse est réglée dans l'admin.
                       Sur téléphone, l'action secondaire est un simple lien : un seul gros bouton. */}
                   {data.demoUrl ? (
@@ -474,16 +501,9 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                     {t("hero.trialNote", { days: data.trialDays })}
                   </p>
                 )}
-                <ul className="hn-up-4 mt-6 flex flex-col gap-3 text-mk-body text-white/85 sm:mt-8">
-                  {[...heroExtras, ...(t.raw("hero.points") as string[])].map((point) => (
-                    <li key={point} className="flex items-center gap-3">
-                      <span className="flex size-6 flex-none items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--color-violet),var(--color-azure-dark))] text-white shadow-[0_6px_16px_-6px_rgba(123,63,228,.9)]">
-                        <CheckLine className="size-3.5" />
-                      </span>
-                      {point}
-                    </li>
-                  ))}
-                </ul>
+                {/* Sur ordinateur, les atouts sous le bouton ; sur téléphone, après le visuel (le
+                    téléphone se voit plus tôt). */}
+                <div className="hn-up-4 max-sm:hidden">{heroPoints}</div>
               </div>
 
               {/* L'application en vedette (aperçu, données d'exemple) : grand téléphone posé sur un
@@ -521,7 +541,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                   />
                 </div>
                 <div
-                  className={`hn-float -left-1 top-[10%] sm:-left-6 lg:left-auto lg:-right-10 lg:top-[14%] absolute flex items-center gap-3 rounded-2xl border border-white/70 bg-white/95 py-2.5 pl-2.5 pr-5 shadow-[0_20px_40px_-18px_rgba(5,8,30,.75),0_0_0_1px_rgba(123,63,228,.08)] backdrop-blur`}
+                  className={`hn-float max-sm:hidden -left-1 top-[10%] sm:-left-6 lg:left-auto lg:-right-10 lg:top-[14%] absolute flex items-center gap-3 rounded-2xl border border-white/70 bg-white/95 py-2.5 pl-2.5 pr-5 shadow-[0_20px_40px_-18px_rgba(5,8,30,.75),0_0_0_1px_rgba(123,63,228,.08)] backdrop-blur`}
                 >
                   <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-[#efeaff] text-violet">
                     <CalendarLine className="size-5" />
@@ -581,6 +601,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                   </span>
                 </div>
               </div>
+              <div className="sm:hidden">{heroPoints}</div>
             </div>
           </section>
 
@@ -595,17 +616,37 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                   >
                     {t(`solutions.items.${code}.targetsTitle`)}
                   </h2>
-                  <div className="mt-3">
-                    <TargetsMarquee
-                      label={t(`solutions.items.${code}.targetsTitle`)}
-                      items={Object.entries(
-                        t.raw(`solutions.items.${code}.targets`) as Record<string, string>,
-                      ).map(([key, label]) => {
+                  {/* Métiers visés : quelques pastilles fixes, chacune vers sa page métier si elle existe. */}
+                  <ul className="mt-3 flex flex-wrap justify-center gap-2.5">
+                    {Object.entries(t.raw(`solutions.items.${code}.targets`) as Record<string, string>).map(
+                      ([key, label]) => {
                         const Icon = TARGET_ICONS[key] ?? CheckLine;
-                        return { key, label, icon: <Icon className="size-4" /> };
-                      })}
-                    />
-                  </div>
+                        // « Et d'autres métiers » : la liste de toutes les pages métier.
+                        const trade =
+                          key === "others" ? { slug: "" } : TRADE_PAGES.find((item) => item.key === key);
+                        const chip =
+                          "inline-flex min-h-11 items-center gap-2 rounded-full border border-hairline bg-white px-4 text-mk-small font-medium text-night shadow-[0_6px_16px_-12px_rgba(15,24,48,.35)]";
+                        return (
+                          <li key={key}>
+                            {trade ? (
+                              <Link
+                                href={trade.slug ? `/metiers/${trade.slug}` : "/metiers"}
+                                className={`${chip} transition hover:border-violet/40 hover:text-violet`}
+                              >
+                                <Icon className="size-4 text-coral" />
+                                {label}
+                              </Link>
+                            ) : (
+                              <span className={chip}>
+                                <Icon className="size-4 text-coral" />
+                                {label}
+                              </span>
+                            )}
+                          </li>
+                        );
+                      },
+                    )}
+                  </ul>
                 </div>
               ))}
             </div>
@@ -675,8 +716,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                   {/* tabIndex : la rangée se fait aussi défiler au clavier (flèches). */}
                   <ul
                     aria-label={t("solutions.featuresLabel")}
-                    tabIndex={0}
-                    className="-mx-4 mt-8 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:mt-10 sm:grid sm:snap-none sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:mt-12 lg:grid-cols-3 lg:gap-4"
+                    className="mt-8 grid gap-3 sm:mt-10 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3 lg:gap-4"
                   >
                     {(
                       t.raw(`solutions.items.${code}.strip`) as {
@@ -684,18 +724,25 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                         text: string;
                         tag?: string;
                       }[]
-                    ).map((item) => {
+                    ).map((item, index) => {
+                      // Pictogramme de chaque atout (Réservation) ; sinon le « S » du logo.
+                      const StripIcon = STRIP_ICONS[code]?.[index];
                       return (
                         <li
                           key={item.title}
                           data-reveal
-                          className="group flex w-[80%] flex-none snap-start flex-col items-start gap-2.5 rounded-2xl border border-hairline bg-white p-4 shadow-[0_10px_24px_-18px_rgba(15,24,48,.35)] transition duration-300 motion-reduce:transition-none sm:w-auto sm:flex-row sm:gap-4 sm:p-4 sm:shadow-[0_1px_2px_rgba(15,24,48,.04)] sm:hover:-translate-y-1 sm:hover:border-coral/40 sm:hover:shadow-[0_14px_30px_-18px_rgba(232,80,63,.45)] lg:p-5"
+                          className="group flex items-start gap-3.5 rounded-2xl border border-hairline bg-white p-4 shadow-[0_1px_2px_rgba(15,24,48,.04)] transition duration-300 motion-reduce:transition-none sm:gap-4 sm:hover:-translate-y-1 sm:hover:border-coral/40 sm:hover:shadow-[0_14px_30px_-18px_rgba(232,80,63,.45)] lg:p-5"
                         >
-                          {/* Le « S » du logo Sirine en tête de chaque bloc. */}
-                          <SirineMark
-                            sizes="48px"
-                            className="size-9 flex-none drop-shadow-[0_8px_16px_rgba(123,63,228,.35)] sm:size-10"
-                          />
+                          {StripIcon ? (
+                            <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-[linear-gradient(135deg,var(--color-violet),var(--color-azure-dark))] text-white shadow-[0_8px_18px_-8px_rgba(123,63,228,.8)]">
+                              <StripIcon className="size-5" />
+                            </span>
+                          ) : (
+                            <SirineMark
+                              sizes="48px"
+                              className="size-9 flex-none drop-shadow-[0_8px_16px_rgba(123,63,228,.35)] sm:size-10"
+                            />
+                          )}
                           <span className="min-w-0">
                             <span className="block font-display text-mk-body font-semibold leading-snug text-night">
                               {item.title}
@@ -746,42 +793,6 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             </div>
           </section>
 
-          {/* Le tableau de bord (Réservation) : aperçu de l'espace de gestion. */}
-          <section
-            data-only="booking"
-            aria-labelledby="titre-tableau"
-            className="relative isolate px-4 pt-14 sm:px-6 lg:pt-20"
-          >
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-40 -z-10 h-[40rem]">
-              <div className="hn-drift absolute left-[10%] top-20 size-[26rem] rounded-full bg-accent/15 blur-[100px]" />
-              <div className="hn-drift-slow absolute right-[8%] top-40 size-[22rem] rounded-full bg-coral/10 blur-[100px]" />
-            </div>
-            <div className="mx-auto max-w-[72rem] 2xl:max-w-[85rem]">
-              <div className="mx-auto max-w-[46rem] text-center">
-                <h2 id="titre-tableau" data-reveal className={`${TITLE} hn-balance text-mk-h2 leading-[1.1]`}>
-                  {t("dashboard.title")}{" "}
-                  <span className="hn-grad-text block">{coralStop(t("dashboard.titleAccent"))}</span>
-                </h2>
-                <p data-reveal className="mt-4 text-mk-lead text-ink-soft">
-                  {t("dashboard.text")}
-                </p>
-              </div>
-              <figure data-reveal className="mt-10 lg:mt-12">
-                {/* La photo seule, sans cadre blanc autour : coins arrondis et ombre portée. */}
-                <div className="-mx-2 overflow-hidden rounded-[1rem] shadow-[0_40px_90px_-40px_rgba(15,24,48,.55)] sm:mx-0 sm:rounded-[1.2rem] lg:rounded-[1.8rem]">
-                  <Image
-                    src="/images/espace-de-gestion-sirine-v2.webp"
-                    width={1672}
-                    height={941}
-                    alt={t("dashboard.alt")}
-                    sizes="(min-width: 1536px) 85rem, (min-width: 1152px) 72rem, 100vw"
-                    className="h-auto w-full"
-                  />
-                </div>
-              </figure>
-            </div>
-          </section>
-
           {/* Comment ça marche : le « clé en main » en 3 étapes, juste avant les prix. */}
           <section aria-labelledby="titre-etapes" className="px-4 pt-14 sm:px-6 lg:pt-20">
             <div className="mx-auto max-w-[72rem] 2xl:max-w-[85rem]">
@@ -821,10 +832,45 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             </div>
           </section>
 
+          {/* Témoignages réels saisis dans l'admin (section masquée s'il n'y en a pas). */}
+          {data.showcase.length > 0 && (
+            <section
+              aria-labelledby="titre-temoignages"
+              className="mx-auto max-w-[75rem] 2xl:max-w-[88rem] px-4 pt-14 sm:px-6 lg:pt-20"
+            >
+              <h2
+                id="titre-temoignages"
+                data-reveal
+                className={`${TITLE} max-w-[44rem] text-mk-h2 leading-[1.1]`}
+              >
+                {t("showcase.title")}{" "}
+                <span className="hn-grad-text">{coralStop(t("showcase.titleAccent"))}</span>
+              </h2>
+              <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
+                {data.showcase.map((entry) => (
+                  <li key={entry.id} data-reveal>
+                    <TestimonialCard entry={entry} visitLabel={t("showcase.visit", { name: entry.name })} />
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-6">
+                <Link
+                  href="/avis"
+                  className="inline-flex min-h-11 items-center gap-1.5 font-medium text-violet underline-offset-4 hover:underline"
+                >
+                  {t("showcase.allReviews")}
+                  <ArrowLine className="size-4" />
+                </Link>
+              </p>
+            </section>
+          )}
+
           {/* Choisissez votre pack : juste après l'aperçu de l'espace, pour voir les prix sans trop défiler. */}
           <section
             id="tarifs"
             aria-labelledby="titre-tarifs"
+            data-whatsapp-avoid
+            data-sticky-hide
             className="relative isolate mx-auto max-w-[75rem] 2xl:max-w-[88rem] scroll-mt-20 px-4 pt-12 sm:px-6 sm:pt-16 lg:pt-20"
           >
             {/* Fond des packs : trame de points, halos et arcs lumineux violet → bleu du logo dans les coins. */}
@@ -922,6 +968,28 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
               </Link>
             </p>
             <p className="mt-2 text-center text-[0.9375rem] text-ink-soft">{t("plans.quotaNote")}</p>
+            {/* Nos engagements : réunis au moment de choisir (chacun seulement s'il est vrai, d'après
+                les réglages et le premier pack). */}
+            {guarantees.length > 0 && (
+              <div
+                data-reveal
+                className="mx-auto mt-8 max-w-[56rem] rounded-2xl border border-hairline bg-white p-5 sm:p-6"
+              >
+                <h3 className="text-center font-display text-mk-card font-semibold tracking-[-0.015em] text-night">
+                  {t("guarantees.title")}
+                </h3>
+                <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {guarantees.map((item) => (
+                    <li key={item.key} className="flex items-start gap-3 text-mk-body text-night">
+                      <span className="flex size-8 flex-none items-center justify-center rounded-lg bg-[#f1edff] text-violet">
+                        <item.Icon className="size-[18px]" />
+                      </span>
+                      <span className="pt-1 leading-snug">{item.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
 
           {/* Autres activités : vente de produits, formations, services. « Sans supplément » :
@@ -978,13 +1046,16 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                     </span>
                     <span className="min-w-0">
                       <span className="block text-[0.9375rem] font-semibold leading-snug text-night sm:text-mk-body">
-                        {tile.key === "catalog"
-                          ? shown.map((code) => (
-                              <span key={code} data-only={code}>
-                                {t(`selfService.items.catalog.${code}.title`)}
-                              </span>
-                            ))
-                          : t(tile.label)}
+                        {/* Réservation : bénéfice court (growth.tiles) ; autres solutions : le nom de la fonction. */}
+                        {shown.map((code) => (
+                          <span key={code} data-only={code}>
+                            {code === "booking"
+                              ? t(`growth.tiles.${tile.key}`)
+                              : tile.key === "catalog"
+                                ? t(`selfService.items.catalog.${code}.title`)
+                                : t(tile.label)}
+                          </span>
+                        ))}
                       </span>
                     </span>
                   </li>
@@ -994,39 +1065,6 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             {/* Liste complète, repliée : pour celles qui veulent tous les détails. */}
             <AllFeatures plans={data.plans} soon={data.soon} shown={shown} />
           </section>
-
-          {/* Témoignages réels saisis dans l'admin (section masquée s'il n'y en a pas). */}
-          {data.showcase.length > 0 && (
-            <section
-              aria-labelledby="titre-temoignages"
-              className="mx-auto max-w-[75rem] 2xl:max-w-[88rem] px-4 pt-14 sm:px-6 lg:pt-20"
-            >
-              <h2
-                id="titre-temoignages"
-                data-reveal
-                className={`${TITLE} max-w-[44rem] text-mk-h2 leading-[1.1]`}
-              >
-                {t("showcase.title")}{" "}
-                <span className="hn-grad-text">{coralStop(t("showcase.titleAccent"))}</span>
-              </h2>
-              <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
-                {data.showcase.map((entry) => (
-                  <li key={entry.id} data-reveal>
-                    <TestimonialCard entry={entry} visitLabel={t("showcase.visit", { name: entry.name })} />
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-6">
-                <Link
-                  href="/avis"
-                  className="inline-flex min-h-11 items-center gap-1.5 font-medium text-violet underline-offset-4 hover:underline"
-                >
-                  {t("showcase.allReviews")}
-                  <ArrowLine className="size-4" />
-                </Link>
-              </p>
-            </section>
-          )}
         </SolutionScope>
 
         {/* Questions */}
@@ -1072,7 +1110,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
         {/* Bandeau final : carte compacte au dégradé du logo, les infos clés tirées des réglages
             (essai, prix d'entrée, délai, formule sans engagement) et deux actions. */}
-        <section className="px-4 pb-16 sm:px-6 lg:pb-24">
+        <section data-sticky-hide className="px-4 pb-16 sm:px-6 lg:pb-24">
           <div
             data-reveal
             className="hn-on-dark relative mx-auto max-w-[72rem] overflow-hidden rounded-[1.75rem] bg-[linear-gradient(125deg,#5b2bd6,#7b3fe4_35%,#2563eb)] px-5 py-9 text-white shadow-[0_30px_60px_-30px_rgba(91,43,214,.7)] sm:px-10 sm:py-12 2xl:max-w-[85rem]"
@@ -1157,6 +1195,8 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           </div>
         </section>
       </main>
+      {/* Téléphone : le bouton d'essai reste en bas de l'écran une fois l'accroche passée. */}
+      <StickyCta href={data.salesOpen ? startHref : "/rappel"} label={heroCta} watchId="accroche-essai" />
       <PlatformFooter />
     </div>
   );

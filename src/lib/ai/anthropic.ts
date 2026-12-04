@@ -12,6 +12,27 @@ import type { ChatModel } from "@/modules/chatbot/model";
 /** Tours d'outils au plus avant la réponse finale. */
 const MAX_TOOL_ROUNDS = 4;
 
+/**
+ * Mise en cache chez Anthropic (quelques minutes) : consignes et informations de
+ * l'établissement, puis la conversation jusqu'au dernier message. Les questions
+ * suivantes et les tours d'outils relisent ce début au tarif du cache (bien moins
+ * cher), sans changer les réponses.
+ */
+const CACHE = { type: "ephemeral" as const };
+
+/** Conversation envoyée : seul le dernier message porte la marque de cache (4 marques au plus). */
+function withCacheMark(conversation: Anthropic.Beta.BetaMessageParam[]): Anthropic.Beta.BetaMessageParam[] {
+  // Le dernier message est toujours celui du visiteur ou les résultats d'outils.
+  const last = conversation.at(-1);
+  if (!last || last.role !== "user") return conversation;
+  const blocks: Anthropic.Beta.BetaContentBlockParam[] =
+    typeof last.content === "string" ? [{ type: "text", text: last.content }] : [...last.content];
+  const end = blocks.at(-1);
+  if (!end || end.type === "thinking" || end.type === "redacted_thinking") return conversation;
+  blocks[blocks.length - 1] = { ...end, cache_control: CACHE } as Anthropic.Beta.BetaContentBlockParam;
+  return [...conversation.slice(0, -1), { role: "user", content: blocks }];
+}
+
 /** Modèles qui acceptent le repli automatique côté serveur en cas de refus. */
 const WITH_FALLBACK = /^claude-(opus|sonnet|fable)-/;
 
@@ -29,8 +50,8 @@ function createChatModel(apiKey: string): ChatModel {
           const response = await client.beta.messages.create({
             model,
             max_tokens: maxTokens,
-            system,
-            messages: conversation,
+            system: [{ type: "text", text: system, cache_control: CACHE }],
+            messages: withCacheMark(conversation),
             ...(tools && tools.length > 0 ? { tools, tool_choice: { type: "auto" as const } } : {}),
             // Réponses courtes et rapides : peu de réflexion suffit pour répondre sur un établissement.
             output_config: { effort: "low" },
@@ -39,6 +60,8 @@ function createChatModel(apiKey: string): ChatModel {
               : {}),
           });
           if (response.stop_reason === "refusal") return { kind: "refused" };
+          // Réponse coupée (longueur maximale atteinte) : jamais montrée à moitié.
+          if (response.stop_reason === "max_tokens") return { kind: "refused" };
           const calls = response.content.filter(
             (block): block is Anthropic.Beta.BetaToolUseBlock => block.type === "tool_use",
           );

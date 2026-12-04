@@ -17,6 +17,7 @@ const MESSAGE_KINDS = [
   "customer.reminder_sms",
   "customer.rescheduled",
   "customer.moved",
+  "customer.moved_sms",
   "customer.cancelled",
   "customer.review_request",
   "customer.payment_refunded",

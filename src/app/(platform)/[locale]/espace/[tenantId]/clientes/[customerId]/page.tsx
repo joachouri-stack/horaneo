@@ -308,7 +308,7 @@ export default async function CustomerPage({
             <div className="rounded-xl border border-[#f0d9b5] bg-[#fdf3e2]/60 p-4">
               <p className="font-semibold text-[#8a5212]">{t("winbackTitle")}</p>
               <p className="mt-0.5 text-sm text-ink/80">
-                {t("winbackHint", { weeks: Math.floor((sinceLastVisit ?? 0) / (7 * DAY_MS)) })}
+                {t("winbackHint", { months: Math.max(1, Math.floor((sinceLastVisit ?? 0) / (30 * DAY_MS))) })}
               </p>
               {customer.phone && (
                 <a

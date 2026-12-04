@@ -9,7 +9,8 @@ import { useEffect, useState } from "react";
  * Avec un numéro (Admin → Réglages → WhatsApp) : conversation WhatsApp avec le message
  * de départ ; sans numéro : demande de rappel. Plus petite et plus au bord sur téléphone :
  * elle cache moins le texte des cartes. Sur téléphone, elle s'efface pendant qu'un bloc
- * marqué `data-whatsapp-avoid` (tableau du comparatif) passe derrière elle.
+ * marqué `data-whatsapp-avoid` (tableau du comparatif, packs) passe derrière elle, et remonte
+ * au-dessus du bouton d'essai collé en bas de l'écran (globals.css).
  */
 export function WhatsAppBubble({
   href,
@@ -49,6 +50,7 @@ export function WhatsAppBubble({
     <a
       href={href}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      data-whatsapp-bubble
       aria-label={label}
       title={label}
       aria-hidden={hidden || atTop || undefined}

@@ -148,7 +148,20 @@ export function PhotoCropUpload({ tenantId, action, kind: fixedKind, chooseLabel
             className="sr-only"
             onChange={(event) => choose(event.target.files?.[0])}
           />
-          📷 {chooseLabel ?? t("choose")}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+            <circle cx="12" cy="13" r="3.5" />
+          </svg>
+          {chooseLabel ?? t("choose")}
         </label>
       ) : (
         <div className="space-y-3">
