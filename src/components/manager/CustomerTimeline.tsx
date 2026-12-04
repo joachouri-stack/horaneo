@@ -38,6 +38,7 @@ const STYLE: Record<TimelineEvent["kind"], { icon: keyof typeof PATH; tone: stri
   "customer.reminder_sms": { icon: "bell", tone: "bg-mist-50 text-ink-soft" },
   "customer.rescheduled": { icon: "calendar", tone: "bg-mist-50 text-ink-soft" },
   "customer.moved": { icon: "calendar", tone: "bg-mist-50 text-ink-soft" },
+  "customer.moved_sms": { icon: "calendar", tone: "bg-mist-50 text-ink-soft" },
   "customer.cancelled": { icon: "mail", tone: "bg-mist-50 text-ink-soft" },
   "customer.review_request": { icon: "star", tone: "bg-[#fdf3e2] text-[#8a5212]" },
   "customer.payment_refunded": { icon: "euro", tone: "bg-mist-50 text-ink-soft" },

@@ -1176,16 +1176,23 @@ async function renderCustomer(
     "customer.reminder_sms",
     "customer.rescheduled",
     "customer.moved",
+    "customer.moved_sms",
   ];
   if (needsConfirmed.includes(template) && a.status !== "confirmed")
     return { kind: "skip", reason: "not_confirmed" };
   if (
-    (template.includes("reminder") || template === "customer.confirmation_sms") &&
+    (template.includes("reminder") ||
+      template === "customer.confirmation_sms" ||
+      template === "customer.moved_sms") &&
     a.startsAt <= options.now
   )
     return { kind: "skip", reason: "past" };
 
-  if (template === "customer.confirmation_sms" || template === "customer.reminder_sms") {
+  if (
+    template === "customer.confirmation_sms" ||
+    template === "customer.reminder_sms" ||
+    template === "customer.moved_sms"
+  ) {
     if (!info.customer.phone) return { kind: "skip", reason: "no_phone" };
     // Pour annuler ou déplacer : le numéro de la professionnelle du rendez-vous (site à plusieurs
     // entreprises), sinon celui du site ; sans numéro, le lien de gestion du rendez-vous.
@@ -1195,13 +1202,16 @@ async function renderCustomer(
       ? t("notifications.customer.reminder_sms.phone", { phone: formatPhone(smsPhone, tenant.country) })
       : t("notifications.customer.reminder_sms.link", { url: manageLink });
     const intro = (name: string) =>
-      template === "customer.confirmation_sms"
-        ? t("notifications.customer.confirmation_sms.text", {
-            date: fmt.date(a.startsAt),
-            time: fmt.time(a.startsAt),
-            business: name,
-          })
-        : t("notifications.customer.reminder_sms.text", { time: fmt.time(a.startsAt), business: name });
+      template === "customer.reminder_sms"
+        ? t("notifications.customer.reminder_sms.text", { time: fmt.time(a.startsAt), business: name })
+        : t(
+            `notifications.customer.${template === "customer.moved_sms" ? "moved_sms" : "confirmation_sms"}.text`,
+            {
+              date: fmt.date(a.startsAt),
+              time: fmt.time(a.startsAt),
+              business: name,
+            },
+          );
     // Un seul SMS : alphabet standard (un « ê » doublerait le prix) et 160 caractères au plus (un nom
     // très long est raccourci) ; si le lien ne tient toujours pas, le SMS part sans lui.
     let text = fitSingleSms((name) => intro(name) + ending, business);

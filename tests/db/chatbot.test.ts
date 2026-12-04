@@ -103,6 +103,62 @@ describe.skipIf(!hasTestDatabase)("chatbot du site", () => {
     expect(await asTenant((tx) => chatbotOffered(tx, tenant.id))).toBe(true);
   });
 
+  it("conversations du mois toutes utilisées : la bulle disparaît", async () => {
+    const { tenant } = await createTenantWithData(owner, "chatbot-quota");
+    const [business] = await owner.select().from(s.plans).where(eq(s.plans.code, "business"));
+    await owner.update(s.tenants).set({ planId: business.id }).where(eq(s.tenants.id, tenant.id));
+    const asTenant = <T>(fn: Parameters<typeof withTenant<T>>[1]) => withTenant(tenant.id, fn, app);
+    const { usage } = await asTenant((tx) => chatbotSettings(tx, tenant.id));
+    expect(await asTenant((tx) => chatbotOffered(tx, tenant.id))).toBe(true);
+    await owner
+      .insert(s.quotaUsage)
+      .values({ tenantId: tenant.id, period: usage!.period, key: "aiChatConversations", used: 500 });
+    expect(await asTenant((tx) => chatbotOffered(tx, tenant.id))).toBe(false);
+  });
+
+  it("boutique : seulement les produits de l'établissement, avec ceux en rupture signalés", async () => {
+    const { tenant, business: own } = await createTenantWithData(owner, "chatbot-shop");
+    const [business] = await owner.select().from(s.plans).where(eq(s.plans.code, "business"));
+    await owner.update(s.tenants).set({ planId: business.id }).where(eq(s.tenants.id, tenant.id));
+    const [other] = await owner
+      .insert(s.businesses)
+      .values({ tenantId: tenant.id, name: "Autre adresse", siret: "12345678900013" })
+      .returning();
+    await owner.insert(s.products).values([
+      {
+        tenantId: tenant.id,
+        businessId: own.id,
+        name: { fr: "Crème mains" },
+        priceCents: 1500,
+        currency: "EUR",
+      },
+      {
+        tenantId: tenant.id,
+        businessId: own.id,
+        name: { fr: "Coffret épuisé" },
+        priceCents: 4500,
+        currency: "EUR",
+        stockQuantity: 0,
+      },
+      {
+        tenantId: tenant.id,
+        businessId: other.id,
+        name: { fr: "Bougie ailleurs" },
+        priceCents: 900,
+        currency: "EUR",
+      },
+    ]);
+    const { system } = await withTenant(
+      tenant.id,
+      (tx) => prepareChat(tx, tenant.id, question("Vous vendez quoi ?")),
+      app,
+      own.id,
+    );
+    expect(system).toMatch(/Crème mains — 15,00\s€ — available/);
+    expect(system).toMatch(/Coffret épuisé — 45,00\s€ — sold out for now/);
+    expect(system).not.toContain("Bougie ailleurs");
+  });
+
   it("pack sans chatbot : le réglage est refusé", async () => {
     const { tenant } = await createTenantWithData(owner, "chatbot-none");
     await expect(

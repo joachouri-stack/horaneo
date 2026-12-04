@@ -19,7 +19,8 @@ import { chatbotSettings } from "./settings";
 /** Taille d'une conversation : messages gardés et longueur de chacun. */
 export const CHAT_MAX_TURNS = 20;
 export const CHAT_MAX_CHARS = 600;
-export const CHAT_MAX_TOKENS = 1000;
+/** Réponse du modèle (réflexion comprise) : de la marge, pour qu'elle ne soit jamais coupée. */
+export const CHAT_MAX_TOKENS = 2000;
 
 export const chatInput = z
   .object({
@@ -122,10 +123,14 @@ export async function prepareChat(
   };
 }
 
-/** Le chatbot est-il proposé sur ce site ? (pack qui le comprend, et laissé activé par la gérante) */
+/**
+ * Le chatbot est-il proposé sur ce site ? (pack qui le comprend, laissé activé par la gérante,
+ * et conversations du mois pas toutes utilisées : sinon la bulle disparaît jusqu'au mois suivant)
+ */
 export async function chatbotOffered(tx: Transaction, tenantId: string) {
   try {
-    return (await chatbotSettings(tx, tenantId)).active;
+    const settings = await chatbotSettings(tx, tenantId);
+    return settings.active && (settings.usage?.remaining ?? 1) > 0;
   } catch {
     return false;
   }

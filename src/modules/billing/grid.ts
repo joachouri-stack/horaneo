@@ -228,13 +228,18 @@ const MAX_MISSING = 3;
  * paiement, rappels, clients, équipe…), puis le reste dans l'ordre du catalogue.
  */
 const CARD_ORDER = [
-  // Ce qui fait choisir un pack, du plus important au moins important.
+  // Ce qui fait choisir un pack à un institut, du plus important au moins important : le site
+  // fait pour elle, la réservation, les rappels et les acomptes, puis l'équipe.
   "fullSite",
+  "siteCreation",
+  "bookings",
+  "emailReminders",
+  "onlinePayment",
   "members",
   "multilingual",
-  "bookings",
-  "onlinePayment",
-  "siteCreation",
+  "aiChatbot",
+  "giftCards",
+  "loyalty",
   "documentAiSort",
   "documentEdit",
   "documentSign",
@@ -244,13 +249,10 @@ const CARD_ORDER = [
   "documentQuotes",
   "documents",
   "documentStamps",
-  "loyalty",
   "profitability",
   "occupancy",
   "reports",
-  "giftCards",
   "freeDomain",
-  "emailReminders",
   "smsOption",
   "sms",
   "customers",

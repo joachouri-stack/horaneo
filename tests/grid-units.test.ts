@@ -43,9 +43,9 @@ describe("grille à deux packs", () => {
     expect(gridCard(ON_SALE[0], ON_SALE, SOON).included.map((line) => line.key)).toContain("smsOption");
   });
 
-  it("cartes : le plus important d'abord (site complet et collaborateurs ; collaborateurs et multilingue)", () => {
+  it("cartes : le plus important d'abord (site complet créé pour vous, réservation ; collaborateurs et multilingue)", () => {
     const pro = gridCard(ON_SALE[0], ON_SALE, SOON).included.map((line) => line.key);
-    expect(pro.slice(0, 2)).toEqual(["fullSite", "members"]);
+    expect(pro.slice(0, 3)).toEqual(["fullSite", "siteCreation", "bookings"]);
     const business = gridCard(ON_SALE[1], ON_SALE, SOON).included;
     expect(business.slice(0, 2).map((line) => line.key)).toEqual(["members", "multilingual"]);
     expect(business[1].soon).toBe(false);
@@ -152,12 +152,13 @@ describe("grille des packs : une seule source pour les cartes et le comparatif",
     );
     expect(card.included.map((line) => line.key)).not.toContain("giftCards");
     expect(gridCard(starter, GRID, SOON).included.map((line) => line.key)).not.toContain("freeDomain");
-    // Starter : ce qui fait choisir d'abord (site complet, équipe, réservations, paiement, site créé pour le client).
+    // Starter : ce qui fait choisir d'abord (site complet créé pour le client, réservations, rappels,
+    // paiement, équipe).
     expect(
       gridCard(starter, GRID, SOON)
-        .included.slice(0, 5)
+        .included.slice(0, 6)
         .map((line) => line.key),
-    ).toEqual(["fullSite", "members", "bookings", "onlinePayment", "siteCreation"]);
+    ).toEqual(["fullSite", "siteCreation", "bookings", "emailReminders", "onlinePayment", "members"]);
     // Le suivi client ne figure qu'au comparatif (il se confondait avec le fichier clients).
     expect(proCard.included.map((line) => line.key)).not.toContain("customerFollowUp");
   });

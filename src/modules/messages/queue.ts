@@ -18,6 +18,7 @@ export const MESSAGE_TEMPLATES = [
   "customer.cancelled",
   "customer.rescheduled",
   "customer.moved",
+  "customer.moved_sms",
   "customer.payment_refunded",
   "customer.gift_card",
   "customer.gift_card_receipt",
@@ -97,6 +98,7 @@ export function channelOf(template: MessageTemplate) {
     return "push" as const;
   return template === "customer.reminder_sms" ||
     template === "customer.confirmation_sms" ||
+    template === "customer.moved_sms" ||
     template === "customer.login_code"
     ? ("sms" as const)
     : ("email" as const);
@@ -193,7 +195,7 @@ export async function queueBookingConfirmed(
     appointmentId: appointment.id,
     locale: appointment.locale,
   });
-  if ((await smsConfirmationOn(tx, tenantId, appointment.id)) && (await smsAvailable(tx, tenantId))) {
+  if (await customerSmsOn(tx, tenantId, appointment.id)) {
     await queueMessage(tx, {
       tenantId,
       template: "customer.confirmation_sms",
@@ -205,6 +207,14 @@ export async function queueBookingConfirmed(
   if (appointment.source === "online") {
     await queueMessage(tx, { tenantId, template: "manager.new_booking", appointmentId: appointment.id });
   }
+}
+
+/**
+ * SMS à la cliente pour ce rendez-vous (confirmation, changement d'horaire) : réglage gardé par
+ * l'entreprise du rendez-vous, et SMS disponibles (pack, option ou recharges).
+ */
+export async function customerSmsOn(tx: Transaction, tenantId: string, appointmentId: string) {
+  return (await smsConfirmationOn(tx, tenantId, appointmentId)) && (await smsAvailable(tx, tenantId));
 }
 
 /** La gérante a-t-elle gardé la confirmation par SMS (réglage de l'entreprise du rendez-vous) ? */
