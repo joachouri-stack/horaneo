@@ -1,4 +1,5 @@
 import { getPlatformSetting } from "@/modules/settings";
+import { SMS_GIFT } from "@/config/billing";
 import { resumeCampaignsAction, suspendCampaignsAction } from "../../campagnes/actions";
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
@@ -28,6 +29,7 @@ import {
   cancelDeletionAction,
   changePlanAction,
   giftMonthsAction,
+  giftSmsAction,
   changeStatusAction,
   domainAction,
   requestSiteReviewAction,
@@ -354,24 +356,35 @@ export default async function TenantOverviewPage({
                   return (
                     <li
                       key={option.id}
-                      className="flex flex-wrap items-center justify-between gap-3 border-b border-navy/10 py-3"
+                      className="flex items-center justify-between gap-3 border-b border-navy/10 py-3"
                     >
-                      <span>
-                        <span className="font-semibold text-night">{name}</span>
-                        <span className="block text-sm text-ink/70">
-                          {option.priceCents === null
-                            ? t("optionNoPrice")
-                            : t("optionPrice", {
-                                amount: formatMoney(option.priceCents, option.currency, locale),
-                              })}
-                          {row && ` · ${t("optionActive")}`}
-                          {row?.stripeSubscriptionItemId && ` (${t("optionBilled")})`}
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold text-night">{name}</span>
+                        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink/70">
+                          {/* État en un coup d'œil : activée (vert) ou non (gris). */}
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[0.8125rem] font-semibold ${
+                              row ? "bg-success-soft text-success-ink" : "bg-navy/5 text-ink/70"
+                            }`}
+                          >
+                            {row ? t("optionActive") : t("optionInactive")}
+                          </span>
+                          <span>
+                            {option.priceCents === null
+                              ? t("optionNoPrice")
+                              : t("optionPrice", {
+                                  amount: formatMoney(option.priceCents, option.currency, locale),
+                                })}
+                            {row?.stripeSubscriptionItemId && ` · ${t("optionBilled")}`}
+                          </span>
                         </span>
                       </span>
+                      {/* Nouvelle clé après le changement : pas de bandeau, l'étiquette suffit. */}
                       <ActionForm
+                        key={row ? "on" : "off"}
                         action={setTenantOptionAction}
                         submitLabel={row ? t("optionOff") : t("optionOn")}
-                        variant={row ? "danger" : "secondary"}
+                        variant={row ? "dangerOutline" : "secondary"}
                         confirm={
                           row
                             ? t("optionOffConfirm", { name, tenant: tenant.name })
@@ -383,7 +396,6 @@ export default async function TenantOverviewPage({
                                 })
                               : undefined
                         }
-                        successMessage={row ? t("optionRemoved", { name }) : t("optionAdded", { name })}
                       >
                         <Hidden values={{ tenantId, code: option.code, active: row ? "no" : "yes" }} />
                       </ActionForm>
@@ -445,6 +457,29 @@ export default async function TenantOverviewPage({
                 </Link>
               </ActionForm>
             </div>
+            {/* Geste commercial : SMS offerts (recharge gratuite), pour ce client seulement. */}
+            <ActionForm
+              action={giftSmsAction}
+              submitLabel={t("smsGift.submit")}
+              confirm={t("smsGift.confirm", { name: tenant.name })}
+              successMessage={t("smsGift.done")}
+              variant="secondary"
+              className="mt-6 space-y-3 border-t border-hairline pt-4"
+            >
+              <Hidden values={{ tenantId }} />
+              <h3 className="font-bold">{t("smsGift.title")}</h3>
+              <p className="text-ink/70">{t("smsGift.hint")}</p>
+              <div className="max-w-48">
+                <TextField
+                  name="count"
+                  type="number"
+                  inputMode="numeric"
+                  label={t("smsGift.count")}
+                  defaultValue={SMS_GIFT.default}
+                  required
+                />
+              </div>
+            </ActionForm>
             {sms.packs.length > 0 && (
               <div className="mt-4 border-t border-navy/10 pt-4 text-sm">
                 <p className="font-semibold">{t("smsPacks")}</p>
@@ -454,7 +489,10 @@ export default async function TenantOverviewPage({
                       {t("smsPackLine", {
                         date: pack.paidAt ? formatDate(pack.paidAt, locale) : "",
                         count: pack.quantity,
-                        amount: formatMoney(pack.priceCents, pack.currency, locale),
+                        amount:
+                          pack.priceCents > 0
+                            ? formatMoney(pack.priceCents, pack.currency, locale)
+                            : t("smsGift.free"),
                         remaining: pack.remaining,
                         status: pack.status,
                       })}

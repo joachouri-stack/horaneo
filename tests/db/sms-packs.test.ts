@@ -14,7 +14,7 @@ import {
   users,
 } from "@/db/schema";
 import { handleBillingEvent, type BillingEvent } from "@/modules/billing/events";
-import { startSmsPackPurchase, syncSmsPackPayment } from "@/modules/billing/sms-packs";
+import { giftSmsPack, startSmsPackPurchase, syncSmsPackPayment } from "@/modules/billing/sms-packs";
 import { applyPriceChanges } from "@/modules/billing/price-change";
 import { applySubscription, requestPlanChange } from "@/modules/billing/subscriptions";
 import { createBooking, type BookingInput } from "@/modules/booking/create";
@@ -23,7 +23,7 @@ import { saveService } from "@/modules/catalog/services";
 import { AppError } from "@/modules/errors";
 import { dispatchMessages } from "@/modules/messages/dispatch";
 import { queueEmailReminders, queueSmsReminders } from "@/modules/messages/schedule";
-import { reserveSms, smsUsage } from "@/modules/messages/sms-usage";
+import { reserveSms, smsAvailable, smsUsage } from "@/modules/messages/sms-usage";
 import { createOrder } from "@/modules/orders/orders";
 import { replaceOpeningHours } from "@/modules/schedule/opening-hours";
 import { saveStaff } from "@/modules/team/staff";
@@ -296,6 +296,21 @@ describe.skipIf(!hasTestDatabase)("SMS et engagement", () => {
   });
 
   describe("SMS supplémentaires", () => {
+    it("SMS offerts par l'admin : un pack sans SMS peut en envoyer, sans paiement", async () => {
+      const s = await setup("signature");
+      expect(await platform((tx) => smsAvailable(tx, s.id))).toBe(false);
+      await expect(platform((tx) => giftSmsPack(tx, s.id, { count: 0 }))).rejects.toThrow();
+      const gift = await platform((tx) => giftSmsPack(tx, s.id, { count: "50" }, NOW));
+      expect(gift.count).toBe(50);
+      const [pack] = await owner.select().from(smsPacks).where(eq(smsPacks.tenantId, s.id));
+      expect(pack).toMatchObject({ status: "paid", quantity: 50, remaining: 50, priceCents: 0 });
+      expect(await platform((tx) => smsAvailable(tx, s.id))).toBe(true);
+      expect(await platform((tx) => reserveSms(tx, s.id, NOW, 1))).toMatchObject({
+        fromQuota: 0,
+        fromPacks: [{ id: pack.id, count: 1 }],
+      });
+    });
+
     it("un pack acheté n'est utilisé qu'une fois le quota du mois épuisé, puis s'épuise à son tour", async () => {
       const s = await setup();
       const limit = (await planOf("essentiel")).limits.smsPerMonth!;
