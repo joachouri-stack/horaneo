@@ -1,7 +1,16 @@
 {
   "metadata": {
     "title": "{product} : votre activité, un seul outil",
-    "description": "Le site web et la réservation en ligne des instituts, salons de coiffure, barbiers et pros du bien-être : site créé pour vous, réservation 24 h/24, rappels automatiques et acomptes."
+    "description": "Le site web et la réservation en ligne des instituts, salons de coiffure, barbiers et pros du bien-être : site créé pour vous, réservation 24 h/24, rappels automatiques et acomptes.",
+    "share": {
+      "title": "{product} : votre site web sur mesure, avec la réservation en ligne",
+      "description": "Nous créons votre site professionnel sur mesure, à votre image{live, plural, =0 {} one {, en ligne en # jour} other {, en ligne en # jours}}. Vos clientes réservent 24 h/24, avec rappels et acomptes automatiques.{hasPrice, select, yes { Pack {plan} : {price} {display}/mois} other {}}{days, plural, =0 {} =30 { · 1 mois d'essai gratuit} =60 { · 2 mois d'essai gratuits} one { · # jour d'essai gratuit} other { · # jours d'essai gratuits}}{free, select, yes { · sans engagement} other {}}.",
+      "imagePrice": "Pack {plan} · {price} {display}/mois",
+      "imageTrial": "{days, plural, =30 {1 mois d'essai gratuit} =60 {2 mois d'essai gratuits} one {# jour d'essai gratuit} other {# jours d'essai gratuits}}",
+      "imageNoCommitment": "Sans engagement",
+      "imageTitle": "Votre site web sur mesure,",
+      "imageAccent": "vos clientes réservent 24 h/24."
+    }
   },
   "platformErrors": {
     "notFoundTitle": "Page introuvable",
@@ -1189,7 +1198,10 @@
       "contactHint": "Vous pouvez aussi nous joindre au {contact}.",
       "book": "Réserver : {service}",
       "disclaimer": "Assistant automatique : les réponses peuvent contenir des erreurs. Ne partagez pas d'informations personnelles.",
-      "networkError": "La connexion a été interrompue. Vérifiez votre réseau puis renvoyez votre question."
+      "networkError": "La connexion a été interrompue. Vérifiez votre réseau puis renvoyez votre question.",
+      "chooseBusiness": "Bonjour ! Pour quel établissement avez-vous une question ?",
+      "withBusiness": "Vos questions concernent : {name}.",
+      "changeBusiness": "Changer"
     },
     "account": {
       "title": "Mes rendez-vous",

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withTenant } from "@/db/access";
 import * as s from "@/db/schema";
-import { chatbotOffered, isNewConversation, prepareChat } from "@/modules/chatbot/chat";
+import { chatbotBusinesses, chatbotOffered, isNewConversation, prepareChat } from "@/modules/chatbot/chat";
 import { conversationToken, isValidConversation } from "@/modules/chatbot/conversation";
 import { chatbotSettings, setChatbotEnabled } from "@/modules/chatbot/settings";
 import { FIND_SLOTS, runChatTool } from "@/modules/chatbot/tools";
@@ -157,6 +157,37 @@ describe.skipIf(!hasTestDatabase)("chatbot du site", () => {
     expect(system).toMatch(/Crème mains — 15,00\s€ — available/);
     expect(system).toMatch(/Coffret épuisé — 45,00\s€ — sold out for now/);
     expect(system).not.toContain("Bougie ailleurs");
+  });
+
+  it("site à plusieurs établissements : chacun le sien, choisi par le visiteur", async () => {
+    const { tenant, business: own } = await createTenantWithData(owner, "chatbot-multi");
+    const [business] = await owner.select().from(s.plans).where(eq(s.plans.code, "business"));
+    await owner.update(s.tenants).set({ planId: business.id }).where(eq(s.tenants.id, tenant.id));
+    const [other] = await owner
+      .insert(s.businesses)
+      .values({ tenantId: tenant.id, name: "Second institut", siret: "12345678900014" })
+      .returning();
+    await owner
+      .insert(s.businessSettings)
+      .values({ tenantId: tenant.id, businessId: other.id })
+      .onConflictDoNothing();
+    // Lecture comme le site public (aucun établissement déclaré).
+    const site = <T>(fn: Parameters<typeof withTenant<T>>[1]) => withTenant(tenant.id, fn, app, null);
+    expect((await site((tx) => chatbotBusinesses(tx, tenant.id))).map((item) => item.id)).toEqual([
+      own.id,
+      other.id,
+    ]);
+    // Chaque conversation parle de l'établissement choisi.
+    const chat = await withTenant(
+      tenant.id,
+      (tx) => prepareChat(tx, tenant.id, question("Où êtes-vous ?")),
+      app,
+      other.id,
+    );
+    expect(chat.system).toContain("Second institut");
+    // La gérante du second coupe son assistant : seul le premier reste proposé.
+    await withTenant(tenant.id, (tx) => setChatbotEnabled(tx, tenant.id, { enabled: false }), app, other.id);
+    expect((await site((tx) => chatbotBusinesses(tx, tenant.id))).map((item) => item.id)).toEqual([own.id]);
   });
 
   it("pack sans chatbot : le réglage est refusé", async () => {

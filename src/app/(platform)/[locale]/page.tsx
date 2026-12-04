@@ -1,3 +1,4 @@
+import { shareTexts } from "@/lib/marketing/share";
 import type { Metadata } from "next";
 import type { PlanFeatures } from "@/db/schema";
 import { OPEN_GRAPH_LOCALES, pickLocalized } from "@/i18n/locales";
@@ -73,6 +74,8 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
   const locale = resolveLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "metadata" });
   const base = publicAppUrl();
+  // Aperçu du lien partagé : site sur mesure, prix du pack d'entrée, essai gratuit.
+  const share = await shareTexts(locale);
   return {
     title: { absolute: t("title", { product: env().PRODUCT_NAME }) },
     description: t("description"),
@@ -84,19 +87,14 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
       },
     },
     openGraph: {
-      title: t("title", { product: env().PRODUCT_NAME }),
-      description: t("description"),
+      ...share,
       type: "website",
       url: `${base}/${locale}`,
       siteName: env().PRODUCT_NAME,
       locale: OPEN_GRAPH_LOCALES[locale],
     },
     // Partage sur X : grande carte avec l'image de l'accroche.
-    twitter: {
-      card: "summary_large_image",
-      title: t("title", { product: env().PRODUCT_NAME }),
-      description: t("description"),
-    },
+    twitter: { card: "summary_large_image", ...share },
   };
 }
 
