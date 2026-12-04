@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { and, eq } from "drizzle-orm";
 import { splitPlans } from "@/modules/billing/showcase";
 import { getTranslations } from "next-intl/server";
@@ -124,6 +125,12 @@ export default async function SubscriptionPage({
   const exportButton = (
     <Link href={`${page.base}/plus/exporter`} className={`${ui.secondaryButton} sm:w-auto`}>
       {t("exportLink")}
+    </Link>
+  );
+  // Tant que le paiement en ligne n'est pas branché : lien vers « Aide et contact ».
+  const contactLink = (chunks: ReactNode) => (
+    <Link href={`${page.base}/plus/aide`} className="font-semibold text-night underline underline-offset-2">
+      {chunks}
     </Link>
   );
   // Site à plusieurs entreprises : l'abonnement est réglé par l'entreprise principale.
@@ -369,7 +376,11 @@ export default async function SubscriptionPage({
                 </>
               ) : (
                 <p className="mt-1 text-ink/80">
-                  {smsOption.yearly ? t("smsOptionYearly") : t("smsOptionUnavailable")}
+                  {smsOption.yearly
+                    ? t("smsOptionYearly")
+                    : smsOption.orderable
+                      ? t.rich("smsOptionLater", { link: contactLink })
+                      : t("smsOptionUnavailable")}
                 </p>
               )}
             </div>
@@ -476,7 +487,9 @@ export default async function SubscriptionPage({
 
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">{t("choose")}</h2>
-        {!configured && canManage && <p className="text-ink/70">{t("unavailable")}</p>}
+        {!configured && canManage && (
+          <p className="text-ink/70">{t.rich("unavailable", { link: contactLink })}</p>
+        )}
         {/* Deux groupes : avec réservation en ligne, puis « site seul » (ajout de la réservation = changer de pack). */}
         {[splitPlans(data.plans).booking, splitPlans(data.plans).siteOnly]
           .filter((group) => group.length > 0)
@@ -709,9 +722,11 @@ export default async function SubscriptionPage({
             </form>
           )}
           <p className="mt-2 text-sm text-ink/70">
-            {pausing
-              ? t("stopHint", { date: freeDate ? page.fmt.short(freeDate) : "" })
-              : t("toFreeHint", { date: freeDate ? page.fmt.short(freeDate) : "" })}
+            {!configured
+              ? t.rich("cancelByMessage", { link: contactLink })
+              : pausing
+                ? t("stopHint", { date: freeDate ? page.fmt.short(freeDate) : "" })
+                : t("toFreeHint", { date: freeDate ? page.fmt.short(freeDate) : "" })}
           </p>
         </section>
       )}

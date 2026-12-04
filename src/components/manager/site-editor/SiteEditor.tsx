@@ -475,8 +475,8 @@ export async function SiteEditor({
               </ul>
             </details>
           )}
-          {/* Petite photo en médaillon (à côté de la grande) : choisie ici, sinon celle de L'établissement. */}
-          {actions.homeSecondPhoto && (
+          {/* Petite photo en médaillon (modèle Atelier, seul à l'afficher) : choisie ici, sinon celle de L'établissement. */}
+          {atelier && actions.homeSecondPhoto && (
             <div className="flex items-start gap-4 border-t border-hairline pt-4">
               <div className="aspect-square w-20 flex-none overflow-hidden rounded-xl bg-mist-50 sm:w-24">
                 {secondPhoto ? (

@@ -3,7 +3,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withTenant } from "@/db/access";
 import * as s from "@/db/schema";
 import { importCustomers } from "@/modules/customers/import";
-import { decodeFile, guessColumns, mapRows, parseBirthday, parseCsv } from "@/modules/customers/import-file";
+import {
+  decodeFile,
+  guessColumns,
+  mapRows,
+  parseBirthday,
+  parseCivility,
+  parseCsv,
+} from "@/modules/customers/import-file";
 import { createTenantWithData } from "../setup/fixtures";
 import { hasTestDatabase, openAppDb, openTestDb, type TestDb } from "../setup/db";
 
@@ -54,6 +61,23 @@ describe("fichier clients à importer", () => {
     expect(mapped.map((row) => [row.firstName, row.line])).toEqual([
       ["Camille", 3],
       ["Nina", 5],
+    ]);
+  });
+
+  it("civilité : colonne reconnue, Madame / Monsieur lus sous leurs formes courantes", () => {
+    const rows = parseCsv(
+      "Civilité;Prénom;Téléphone\nMme;Camille;0612345678\nM.;Hugo;0612345679\n?;Lou;0612345670\n",
+    );
+    const columns = guessColumns(rows[0]);
+    expect(columns.civility).toBe(0);
+    expect(mapRows(rows, columns).map((row) => row.civility)).toEqual(["mrs", "mr", null]);
+    expect(["Madame", "monsieur", "F", "H", "Mlle", ""].map(parseCivility)).toEqual([
+      "mrs",
+      "mr",
+      "mrs",
+      "mr",
+      "mrs",
+      null,
     ]);
   });
 });

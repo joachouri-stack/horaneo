@@ -86,7 +86,9 @@ export async function CustomerFields({
           // Nouveau client : offres proposées par défaut (décochable) ; fiche existante : son accord actuel.
           defaultChecked={customer ? Boolean(customer.emailConsent && !customer.marketingOptOutAt) : true}
         />
-        <p className="text-sm text-ink/70">{tCustomers("offers.fieldHint")}</p>
+        <p className="text-sm text-ink/70">
+          {tCustomers(customer ? "offers.fieldHintEdit" : "offers.fieldHint")}
+        </p>
       </div>
       <fieldset className="sm:col-span-2">
         <legend className="mb-2 block font-semibold text-night">{tCustomers("birthday")}</legend>

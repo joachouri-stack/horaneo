@@ -14,6 +14,7 @@ export default async function ManagerHoursPage({
   return (
     <Section title={t("title")} level={1}>
       <OpeningHoursEditor
+        manager
         action={saveHoursAction}
         tenantId={page.tenantId}
         initial={hours.map((range) => ({
