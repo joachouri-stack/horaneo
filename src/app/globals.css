@@ -859,3 +859,10 @@ body {
     height: 4.5rem;
   }
 }
+
+/* Accueil sur téléphone : la bulle WhatsApp passe au-dessus du bouton d'essai collé en bas. */
+@media (max-width: 39.99rem) {
+  body:has([data-sticky-cta]) [data-whatsapp-bubble] {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
