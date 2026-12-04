@@ -93,7 +93,15 @@ export function ManagerMain({ tenantId, children }: { tenantId: string; children
           >
             <path d="m15 18-6-6 6-6" />
           </svg>
-          {parentLabel}
+          {parent.label === "more" ? (
+            <>
+              {/* Sur ordinateur, la page « Plus » s'appelle « Tous les outils » dans le menu. */}
+              <span className="lg:hidden">{parentLabel}</span>
+              <span className="hidden lg:inline">{t("tabs.allTools")}</span>
+            </>
+          ) : (
+            parentLabel
+          )}
         </Link>
       )}
       {/* Pages étroites : alignées sur l'en-tête, à gauche. */}

@@ -41,10 +41,19 @@ export const panel =
   "rounded-[1.4rem] border border-hairline bg-white p-5 shadow-[0_1px_2px_rgba(15,24,48,.04)] sm:p-6";
 
 /** Pastille d'évolution : +12 % (vert) ou −5 % (rouge), avec son texte complet pour le lecteur d'écran. */
-export function Trend({ value, label }: { value: number | null; label: string }) {
+export function Trend({
+  value,
+  label,
+  caption,
+}: {
+  value: number | null;
+  label: string;
+  /** Repère écrit à côté de la pastille (ex. « par rapport aux 7 jours d'avant »). */
+  caption?: string;
+}) {
   if (value === null) return null;
   const up = value >= 0;
-  return (
+  const badge = (
     <span
       className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[0.8125rem] font-medium tabular-nums ${
         up ? "bg-success-soft text-[#1e7a4c]" : "bg-danger-soft text-danger"
@@ -53,6 +62,13 @@ export function Trend({ value, label }: { value: number | null; label: string })
       <span aria-hidden="true">{up ? "↑" : "↓"}</span>
       <span aria-hidden="true">{Math.abs(value)} %</span>
       <span className="sr-only">{label}</span>
+    </span>
+  );
+  if (!caption) return badge;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+      {badge}
+      <span className="text-[0.8125rem] text-ink/60">{caption}</span>
     </span>
   );
 }

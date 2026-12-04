@@ -63,6 +63,8 @@ export default async function SettingsPage({
   const paymentAvailable = Boolean(page.tenant.features.onlinePayment);
   const bookingOff = planAllowsBooking(page.tenant.features) && !settings.onlineBookingEnabled;
   const payment = paymentSetup(page.business, page.tenant.features, paymentGateway() !== null);
+  // « Mon profil » ne contient la présentation que pour le modèle Atelier ou plusieurs établissements.
+  const profileTexts = page.tenant.templateKey === "atelier" || page.multiBusiness;
   type Elsewhere = "hours" | "team" | "payments" | "notifications" | "calendar" | "profile";
   const elsewhere: { key: Elsewhere; href: string }[] = [
     { key: "hours", href: "/site/horaires" },
@@ -271,16 +273,21 @@ export default async function SettingsPage({
             </>
           )}
         </Section>
-        {/* Confirmation par SMS à chaque réservation (toujours affichée : la case est envoyée avec le formulaire). */}
+        {/* Confirmation par SMS à chaque réservation (la case, ou sa valeur cachée, est toujours envoyée avec le formulaire). */}
         <Section title={t("smsTitle")}>
-          <ToggleField
-            name="smsConfirmationEnabled"
-            label={t("smsConfirmation")}
-            hint={t("smsConfirmationHelp")}
-            defaultChecked={settings.smsConfirmationEnabled}
-          />
+          {hasSms ? (
+            <ToggleField
+              name="smsConfirmationEnabled"
+              label={t("smsConfirmation")}
+              hint={t("smsConfirmationHelp")}
+              defaultChecked={settings.smsConfirmationEnabled}
+            />
+          ) : (
+            // Sans SMS, pas d'interrupteur allumé qui ne ferait rien : le choix est gardé tel quel.
+            <Hidden values={{ smsConfirmationEnabled: settings.smsConfirmationEnabled ? "on" : "" }} />
+          )}
           {!hasSms && (
-            <p className="mt-2 text-sm text-ink/70">
+            <p className="text-sm text-ink/70">
               {t.rich("smsNone", {
                 link: (chunks) => (
                   <Link href={`${page.base}/plus/abonnement`} className="font-medium underline">
@@ -331,7 +338,9 @@ export default async function SettingsPage({
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium text-night">{t(`elsewhere.${item.key}`)}</span>
                   <span className="block text-[0.8125rem] text-ink-soft">
-                    {t(`elsewhere.${item.key}Desc`)}
+                    {item.key === "profile" && !profileTexts
+                      ? t("elsewhere.profilePhotoDesc")
+                      : t(`elsewhere.${item.key}Desc`)}
                   </span>
                 </span>
                 <svg

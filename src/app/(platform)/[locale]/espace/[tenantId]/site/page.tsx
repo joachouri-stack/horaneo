@@ -47,7 +47,7 @@ export default async function MySitePage({ params }: PageProps<"/[locale]/espace
         services: `${page.base}/site/prestations`,
         hours: `${page.base}/site/horaires`,
         testimonials: `${page.base}/site/temoignages`,
-        request: `${page.base}/plus/demandes`,
+        request: `${page.base}/plus/demandes?sujet=site`,
       }}
       // Établissement secondaire : le contenu du site se gère depuis l'établissement principal.
       sharedContent={!page.business.isPrimary}

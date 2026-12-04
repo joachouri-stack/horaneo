@@ -145,14 +145,20 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
         tone="green"
         label={t("revenue")}
         value={page.fmt.money(summary.revenueCents)}
-        sub={t("todayOnline", { count: online })}
+        sub={summary.appointments.length === 0 ? t("todayNone") : t("todayOnline", { count: online })}
       />
       <StatCard
         icon={DASH_ICONS.chart}
         tone="violet"
         label={t("weekRevenue")}
         value={page.fmt.money(stats.weekCents)}
-        sub={<Trend value={trendPercent(stats.weekCents, stats.previousWeekCents)} label={t("trendLabel")} />}
+        sub={
+          <Trend
+            value={trendPercent(stats.weekCents, stats.previousWeekCents)}
+            label={t("trendLabel")}
+            caption={t("trendShort")}
+          />
+        }
       />
     </>
   );
