@@ -33,5 +33,9 @@ export interface ChatModel {
     tools?: ChatToolDefinition[];
     /** Exécute un outil demandé par le modèle et renvoie son résultat (texte). */
     runTool?: (name: string, input: unknown) => Promise<string>;
+    /** Réflexion du modèle (par défaut « low » : réponses rapides du chatbot des sites). */
+    effort?: "low" | "medium" | "high";
+    /** Tours d'outils au plus avant la réponse finale (par défaut 4). */
+    maxToolRounds?: number;
   }): Promise<ChatModelReply>;
 }
