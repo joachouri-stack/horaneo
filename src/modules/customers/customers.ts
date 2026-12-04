@@ -600,7 +600,8 @@ export async function saveCustomer(
     // Fiche vérifiée par la gérante : le numéro sert de nouveau à la connexion par SMS.
     phoneDisputed: false,
     email: input.email,
-    notes: input.notes || null,
+    // Sans champ « notes » (fiche modifiée : la note a son propre éditeur), la note ne change pas.
+    ...(input.notes !== undefined && { notes: input.notes || null }),
     ...birthday,
   };
   try {
