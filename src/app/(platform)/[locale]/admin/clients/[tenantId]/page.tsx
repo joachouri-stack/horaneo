@@ -85,6 +85,13 @@ export default async function TenantOverviewPage({
     manager: `/admin/clients/${tenantId}/entreprises`,
   };
   const limits = plan.limits;
+  const shownOptions = optionRows.catalog.filter((option) => {
+    const active = optionRows.active.some((item) => item.option.id === option.id);
+    const granted = Object.entries(option.features).filter(([, on]) => on);
+    const included =
+      granted.length > 0 && granted.every(([key]) => plan.features[key as keyof typeof plan.features]);
+    return option.priceCents !== null ? !included || active : active && !included;
+  });
   // Pays et devise en toutes lettres plutôt qu'en codes (FR, EUR).
   const regionName = new Intl.DisplayNames(locale, { type: "region" });
   const currencyName = new Intl.DisplayNames(locale, { type: "currency" });
@@ -342,15 +349,16 @@ export default async function TenantOverviewPage({
           </div>
         </Section>
 
-        {/* Options à la carte : les fonctions passent par les packs. Le bloc ne réapparaît que si
-            une option a un tarif (Admin → Options). */}
+        {/* Options à la carte : les fonctions passent par les packs. Seules les options avec un tarif
+            (Admin → Options) sont proposées, sauf si son pack les comprend déjà ; une ancienne option
+            sans tarif reste visible tant qu'elle est active et apporte plus que le pack (pour la retirer). */}
         {/* Toute la largeur sur ordinateur, liste sur deux colonnes : pas de grand vide à côté. */}
-        {optionRows.catalog.some((option) => option.priceCents !== null) && (
+        {shownOptions.length > 0 && (
           <div className="lg:col-span-2">
             <Section title={t("options")}>
               <p className="mb-3 text-sm text-ink/70">{t("optionsHint")}</p>
               <ul className="grid lg:grid-cols-2 lg:gap-x-8">
-                {optionRows.catalog.map((option) => {
+                {shownOptions.map((option) => {
                   const row = optionRows.active.find((item) => item.option.id === option.id);
                   const name = pickLocalized(option.name, locale);
                   return (
