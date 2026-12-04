@@ -18,6 +18,8 @@ export type OutgoingEmail = {
    * List-Unsubscribe et List-Unsubscribe-Post (exigés par Gmail et Yahoo).
    */
   unsubscribeUrl?: string | null;
+  /** Étiquettes de suivi (ex. la campagne), renvoyées avec les retours de la messagerie. */
+  tags?: string[];
 };
 
 export type OutgoingSms = {

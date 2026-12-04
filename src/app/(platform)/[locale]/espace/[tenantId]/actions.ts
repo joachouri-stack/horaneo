@@ -24,6 +24,7 @@ import { z } from "zod";
 import { canAccess } from "@/modules/team/access";
 import { setWinback } from "@/modules/promo/winback";
 import { deleteCampaignDraft, queueCampaignTest, saveCampaignDraft } from "@/modules/campaigns/campaigns";
+import { cancelScheduledCampaign, scheduleCampaign } from "@/modules/campaigns/sending";
 import { bulkGrantConsent } from "@/modules/customers/consent";
 import { importCustomers, type importCustomersInput } from "@/modules/customers/import";
 import { redirect } from "@/i18n/navigation";
@@ -617,6 +618,33 @@ export async function deleteCampaignAction(_previous: Previous, data: FormData) 
 }
 
 /** « M'envoyer un test » : la campagne arrive dans la boîte de la personne connectée. */
+/** « Envoyer à 412 clientes ? » : tout de suite ou à la date choisie. */
+export async function scheduleCampaignAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "marketing", "campaign.scheduled", (tx, { userId }) =>
+    scheduleCampaign(
+      tx,
+      tenantId,
+      idOf(data)!,
+      {
+        when: data.get("when") === "later" ? "later" : "now",
+        date: String(data.get("date") ?? ""),
+        time: String(data.get("time") ?? ""),
+        expected: String(data.get("expected") ?? ""),
+      },
+      userId,
+    ),
+  );
+}
+
+/** Annule un envoi programmé (la campagne redevient un brouillon). */
+export async function cancelCampaignAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "marketing", "campaign.cancelled", (tx) =>
+    cancelScheduledCampaign(tx, tenantId, idOf(data)!),
+  );
+}
+
 export async function sendCampaignTestAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
   // Même prénom d'exemple que l'aperçu : celui de la personne connectée, sinon un prénom type.

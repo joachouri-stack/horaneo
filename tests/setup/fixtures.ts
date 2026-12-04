@@ -264,8 +264,19 @@ export async function createTenantWithData(db: TestDb, label: string) {
     tokenHash: tag.padEnd(64, "b"),
     expiresAt: soon,
   });
-  // Campagne e-mail (brouillon).
-  await db.insert(s.campaigns).values({ businessId, tenantId, subject: "Offre de Noël" });
+  // Campagne e-mail envoyée, avec sa destinataire.
+  const [campaign] = await db
+    .insert(s.campaigns)
+    .values({ businessId, tenantId, subject: "Offre de Noël", status: "sent" })
+    .returning();
+  await db.insert(s.campaignRecipients).values({
+    businessId,
+    tenantId,
+    campaignId: campaign.id,
+    customerId: customer.id,
+    email: "fixture@example.com",
+    status: "sent",
+  });
   // Historique de l'accord pour les offres (preuve CNIL).
   await db
     .insert(s.customerConsentEvents)

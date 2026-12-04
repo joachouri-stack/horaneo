@@ -36,6 +36,7 @@ const EXPECTED_TENANT_GRANTS: Record<string, string[]> = {
   manager_notes: ["DELETE", "INSERT", "SELECT", "UPDATE"],
   customer_consent_events: ["INSERT", "SELECT"],
   campaigns: ["DELETE", "INSERT", "SELECT", "UPDATE"],
+  campaign_recipients: ["SELECT", "UPDATE"],
   form_templates: ["DELETE", "INSERT", "SELECT", "UPDATE"],
   form_responses: ["INSERT", "SELECT", "UPDATE"],
   signature_requests: ["INSERT", "SELECT", "UPDATE"],

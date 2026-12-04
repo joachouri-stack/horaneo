@@ -4,13 +4,16 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden } from "@/components/admin/fields";
 import { CampaignEditor } from "@/components/manager/campaigns/CampaignEditor";
 import { CampaignPreview } from "@/components/manager/campaigns/CampaignPreview";
+import { CampaignSend } from "@/components/manager/campaigns/CampaignSend";
 import { panel } from "@/components/manager/DashboardWidgets";
 import { draftOf, editorChoices, previewCampaign, recipientsPreview } from "@/lib/manager/campaigns";
 import { Link } from "@/i18n/navigation";
 import { canAccess } from "@/modules/team/access";
 import { managerPage } from "@/lib/manager/page";
+import { utcToLocal } from "@/modules/booking/time";
 import { getCampaign } from "@/modules/campaigns/campaigns";
-import { deleteCampaignAction, sendCampaignTestAction } from "../../../actions";
+import { campaignProgress } from "@/modules/campaigns/sending";
+import { cancelCampaignAction, deleteCampaignAction, sendCampaignTestAction } from "../../../actions";
 
 /**
  * Une campagne : l'éditeur (brouillon), l'aperçu sur téléphone et sur ordinateur, et
@@ -22,17 +25,18 @@ export default async function CampaignPage({
   const page = await managerPage(params, "marketing");
   if (!page.tenant.features.emailCampaigns) notFound();
   const { campaignId } = await params;
-  const [t, tPreview, tRecipients] = await Promise.all([
+  const [t, tPreview, tRecipients, tSend] = await Promise.all([
     getTranslations("manager.campaigns"),
     getTranslations("manager.campaigns.preview"),
     getTranslations("manager.campaigns.recipients"),
+    getTranslations("manager.campaigns.send"),
   ]);
   const campaign = await page.db((tx) => getCampaign(tx, page.tenantId, campaignId));
   if (!campaign) notFound();
   const sampleName = page.session.user.name?.trim().split(/\s+/)[0] || tPreview("sampleName");
   const draft = campaign.status === "draft";
   // L'une après l'autre : elles partagent la connexion de la transaction.
-  const { choices, preview, recipients } = await page.db(async (tx) => ({
+  const { choices, preview, recipients, progress } = await page.db(async (tx) => ({
     choices: await editorChoices(
       tx,
       page.tenantId,
@@ -43,7 +47,10 @@ export default async function CampaignPage({
     ),
     preview: await previewCampaign(tx, page.tenantId, campaign, sampleName),
     recipients: draft ? await recipientsPreview(tx, campaign) : null,
+    progress: draft ? null : await campaignProgress(tx, page.tenantId, campaign.id),
   }));
+  const now = new Date();
+  const today = utcToLocal(now, page.tenant.timezone).date;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
@@ -57,7 +64,84 @@ export default async function CampaignPage({
         {draft ? (
           <CampaignEditor tenantId={page.tenantId} draft={draftOf(campaign)} choices={choices} />
         ) : (
-          <p className={`${panel} text-ink-soft`}>{t("readOnly")}</p>
+          <section aria-labelledby="campaign-status" className={`${panel} space-y-4`}>
+            <h2 id="campaign-status" className="font-display text-[1.1rem] font-semibold text-night">
+              {tSend("title")}
+            </h2>
+            {campaign.status === "scheduled" && campaign.scheduledAt && (
+              <>
+                <p className="text-[1.05rem] font-medium text-night">
+                  {/* « Tout de suite » : part au prochain passage de la tâche planifiée. */}
+                  {campaign.scheduledAt <= now
+                    ? tSend("startingSoon", { count: campaign.recipientsCount })
+                    : tSend("scheduledFor", {
+                        count: campaign.recipientsCount,
+                        day: page.fmt.day(campaign.scheduledAt),
+                        time: page.fmt.time(campaign.scheduledAt),
+                      })}
+                </p>
+                <p className="text-sm text-ink-soft">{tSend("scheduledHint")}</p>
+                <ActionForm
+                  action={cancelCampaignAction}
+                  submitLabel={tSend("cancel")}
+                  variant="dangerOutline"
+                  confirm={tSend("cancelConfirm")}
+                  successMessage={tSend("cancelled")}
+                >
+                  <Hidden values={{ tenantId: page.tenantId, id: campaign.id }} />
+                </ActionForm>
+              </>
+            )}
+            {campaign.status === "sending" && progress && (
+              <>
+                <p className="text-[1.05rem] font-medium text-night">
+                  {progress.total > 0
+                    ? tSend("sending", { done: progress.done, total: progress.total })
+                    : tSend("starting")}
+                </p>
+                <div
+                  className="h-2.5 overflow-hidden rounded-full bg-mist-50"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={progress.total}
+                  aria-valuenow={progress.done}
+                >
+                  <div
+                    className="h-full rounded-full bg-brand"
+                    style={{
+                      width: `${progress.total ? Math.round((progress.done / progress.total) * 100) : 0}%`,
+                    }}
+                  />
+                </div>
+                <p className="text-sm text-ink-soft">{tSend("sendingHint")}</p>
+              </>
+            )}
+            {campaign.status === "sent" && (
+              <p className="text-[1.05rem] font-medium text-night">
+                {tSend("sentOn", {
+                  count: campaign.recipientsCount,
+                  day: page.fmt.short(campaign.sentAt ?? campaign.updatedAt),
+                })}
+              </p>
+            )}
+            {progress && progress.total > 0 && campaign.status !== "scheduled" && (
+              <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {(["sent", "skipped", "failed", "bounced", "complained", "unsubscribed"] as const)
+                  .filter((key) => key === "sent" || (progress[key] ?? 0) > 0)
+                  .map((key) => (
+                    <div key={key} className="rounded-xl bg-mist-50 px-3 py-2">
+                      <dt className="text-[0.8125rem] text-ink-soft">{tSend(`results.${key}`)}</dt>
+                      <dd className="font-display text-[1.25rem] font-semibold text-night tabular-nums">
+                        {progress[key] ?? 0}
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
+            )}
+            <p className="text-sm text-ink-soft">
+              {campaign.status === "scheduled" ? t("readOnlyScheduled") : t("readOnly")}
+            </p>
+          </section>
         )}
         {draft && (
           <ActionForm
@@ -72,7 +156,7 @@ export default async function CampaignPage({
       </div>
 
       {/* Destinataires, aperçu et test : à côté de l'éditeur sur ordinateur, en dessous sur téléphone. */}
-      <div className="space-y-4 lg:sticky lg:top-6">
+      <div className="space-y-4">
         {recipients && (
           <section aria-labelledby="campaign-recipients" className={`${panel} space-y-3`}>
             <h2 id="campaign-recipients" className="font-display text-[1.1rem] font-semibold text-night">
@@ -139,6 +223,19 @@ export default async function CampaignPage({
             </p>
           </ActionForm>
         </section>
+        {draft && recipients && (
+          <section aria-labelledby="campaign-send" className={`${panel} space-y-4`}>
+            <h2 id="campaign-send" className="font-display text-[1.1rem] font-semibold text-night">
+              {tSend("title")}
+            </h2>
+            <CampaignSend
+              tenantId={page.tenantId}
+              campaignId={campaign.id}
+              count={recipients.count}
+              today={today}
+            />
+          </section>
+        )}
       </div>
     </div>
   );

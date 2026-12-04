@@ -919,7 +919,26 @@ export async function buildCampaignEmail(
   tx: Transaction,
   tenantId: string,
   campaign: typeof campaigns.$inferSelect,
-  recipient: { firstName: string | null; unsubscribe: { page: string; oneClick: string } | null },
+  recipient: CampaignRecipientInfo,
+  options: RenderOptions,
+) {
+  const prepared = await prepareCampaignEmail(tx, tenantId, campaign, options);
+  return prepared ? { ...prepared.render(recipient), tenant: prepared.tenant } : null;
+}
+
+export type CampaignRecipientInfo = {
+  firstName: string | null;
+  unsubscribe: { page: string; oneClick: string } | null;
+};
+
+/**
+ * Prépare une campagne une seule fois (établissement, offre, image), puis rend l'e-mail de
+ * chaque destinataire (prénom, lien de désinscription personnel) sans relire la base.
+ */
+export async function prepareCampaignEmail(
+  tx: Transaction,
+  tenantId: string,
+  campaign: typeof campaigns.$inferSelect,
   options: RenderOptions,
 ) {
   const tenant = await loadTenant(tx, tenantId);
@@ -930,7 +949,6 @@ export async function buildCampaignEmail(
   const siteUrl = tenant.siteUrl ?? options.appUrl;
   const content = campaign.content;
   const fallback = content.firstNameFallback ?? "";
-  const write = (text: string) => personalize(text, recipient.firstName, fallback);
 
   let highlight: string | undefined;
   let details: { label: string; value: string }[] | undefined;
@@ -1005,27 +1023,31 @@ export async function buildCampaignEmail(
       };
   }
 
-  const paragraphs = write(content.body ?? "")
-    .split(/\n\s*\n/)
-    .map((text) => text.trim())
-    .filter(Boolean);
-  const { html, text } = renderEmail({
-    locale,
-    brandName: tenant.name,
-    logoUrl: logoUrlOf(tenant, options),
-    color: tenant.color,
-    title: write(content.title || campaign.subject),
-    image,
-    paragraphs,
-    highlight,
-    details,
-    action,
-    footer: [...tenantFooter(tenant), t("notifications.campaign.why", { business: tenant.name })],
-    unsubscribe: recipient.unsubscribe
-      ? { label: t("notifications.campaign.unsubscribe"), url: recipient.unsubscribe.page }
-      : { label: t("notifications.campaign.unsubscribe"), url: `${siteUrl}${SITE_PATHS.unsubscribe}` },
-  });
-  return { subject: write(campaign.subject), html, text, tenant };
+  const render = (recipient: CampaignRecipientInfo) => {
+    const write = (value: string) => personalize(value, recipient.firstName, fallback);
+    const paragraphs = write(content.body ?? "")
+      .split(/\n\s*\n/)
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const { html, text } = renderEmail({
+      locale,
+      brandName: tenant.name,
+      logoUrl: logoUrlOf(tenant, options),
+      color: tenant.color,
+      title: write(content.title || campaign.subject),
+      image,
+      paragraphs,
+      highlight,
+      details,
+      action,
+      footer: [...tenantFooter(tenant), t("notifications.campaign.why", { business: tenant.name })],
+      unsubscribe: recipient.unsubscribe
+        ? { label: t("notifications.campaign.unsubscribe"), url: recipient.unsubscribe.page }
+        : { label: t("notifications.campaign.unsubscribe"), url: `${siteUrl}${SITE_PATHS.unsubscribe}` },
+    });
+    return { subject: write(campaign.subject), html, text };
+  };
+  return { tenant, render };
 }
 
 /** « M'envoyer un test » : l'e-mail tel que les clientes le recevront, à l'adresse de la gérante. */

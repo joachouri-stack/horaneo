@@ -17,6 +17,7 @@ import { purgeExpiredTrash } from "@/modules/documents/documents";
 import { processSignatureRequests } from "@/modules/documents/signatures";
 import { processAutoInvoices } from "@/modules/documents/invoices";
 import { processFormRequests } from "@/modules/documents/forms";
+import { runCampaigns } from "@/modules/campaigns/sending";
 import { dispatchMessages } from "@/modules/messages/dispatch";
 import { diskUsage } from "@/lib/system/disk";
 import { queueDiskAlert } from "@/modules/system/disk-alert";
@@ -105,8 +106,11 @@ export async function runTick(now = new Date()) {
       for (const key of Object.keys(sent) as (keyof typeof sent)[]) sent[key] += result[key];
       if (Object.values(result).reduce((sum, value) => sum + value, 0) < 50) break;
     }
+    // Campagnes e-mail : départs programmés, puis envoi par lots au rythme de la configuration.
+    const campaigns = await runCampaigns(platform, brevoSenders, dispatchOptions(now));
     return {
       alreadyRunning: false as const,
+      campaigns,
       expired,
       shopExpired,
       emailReminders,

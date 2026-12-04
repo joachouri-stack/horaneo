@@ -1,5 +1,15 @@
 import { sql } from "drizzle-orm";
-import { index, integer, jsonb, pgEnum, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import {
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { id, timestamps, utc } from "./_helpers";
 import { businessForeignKey, tenants } from "./tenants";
 import { users } from "./users";
@@ -61,7 +71,11 @@ export const campaigns = pgTable(
     audience: jsonb().$type<CampaignAudience>().notNull().default({ segment: "all" }),
     /** Envoi programmé (date et heure choisies), sinon tout de suite. */
     scheduledAt: utc(),
+    /** Départ de l'envoi (destinataires figés), puis fin. */
+    startedAt: utc(),
     sentAt: utc(),
+    /** Personne qui a confirmé l'envoi. */
+    scheduledBy: uuid().references(() => users.id, { onDelete: "set null" }),
     /** Nombre exact de destinataires, figé au départ de l'envoi. */
     recipientsCount: integer().notNull().default(0),
     createdBy: uuid().references(() => users.id, { onDelete: "set null" }),
@@ -73,5 +87,67 @@ export const campaigns = pgTable(
     index("campaigns_scheduled_idx")
       .on(t.scheduledAt)
       .where(sql`${t.status} = 'scheduled'`),
+  ],
+);
+
+/**
+ * Où en est l'e-mail d'une destinataire : à envoyer, en cours (réservé par un envoi), envoyé,
+ * écarté (accord retiré entre-temps), échoué, puis les retours de la messagerie : adresse
+ * invalide, plainte pour courrier indésirable, désinscription.
+ */
+export const campaignRecipientStatusEnum = pgEnum("campaign_recipient_status", [
+  "pending",
+  "sending",
+  "sent",
+  "skipped",
+  "failed",
+  "bounced",
+  "complained",
+  "unsubscribed",
+]);
+
+/**
+ * Destinataires d'une campagne, figés au départ de l'envoi : une ligne par adresse, jamais deux
+ * (l'envoi peut reprendre après une interruption sans envoyer deux fois le même e-mail).
+ */
+export const campaignRecipients = pgTable(
+  "campaign_recipients",
+  {
+    id: id(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    businessId: uuid()
+      .notNull()
+      .default(sql`app_current_business()`),
+    campaignId: uuid().notNull(),
+    /** Fiche d'origine (vide si elle a été supprimée). */
+    customerId: uuid(),
+    /** Adresse en minuscules. */
+    email: text().notNull(),
+    firstName: text(),
+    status: campaignRecipientStatusEnum().notNull().default("pending"),
+    attempts: integer().notNull().default(0),
+    /** Identifiant du message chez le service d'envoi (retours : erreur, plainte…). */
+    providerMessageId: text(),
+    claimedAt: utc(),
+    sentAt: utc(),
+    deliveredAt: utc(),
+    openedAt: utc(),
+    clickedAt: utc(),
+    error: text(),
+    ...timestamps(),
+  },
+  (t) => [
+    businessForeignKey("campaign_recipients_business_fk", t, "cascade"),
+    foreignKey({
+      columns: [t.campaignId],
+      foreignColumns: [campaigns.id],
+      name: "campaign_recipients_campaign_fk",
+    }).onDelete("cascade"),
+    uniqueIndex("campaign_recipients_campaign_email_idx").on(t.campaignId, t.email),
+    index("campaign_recipients_status_idx").on(t.campaignId, t.status),
+    index("campaign_recipients_message_idx").on(t.providerMessageId),
+    index("campaign_recipients_customer_idx").on(t.tenantId, t.customerId),
   ],
 );

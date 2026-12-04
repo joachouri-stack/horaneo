@@ -33,6 +33,7 @@ import {
   staffMembers,
   tenants,
   customerConsentEvents,
+  campaignRecipients,
 } from "@/db/schema";
 import { setMarketingConsent } from "./consent";
 import { pickLocalized, type Locale } from "@/i18n/locales";
@@ -419,6 +420,25 @@ async function eraseContactTraces(
         or(
           inArray(messageLog.appointmentId, ownAppointments),
           recipients.length > 0 ? inArray(sql`lower(${messageLog.recipient})`, recipients) : sql`false`,
+        ),
+      ),
+    );
+  // Destinataire d'une campagne : adresse et prénom effacés (les chiffres de la campagne restent),
+  // et un e-mail pas encore parti ne partira plus.
+  await tx
+    .update(campaignRecipients)
+    .set({
+      email: sql`'anonyme-' || ${campaignRecipients.id}`,
+      firstName: null,
+      customerId: null,
+      status: sql`case when ${campaignRecipients.status} = 'pending' then 'skipped'::campaign_recipient_status else ${campaignRecipients.status} end`,
+    })
+    .where(
+      and(
+        eq(campaignRecipients.tenantId, tenantId),
+        or(
+          eq(campaignRecipients.customerId, customerId),
+          email ? eq(campaignRecipients.email, email) : sql`false`,
         ),
       ),
     );

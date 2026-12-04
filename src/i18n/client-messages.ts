@@ -29,6 +29,7 @@ export const CLIENT_MESSAGE_PATHS = [
   "manager.back",
   "manager.campaigns.editor",
   "manager.campaigns.preview",
+  "manager.campaigns.send",
   "manager.customers",
   "manager.documents.assets",
   "manager.documents.categories",

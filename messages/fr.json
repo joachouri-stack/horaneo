@@ -3133,7 +3133,13 @@
     "plan_on_sale": "Ce pack est en vente : retirez-le d'abord de la vente.",
     "billing_unavailable": "Les abonnements par carte ne sont pas configurés (clés Stripe manquantes).",
     "gift_needs_subscription": "Ce client n'a pas encore d'abonnement par carte : il doit d'abord s'abonner (essai compris). Vous pourrez ensuite lui offrir des mois.",
-    "trial_offer_used": "Cette adresse a déjà utilisé son essai offert."
+    "trial_offer_used": "Cette adresse a déjà utilisé son essai offert.",
+    "campaign_no_recipients": "Aucune cliente joignable dans ce groupe : la campagne ne peut pas partir.",
+    "campaign_count_changed": "Le nombre de destinataires vient de changer. Vérifiez-le, puis confirmez à nouveau.",
+    "campaign_date_past": "Choisissez une date et une heure à venir.",
+    "campaign_date_far": "L'envoi ne peut pas être programmé aussi loin.",
+    "campaign_not_draft": "Cette campagne n'est plus un brouillon : elle ne peut pas être envoyée à nouveau. Dupliquez-la pour repartir de son contenu.",
+    "campaign_already_started": "L'envoi a déjà commencé : une campagne partie ne peut plus être annulée."
   },
   "status": {
     "draft": "En création",
@@ -6564,7 +6570,7 @@
       },
       "delete": "Supprimer le brouillon",
       "deleteConfirm": "Supprimer ce brouillon ?",
-      "readOnly": "Cette campagne est partie : elle ne peut plus être modifiée.",
+      "readOnly": "Cette campagne n'est plus un brouillon : son contenu ne peut plus être modifié.",
       "recipients": {
         "title": "Destinataires",
         "count": "{count, plural, one {# cliente recevra cette campagne.} other {# clientes recevront cette campagne.}}",
@@ -6579,7 +6585,42 @@
         "show": "Voir les destinataires",
         "more": "{count, plural, one {et # autre cliente} other {et # autres clientes}}",
         "why": "Pourquoi certaines clientes ne sont pas joignables ?"
-      }
+      },
+      "send": {
+        "title": "Envoi",
+        "when": "Quand envoyer la campagne ?",
+        "now": "Tout de suite",
+        "later": "À une date et une heure choisies",
+        "date": "Date",
+        "time": "Heure",
+        "submitNow": "{count, plural, one {Envoyer à # cliente} other {Envoyer à # clientes}}",
+        "submitLater": "Programmer l'envoi",
+        "confirmNow": "{count, plural, one {Envoyer à # cliente ? Une fois partie, la campagne ne peut plus être annulée.} other {Envoyer à # clientes ? Une fois partie, la campagne ne peut plus être annulée.}}",
+        "confirmLater": "{count, plural, one {Programmer l'envoi à # cliente le {day} à {time} ? Vous pourrez l'annuler jusqu'au départ.} other {Programmer l'envoi à # clientes le {day} à {time} ? Vous pourrez l'annuler jusqu'au départ.}}",
+        "doneNow": "C'est parti : l'envoi commence dans quelques minutes.",
+        "doneLater": "Envoi programmé.",
+        "hint": "C'est le brouillon enregistré qui part : enregistrez vos dernières modifications avant d'envoyer. Les e-mails partent par petits lots, au nom de votre établissement, et les réponses arrivent sur votre adresse.",
+        "nobody": "Aucune cliente joignable dans ce groupe : choisissez d'autres destinataires pour pouvoir envoyer.",
+        "scheduledFor": "{count, plural, one {Envoi programmé le {day} à {time}, à # cliente.} other {Envoi programmé le {day} à {time}, à # clientes.}}",
+        "scheduledHint": "Vous pouvez annuler jusqu'au départ ; la campagne redeviendra un brouillon modifiable.",
+        "cancel": "Annuler l'envoi",
+        "cancelConfirm": "Annuler l'envoi ? La campagne redevient un brouillon.",
+        "cancelled": "Envoi annulé : la campagne est de nouveau un brouillon.",
+        "sending": "Envoi en cours : {done} sur {total}.",
+        "sendingHint": "Les e-mails partent par petits lots. Une campagne partie ne peut plus être annulée.",
+        "starting": "L'envoi commence dans quelques minutes.",
+        "sentOn": "{count, plural, =0 {Envoyée le {day}.} one {Envoyée le {day} à # cliente.} other {Envoyée le {day} à # clientes.}}",
+        "results": {
+          "sent": "Envoyés",
+          "skipped": "Écartés (accord retiré avant l'envoi)",
+          "failed": "Non envoyés (erreur)",
+          "bounced": "Adresses invalides",
+          "complained": "Signalés comme indésirables",
+          "unsubscribed": "Désinscriptions"
+        },
+        "startingSoon": "{count, plural, one {Envoi à # cliente : il commence dans quelques minutes.} other {Envoi à # clientes : il commence dans quelques minutes.}}"
+      },
+      "readOnlyScheduled": "Annulez l'envoi pour modifier la campagne."
     }
   },
   "notifications": {

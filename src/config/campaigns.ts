@@ -7,3 +7,20 @@ export const CAMPAIGN_AUDIENCE = {
   /** Destinataires montrés au plus dans « Voir les destinataires » (le nombre, lui, est exact). */
   previewLimit: 100,
 } as const;
+
+/** Envoi des campagnes, par la tâche planifiée (toutes les 5 minutes). */
+export const CAMPAIGN_SENDING = {
+  /** E-mails envoyés au plus à chaque passage, toutes campagnes confondues (rythme d'envoi). */
+  perTick: 1500,
+  /** Appels simultanés au service d'envoi. */
+  concurrency: 8,
+  /** Essais avant d'abandonner une adresse (erreur passagère du service d'envoi). */
+  maxAttempts: 3,
+  /**
+   * Envoi interrompu (serveur arrêté pendant l'appel) : au-delà de ce délai, l'adresse est
+   * marquée en échec plutôt que renvoyée, pour ne jamais envoyer deux fois le même e-mail.
+   */
+  staleClaimMinutes: 30,
+  /** Programmation au plus tard, en jours. */
+  maxScheduleDays: 90,
+} as const;
