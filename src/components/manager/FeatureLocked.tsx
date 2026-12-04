@@ -7,7 +7,7 @@ import type { Locale } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
 import { firstPlanWith } from "@/modules/billing/plans";
 
-export type LockedArea = "documents" | "invoices" | "quotes" | "forms" | "pdf" | "assistant";
+export type LockedArea = "documents" | "invoices" | "quotes" | "forms" | "pdf" | "assistant" | "campaigns";
 
 /**
  * Rubrique que le pack ne comprend pas (lien direct, favori, ancien lien) : au lieu d'une page

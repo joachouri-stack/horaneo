@@ -14,7 +14,10 @@ export type EmailContent = {
   /** Couleur principale (titres, bouton). Rendue assez foncée pour rester lisible. */
   color?: string | null;
   title: string;
+  /** Retours à la ligne gardés (texte écrit par l'établissement). */
   paragraphs: string[];
+  /** Image sous le titre (photo du site d'une campagne). */
+  image?: { url: string; alt: string } | null;
   /** Valeur mise en avant sous les paragraphes (ex. un code promo personnel). */
   highlight?: string;
   details?: { label: string; value: string }[];
@@ -26,6 +29,8 @@ export type EmailContent = {
   footer: string[];
   /** E-mails commerciaux : lien pour ne plus recevoir d'offres, sous le pied de page. */
   unsubscribe?: { label: string; url: string };
+  /** E-mails de rendez-vous : invitation discrète à recevoir les offres (« Recevoir nos offres »). */
+  optIn?: { text: string; label: string; url: string };
   /**
    * Texte d'aperçu affiché sous le sujet dans la boîte de réception (invisible dans l'e-mail).
    * Par défaut : les détails (date, avec qui…) ou, à défaut, le premier paragraphe utile.
@@ -122,7 +127,8 @@ export function renderEmail(content: EmailContent) {
               )
         }
         ${row(escapeHtml(content.title), "font-size:22px;line-height:1.3;font-weight:bold;color:#2B2B2B;padding-bottom:16px")}
-        ${content.paragraphs.map((text) => row(escapeHtml(text))).join("\n        ")}
+        ${content.image ? row(`<img src="${escapeHtml(content.image.url)}" alt="${escapeHtml(content.image.alt)}" width="520" style="display:block;width:100%;max-width:520px;height:auto;border-radius:14px">`, "padding-bottom:18px") : ""}
+        ${content.paragraphs.map((text) => row(escapeHtml(text).replace(/\n/g, "<br>"))).join("\n        ")}
         ${highlight}
         ${details}
         ${list}
@@ -130,6 +136,7 @@ export function renderEmail(content: EmailContent) {
         ${links}
         ${(content.after ?? []).map((text) => row(escapeHtml(text), "font-size:15px;line-height:1.5;padding-bottom:10px;color:#444")).join("\n        ")}
         ${row(content.footer.map(escapeHtml).join("<br>"), "font-size:13px;color:#6b6b6b;line-height:1.5;padding-top:16px;border-top:1px solid #eee")}
+        ${content.optIn ? row(`${escapeHtml(content.optIn.text)} <a href="${escapeHtml(content.optIn.url)}" style="color:${color}">${escapeHtml(content.optIn.label)}</a>`, "font-size:13px;line-height:1.5;padding-top:8px;color:#6b6b6b") : ""}
         ${content.unsubscribe ? row(`<a href="${escapeHtml(content.unsubscribe.url)}" style="color:#6b6b6b">${escapeHtml(content.unsubscribe.label)}</a>`, "font-size:13px;line-height:1.5;padding-top:8px") : ""}
       </table>
     </td></tr>
@@ -152,6 +159,7 @@ export function renderEmail(content: EmailContent) {
     "",
     "--",
     ...content.footer,
+    ...(content.optIn ? ["", `${content.optIn.text} ${content.optIn.label} : ${content.optIn.url}`] : []),
     ...(content.unsubscribe ? ["", `${content.unsubscribe.label} : ${content.unsubscribe.url}`] : []),
   ].join("\n");
   return { html, text };

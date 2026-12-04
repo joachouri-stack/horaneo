@@ -115,6 +115,7 @@ describe.skipIf(!hasTestDatabase)("import des clients", () => {
     expect(report).toEqual({
       created: 1,
       duplicates: 3,
+      updated: 0,
       invalid: 4,
       quotaReached: false,
       problems: [

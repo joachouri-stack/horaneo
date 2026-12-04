@@ -97,6 +97,11 @@ const envSchema = z.object({
   // E-mails et SMS (Brevo)
   BREVO_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM_ADDRESS: z.email().optional(),
+  /**
+   * Retours des e-mails (adresse invalide, plainte, désinscription) : secret ajouté à l'adresse
+   * du webhook configurée chez Brevo (…/api/brevo/webhook?token=<secret>), 32 caractères minimum.
+   */
+  BREVO_WEBHOOK_SECRET: z.string().min(32).optional(),
 
   // Avis Google (Google Places API) : une clé pour tous les sites.
   GOOGLE_PLACES_API_KEY: z.string().min(1).optional(),

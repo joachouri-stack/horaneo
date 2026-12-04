@@ -32,7 +32,10 @@ import {
   promoCodes,
   staffMembers,
   tenants,
+  customerConsentEvents,
+  campaignRecipients,
 } from "@/db/schema";
+import { setMarketingConsent } from "./consent";
 import { pickLocalized, type Locale } from "@/i18n/locales";
 import { AppError } from "@/modules/errors";
 import { normalizePhone } from "@/modules/phone";
@@ -117,15 +120,11 @@ export type CustomerSegment = (typeof CUSTOMER_SEGMENT_KEYS)[number];
 const toDate = (value: unknown) => (value == null ? null : new Date(value as string));
 
 /**
- * Fichier clientes de la page « Clientes » : chaque fiche avec ses visites passées, le total
- * dépensé, la dernière et la prochaine visite, ses groupes (fidèle, nouvelle, à relancer),
- * filtrable par groupe et par recherche ; plus le nombre de fiches de chaque groupe.
+ * Activité de chaque fiche (visites passées, montant, dernière et prochaine visite, absences)
+ * et groupes de la page « Clientes » : fidèle, nouvelle, à relancer, souvent absente, bloquée.
+ * Partagé avec les campagnes e-mail, pour que « Fidèles » désigne partout les mêmes clientes.
  */
-export async function customerDirectory(
-  tx: Transaction,
-  tenantId: string,
-  input: { query?: string; segment?: CustomerSegment; sort?: CustomerSort; now: Date; limit?: number },
-) {
+export function customerActivity(tx: Transaction, tenantId: string, input: { now: Date }) {
   const { loyalVisits, newDays, inactiveDays } = CUSTOMER_SEGMENTS;
   // Souvent absent : même seuil et même période que l'avertissement de l'agenda.
   const absentSince = new Date(input.now);
@@ -173,6 +172,26 @@ export async function customerDirectory(
     absent: sql`coalesce(${stats.recentNoShows}, 0) >= ${NO_SHOW_ALERT.count}`,
     blocked: sql`${customers.blockedAt} is not null`,
   };
+  /** « Pas revenue depuis X mois » : déjà venue, aucune visite depuis, aucun rendez-vous prévu. */
+  const inactiveSinceMonths = (months: number) => {
+    const before = new Date(input.now);
+    before.setMonth(before.getMonth() - months);
+    return sql`${visits} > 0 and ${stats.lastVisit} < ${before.toISOString()}::timestamptz and ${stats.nextVisit} is null`;
+  };
+  return { stats, visits, segments, inactiveSinceMonths };
+}
+
+/**
+ * Fichier clientes de la page « Clientes » : chaque fiche avec ses visites passées, le total
+ * dépensé, la dernière et la prochaine visite, ses groupes (fidèle, nouvelle, à relancer),
+ * filtrable par groupe et par recherche ; plus le nombre de fiches de chaque groupe.
+ */
+export async function customerDirectory(
+  tx: Transaction,
+  tenantId: string,
+  input: { query?: string; segment?: CustomerSegment; sort?: CustomerSort; now: Date; limit?: number },
+) {
+  const { stats, visits, segments } = customerActivity(tx, tenantId, input);
 
   const q = input.query?.trim() ?? "";
   const pattern = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -298,6 +317,9 @@ export async function getCustomer(tx: Transaction, tenantId: string, customerId:
     .select({
       visits: sql<number>`count(distinct coalesce(${appointments.groupId}, ${appointments.id})) filter (where ${past})`,
       noShows: sql<number>`count(distinct coalesce(${appointments.groupId}, ${appointments.id})) filter (where ${appointments.status} = 'no_show')`,
+      // Comptés comme visites, mais pas encore pointés (venue ou absente) : la fidélité, elle,
+      // ne compte que les visites pointées « venue ».
+      toCheck: sql<number>`count(distinct coalesce(${appointments.groupId}, ${appointments.id})) filter (where ${appointments.status} = 'confirmed' and ${appointments.startsAt} <= now())`,
       spentCents: sql<number>`coalesce(sum(${appointments.totalCents}) filter (where ${past}), 0)`,
       lastVisitAt: sql<string | null>`max(${appointments.startsAt}) filter (where ${past})`,
     })
@@ -321,6 +343,7 @@ export async function getCustomer(tx: Transaction, tenantId: string, customerId:
     stats: {
       visits: Number(totals.visits),
       noShows: Number(totals.noShows),
+      toCheck: Number(totals.toCheck),
       spentCents: Number(totals.spentCents),
       lastVisitAt: totals.lastVisitAt ? new Date(totals.lastVisitAt) : null,
     },
@@ -401,6 +424,25 @@ async function eraseContactTraces(
         or(
           inArray(messageLog.appointmentId, ownAppointments),
           recipients.length > 0 ? inArray(sql`lower(${messageLog.recipient})`, recipients) : sql`false`,
+        ),
+      ),
+    );
+  // Destinataire d'une campagne : adresse et prénom effacés (les chiffres de la campagne restent),
+  // et un e-mail pas encore parti ne partira plus.
+  await tx
+    .update(campaignRecipients)
+    .set({
+      email: sql`'anonyme-' || ${campaignRecipients.id}`,
+      firstName: null,
+      customerId: null,
+      status: sql`case when ${campaignRecipients.status} = 'pending' then 'skipped'::campaign_recipient_status else ${campaignRecipients.status} end`,
+    })
+    .where(
+      and(
+        eq(campaignRecipients.tenantId, tenantId),
+        or(
+          eq(campaignRecipients.customerId, customerId),
+          email ? eq(campaignRecipients.email, email) : sql`false`,
         ),
       ),
     );
@@ -512,7 +554,15 @@ export const customerInput = z.object({
   /** Anniversaire (jour et mois) : vide pour l'effacer. */
   birthMonth: z.union([z.string(), z.number()]).nullish(),
   birthDay: z.union([z.string(), z.number()]).nullish(),
+  /**
+   * Accord pour recevoir les offres, déclaré par l'établissement (la cliente le lui a dit) :
+   * absent = inchangé. Chaque changement est inscrit à l'historique.
+   */
+  marketingConsent: z.boolean().optional(),
 });
+
+/** Qui enregistre un changement d'accord : la gérante (ou son équipe) ou l'administratrice. */
+export type ConsentActor = { userId: string; admin: boolean };
 
 /** Crée ou modifie une fiche (le prénom suffit ; téléphone et e-mail facultatifs). La gérante peut fixer ou changer l'anniversaire. */
 export async function saveCustomer(
@@ -520,8 +570,18 @@ export async function saveCustomer(
   tenantId: string,
   raw: z.input<typeof customerInput>,
   customerId?: string,
+  actor?: ConsentActor,
 ) {
   const input = customerInput.parse(raw);
+  // Seulement si l'accord change : enregistrer la fiche sans toucher la case n'inscrit rien.
+  const consentChange = async (id: string, before: { granted: boolean }) => {
+    if (input.marketingConsent === undefined || input.marketingConsent === before.granted) return;
+    await setMarketingConsent(tx, tenantId, [id], {
+      granted: input.marketingConsent,
+      source: actor?.admin ? "admin" : "manager",
+      recordedBy: actor?.userId ?? null,
+    });
+  };
   // Champs absents (autre appel que le formulaire) : l'anniversaire n'est pas touché.
   const birthday =
     input.birthMonth === undefined && input.birthDay === undefined
@@ -540,17 +600,23 @@ export async function saveCustomer(
     // Fiche vérifiée par la gérante : le numéro sert de nouveau à la connexion par SMS.
     phoneDisputed: false,
     email: input.email,
-    notes: input.notes || null,
+    // Sans champ « notes » (fiche modifiée : la note a son propre éditeur), la note ne change pas.
+    ...(input.notes !== undefined && { notes: input.notes || null }),
     ...birthday,
   };
   try {
     if (customerId) {
+      const [previous] = await tx
+        .select({ emailConsent: customers.emailConsent, optOut: customers.marketingOptOutAt })
+        .from(customers)
+        .where(and(eq(customers.id, customerId), eq(customers.tenantId, tenantId)));
       const [updated] = await tx
         .update(customers)
         .set(values)
         .where(and(eq(customers.id, customerId), eq(customers.tenantId, tenantId)))
         .returning();
       if (!updated) throw new AppError("not_found");
+      await consentChange(updated.id, { granted: Boolean(previous?.emailConsent && !previous.optOut) });
       return updated;
     }
     // Même personne déjà dans le fichier : pas de seconde fiche.
@@ -562,6 +628,7 @@ export async function saveCustomer(
       .insert(customers)
       .values({ tenantId, locale: tenant.locale, ...values })
       .returning();
+    await consentChange(created.id, { granted: false });
     return created;
   } catch (error) {
     const err = error as { code?: string; cause?: { code?: string } };
@@ -569,6 +636,27 @@ export async function saveCustomer(
     if ((err.code ?? err.cause?.code) === "23505") throw new AppError("invalid", "email");
     throw error;
   }
+}
+
+export const customerNoteInput = z.object({
+  notes: z.string().trim().max(TEXT_LIMITS.customerNotes).optional(),
+});
+
+/** Note de la fiche seule (modifiée depuis la fiche, sans repasser par tout le formulaire). */
+export async function saveCustomerNote(
+  tx: Transaction,
+  tenantId: string,
+  customerId: string,
+  raw: z.input<typeof customerNoteInput>,
+) {
+  const { notes } = customerNoteInput.parse(raw);
+  const [updated] = await tx
+    .update(customers)
+    .set({ notes: notes || null })
+    .where(and(eq(customers.id, customerId), eq(customers.tenantId, tenantId)))
+    .returning({ id: customers.id });
+  if (!updated) throw new AppError("not_found");
+  return updated;
 }
 
 export const blockInput = z.object({
@@ -729,6 +817,11 @@ export async function mergeCustomers(
     .update(signatureSigners)
     .set(moved)
     .where(and(eq(signatureSigners.tenantId, tenantId), eq(signatureSigners.customerId, removeId)));
+  // Historique de l'accord pour les offres : la preuve suit la fiche gardée.
+  await tx
+    .update(customerConsentEvents)
+    .set({ customerId: keepId })
+    .where(and(eq(customerConsentEvents.tenantId, tenantId), eq(customerConsentEvents.customerId, removeId)));
   // Supprimée avant de compléter la fiche gardée (l'e-mail est unique).
   await tx.delete(customers).where(eq(customers.id, removeId));
   const birthday =

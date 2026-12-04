@@ -852,8 +852,50 @@
     {
       "idx": 121,
       "version": "7",
-      "when": 1796228309274,
-      "tag": "0121_private_business_isolation",
+      "when": 1796339059780,
+      "tag": "0121_consent_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1796341358681,
+      "tag": "0122_campaigns",
+      "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1796341640610,
+      "tag": "0123_email_campaigns_feature",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1796345505968,
+      "tag": "0124_campaign_sending",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1796347362897,
+      "tag": "0125_campaign_quotas",
+      "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1796347641441,
+      "tag": "0126_campaign_daily_count",
+      "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1796354746905,
+      "tag": "0127_campaign_tracking",
       "breakpoints": true
     }
   ]

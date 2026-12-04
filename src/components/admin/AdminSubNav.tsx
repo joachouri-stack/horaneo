@@ -3,6 +3,10 @@ import { Link } from "@/i18n/navigation";
 
 /** Pages regroupées sous une même entrée du menu (« À traiter », « Packs », « Réglages »). */
 const GROUPS = {
+  clients: [
+    { href: "/admin/clients", key: "clientsList" },
+    { href: "/admin/campagnes", key: "campaigns" },
+  ],
   todo: [
     { href: "/admin/commandes", key: "orders" },
     { href: "/admin/demandes", key: "requests" },

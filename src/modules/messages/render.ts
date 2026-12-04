@@ -7,6 +7,8 @@ import type { Transaction } from "@/db/client";
 import {
   appointmentItems,
   assets,
+  campaigns,
+  promotions,
   appointments,
   customers,
   memberships,
@@ -15,6 +17,7 @@ import {
   plans,
   staffMembers,
   tenantDomains,
+  managerNotes,
   pushSubscriptions,
   businessSettings,
   businesses,
@@ -45,7 +48,7 @@ import { loadShopOrder, orderReference } from "@/modules/shop/orders";
 import { addMinutes } from "@/modules/booking/time";
 import { depositSummary } from "@/modules/payments/refunds";
 import { formatPhone } from "@/modules/phone";
-import { unsubscribeToken } from "@/modules/customers/unsubscribe";
+import { offersOptInUrl, unsubscribeUrls } from "@/modules/customers/unsubscribe";
 import { sameBooking } from "@/modules/booking/groups";
 import { formatDuration } from "@/modules/site/format";
 import { getPlatformSetting } from "@/modules/settings";
@@ -57,6 +60,7 @@ import { isDemoTenant } from "@/modules/site/demo";
 import { signerLinkToken } from "@/lib/documents/signer-link";
 import { shareLinkToken } from "@/lib/documents/share-link";
 import { formLinkToken } from "@/lib/documents/form-link";
+import { personalize } from "@/modules/campaigns/campaigns";
 import { renderEmail } from "./layout";
 import type { MessageTemplate } from "./queue";
 import { fitSingleSms, smsSegments, smsSenderName, toGsm7 } from "./senders";
@@ -79,6 +83,8 @@ export type Rendered =
       text: string;
       fromName: string;
       replyTo: string | null;
+      /** E-mail d'offres : désinscription en un clic par la messagerie. */
+      unsubscribeUrl?: string;
     }
   | { kind: "sms"; to: string; sender: string; text: string }
   | {
@@ -345,6 +351,60 @@ async function managerDevices(tx: Transaction, tenantId: string, row: MessageRow
     );
 }
 
+/**
+ * Rappel d'une note : notification sur les appareils de la seule personne qui l'a écrite,
+ * si elle fait toujours partie de l'entreprise. Rien si la note a été faite, supprimée ou
+ * déplacée à un autre jour entre-temps.
+ */
+async function renderNoteReminder(
+  tx: Transaction,
+  row: MessageRow,
+  tenant: TenantInfo,
+  options: RenderOptions,
+): Promise<Rendered> {
+  const data = row.data as { noteId?: string; userId?: string; date?: string };
+  if (!data.noteId || !data.userId) return { kind: "skip", reason: "no_note" };
+  const [note] = await tx
+    .select({ body: managerNotes.body, remindOn: managerNotes.remindOn, isDone: managerNotes.isDone })
+    .from(managerNotes)
+    .where(
+      and(
+        eq(managerNotes.tenantId, tenant.id),
+        eq(managerNotes.id, data.noteId),
+        eq(managerNotes.userId, data.userId),
+      ),
+    );
+  if (!note || note.isDone || note.remindOn !== data.date) return { kind: "skip", reason: "no_note" };
+  const devices = await tx
+    .selectDistinct({
+      id: pushSubscriptions.id,
+      endpoint: pushSubscriptions.endpoint,
+      p256dh: pushSubscriptions.p256dh,
+      auth: pushSubscriptions.auth,
+    })
+    .from(pushSubscriptions)
+    .innerJoin(memberships, eq(memberships.userId, pushSubscriptions.userId))
+    .where(
+      and(
+        eq(pushSubscriptions.userId, data.userId),
+        eq(memberships.tenantId, tenant.id),
+        row.businessId ? eq(memberships.businessId, row.businessId) : undefined,
+      ),
+    );
+  if (devices.length === 0) return { kind: "skip", reason: "no_device" };
+  const t = await getTranslator(resolveLocale(row.locale));
+  // Début de la note seulement : une notification reste courte sur l'écran verrouillé.
+  const text = note.body.length > 120 ? `${note.body.slice(0, 119).trimEnd()}…` : note.body;
+  return {
+    kind: "push",
+    devices,
+    title: tenant.name,
+    body: t("notifications.manager.note_reminder.body", { text }),
+    url: `${options.appUrl}/${resolveLocale(row.locale)}/espace/${tenant.id}/plus/notes`,
+    tag: row.id,
+  };
+}
+
 /** Appareils des administratrices qui ont activé les notifications. */
 async function adminDevices(tx: Transaction) {
   return tx
@@ -396,6 +456,7 @@ async function renderAdminPush(
     body = email.subject;
     if (template === "admin.new_order") url = `${admin}/commandes`;
     if (template === "admin.setup_submitted" && row.tenantId) url = `${admin}/clients/${row.tenantId}`;
+    if (template === "admin.campaign_suspended") url = `${admin}/campagnes`;
   }
   return { kind: "push", devices, title: options.productName, body, url, tag: row.id };
 }
@@ -411,6 +472,8 @@ export async function renderMessage(
   if (template === "admin.callback_request") return renderCallback(tx, row, options);
   if (template === "admin.setup_submitted") return renderSetupSubmitted(tx, row, options);
   if (template === "admin.disk_alert") return renderDiskAlert(tx, row, options);
+  if (template === "admin.email_quota") return renderEmailQuota(tx, row, options);
+  if (template === "admin.campaign_suspended") return renderCampaignSuspended(tx, row, options);
   if (template.startsWith("account.") || template.startsWith("admin."))
     return renderAccount(tx, row, template, options);
   if (!row.tenantId) return { kind: "skip", reason: "no_tenant" };
@@ -434,11 +497,13 @@ export async function renderMessage(
     return renderShopOrder(tx, row, template, tenant, options);
   if (template === "customer.birthday") return renderBirthday(tx, row, tenant, options);
   if (template === "customer.winback") return renderWinback(tx, row, tenant, options);
+  if (template === "manager.note_reminder") return renderNoteReminder(tx, row, tenant, options);
   if (template === "collaborator.invite") return renderCollaboratorInvite(tx, row, tenant, options);
   if (template === "signer.request" || template === "signer.completed")
     return renderSigner(tx, row, template, tenant, options);
   if (template === "customer.invoice") return renderInvoice(tx, row, tenant, options);
   if (template === "customer.quote") return renderQuote(tx, row, tenant, options);
+  if (template === "campaign.test") return renderCampaignTest(tx, row, tenant, options);
   if (template === "customer.form_request") return renderFormRequest(tx, row, tenant, options);
   if (template.startsWith("manager.")) return renderManager(tx, row, template, tenant, options);
   return renderCustomer(tx, row, template, tenant, options);
@@ -775,6 +840,7 @@ async function renderBirthday(
   const locale = resolveLocale(row.locale);
   const t = await getTranslator(locale);
   const siteUrl = tenant.siteUrl ?? options.appUrl;
+  const unsubscribe = unsubscribeUrls(siteUrl, { businessId: customer.businessId, customerId: customer.id });
   // Site à plusieurs entreprises : l'entreprise de la cliente, présélectionnée à la réservation.
   const business = found.multi ? found.businessName : tenant.name;
   const bookingUrl = `${siteUrl}${SITE_PATHS.booking}${found.multi ? `?avec=${code.businessId}` : ""}`;
@@ -799,10 +865,7 @@ async function renderBirthday(
     action: { label: t("notifications.customer.birthday.action"), url: bookingUrl },
     after: until ? [t("notifications.customer.birthday.validity", { date: until })] : [],
     footer: tenantFooter(tenant),
-    unsubscribe: {
-      label: t("notifications.customer.winback.unsubscribe"),
-      url: `${siteUrl}${SITE_PATHS.unsubscribe}?t=${unsubscribeToken({ businessId: customer.businessId, customerId: customer.id })}`,
-    },
+    unsubscribe: { label: t("notifications.customer.winback.unsubscribe"), url: unsubscribe.page },
   });
   return {
     kind: "email",
@@ -812,6 +875,7 @@ async function renderBirthday(
     text,
     fromName: tenant.name,
     replyTo: tenant.email,
+    unsubscribeUrl: unsubscribe.oneClick,
   };
 }
 
@@ -863,6 +927,7 @@ async function renderWinback(
   const locale = resolveLocale(row.locale);
   const t = await getTranslator(locale);
   const siteUrl = tenant.siteUrl ?? options.appUrl;
+  const unsubscribe = unsubscribeUrls(siteUrl, { businessId: customer.businessId, customerId: customer.id });
   const business = found.multi ? found.businessName : tenant.name;
   const bookingUrl = `${siteUrl}${SITE_PATHS.booking}${found.multi ? `?avec=${found.businessId}` : ""}`;
   const lastDay = code?.validUntil ? new Date(code.validUntil.getTime() - 60_000) : null;
@@ -888,10 +953,7 @@ async function renderWinback(
     action: { label: t("notifications.customer.winback.action"), url: bookingUrl },
     after: until ? [t("notifications.customer.winback.validity", { date: until })] : [],
     footer: tenantFooter(tenant),
-    unsubscribe: {
-      label: t("notifications.customer.winback.unsubscribe"),
-      url: `${siteUrl}${SITE_PATHS.unsubscribe}?t=${unsubscribeToken({ businessId: customer.businessId, customerId: customer.id })}`,
-    },
+    unsubscribe: { label: t("notifications.customer.winback.unsubscribe"), url: unsubscribe.page },
   });
   return {
     kind: "email",
@@ -899,6 +961,183 @@ async function renderWinback(
     subject: t("notifications.customer.winback.subject", { firstName: customer.firstName, business }),
     html,
     text,
+    fromName: tenant.name,
+    replyTo: tenant.email,
+    unsubscribeUrl: unsubscribe.oneClick,
+  };
+}
+
+// ─── Campagnes e-mail ─────────────────────────────────────────────────────────
+
+/**
+ * E-mail d'une campagne, aux couleurs de l'établissement (jamais la marque de la plateforme) :
+ * prénom de la cliente, image, offre mise en avant, bouton, adresse de l'établissement et lien
+ * de désinscription en bas. Sert à l'envoi, à l'e-mail de test et à l'aperçu de l'espace.
+ */
+export async function buildCampaignEmail(
+  tx: Transaction,
+  tenantId: string,
+  campaign: typeof campaigns.$inferSelect,
+  recipient: CampaignRecipientInfo,
+  options: RenderOptions,
+) {
+  const prepared = await prepareCampaignEmail(tx, tenantId, campaign, options);
+  return prepared ? { ...prepared.render(recipient), tenant: prepared.tenant } : null;
+}
+
+export type CampaignRecipientInfo = {
+  firstName: string | null;
+  unsubscribe: { page: string; oneClick: string } | null;
+};
+
+/**
+ * Prépare une campagne une seule fois (établissement, offre, image), puis rend l'e-mail de
+ * chaque destinataire (prénom, lien de désinscription personnel) sans relire la base.
+ */
+export async function prepareCampaignEmail(
+  tx: Transaction,
+  tenantId: string,
+  campaign: typeof campaigns.$inferSelect,
+  options: RenderOptions,
+) {
+  const tenant = await loadTenant(tx, tenantId);
+  if (!tenant) return null;
+  const locale = resolveLocale(tenant.defaultLocale);
+  const t = await getTranslator(locale);
+  const fmt = formatters(locale, tenant.timezone);
+  const siteUrl = tenant.siteUrl ?? options.appUrl;
+  const content = campaign.content;
+  const fallback = content.firstNameFallback ?? "";
+
+  let highlight: string | undefined;
+  let details: { label: string; value: string }[] | undefined;
+  let action: { label: string; url: string } | null = null;
+  const offer = content.offer;
+  if (offer?.kind === "promotion") {
+    const [promotion] = await tx
+      .select()
+      .from(promotions)
+      .where(and(eq(promotions.tenantId, tenantId), eq(promotions.id, offer.id)));
+    if (promotion) {
+      const discount =
+        promotion.discountType === "percent"
+          ? `-${promotion.discountValue} %`
+          : `-${formatMoney(promotion.discountValue, tenant.currency, locale, { cents: true })}`;
+      details = [
+        {
+          label: t("notifications.campaign.offer"),
+          value: `${pickLocalized(promotion.title, locale)} · ${discount}`,
+        },
+        {
+          label: t("notifications.campaign.until"),
+          value: fmt.date(new Date(`${promotion.endsOn}T12:00:00Z`)),
+        },
+      ];
+      action = { label: t("notifications.campaign.book"), url: `${siteUrl}${SITE_PATHS.booking}` };
+    }
+  } else if (offer?.kind === "promo_code") {
+    const [code] = await tx
+      .select()
+      .from(promoCodes)
+      .where(and(eq(promoCodes.tenantId, tenantId), eq(promoCodes.id, offer.id)));
+    if (code) {
+      highlight = code.code;
+      details = [
+        {
+          label: t("notifications.campaign.codeOffer"),
+          value:
+            code.discountType === "percent"
+              ? `-${code.discountValue} %`
+              : `-${formatMoney(code.discountValue, tenant.currency, locale, { cents: true })}`,
+        },
+        ...(code.validUntil
+          ? [
+              {
+                label: t("notifications.campaign.until"),
+                value: fmt.date(new Date(code.validUntil.getTime() - 1)),
+              },
+            ]
+          : []),
+      ];
+      action = { label: t("notifications.campaign.book"), url: `${siteUrl}${SITE_PATHS.booking}` };
+    }
+  } else if (offer?.kind === "gift_card") {
+    action = { label: t("notifications.campaign.giftCard"), url: `${siteUrl}${SITE_PATHS.giftCard}` };
+  }
+  // Libellé choisi par la gérante ; lien libre quand aucune offre n'est mise en avant.
+  if (action && content.buttonLabel) action = { ...action, label: content.buttonLabel };
+  if (!action && content.buttonLabel && content.buttonUrl)
+    action = { label: content.buttonLabel, url: content.buttonUrl };
+
+  let image: { url: string; alt: string } | null = null;
+  if (content.imageAssetId && options.mediaUrl) {
+    const [photo] = await tx
+      .select({ storageKey: assets.storageKey, alt: assets.alt })
+      .from(assets)
+      .where(and(eq(assets.tenantId, tenantId), eq(assets.id, content.imageAssetId)));
+    if (photo)
+      image = {
+        url: new URL(options.mediaUrl(photo.storageKey), options.appUrl).href,
+        alt: pickLocalized(photo.alt, locale) || tenant.name,
+      };
+  }
+
+  const render = (recipient: CampaignRecipientInfo) => {
+    const write = (value: string) => personalize(value, recipient.firstName, fallback);
+    const paragraphs = write(content.body ?? "")
+      .split(/\n\s*\n/)
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const { html, text } = renderEmail({
+      locale,
+      brandName: tenant.name,
+      logoUrl: logoUrlOf(tenant, options),
+      color: tenant.color,
+      title: write(content.title || campaign.subject),
+      image,
+      paragraphs,
+      highlight,
+      details,
+      action,
+      footer: [...tenantFooter(tenant), t("notifications.campaign.why", { business: tenant.name })],
+      unsubscribe: recipient.unsubscribe
+        ? { label: t("notifications.campaign.unsubscribe"), url: recipient.unsubscribe.page }
+        : { label: t("notifications.campaign.unsubscribe"), url: `${siteUrl}${SITE_PATHS.unsubscribe}` },
+    });
+    return { subject: write(campaign.subject), html, text };
+  };
+  return { tenant, render };
+}
+
+/** « M'envoyer un test » : l'e-mail tel que les clientes le recevront, à l'adresse de la gérante. */
+async function renderCampaignTest(
+  tx: Transaction,
+  row: MessageRow,
+  tenant: TenantInfo,
+  options: RenderOptions,
+): Promise<Rendered> {
+  const data = row.data as { campaignId?: string; to?: string; firstName?: string };
+  if (!data.campaignId || !data.to) return { kind: "skip", reason: "no_recipient" };
+  const [campaign] = await tx
+    .select()
+    .from(campaigns)
+    .where(and(eq(campaigns.tenantId, tenant.id), eq(campaigns.id, data.campaignId)));
+  if (!campaign) return { kind: "skip", reason: "no_campaign" };
+  const email = await buildCampaignEmail(
+    tx,
+    tenant.id,
+    campaign,
+    { firstName: data.firstName ?? null, unsubscribe: null },
+    options,
+  );
+  if (!email) return { kind: "skip", reason: "no_tenant" };
+  const t = await getTranslator(resolveLocale(tenant.defaultLocale));
+  return {
+    kind: "email",
+    to: [data.to],
+    subject: t("notifications.campaign.testSubject", { subject: email.subject }),
+    html: email.html,
+    text: email.text,
     fromName: tenant.name,
     replyTo: tenant.email,
   };
@@ -1122,6 +1361,20 @@ async function renderCustomer(
   if (hint && !hint.open && action === manageAction)
     action = { label: t("notifications.common.view"), url: manageUrl };
 
+  // Confirmation et rappel : une cliente qui n'a pas (encore) accepté les offres peut le faire
+  // d'un lien. Jamais pour une cliente désinscrite ou bloquée : son choix est respecté.
+  const customer = info.customer;
+  const offersInvite =
+    (template === "customer.confirmation" || template === "customer.reminder_email") &&
+    !customer.emailConsent &&
+    !customer.marketingOptOutAt &&
+    !customer.blockedAt
+      ? {
+          text: t("notifications.customer.offersInvite.text", { business }),
+          label: t("notifications.customer.offersInvite.label"),
+          url: offersOptInUrl(siteUrl, { businessId: customer.businessId, customerId: customer.id }),
+        }
+      : undefined;
   const { html, text } = renderEmail({
     locale,
     brandName: business,
@@ -1134,6 +1387,7 @@ async function renderCustomer(
     links,
     after: contact ? [...after, contact] : after,
     footer: tenantFooter(tenant),
+    optIn: offersInvite,
   });
   return {
     kind: "email",
@@ -1975,6 +2229,89 @@ async function renderDiskAlert(tx: Transaction, row: MessageRow, options: Render
     kind: "email",
     to: admins.map((admin) => admin.email),
     subject: t("notifications.admin.disk_alert.subject", values),
+    html,
+    text,
+    fromName: options.productName,
+    replyTo: null,
+  };
+}
+
+// ─── Forfait Brevo presque épuisé (à l'administratrice) ───────────────────────
+
+/** Campagnes d'un établissement suspendues (plaintes ou adresses invalides) : alerte aux admins. */
+async function renderCampaignSuspended(
+  tx: Transaction,
+  row: MessageRow,
+  options: RenderOptions,
+): Promise<Rendered> {
+  const admins = await tx.select({ email: users.email }).from(users).where(eq(users.isPlatformAdmin, true));
+  if (admins.length === 0) return { kind: "skip", reason: "no_admin" };
+  if (!row.tenantId) return { kind: "skip", reason: "no_tenant" };
+  const [tenant] = await tx.select({ name: tenants.name }).from(tenants).where(eq(tenants.id, row.tenantId));
+  if (!tenant) return { kind: "skip", reason: "no_tenant" };
+  const data = row.data as { reason?: string; sent?: number; complaints?: number; bounces?: number };
+  const locale = resolveLocale("fr");
+  const t = await getTranslator(locale);
+  const number = new Intl.NumberFormat(locale);
+  const values = {
+    name: tenant.name,
+    reason: data.reason === "complaints" ? "complaints" : "bounces",
+    sent: number.format(data.sent ?? 0),
+    complaints: number.format(data.complaints ?? 0),
+    bounces: number.format(data.bounces ?? 0),
+  };
+  const { html, text } = renderEmail({
+    locale,
+    brandName: options.productName,
+    title: t("notifications.admin.campaign_suspended.title"),
+    paragraphs: [
+      t("notifications.admin.campaign_suspended.intro", values),
+      t("notifications.admin.campaign_suspended.action"),
+    ],
+    action: {
+      label: t("notifications.admin.campaign_suspended.open"),
+      url: `${options.appUrl}/${locale}/admin/campagnes`,
+    },
+    footer: [options.productName],
+  });
+  return {
+    kind: "email",
+    to: admins.map((admin) => admin.email),
+    subject: t("notifications.admin.campaign_suspended.subject", values),
+    html,
+    text,
+    fromName: options.productName,
+    replyTo: null,
+  };
+}
+
+async function renderEmailQuota(tx: Transaction, row: MessageRow, options: RenderOptions): Promise<Rendered> {
+  const admins = await tx.select({ email: users.email }).from(users).where(eq(users.isPlatformAdmin, true));
+  if (admins.length === 0) return { kind: "skip", reason: "no_admin" };
+  const data = row.data as { total?: number; plan?: number; percent?: number; campaigns?: number };
+  const locale = resolveLocale("fr");
+  const t = await getTranslator(locale);
+  const number = new Intl.NumberFormat(locale);
+  const values = {
+    percent: data.percent ?? 0,
+    total: number.format(data.total ?? 0),
+    plan: number.format(data.plan ?? 0),
+    campaigns: number.format(data.campaigns ?? 0),
+  };
+  const { html, text } = renderEmail({
+    locale,
+    brandName: options.productName,
+    title: t("notifications.admin.email_quota.title"),
+    paragraphs: [
+      t("notifications.admin.email_quota.intro", values),
+      t("notifications.admin.email_quota.action"),
+    ],
+    footer: [options.productName],
+  });
+  return {
+    kind: "email",
+    to: admins.map((admin) => admin.email),
+    subject: t("notifications.admin.email_quota.subject", values),
     html,
     text,
     fromName: options.productName,

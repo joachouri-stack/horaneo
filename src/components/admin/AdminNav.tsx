@@ -1,7 +1,9 @@
 "use client";
 
+import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
+import { useFitSidebar } from "@/components/layout/useFitSidebar";
 
 /** Tracés des pictogrammes (traits fins, comme dans l'espace gérante). */
 const ICONS = {
@@ -23,7 +25,7 @@ const ICONS = {
 const ITEMS = [
   { href: "/admin", key: "home", paths: [] },
   { href: "/admin/commandes", key: "todo", paths: ["/admin/commandes", "/admin/demandes"] },
-  { href: "/admin/clients", key: "clients", paths: ["/admin/clients"] },
+  { href: "/admin/clients", key: "clients", paths: ["/admin/clients", "/admin/campagnes"] },
   { href: "/admin/paiements", key: "billing", paths: ["/admin/paiements"] },
   {
     href: "/admin/packs",
@@ -70,6 +72,8 @@ export function AdminNav({
   siteUrl: string;
 }) {
   const t = useTranslations("admin.nav");
+  const sideNav = useRef<HTMLElement>(null);
+  useFitSidebar(sideNav);
   const pathname = usePathname();
   const isActive = (item: (typeof ITEMS)[number]) =>
     item.paths.length === 0 ? pathname === item.href : item.paths.some((path) => pathname.startsWith(path));
@@ -113,6 +117,7 @@ export function AdminNav({
 
       {/* Ordinateur : barre latérale. */}
       <nav
+        ref={sideNav}
         aria-label={t("label")}
         className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 border-r border-hairline bg-mist-50 px-4 py-6 lg:flex"
       >

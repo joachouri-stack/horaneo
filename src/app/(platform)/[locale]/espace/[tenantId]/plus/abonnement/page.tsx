@@ -245,41 +245,6 @@ export default async function SubscriptionPage({
             <p>{t("status.commitment", { date: page.fmt.short(live.commitmentEndsAt) })}</p>
           )}
         </div>
-        {/* Résiliation : toujours possible, la règle dépend de l'essai et de l'engagement. */}
-        {live && !live.cancelAt && (
-          <div className="mt-4 rounded-[var(--radius-card)] border border-hairline bg-mist-50/60 p-4">
-            <p className="font-semibold text-night">{t("cancel.title")}</p>
-            <p className="mt-1 text-sm text-ink/80">
-              {trialing
-                ? t("cancel.trial", { date: periodEnd ? page.fmt.short(periodEnd) : "" })
-                : committed && live.commitmentEndsAt
-                  ? t("cancel.commitment", { date: page.fmt.short(live.commitmentEndsAt) })
-                  : t("cancel.anytime", { date: periodEnd ? page.fmt.short(periodEnd) : "" })}
-            </p>
-            {configured && (
-              <form action={changeSubscriptionAction} className="mt-3 flex flex-wrap items-center gap-2">
-                <input type="hidden" name="tenantId" value={page.tenantId} />
-                <input type="hidden" name="planId" value={data.freePlan.id} />
-                <SubmitButton
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-danger-line bg-white px-5 font-semibold text-danger transition hover:bg-danger-soft sm:w-auto"
-                  confirm={
-                    pausing
-                      ? t("stopConfirm", { date: freeDate ? page.fmt.short(freeDate) : "" })
-                      : t("toFreeConfirm", { date: freeDate ? page.fmt.short(freeDate) : "" })
-                  }
-                >
-                  {t("cancel.button")}
-                </SubmitButton>
-                {exportButton}
-              </form>
-            )}
-            <p className="mt-2 text-sm text-ink/70">
-              {pausing
-                ? t("stopHint", { date: freeDate ? page.fmt.short(freeDate) : "" })
-                : t("toFreeHint", { date: freeDate ? page.fmt.short(freeDate) : "" })}
-            </p>
-          </div>
-        )}
         {scheduled && periodEnd && (
           <div className="mt-4 rounded-[var(--radius-card)] bg-mist-50 p-4">
             <p>
@@ -712,6 +677,44 @@ export default async function SubscriptionPage({
           </p>
         )}
       </section>
+      {/* Résiliation : toujours possible (la règle dépend de l'essai et de l'engagement), en bas de la
+          page, après l'utilisation, les options et l'export des données. */}
+      {live && !live.cancelAt && (
+        <section className={ui.card} aria-labelledby="titre-resiliation">
+          <h2 id="titre-resiliation" className="text-lg font-semibold text-night">
+            {t("cancel.title")}
+          </h2>
+          <p className="mt-1 text-sm text-ink/80">
+            {trialing
+              ? t("cancel.trial", { date: periodEnd ? page.fmt.short(periodEnd) : "" })
+              : committed && live.commitmentEndsAt
+                ? t("cancel.commitment", { date: page.fmt.short(live.commitmentEndsAt) })
+                : t("cancel.anytime", { date: periodEnd ? page.fmt.short(periodEnd) : "" })}
+          </p>
+          {configured && (
+            <form action={changeSubscriptionAction} className="mt-3 flex flex-wrap items-center gap-2">
+              <input type="hidden" name="tenantId" value={page.tenantId} />
+              <input type="hidden" name="planId" value={data.freePlan.id} />
+              <SubmitButton
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-danger-line bg-white px-5 font-semibold text-danger transition hover:bg-danger-soft sm:w-auto"
+                confirm={
+                  pausing
+                    ? t("stopConfirm", { date: freeDate ? page.fmt.short(freeDate) : "" })
+                    : t("toFreeConfirm", { date: freeDate ? page.fmt.short(freeDate) : "" })
+                }
+              >
+                {t("cancel.button")}
+              </SubmitButton>
+              {exportButton}
+            </form>
+          )}
+          <p className="mt-2 text-sm text-ink/70">
+            {pausing
+              ? t("stopHint", { date: freeDate ? page.fmt.short(freeDate) : "" })
+              : t("toFreeHint", { date: freeDate ? page.fmt.short(freeDate) : "" })}
+          </p>
+        </section>
+      )}
     </div>
   );
 }

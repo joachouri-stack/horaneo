@@ -1,0 +1,2 @@
+ALTER TABLE "usage_counters" ADD COLUMN "campaign_emails_sent" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+CREATE INDEX "campaign_recipients_sent_idx" ON "campaign_recipients" USING btree ("sent_at");

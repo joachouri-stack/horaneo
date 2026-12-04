@@ -17,7 +17,7 @@ import { LogoUpload } from "@/components/manager/LogoUpload";
 import { PhotoCropUpload } from "@/components/manager/PhotoCropUpload";
 import { PaletteChooser, type PaletteOption } from "@/components/manager/site-editor/PaletteChooser";
 import { SiteBlock, SiteBlockLink } from "@/components/manager/site-editor/SiteBlock";
-import { STORY_ANCHOR } from "@/components/manager/site-editor/anchors";
+import { BRAND_ANCHOR, GALLERY_ANCHOR, STORY_ANCHOR } from "@/components/manager/site-editor/anchors";
 import { SiteEditorShell } from "@/components/manager/site-editor/SiteEditorShell";
 import { SiteGallery } from "@/components/manager/site-editor/SiteGallery";
 import { ui } from "@/components/ui/styles";
@@ -249,7 +249,14 @@ export async function SiteEditor({
     pageKey: "home" | "about" | "practical" | "story",
     fields: { name: string; long?: boolean; placeholder?: string; hint?: string }[],
   ) => (
-    <ActionForm action={actions.pageTexts} submitLabel={tCommon("save")} successMessage={saved}>
+    <ActionForm
+      action={actions.pageTexts}
+      submitLabel={tCommon("save")}
+      successMessage={saved}
+      stickySubmit
+      stickyBottomClass="bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] lg:bottom-0"
+      warnUnsaved={tCommon("unsavedLeave")}
+    >
       <Hidden values={{ tenantId: tenantId, pageKey }} />
       <div className="space-y-4">
         {fields.map((field) =>
@@ -339,6 +346,7 @@ export async function SiteEditor({
       summary={t("services.summary", { count: activeServices })}
       icon={<TagLine className={ICON} />}
       href={links.services}
+      actionLabel={t("manage")}
     />
   );
   const hours = (
@@ -349,6 +357,7 @@ export async function SiteEditor({
       }
       icon={<ClockLine className={ICON} />}
       href={links.hours}
+      actionLabel={t("manage")}
     />
   );
   const request = links.request ? (
@@ -405,39 +414,6 @@ export async function SiteEditor({
     <>
       {header}
       <SiteEditorShell previewSrc={previewSrc} version={version} labels={labels}>
-        <SiteBlock
-          title={t("brand.title")}
-          previewPath={SITE_PATHS.home}
-          icon={<PaletteLine className={ICON} />}
-          summary={t("brand.summary")}
-        >
-          <div>
-            <h3 className="font-semibold text-night">{t("brand.logo")}</h3>
-            {logoSlot ?? (
-              <LogoUpload
-                tenantId={tenantId}
-                logoUrl={data.logo ? store.publicUrl(data.logo.storageKey) : null}
-                action={actions.uploadLogo}
-              />
-            )}
-          </div>
-          <div className="border-t border-hairline pt-4">
-            <h3 className="mb-1 font-semibold text-night">{t("brand.colors")}</h3>
-            <p className="mb-3 text-sm text-ink/70">{tColors("intro")}</p>
-            <PaletteChooser
-              tenantId={tenantId}
-              options={paletteOptions}
-              selected={selectedPalette}
-              sampleLabel={tColors("sample")}
-              doneLabel={saved}
-              action={actions.palette}
-            />
-            {brandExtra}
-          </div>
-        </SiteBlock>
-
-        {menuBlock}
-
         <SiteBlock
           title={t("home.title")}
           previewPath={SITE_PATHS.home}
@@ -551,6 +527,23 @@ export async function SiteEditor({
           {restoreVersion("home")}
         </SiteBlock>
 
+        {services}
+        <SiteBlock
+          title={t("about.title")}
+          previewPath={SITE_PATHS.about}
+          icon={<StoreLine className={ICON} />}
+          summary={
+            [text("about", "title"), excerpt(text("about", "body"), 50)].filter(Boolean).join(" · ") ||
+            t("about.summary")
+          }
+        >
+          {textForm("about", [
+            { name: "title", placeholder: t("placeholders.aboutTitle") },
+            { name: "body", long: true },
+          ])}
+          {restoreVersion("about")}
+        </SiteBlock>
+
         <SiteBlock
           title={t("story.title")}
           previewPath={SITE_PATHS.story}
@@ -611,24 +604,9 @@ export async function SiteEditor({
         </SiteBlock>
 
         <SiteBlock
-          title={t("about.title")}
-          previewPath={SITE_PATHS.about}
-          icon={<StoreLine className={ICON} />}
-          summary={
-            [text("about", "title"), excerpt(text("about", "body"), 50)].filter(Boolean).join(" · ") ||
-            t("about.summary")
-          }
-        >
-          {textForm("about", [
-            { name: "title", placeholder: t("placeholders.aboutTitle") },
-            { name: "body", long: true },
-          ])}
-          {restoreVersion("about")}
-        </SiteBlock>
-
-        <SiteBlock
           title={t("gallery.title")}
           previewPath={SITE_PATHS.gallery}
+          anchorId={GALLERY_ANCHOR}
           icon={<CameraLine className={ICON} />}
           summary={
             gallery.length > 0 ? (
@@ -666,9 +644,16 @@ export async function SiteEditor({
           />
         </SiteBlock>
 
-        {services}
+        {features.testimonials && (
+          <SiteBlockLink
+            title={t("testimonials.title")}
+            summary={t("testimonials.summary", { count: publishedTestimonials })}
+            icon={<StarLine className={ICON} />}
+            href={links.testimonials}
+            actionLabel={t("manage")}
+          />
+        )}
         {hours}
-
         <SiteBlock
           title={t("practical.title")}
           previewPath={SITE_PATHS.practical}
@@ -679,14 +664,44 @@ export async function SiteEditor({
         </SiteBlock>
 
         {extraBlocks}
-        {features.testimonials && (
-          <SiteBlockLink
-            title={t("testimonials.title")}
-            summary={t("testimonials.summary", { count: publishedTestimonials })}
-            icon={<StarLine className={ICON} />}
-            href={links.testimonials}
-          />
-        )}
+
+        {/* Réglages moins fréquents (apparence, menu) : après le contenu, rangé dans l'ordre du site. */}
+        <h2 className="px-1 pt-4 text-[0.8125rem] font-semibold uppercase tracking-[0.08em] text-ink-soft">
+          {t("settingsTitle")}
+        </h2>
+        <SiteBlock
+          title={t("brand.title")}
+          previewPath={SITE_PATHS.home}
+          anchorId={BRAND_ANCHOR}
+          icon={<PaletteLine className={ICON} />}
+          summary={t("brand.summary")}
+        >
+          <div>
+            <h3 className="font-semibold text-night">{t("brand.logo")}</h3>
+            {logoSlot ?? (
+              <LogoUpload
+                tenantId={tenantId}
+                logoUrl={data.logo ? store.publicUrl(data.logo.storageKey) : null}
+                action={actions.uploadLogo}
+              />
+            )}
+          </div>
+          <div className="border-t border-hairline pt-4">
+            <h3 className="mb-1 font-semibold text-night">{t("brand.colors")}</h3>
+            <p className="mb-3 text-sm text-ink/70">{tColors("intro")}</p>
+            <PaletteChooser
+              tenantId={tenantId}
+              options={paletteOptions}
+              selected={selectedPalette}
+              sampleLabel={tColors("sample")}
+              doneLabel={saved}
+              action={actions.palette}
+            />
+            {brandExtra}
+          </div>
+        </SiteBlock>
+
+        {menuBlock}
         {request}
       </SiteEditorShell>
     </>

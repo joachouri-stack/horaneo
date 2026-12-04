@@ -4,6 +4,7 @@ import { DASH_ICONS, DashIcon, panel } from "@/components/manager/DashboardWidge
 import { initials } from "@/components/manager/DayTimeline";
 import { ui } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
+import { canAccess } from "@/modules/team/access";
 import { managerPage } from "@/lib/manager/page";
 import {
   CUSTOMER_SEGMENT_KEYS,
@@ -101,6 +102,15 @@ export default async function CustomersPage({
           <p className="mt-1 text-ink-soft">{t("subtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {/* Accord des clientes pour recevoir les offres : la gérante seulement. */}
+          {canAccess(page.space, "owner") && (
+            <Link
+              href={`${page.base}/clientes/accord-offres`}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"
+            >
+              {t("consentLink")}
+            </Link>
+          )}
           <Link
             href={`${page.base}/clientes/importer`}
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"
@@ -122,7 +132,7 @@ export default async function CustomersPage({
         <LiveSearch defaultValue={q} placeholder={t("search")} buttonLabel={tCommon("search")} />
       </div>
 
-      {/* Groupe affiché et ordre de la liste : deux petits menus. */}
+      {/* Groupes en pastilles, puis l'ordre de la liste. */}
       <CustomerListControls
         showLabel={t("show")}
         sortLabel={t("sortLabel")}
@@ -133,7 +143,8 @@ export default async function CustomersPage({
           (key) => (key !== "blocked" && key !== "absent") || counts[key] > 0 || segment === key,
         ).map((key) => ({
           value: key,
-          label: `${t(`filter.${key}`, { months: inactiveMonths })} (${counts[key]})`,
+          label: t(`filterPill.${key}`),
+          count: counts[key],
           href: href(key),
         }))}
         sorts={CUSTOMER_SORT_KEYS.map((key) => ({

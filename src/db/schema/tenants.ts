@@ -128,6 +128,14 @@ export const tenants = pgTable(
     activatedAt: utc(),
     cancelledAt: utc(),
     deletionScheduledAt: utc(),
+
+    /**
+     * Campagnes e-mail suspendues (trop de plaintes ou d'adresses invalides, ou décision de
+     * l'administratrice) : plus aucun envoi ni nouvelle campagne jusqu'à la levée. Seul le rôle
+     * plateforme peut modifier ces colonnes.
+     */
+    campaignsSuspendedAt: utc(),
+    campaignsSuspendedReason: text().$type<"complaints" | "bounces" | "admin">(),
     ...timestamps(),
   },
   (t) => [

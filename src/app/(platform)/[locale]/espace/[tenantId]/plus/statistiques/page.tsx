@@ -45,6 +45,8 @@ const ONLINE = "#5046e5";
 const SALON = "#0f9a92";
 const REVENUE = "#5046e5";
 const MONDAY = "2024-01-01"; // un lundi, pour nommer les jours de la semaine
+/** Jour du mois à partir duquel le mois en cours se compare au précédent. */
+const TREND_FROM_DAY = 10;
 
 /**
  * Statistiques du mois : chiffres clés comparés au mois précédent ; avec le pack
@@ -122,6 +124,11 @@ export default async function StatsPage({
       : 0;
   const onlineRate = share(stats.online, stats.online + stats.manual);
   const vs = t("vsPrevious");
+  // Évolution par rapport au mois précédent : pas pour un mois qui vient de commencer
+  // (le 3 du mois, « −100 % nouveaux clients » inquiète pour rien).
+  const showTrends = period !== current || Number(today.slice(8)) >= TREND_FROM_DAY;
+  const trend = (value: number, before: number) =>
+    showTrends ? <Trend value={trendPercent(value, before)} label={vs} /> : null;
   const money = (cents: number) => page.fmt.money(cents);
   const monthNames = Array.from({ length: 12 }, (_, index) =>
     new Intl.DateTimeFormat(page.locale, { month: "long", timeZone: "UTC" }).format(
@@ -383,14 +390,14 @@ export default async function StatsPage({
         </div>
       </div>
 
-      {/* Chiffres clés et évolution par rapport au mois précédent. */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+      {/* 4 chiffres clés et leur évolution par rapport au mois précédent. */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
           icon={DASH_ICONS.euro}
           tone="green"
           label={t("revenue")}
           value={money(stats.revenueCents)}
-          trend={<Trend value={trendPercent(stats.revenueCents, previous.revenueCents)} label={vs} />}
+          trend={trend(stats.revenueCents, previous.revenueCents)}
           sub={
             <>
               {stats.upcomingRevenueCents > 0 && (
@@ -410,7 +417,7 @@ export default async function StatsPage({
           tone="indigo"
           label={t("appointments")}
           value={String(stats.appointments)}
-          trend={<Trend value={trendPercent(stats.appointments, previous.appointments)} label={vs} />}
+          trend={trend(stats.appointments, previous.appointments)}
           sub={`${t("cancelled")} : ${stats.cancelled}`}
         />
         <StatCard
@@ -418,30 +425,37 @@ export default async function StatsPage({
           tone="amber"
           label={t("averageBasket")}
           value={money(details.averageBasketCents)}
-          trend={<Trend value={trendPercent(details.averageBasketCents, previousBasket)} label={vs} />}
+          trend={trend(details.averageBasketCents, previousBasket)}
         />
         <StatCard
           icon={DASH_ICONS.users}
           tone="violet"
           label={t("newCustomers")}
           value={String(stats.newCustomers)}
-          trend={<Trend value={trendPercent(stats.newCustomers, previous.newCustomers)} label={vs} />}
-        />
-        <StatCard
-          icon={DASH_ICONS.globe}
-          tone="teal"
-          label={t("onlineRate")}
-          value={`${onlineRate} %`}
-          sub={`${stats.online} / ${stats.online + stats.manual}`}
-        />
-        <StatCard
-          icon={DASH_ICONS.clock}
-          tone="indigo"
-          label={t("noShowRate")}
-          value={`${Math.round(stats.noShowRate * 100)} %`}
-          sub={`${t("noShows")} : ${stats.noShows}`}
+          trend={trend(stats.newCustomers, previous.newCustomers)}
         />
       </div>
+      {/* Deux repères secondaires sur une ligne fine, sous les 4 chiffres clés. */}
+      <dl className="-mt-2 grid grid-cols-2 divide-x divide-hairline rounded-2xl border border-hairline bg-white py-3 text-center">
+        <div className="px-2">
+          <dt className="text-[0.8125rem] text-ink-soft">{t("onlineRate")}</dt>
+          <dd className="font-display text-lg font-semibold text-night tabular-nums">
+            {onlineRate} %{" "}
+            <span className="font-sans text-sm font-normal text-ink-soft">
+              ({stats.online} / {stats.online + stats.manual})
+            </span>
+          </dd>
+        </div>
+        <div className="px-2">
+          <dt className="text-[0.8125rem] text-ink-soft">{t("noShowRate")}</dt>
+          <dd className="font-display text-lg font-semibold text-night tabular-nums">
+            {Math.round(stats.noShowRate * 100)} %{" "}
+            <span className="font-sans text-sm font-normal text-ink-soft">
+              ({t("noShows")} : {stats.noShows})
+            </span>
+          </dd>
+        </div>
+      </dl>
 
       {/* Onglets : une seule partie des statistiques à la fois. */}
       {detailed && (
@@ -493,7 +507,10 @@ export default async function StatsPage({
                           ? "missed"
                           : ratio >= pace * 0.95
                             ? "ahead"
-                            : "behind";
+                            : // Avant le 10 : trop tôt pour dire « en retard » (comme les tendances).
+                              showTrends
+                              ? "behind"
+                              : "early";
                     return (
                       <GoalBar
                         key={ring.key}
@@ -515,8 +532,14 @@ export default async function StatsPage({
                 </div>
               )}
               {goalRings.length > 0 && (
-                <div className="mt-6">
-                  <h3 className="font-medium text-night">{t("goals.previousTitle")}</h3>
+                <details className="group mt-5 border-t border-hairline pt-2">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-medium text-night [&::-webkit-details-marker]:hidden">
+                    {t("goals.previousTitle")}
+                    <DashIcon
+                      d="M6 9l6 6 6-6"
+                      className="h-4 w-4 text-ink-soft transition group-open:rotate-180"
+                    />
+                  </summary>
                   <p className="text-sm text-ink-soft">{t("goals.previousHint")}</p>
                   <GoalHistory
                     months={pastMonths.map((month) => month.label)}
@@ -531,7 +554,7 @@ export default async function StatsPage({
                       }),
                     }))}
                   />
-                </div>
+                </details>
               )}
               <details
                 className={`group ${goalRings.length > 0 ? "mt-5 border-t border-hairline pt-4" : "mt-1"}`}
@@ -654,7 +677,7 @@ export default async function StatsPage({
                 ) : (
                   <Donut
                     items={details.staff.map((member) => ({
-                      label: `${member.name} · ${shortMoney(member.revenueCents)}`,
+                      label: `${member.name} · ${member.count} ${t("teamUnit", { count: member.count })} · ${shortMoney(member.revenueCents)}`,
                       value: member.count,
                       color: member.color,
                     }))}
@@ -862,11 +885,24 @@ export default async function StatsPage({
       {(!detailed || tab === "ca") && (
         <>
           {/* Consulter le chiffre d'affaires d'un jour ou d'un mois précis. */}
-          <section aria-labelledby="consulter-ca" className={panel}>
-            <h2 id="consulter-ca" className="font-display text-[1.2rem] font-semibold text-night">
-              {t("lookup.title")}
-            </h2>
-            <p className="text-sm text-ink-soft">{t("lookup.intro")}</p>
+          {/* Replié : ouvert seulement quand un jour ou un mois vient d'être demandé. */}
+          <details
+            aria-labelledby="consulter-ca"
+            className={`${panel} group`}
+            open={Boolean(lookupDay || lookupMonth)}
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+              <span>
+                <span id="consulter-ca" className="block font-display text-[1.2rem] font-semibold text-night">
+                  {t("lookup.title")}
+                </span>
+                <span className="block text-sm text-ink-soft">{t("lookup.intro")}</span>
+              </span>
+              <DashIcon
+                d="M6 9l6 6 6-6"
+                className="h-5 w-5 shrink-0 text-ink-soft transition group-open:rotate-180"
+              />
+            </summary>
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               <form method="get" className="rounded-2xl border border-hairline p-4">
                 <input type="hidden" name="mois" value={period} />
@@ -962,7 +998,7 @@ export default async function StatsPage({
                 )}
               </form>
             </div>
-          </section>
+          </details>
         </>
       )}
     </div>

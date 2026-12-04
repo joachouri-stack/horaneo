@@ -46,6 +46,7 @@ export const MESSAGE_TEMPLATES = [
   "manager.data_request",
   "manager.push_test",
   "manager.attendance_reminder",
+  "manager.note_reminder",
   "manager.weekly_summary",
   "manager.stripe_invite",
   "manager.refund_failed",
@@ -58,6 +59,8 @@ export const MESSAGE_TEMPLATES = [
   "customer.invoice",
   // Devis envoyé à la cliente
   "customer.quote",
+  // Campagne e-mail : essai envoyé à la gérante (« M'envoyer un test »).
+  "campaign.test",
   // Formulaire ou décharge à remplir avant le rendez-vous
   "customer.form_request",
   // À une personne invitée à signer un document
@@ -73,6 +76,8 @@ export const MESSAGE_TEMPLATES = [
   "admin.callback_request",
   "admin.setup_submitted",
   "admin.disk_alert",
+  "admin.email_quota",
+  "admin.campaign_suspended",
   // Notifications sur les appareils de l'administratrice (sans e-mail)
   "admin.update_request",
   "admin.push_test",
@@ -84,6 +89,7 @@ export function channelOf(template: MessageTemplate) {
   if (
     template === "manager.push_test" ||
     template === "manager.attendance_reminder" ||
+    template === "manager.note_reminder" ||
     template === "manager.weekly_summary" ||
     template === "admin.update_request" ||
     template === "admin.push_test"
@@ -119,6 +125,8 @@ export const ADMIN_PUSH_TEMPLATES: readonly MessageTemplate[] = [
   "admin.callback_request",
   "admin.setup_submitted",
   "admin.disk_alert",
+  "admin.email_quota",
+  "admin.campaign_suspended",
 ];
 
 export async function queueMessage(

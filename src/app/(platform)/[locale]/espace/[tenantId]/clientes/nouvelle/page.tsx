@@ -18,7 +18,7 @@ export default async function NewCustomerPage({
       <div className={ui.card}>
         <ActionForm action={saveCustomerAction} submitLabel={tCommon("save")}>
           <Hidden values={{ tenantId: page.tenantId }} />
-          <CustomerFields />
+          <CustomerFields quick />
         </ActionForm>
       </div>
     </div>

@@ -17,6 +17,7 @@ import { purgeExpiredTrash } from "@/modules/documents/documents";
 import { processSignatureRequests } from "@/modules/documents/signatures";
 import { processAutoInvoices } from "@/modules/documents/invoices";
 import { processFormRequests } from "@/modules/documents/forms";
+import { runCampaigns } from "@/modules/campaigns/sending";
 import { dispatchMessages } from "@/modules/messages/dispatch";
 import { diskUsage } from "@/lib/system/disk";
 import { queueDiskAlert } from "@/modules/system/disk-alert";
@@ -28,6 +29,7 @@ import {
   queueSmsReminders,
   queueSummaries,
   queueAttendanceReminders,
+  queueNoteReminders,
   queueWeeklySummaries,
 } from "@/modules/messages/schedule";
 
@@ -64,6 +66,8 @@ export async function runTick(now = new Date()) {
     const summaries = await platform((tx) => queueSummaries(tx, now));
     // Rappel du soir : rendez-vous du jour encore à pointer (notification à la gérante).
     const attendance = await platform((tx) => queueAttendanceReminders(tx, now));
+    // Notes dont le jour de rappel est arrivé (notification à la personne qui l'a écrite).
+    const noteReminders = await platform((tx) => queueNoteReminders(tx, now));
     // Lundi matin : bilan de la semaine passée (notification à la gérante).
     const weekly = await platform((tx) => queueWeeklySummaries(tx, now));
     // Anniversaires du jour (offre de l'entreprise), à l'heure réglée dans l'admin.
@@ -105,14 +109,18 @@ export async function runTick(now = new Date()) {
       for (const key of Object.keys(sent) as (keyof typeof sent)[]) sent[key] += result[key];
       if (Object.values(result).reduce((sum, value) => sum + value, 0) < 50) break;
     }
+    // Campagnes e-mail : départs programmés, puis envoi par lots au rythme de la configuration.
+    const campaigns = await runCampaigns(platform, brevoSenders, dispatchOptions(now));
     return {
       alreadyRunning: false as const,
+      campaigns,
       expired,
       shopExpired,
       emailReminders,
       smsReminders,
       summaries,
       attendance,
+      noteReminders,
       weekly,
       birthdays,
       winbacks,

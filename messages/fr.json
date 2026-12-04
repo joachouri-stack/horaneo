@@ -40,7 +40,9 @@
     "confirmDelete": "Confirmer la suppression ?",
     "quoted": "« {text} »",
     "moreOptions": "Plus d'options",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "unsaved": "Modifications non enregistrées",
+    "unsavedLeave": "Vos modifications ne sont pas enregistrées. Quitter quand même ?"
   },
   "languages": {
     "fr": "Français",
@@ -881,7 +883,7 @@
       "items": {
         "choose": {
           "title": "Vous choisissez votre pack",
-          "text": "La commande se fait en ligne en quelques minutes. {trial, select, yes {Rien n'est prélevé pendant l'essai gratuit.} other {Le paiement est sécurisé par carte.}}"
+          "text": "La commande se fait en ligne en quelques minutes. {trial, select, yes {Rien n'est prélevé pendant l'essai gratuit.} other {Le paiement est sécurisé par carte.}}{free, select, yes { Sans engagement : vous résiliez quand vous voulez, depuis votre espace.} other {}}"
         },
         "create": {
           "title": "Nous créons votre site",
@@ -1649,6 +1651,13 @@
       "title": "Site de démonstration créé avec {product}.",
       "text": "Essayez tout : les réservations ne sont pas réelles, rien n'est payé ni envoyé.",
       "cta": "Créer mon site avec {product}"
+    },
+    "offersOptIn": {
+      "title": "Recevoir nos offres",
+      "intro": "Souhaitez-vous recevoir les offres et nouveautés de {name} par e-mail et SMS ? Vous pourrez vous désinscrire à tout moment, en un clic, depuis chaque message.",
+      "confirm": "Oui, je veux recevoir les offres",
+      "done": "Merci ! Vous recevrez désormais les offres de {name}.",
+      "invalid": "Ce lien n'est plus valable. Vous pouvez demander à {name} de vous inscrire."
     }
   },
   "emails": {
@@ -1768,7 +1777,9 @@
       "launchOffers": "Offres de lancement",
       "referrals": "Parrainages",
       "newClient": "Nouveau client",
-      "viewSite": "Voir le site commercial"
+      "viewSite": "Voir le site commercial",
+      "campaigns": "Campagnes",
+      "clientsList": "Clients"
     },
     "dashboard": {
       "activeClients": "Clients en ligne",
@@ -1990,7 +2001,13 @@
           "confirm": "Offrir ces mois à « {name} » ? Le crédit est appliqué tout de suite sur son compte Stripe.",
           "done": "Mois offerts : le crédit apparaît sur son compte Stripe et sera déduit de ses prochaines factures.",
           "needsSubscription": "Possible une fois que le client s'est abonné par carte (essai compris)."
-        }
+        },
+        "emailsSent": "E-mails envoyés ce mois-ci (messages automatiques)",
+        "campaignEmails": "E-mails de campagne ce mois-ci",
+        "campaignsTitle": "Campagnes e-mail",
+        "campaignsActive": "Les campagnes de ce client peuvent partir.",
+        "campaignsSuspended": "Campagnes suspendues depuis le {date} ({reason}).",
+        "campaignsSee": "Voir toutes les campagnes"
       },
       "identity": {
         "title": "Coordonnées",
@@ -2194,8 +2211,8 @@
         "number": "Photo {n}"
       },
       "testimonials": {
-        "title": "Témoignages",
-        "new": "Nouveau témoignage",
+        "title": "Avis clients",
+        "new": "Ajouter un avis",
         "author": "Prénom de la cliente",
         "text": "Témoignage",
         "rating": "Note",
@@ -2472,7 +2489,8 @@
         "documentInvoicing": "Factures et avoirs numérotés (Documents)",
         "documentQuotes": "Devis préremplis (Documents)",
         "documentForms": "Formulaires et décharges à signer avant le rendez-vous (Documents)",
-        "documentAiSort": "Drive rangé par l'IA (Documents)"
+        "documentAiSort": "Drive rangé par l'IA (Documents)",
+        "emailCampaigns": "Campagnes e-mail aux clientes"
       },
       "description": "Accroche",
       "descriptionHint": "Affichée sous le nom du pack sur le site commercial.",
@@ -2723,6 +2741,7 @@
           "no_place": "Fiche Google non renseignée.",
           "no_user": "Compte introuvable.",
           "no_admin": "Aucune administratrice à prévenir.",
+          "no_note": "Note faite, supprimée ou déplacée entre-temps.",
           "unknown_template": "Type de message inconnu."
         },
         "templates": {
@@ -2764,6 +2783,7 @@
           "manager_data_request": "Demande de données d'une cliente (gérante)",
           "manager_push_test": "Notification de test (gérante)",
           "manager_attendance_reminder": "Rappel de pointer les présences (gérante)",
+          "manager_note_reminder": "Rappel d'une note (gérante ou collaborateur)",
           "manager_stripe_invite": "Invitation à activer les paiements (gérante)",
           "manager_refund_failed": "Remboursement échoué (gérante)",
           "manager_site_review": "Site prêt à relire (gérante)",
@@ -2790,7 +2810,20 @@
         "paying": "Il a un abonnement payant en cours.",
         "effects": "Sur le site de démonstration, ses clientes ne reçoivent aucun SMS, la gérante n'est pas prévenue des réservations, le paiement en ligne est coupé, et les réservations sont effacées au bout d'un jour. Choisissez un site qui ne sert qu'à la démonstration, ou « Aucun ».",
         "fix": "Changer le site de démonstration"
-      }
+      },
+      "campaigns": "Campagnes e-mail",
+      "campaign_monthly_cap": "E-mails de campagne par client et par mois",
+      "campaignMonthlyHint": "Au-delà, la gérante accepte que la suite parte le mois suivant.",
+      "campaign_daily_cap": "E-mails de campagne par jour (toute la plateforme)",
+      "campaignDailyHint": "Au-delà, l'envoi continue le lendemain, pour protéger la réputation des envois.",
+      "brevo_monthly_emails": "E-mails compris dans le forfait Brevo (par mois)",
+      "brevoPlanHint": "0 = non renseigné : pas d'alerte.",
+      "brevo_warning_percent": "Alerte Brevo à partir de (% du forfait utilisé)",
+      "brevoWarningHint": "Les administratrices reçoivent un e-mail et une notification, une fois par mois.",
+      "emailUsage": "Ce mois-ci : {total, number} e-mails envoyés ({messages, number} messages automatiques, {campaigns, number} e-mails de campagne).",
+      "emailUsagePlan": "{percent} % du forfait de {plan, number} e-mails.",
+      "campaign_max_per_day": "Campagnes au plus par établissement et par jour",
+      "campaignMaxPerDayHint": "Pour ne pas lasser les clientes : au-delà, la gérante choisit un autre jour."
     },
     "billing": {
       "title": "Paiements des abonnements",
@@ -2884,7 +2917,8 @@
       "settings": "Vos prix, vos messages automatiques et les règles communes à tous les sites.",
       "clients": "Tous les sites de vos clients. Cliquez sur un nom pour ouvrir sa fiche.",
       "billing": "Les abonnements de vos clients et leur état de paiement.",
-      "plans": "Le contenu et le prix de chaque pack proposé à la vente."
+      "plans": "Le contenu et le prix de chaque pack proposé à la vente.",
+      "campaigns": "Les campagnes e-mail de tous les clients, les plus récentes d'abord : résultats, plaintes et adresses invalides."
     },
     "options": {
       "title": "Options à la carte",
@@ -2984,6 +3018,39 @@
       "linkHint": "Envoyez-lui son lien : la commande s'ouvre avec son adresse déjà remplie et l'essai offert affiché.",
       "copyLink": "Copier son lien {plan}",
       "copied": "Lien copié"
+    },
+    "campaigns": {
+      "title": "Campagnes e-mail",
+      "safety": "Les campagnes d'un client sont suspendues automatiquement au-delà de {complaints} % de plaintes ou de {bounces} % d'adresses invalides (à partir de {min} e-mails envoyés). Vous recevez alors un e-mail et une notification.",
+      "suspendedTitle": "{count, plural, =0 {Aucun client suspendu} one {# client suspendu} other {# clients suspendus}}",
+      "suspendedNone": "Tous les clients peuvent envoyer leurs campagnes.",
+      "reason": {
+        "complaints": "Trop de plaintes",
+        "bounces": "Trop d'adresses invalides",
+        "admin": "Suspendu par l'équipe"
+      },
+      "since": "depuis le {date}",
+      "empty": "Aucune campagne envoyée pour le moment.",
+      "flagged": "Seuil dépassé",
+      "tenantSuspended": "Client suspendu",
+      "percent": "{value} %",
+      "figures": {
+        "recipients": "Destinataires",
+        "sent": "Envoyés",
+        "delivered": "Livrés",
+        "opened": "Ouvertures*",
+        "clicked": "Clics",
+        "unsubscribed": "Désinscriptions",
+        "bounces": "Adresses invalides",
+        "complaints": "Plaintes"
+      },
+      "stop": "Arrêter la campagne",
+      "stopConfirm": "Arrêter définitivement cette campagne ? Les e-mails pas encore partis ne partiront pas.",
+      "suspend": "Suspendre les campagnes de ce client",
+      "suspendConfirm": "Suspendre les campagnes de {name} ? Plus aucun e-mail ne part et aucune nouvelle campagne n'est possible jusqu'à la levée.",
+      "resume": "Lever la suspension",
+      "resumeConfirm": "Lever la suspension de {name} ? Les envois en attente reprennent dans les minutes qui suivent.",
+      "openedNote": "* Ouvertures : estimation (certaines messageries ouvrent les e-mails d'elles-mêmes, d'autres cachent l'ouverture)."
     }
   },
   "errors": {
@@ -3123,7 +3190,16 @@
     "plan_on_sale": "Ce pack est en vente : retirez-le d'abord de la vente.",
     "billing_unavailable": "Les abonnements par carte ne sont pas configurés (clés Stripe manquantes).",
     "gift_needs_subscription": "Ce client n'a pas encore d'abonnement par carte : il doit d'abord s'abonner (essai compris). Vous pourrez ensuite lui offrir des mois.",
-    "trial_offer_used": "Cette adresse a déjà utilisé son essai offert."
+    "trial_offer_used": "Cette adresse a déjà utilisé son essai offert.",
+    "campaign_no_recipients": "Aucune cliente joignable dans ce groupe : la campagne ne peut pas partir.",
+    "campaign_count_changed": "Le nombre de destinataires vient de changer. Vérifiez-le, puis confirmez à nouveau.",
+    "campaign_date_past": "Choisissez une date et une heure à venir.",
+    "campaign_date_far": "L'envoi ne peut pas être programmé aussi loin.",
+    "campaign_not_draft": "Cette campagne n'est plus un brouillon : elle ne peut pas être envoyée à nouveau. Dupliquez-la pour repartir de son contenu.",
+    "campaign_already_started": "L'envoi a déjà commencé : une campagne partie ne peut plus être annulée.",
+    "campaign_over_cap": "Cette campagne dépasse ce qui peut partir d'un coup : cochez « J'accepte que l'envoi soit étalé » pour la confirmer.",
+    "campaign_daily_limit": "Vous avez déjà le nombre maximum de campagnes prévu pour ce jour-là. Choisissez un autre jour pour ne pas lasser vos clientes.",
+    "campaigns_suspended": "Vos campagnes sont suspendues pour le moment : trop d'e-mails sont revenus en plainte ou à une adresse invalide. Notre équipe vous recontacte."
   },
   "status": {
     "draft": "En création",
@@ -3203,7 +3279,7 @@
       "note": "Un message pour l'établissement ?",
       "beneficiary": "Ce rendez-vous est pour quelqu'un d'autre ?",
       "beneficiaryHint": "Indiquez son prénom (facultatif).",
-      "marketingConsent": "J'accepte de recevoir des offres de l'établissement par e-mail ou SMS.",
+      "marketingConsent": "Je souhaite recevoir les offres de {name} par e-mail et SMS (désinscription en un clic à tout moment).",
       "privacy": "Vos données servent à gérer vos rendez-vous. Elles ne sont jamais vendues.",
       "privacyLink": "En savoir plus",
       "summary": "Récapitulatif",
@@ -3250,7 +3326,8 @@
       },
       "birthdayDay": "Jour",
       "birthdayMonth": "Mois",
-      "phoneHintSmsReminder": "Pour vous envoyer un rappel par SMS la veille du rendez-vous."
+      "phoneHintSmsReminder": "Pour vous envoyer un rappel par SMS la veille du rendez-vous.",
+      "marketingConsentFallback": "l'établissement"
     },
     "payment": {
       "title": "Acompte à régler",
@@ -3383,12 +3460,13 @@
     "locked": {
       "cta": "Voir les packs",
       "titles": {
-        "documents": "Drive",
+        "documents": "Mes fichiers",
         "invoices": "Devis & factures",
         "quotes": "Devis",
         "forms": "Formulaires",
         "pdf": "PDF Pro",
-        "assistant": "Assistant IA"
+        "assistant": "Assistant IA",
+        "campaigns": "Campagnes e-mail"
       },
       "included": {
         "documents": "{plan, select, none {La rubrique Documents n'est pas comprise dans votre pack.} other {La rubrique Documents est comprise dès le pack {plan}.}}",
@@ -3396,7 +3474,8 @@
         "quotes": "{plan, select, none {Les devis préremplis ne sont pas compris dans votre pack.} other {Les devis préremplis sont compris dès le pack {plan}.}}",
         "forms": "{plan, select, none {Les formulaires ne sont pas compris dans votre pack.} other {Les formulaires sont compris dès le pack {plan}.}}",
         "pdf": "{plan, select, none {PDF Pro n'est pas compris dans votre pack.} other {PDF Pro est compris dès le pack {plan}.}}",
-        "assistant": "{plan, select, none {L'assistant IA n'est pas compris dans votre pack.} other {L'assistant IA est compris dès le pack {plan}.}}"
+        "assistant": "{plan, select, none {L'assistant IA n'est pas compris dans votre pack.} other {L'assistant IA est compris dès le pack {plan}.}}",
+        "campaigns": "{plan, select, none {Les campagnes e-mail ne sont pas comprises dans votre pack.} other {Les campagnes e-mail sont comprises dès le pack {plan}.}}"
       },
       "texts": {
         "documents": "Importez vos factures, contrats et décharges, classez-les et retrouvez-les en un instant, même depuis la fiche d'un client.",
@@ -3404,13 +3483,15 @@
         "quotes": "Préparez un devis depuis vos prestations, envoyez-le par e-mail et transformez-le en facture une fois accepté.",
         "forms": "Fiches et décharges à faire remplir et signer par vos clients avant le rendez-vous, rangées automatiquement dans leur fiche.",
         "pdf": "Modifiez, signez, tamponnez et exportez vos PDF directement depuis votre espace, sur téléphone comme sur ordinateur.",
-        "assistant": "Un assistant répond à vos clients sur votre site, jour et nuit : prestations, prix, horaires, réservation."
+        "assistant": "Un assistant répond à vos clients sur votre site, jour et nuit : prestations, prix, horaires, réservation.",
+        "campaigns": "Écrivez un e-mail une seule fois et envoyez-le à toutes vos clientes qui acceptent vos offres : promotion du moment, nouvelle prestation, fermeture pour les vacances, carte cadeau pour la fête des mères."
       }
     },
     "today": {
       "weekStrip": {
         "title": "Les 7 prochains jours",
-        "day": "{day} : {count, plural, =0 {aucun rendez-vous} one {# rendez-vous} other {# rendez-vous}}"
+        "day": "{day} : {count, plural, =0 {aucun rendez-vous} one {# rendez-vous} other {# rendez-vous}}",
+        "count": "{count, plural, one {rdv} other {rdv}}"
       },
       "nextCard": {
         "title": "Prochain rendez-vous",
@@ -3465,7 +3546,7 @@
         "later": "Plus tard",
         "iosHowTo": "Dans Safari, touchez le bouton Partager (le carré avec une flèche vers le haut), puis « Sur l'écran d'accueil » et « Ajouter ». Ouvrez ensuite l'application depuis cette icône."
       },
-      "checkIn": "Le client est venu ?",
+      "checkIn": "Client venu ?",
       "ordersOpen": "{count, plural, one {# commande de la boutique à traiter.} other {# commandes de la boutique à traiter.}}",
       "ordersLink": "Voir les commandes",
       "tomorrow": "Demain"
@@ -3609,12 +3690,14 @@
       "tomorrow": "Demain",
       "otherDate": "Autre date",
       "todayShort": "Auj.",
+      "closedDay": "Fermé",
+      "closedDayHint": "Vous êtes fermée ce jour-là. Pour un rendez-vous exceptionnel, indiquez l'heure à la main ci-dessous.",
       "recap": "{date} à {time} avec {name} · {duration}",
       "recapNoService": "Choisissez une prestation, puis une heure.",
       "recapNoTime": "Choisissez une heure pour enregistrer le rendez-vous.",
       "recapOutside": "{date} à {time} avec {name} · {duration} (hors créneaux libres)",
       "notInStaffServices": "« {services} » n'est pas dans les prestations de {name} : le rendez-vous sera quand même enregistré avec {name}.",
-      "tapToChooseOrNew": "Touchez le client dans la liste, ou enregistrez directement : « {name} » sera créé comme nouveau client.",
+      "tapToChooseOrNew": "Touchez le client dans la liste. S'il n'y est pas, créez « {name} » comme nouveau client.",
       "willCreate": "Nouveau client : « {name} » sera ajouté à votre fichier à l'enregistrement.",
       "splitTitle": "Qui fait chaque prestation ? (dans cet ordre, à la suite)",
       "then": "Puis",
@@ -3679,7 +3762,8 @@
       "closedDay": {
         "title": "Établissement fermé le {weekday}",
         "hint": "Vos clients ne peuvent pas réserver en ligne ce jour-là, mais vous pouvez ajouter un rendez-vous.",
-        "editHours": "Modifier mes horaires d'ouverture"
+        "editHours": "Modifier mes horaires d'ouverture",
+        "short": "Fermé"
       },
       "emptyDay": {
         "title": "Aucun rendez-vous ce jour",
@@ -3715,6 +3799,12 @@
         "done": "Rendez-vous déplacé.",
         "confirmResize": "Rendez-vous de {name} : {start} – {end} ?",
         "resized": "Durée du rendez-vous modifiée."
+      },
+      "reminders": {
+        "title": "{view, select, week {Rappels de la semaine} month {Rappels du mois} other {Rappels du jour}} ({count})",
+        "all": "Toutes mes notes",
+        "done": "Fait",
+        "late": "En retard · {date}"
       }
     },
     "notes": {
@@ -3725,7 +3815,7 @@
         "body": "Note",
         "bodyHint": "Par exemple : « Rappeler Mme Martin pour son devis ».",
         "remindOn": "Me le rappeler le (facultatif)",
-        "remindOnHint": "La note remonte en tête de liste ce jour-là.",
+        "remindOnHint": "Ce jour-là, vers {time}, vous recevez une notification sur votre téléphone (si vous les avez activées) et la note remonte en tête de liste.",
         "submit": "Ajouter la note"
       },
       "todo": "{count, plural, =0 {À faire} other {À faire (#)}}",
@@ -3791,6 +3881,8 @@
       "noShows": "Absences",
       "visitsStat": "{count, plural, one {Visite} other {Visites}}",
       "noShowsStat": "{count, plural, one {Absence} other {Absences}}",
+      "toCheck": "Dont à pointer (venu ou absent)",
+      "toCheckCount": "{count, plural, one {# rendez-vous} other {# rendez-vous}}",
       "spent": "Dépensé",
       "notes": "Notes",
       "notesHint": "Préférences, habitudes… Visible uniquement par vous. Évitez les informations de santé.",
@@ -3805,7 +3897,7 @@
       "customerSince": "Client depuis",
       "timeline": {
         "title": "Suivi du client",
-        "hint": "Tout ce qui s'est passé avec ce client : réservations, visites et messages envoyés.",
+        "hint": "Les messages envoyés à ce client (confirmations, rappels…) et ses commandes de la boutique.",
         "empty": "Rien pour l'instant.",
         "forAppointment": "Pour le rendez-vous du {date}",
         "channel": "{channel, select, email {par e-mail} sms {par SMS} other {}}",
@@ -3927,7 +4019,10 @@
         "moreProblems": "D'autres lignes ont été ignorées pour les mêmes raisons.",
         "quotaReached": "La limite de clients de votre pack est atteinte : les clients suivants n'ont pas été importés.",
         "again": "Importer un autre fichier",
-        "back": "Voir mes clients"
+        "back": "Voir mes clients",
+        "updateExisting": "Mettre à jour les clients déjà présents",
+        "updateExistingHint": "Complète seulement les informations qui manquent dans leur fiche (nom, téléphone, e-mail, anniversaire, notes), sans rien remplacer. Si vous avez coché la case ci-dessus, leur accord pour les offres est aussi enregistré, sauf pour ceux qui se sont désinscrits.",
+        "updated": "{count, plural, one {# client déjà présent mis à jour} other {# clients déjà présents mis à jour}}"
       },
       "block": {
         "title": "Bloquer ce client",
@@ -3963,14 +4058,88 @@
       },
       "summaryNext": "{visits} · prochaine visite le {date}",
       "summaryLast": "{visits} · dernière visite le {date}",
-      "summaryNever": "Pas encore venu"
+      "summaryNever": "Pas encore venu",
+      "noteEmpty": "Aucune note pour l'instant : ses préférences, ses habitudes…",
+      "noteAdd": "Ajouter une note",
+      "noteEdit": "Modifier",
+      "noteSaved": "Note enregistrée.",
+      "bookShort": "RDV",
+      "nextAppointment": "Prochain rendez-vous : {date}",
+      "winbackTitle": "À relancer",
+      "winbackHint": "Pas revenu depuis {weeks} semaines, et aucun rendez-vous prévu.",
+      "winbackSms": "Lui écrire un SMS",
+      "followUp": "Messages envoyés et commandes ({count})",
+      "filterPill": {
+        "all": "Tous",
+        "loyal": "Fidèles",
+        "new": "Nouveaux",
+        "inactive": "Pas revenus",
+        "absent": "Souvent absents",
+        "blocked": "Bloqués"
+      },
+      "moreInfo": "Plus d'infos : nom, e-mail…",
+      "offers": {
+        "title": "Offres par e-mail et SMS",
+        "granted": "A accepté de recevoir vos offres depuis le {date}.",
+        "grantedNoDate": "A accepté de recevoir vos offres.",
+        "optedOut": "S'est désinscrite le {date} : elle ne reçoit plus vos offres.",
+        "none": "N'a pas donné son accord : elle ne reçoit pas vos offres.",
+        "history": "Historique de l'accord",
+        "historyHint": "La preuve de chaque accord et de chaque retrait, à présenter en cas de contrôle.",
+        "historyEmpty": "Aucun changement enregistré depuis la mise en place de l'historique.",
+        "event": {
+          "granted": "Accord donné",
+          "withdrawn": "Accord retiré"
+        },
+        "source": {
+          "booking": "en réservant en ligne",
+          "manager": "déclaré par l'établissement",
+          "admin": "déclaré par l'administratrice",
+          "import": "lors d'un import de fichier",
+          "offers_link": "par le lien « Recevoir nos offres »",
+          "unsubscribe": "par le lien de désinscription",
+          "bounce": "adresse e-mail invalide",
+          "complaint": "signalé comme indésirable"
+        },
+        "field": "A accepté de recevoir mes offres par e-mail et SMS",
+        "fieldHint": "Cochez seulement si la cliente vous l'a dit : la date est gardée dans sa fiche, comme preuve. Décochez si elle ne veut plus en recevoir."
+      },
+      "consentLink": "Accord pour les offres",
+      "consentBulk": {
+        "title": "Accord pour les offres",
+        "intro": "Vos offres par e-mail ne partent que vers les clientes qui ont accepté de les recevoir. C'est la loi (RGPD, règles de la CNIL), et cela protège la bonne réception de vos e-mails.",
+        "reachTitle": "Clientes joignables par e-mail",
+        "reachOf": "sur {total, plural, one {# fiche} other {# fiches}}",
+        "reachHint": "Elles ont une adresse e-mail et ont accepté de recevoir vos offres.",
+        "reason": {
+          "noConsent": "Pas d'accord pour les offres",
+          "noEmail": "Pas d'adresse e-mail",
+          "optedOut": "Désinscrites",
+          "blocked": "Bloquées par l'établissement"
+        },
+        "markTitle": "Marquer comme ayant accepté les offres",
+        "markIntro": "Pour les clientes qui vous ont dit oui (au salon, par écrit, sur votre ancien logiciel). Les clientes désinscrites ne sont jamais proposées : elles redonnent leur accord elles-mêmes, ou vous le cochez dans leur fiche.",
+        "scopeLegend": "Quelles clientes ?",
+        "scopeAll": "Toutes les clientes sans accord ({count})",
+        "scopeSelected": "Seulement celles que je coche",
+        "selectedCount": "{count, plural, =0 {Aucune cliente cochée} one {# cliente cochée} other {# clientes cochées}}",
+        "selectAll": "Tout cocher",
+        "selectNone": "Tout décocher",
+        "partial": "Les {shown} fiches les plus récentes sur {total}. Pour les autres, choisissez « Toutes ».",
+        "proof": "Je confirme que ces clientes m'ont donné leur accord pour recevoir mes offres et que je peux le prouver en cas de contrôle.",
+        "proofShort": "Confirmation",
+        "submit": "{count, plural, =0 {Marquer} one {Marquer # cliente} other {Marquer # clientes}}",
+        "confirm": "{count, plural, one {Marquer # cliente comme ayant accepté vos offres ?} other {Marquer # clientes comme ayant accepté vos offres ?}} La date et votre nom seront gardés dans chaque fiche, comme preuve.",
+        "done": "C'est fait : l'accord est enregistré dans la fiche de chaque cliente.",
+        "nothing": "Toutes vos clientes joignables ont déjà donné leur accord, ou se sont désinscrites."
+      }
     },
     "site": {
       "title": "Mon site",
       "intro": "Modifiez vous-même vos prestations, horaires, photos, témoignages, textes de présentation, votre logo et vos couleurs.",
-      "services": "Prestations et prix",
+      "services": "Prestations et tarifs",
       "hours": "Horaires d'ouverture",
-      "photos": "Photos",
+      "photos": "Galerie",
       "testimonials": "Témoignages",
       "view": "Voir mon site",
       "requestTitle": "Mise en page sur mesure",
@@ -4074,7 +4243,7 @@
           "removeSecondConfirm": "Retirer la petite photo ? Le site reprendra celle de « Votre établissement »."
         },
         "about": {
-          "title": "Votre établissement",
+          "title": "L'établissement",
           "summary": "Présentez votre lieu et votre façon de travailler"
         },
         "story": {
@@ -4089,17 +4258,20 @@
           "removeConfirm": "Retirer la photo de la page « À propos » ?"
         },
         "gallery": {
-          "title": "Photos",
+          "title": "Galerie",
           "summaryEmpty": "Ajoutez des photos de votre lieu et de vos réalisations",
           "empty": "Pas encore de photo dans votre galerie.",
           "add": "Ajouter une photo",
           "added": "Photo ajoutée : l'aperçu est à jour.",
           "remove": "Retirer",
-          "orderHint": "Les flèches changent l'ordre des photos sur votre site.",
+          "back": "Mettre cette photo avant",
+          "forward": "Mettre cette photo après",
+          "removePhoto": "Retirer cette photo (récupérable quelques jours)",
+          "orderHint": "Les flèches changent l'ordre des photos sur votre site ; la corbeille retire une photo.",
           "retired": "{count, plural, one {# photo retirée, récupérable quelques jours} other {# photos retirées, récupérables quelques jours}}"
         },
         "services": {
-          "title": "Prestations et prix",
+          "title": "Prestations et tarifs",
           "summary": "{count, plural, =0 {Ajoutez vos prestations} one {# prestation} other {# prestations}}"
         },
         "hours": {
@@ -4184,7 +4356,9 @@
           "aboutTitle": "Ex. : Notre institut",
           "storyTitle": "Ex. : À propos de moi",
           "storyBody": "Votre parcours, vos formations, ce qui vous anime… Astuce : écrivez votre prénom suivi de « : » seul sur une ligne pour en faire un sous-titre, puis votre métier et vos points forts en lignes courtes (« 13 ans d'expérience »). Laissez une ligne vide entre les paragraphes ; une dernière phrase courte est mise en valeur."
-        }
+        },
+        "manage": "Gérer",
+        "settingsTitle": "Réglages du site"
       }
     },
     "photos": {
@@ -4210,8 +4384,7 @@
       "referral": "Parrainage",
       "assistant": "Assistant IA",
       "settings": "Réglages",
-      "requests": "Besoin d'aide ?",
-      "help": "Aide",
+      "help": "Aide et contact",
       "payments": "Paiements en ligne",
       "shop": "Boutique",
       "orders": "Commandes",
@@ -4219,54 +4392,47 @@
       "promotions": "Promotions",
       "giftCards": "Cartes cadeaux",
       "loyalty": "Fidélité",
-      "customerData": "Demandes des clients sur leurs données",
+      "customerData": "Données des clients",
       "groups": {
-        "activity": "Mon activité",
+        "activity": "Mon institut",
         "documents": "Documents",
-        "sell": "Vendre et fidéliser",
-        "account": "Paiements et compte",
-        "support": "Demandes et aide"
+        "sell": "Fidéliser et vendre",
+        "account": "Compte et réglages"
       },
-      "calendar": "Agenda sur mon téléphone",
+      "calendar": "Agenda du téléphone",
       "subtitle": "Tous vos outils au même endroit, rangés par thème.",
       "desc": {
-        "notes": "Vos notes, rappels, et partage par e-mail ou WhatsApp.",
-        "stats": "Chiffre d'affaires, objectifs et graphiques du mois.",
-        "team": "Les membres de l'équipe et leurs horaires de travail.",
-        "unavailability": "Congés, pauses et jours de fermeture.",
-        "calendar": "Vos rendez-vous dans l'agenda de votre téléphone.",
-        "promotions": "Baissez le prix d'une prestation pendant quelques jours.",
-        "shop": "Vos produits en vente sur votre site : photos, prix et stock.",
-        "orders": "Les commandes de votre boutique, à préparer pour un retrait sur place ou à livrer.",
-        "promo": "Des codes de réduction à partager avec vos clients.",
-        "giftCards": "Les cartes cadeaux achetées sur votre site.",
-        "loyalty": "Un avantage offert après un nombre de visites.",
-        "payments": "Acomptes versés directement sur votre compte.",
-        "subscription": "Votre pack et votre utilisation du mois.",
-        "referral": "Recommandez-nous et gagnez des mois offerts.",
-        "assistant": "Il répond à vos clients sur votre site, 24 h/24.",
-        "settings": "Réservation en ligne, horaires et informations.",
-        "requests": "Une question, un changement sur votre site : écrivez-nous.",
-        "customerData": "Copies et suppressions demandées par vos clients.",
-        "help": "Questions fréquentes et contact du support.",
-        "export": "Clients, rendez-vous et paiements en tableaux.",
-        "documents": "Tous vos fichiers, classés automatiquement par dossier.",
-        "billing": "Créez vos devis et factures en quelques clics.",
-        "forms": "Fiches et décharges à faire remplir avant le rendez-vous.",
-        "pdf": "Modifiez, signez, tamponnez et exportez vos PDF."
+        "notes": "Vos notes et rappels.",
+        "stats": "Chiffre d'affaires et objectifs.",
+        "team": "Membres et horaires de travail.",
+        "unavailability": "Congés, pauses et fermetures.",
+        "calendar": "Vos rendez-vous sur votre téléphone.",
+        "promotions": "Prix réduits quelques jours.",
+        "shop": "Vos produits en vente.",
+        "orders": "Les commandes à préparer.",
+        "promo": "Des réductions à partager.",
+        "giftCards": "Achetées sur votre site.",
+        "loyalty": "Un cadeau après plusieurs visites.",
+        "payments": "Acomptes versés sur votre compte.",
+        "subscription": "Votre pack et votre utilisation.",
+        "referral": "Recommandez-nous, gagnez des mois.",
+        "assistant": "Répond à vos clients 24 h/24.",
+        "settings": "Réservation, acompte, messages.",
+        "customerData": "Copies et suppressions demandées.",
+        "help": "Questions, contact et demandes.",
+        "export": "Vos données en tableaux.",
+        "documents": "Classés automatiquement.",
+        "billing": "Faits en quelques clics.",
+        "forms": "Fiches et décharges à signer.",
+        "pdf": "Modifier, signer, tamponner.",
+        "campaigns": "Un e-mail à toutes vos clientes, en un geste."
       },
       "badge": {
         "orders": "{count, plural, =0 {Aucune en cours} one {# en cours} other {# en cours}}",
-        "team": "{count, plural, =0 {Aucun membre} one {# membre} other {# membres}}",
-        "unavailability": "{count, plural, =0 {Aucune à venir} one {# à venir} other {# à venir}}",
-        "promotions": "{count, plural, =0 {Aucune en cours} one {# en cours} other {# en cours}}",
-        "promo": "{count, plural, =0 {Aucun actif} one {# actif} other {# actifs}}",
-        "giftCards": "{count, plural, =0 {Aucune active} one {# active} other {# actives}}",
-        "requests": "{count, plural, =0 {Aucune en cours} one {# en cours} other {# en cours}}",
         "customerData": "{count, plural, =0 {Aucune à traiter} one {# à traiter} other {# à traiter}}"
       },
       "export": "Exporter mes données",
-      "documents": "Drive",
+      "documents": "Mes fichiers",
       "billing": "Devis & factures",
       "forms": "Formulaires",
       "pdf": "PDF Pro",
@@ -4284,7 +4450,8 @@
       },
       "profilePage": {
         "title": "Mon profil",
-        "subtitle": "Votre photo et votre présentation, telles que vos clients les voient sur votre site."
+        "subtitle": "Votre photo et votre présentation, telles que vos clients les voient sur votre site.",
+        "subtitleSpace": "Votre photo, affichée dans votre espace."
       },
       "search": {
         "placeholder": "Rechercher un outil",
@@ -4308,7 +4475,8 @@
         "availabilityHint": "Ex. « Du lundi au samedi ».",
         "save": "Enregistrer",
         "saved": "Enregistré : votre site affiche déjà les nouveaux textes."
-      }
+      },
+      "campaigns": "Campagnes e-mail"
     },
     "stats": {
       "title": "Statistiques",
@@ -4354,7 +4522,8 @@
           "ahead": "En bonne voie",
           "behind": "En retard sur le rythme",
           "reached": "Atteint",
-          "missed": "Non atteint"
+          "missed": "Non atteint",
+          "early": "Début de mois"
         }
       },
       "dailyTitle": "Rendez-vous par jour",
@@ -4783,7 +4952,7 @@
       "how3": "Dès qu'elle a payé son premier mois, après son essai gratuit, {months, plural, one {# mois de votre pack est déduit} other {# mois de votre pack sont déduits}} de vos prochaines factures."
     },
     "help": {
-      "title": "Aide",
+      "title": "Aide et contact",
       "email": "Écrire au support",
       "whatsapp": "Assistance par WhatsApp",
       "faq": "Questions fréquentes",
@@ -4792,11 +4961,13 @@
       "q2": "Comment fermer un jour férié ?",
       "a2": "Dans « Plus » → « Indisponibilités », choisissez « Établissement fermé » et la date.",
       "q3": "Comment changer mon logo ou mes textes ?",
-      "a3": "Le logo, les couleurs et les textes de présentation se changent vous-même dans « Mon site ». Pour une mise en page sur mesure, envoyez une demande depuis « Mon site » → « Demander une modification »."
+      "a3": "Le logo, les couleurs et les textes de présentation se changent vous-même dans « Mon site ». Pour une mise en page sur mesure, envoyez une demande depuis « Mon site » → « Demander une modification ».",
+      "request": "Demander un changement sur mon site",
+      "requestHint": "Une question, une modification : nous vous répondons ici."
     },
     "payments": {
       "title": "Paiements en ligne",
-      "intro": "Les acomptes de vos clients sont versés directement sur votre compte Stripe, puis sur votre compte bancaire. {percent, plural, =0 {{product} ne prend aucune commission.} other {{product} prélève une commission de # % sur chaque acompte.}} Stripe prélève ses propres frais bancaires.",
+      "intro": "Les acomptes de vos clients sont versés directement sur votre compte Stripe, puis sur votre compte bancaire. {percent, plural, =0 {{product} ne prend aucune commission.} other {{product} prélève une commission de # % sur chaque acompte.}}",
       "state": {
         "unavailable": "Le paiement en ligne n'est pas inclus dans votre pack.",
         "not_started": "Votre compte Stripe n'est pas encore ouvert.",
@@ -4897,7 +5068,10 @@
       "hiddenNeedsStripeLink": "Ouvrir mon compte de paiement",
       "hiddenPlatformOff": "Votre boutique n'est pas encore visible sur votre site : elle ouvrira dès que le paiement en ligne sera disponible sur la plateforme.",
       "hiddenNoPayment": "Votre boutique n'est pas visible sur votre site : le paiement en ligne n'est pas inclus dans votre pack.",
-      "hiddenNoProduct": "Ajoutez un premier produit : votre boutique apparaîtra sur votre site."
+      "hiddenNoProduct": "Ajoutez un premier produit : votre boutique apparaîtra sur votre site.",
+      "emptyTitle": "Votre boutique est encore vide",
+      "emptyText": "Ajoutez vos produits (soins, coffrets, accessoires…) : vos clients pourront les commander depuis votre site.",
+      "firstProduct": "Ajouter mon premier produit"
     },
     "promotions": {
       "title": "Promotions",
@@ -4926,12 +5100,12 @@
     },
     "giftCards": {
       "title": "Cartes cadeaux",
-      "intro": "Vos clients achètent une carte sur votre site ; le paiement arrive directement sur votre compte Stripe. La carte s'utilise en ligne (elle remplace l'acompte) ou ici, sur place.",
+      "intro": "Vos clients achètent une carte cadeau sur votre site et la paient en ligne. La carte sert ensuite à régler une réservation en ligne, ou directement chez vous.",
       "unavailable": "Les cartes cadeaux sont incluses {plan, select, none {dans un pack supérieur} other {à partir du pack {plan}}}.",
-      "soldBefore": "Votre pack actuel ne permet plus de vendre de cartes cadeaux. Les cartes déjà vendues restent valables jusqu'à leur date d'expiration : vos clients peuvent les utiliser en ligne, et vous pouvez les encaisser ici.",
-      "needsStripe": "Pour vendre des cartes, ouvrez d'abord votre compte de paiement (Plus → Paiements en ligne).",
-      "platformOff": "La vente de cartes sur votre site ouvrira dès que le paiement en ligne sera disponible sur la plateforme. Vous pouvez déjà encaisser ici les cartes vendues.",
-      "redeemTitle": "Encaisser une carte sur place",
+      "soldBefore": "Votre pack actuel ne permet plus de vendre de cartes cadeaux. Les cartes déjà vendues restent valables jusqu'à leur date d'expiration : vos clients peuvent les utiliser en ligne, ou chez vous depuis cette page.",
+      "needsStripe": "Pour vendre des cartes cadeaux sur votre site, activez d'abord le paiement en ligne (Plus → Paiements en ligne).",
+      "platformOff": "La vente de cartes cadeaux sur votre site n'est pas encore ouverte : elle le sera dès que le paiement en ligne sera disponible. Vous pourrez alors l'activer ici.",
+      "redeemTitle": "Utiliser une carte cadeau",
       "code": "Code de la carte",
       "amount": "Montant à déduire (€)",
       "note": "Note (facultative, ex. prestation réalisée)",
@@ -5020,7 +5194,10 @@
         "preview": "Aperçu du message",
         "sampleName": "Camille",
         "unavailable": "La relance automatique des clients est incluse {plan, select, none {dans un pack supérieur} other {à partir du pack {plan}}}."
-      }
+      },
+      "remaining": "{count, plural, one {Plus qu'une visite} other {Plus que # visites}} avant sa récompense",
+      "rewardIs": "Récompense : {label}",
+      "manage": "Ajuster et voir les mouvements"
     },
     "customerData": {
       "title": "Demandes des clients (données)",
@@ -5075,6 +5252,8 @@
         "iosStep1": "Ouvrez cette page dans Safari (pas depuis WhatsApp, Gmail ou Instagram), puis touchez le bouton Partager (le carré avec une flèche vers le haut).",
         "iosStep2": "Faites défiler la liste et choisissez « Sur l'écran d'accueil ». Si l'option « Ouvrir en tant qu'app web » apparaît, laissez-la activée. Touchez « Ajouter ».",
         "iosStep3": "Quittez Safari : sur l'écran d'accueil de l'iPhone, une nouvelle icône « {product} » est apparue (glissez vers la gauche si elle est sur une autre page). Touchez-la : l'espace s'ouvre en plein écran, sans barre d'adresse. Allez dans Notifications et touchez « Activer les notifications ».",
+        "siteAppTitle": "Vous êtes dans l'application de votre site (celle de vos clientes) : les notifications de l'espace pro ne peuvent pas s'activer ici. Installez l'application {product} de votre espace :",
+        "siteAppStep1": "Ouvrez Safari et allez sur {url}, puis touchez le bouton Partager (le carré avec une flèche vers le haut).",
         "working": "Un instant…",
         "error": "L'activation n'a pas abouti. Réessayez dans un instant.",
         "sound": "Son à chaque notification",
@@ -5311,7 +5490,8 @@
       "card": {
         "title": "Mise en route de votre site",
         "step": "Étape {current} sur {total} : {label}",
-        "open": "Voir la mise en route"
+        "open": "Voir la mise en route",
+        "continue": "Continuer"
       },
       "state": {
         "done": "faite",
@@ -5381,7 +5561,7 @@
       },
       "categoriesLink": "Gérer les dossiers",
       "trashLink": "Corbeille",
-      "manageFolders": "Gérer",
+      "manageFolders": "Gérer les dossiers",
       "starredFolder": "Favoris",
       "menu": {
         "open": "Actions pour « {title} »",
@@ -5391,6 +5571,9 @@
         "shareEmail": "Par e-mail",
         "shareWhatsapp": "Par WhatsApp",
         "shareOther": "Autres applications",
+        "shareFile": "Envoyer le document (WhatsApp, e-mail…)",
+        "shareFileHint": "Le document part seul, sans lien.",
+        "fileLoading": "Préparation du document…",
         "copyLink": "Copier le lien",
         "linkCopied": "Lien copié.",
         "move": "Déplacer",
@@ -5567,7 +5750,7 @@
         "deleteConfirm": "Supprimer le dossier « {name} » ? {count, plural, =0 {Il ne contient aucun document.} one {Son document passera dans « Sans dossier ».} other {Ses # documents passeront dans « Sans dossier ».}}",
         "documents": "{count, plural, =0 {Aucun document} one {# document} other {# documents}}",
         "empty": "Aucun dossier : créez-en un ci-dessus.",
-        "back": "Documents",
+        "back": "Mes fichiers",
         "newFolder": "+ Nouveau dossier",
         "newFolderLabel": "Nom du nouveau dossier",
         "create": "Créer",
@@ -6124,7 +6307,8 @@
           "vatNumber": "TVA {value}",
           "logoAlt": "Logo de l'entreprise",
           "noLogo": "Pas de logo"
-        }
+        },
+        "moreMenu": "Autres actions"
       },
       "quotes": {
         "backList": "Devis",
@@ -6208,7 +6392,8 @@
         "replacedBy": "Ce devis a été remplacé par le devis {number}.",
         "openReplacement": "Ouvrir la nouvelle version",
         "redoLocked": "Ce devis est déjà facturé ou remplacé : il ne peut plus être modifié.",
-        "templateLink": "Modèle et réglages"
+        "templateLink": "Modèle et réglages",
+        "moreMenu": "Autres actions"
       },
       "forms": {
         "back": "Documents",
@@ -6317,7 +6502,7 @@
         "invoices": "Factures",
         "quotes": "Devis"
       },
-      "driveTitle": "Drive",
+      "driveTitle": "Mes fichiers",
       "drag": {
         "hint": "Astuce : faites glisser un document sur un dossier pour le ranger (sur téléphone : appui long, puis glissez).",
         "moved": "Rangé dans « {folder} ».",
@@ -6329,7 +6514,7 @@
         "tabs": {
           "label": "Rubriques de PDF Pro",
           "tools": "Outils",
-          "signatures": "Mes signatures",
+          "signatures": "Signatures",
           "stamps": "Tampons"
         },
         "step1": "Que voulez-vous faire ?",
@@ -6373,7 +6558,167 @@
         "upsell": "Les tampons électroniques sont inclus dans un pack supérieur."
       },
       "scanShort": "Scanner",
-      "sortCurrent": "Trier : {sort}"
+      "sortCurrent": "Trier : {sort}",
+      "shortcuts": "Accès rapides"
+    },
+    "campaigns": {
+      "title": "Campagnes e-mail",
+      "intro": "Écrivez un e-mail une seule fois et envoyez-le à vos clientes qui acceptent vos offres.",
+      "new": "Nouvelle campagne",
+      "empty": "Aucune campagne pour le moment. Une promotion, une nouvelle prestation, une fermeture pour les vacances ? Écrivez votre première campagne.",
+      "reach": "{count, plural, =0 {Aucune cliente joignable par e-mail pour l'instant.} one {# cliente joignable par e-mail.} other {# clientes joignables par e-mail.}}",
+      "reachLink": "Voir pourquoi les autres ne le sont pas",
+      "status": {
+        "draft": "Brouillon",
+        "scheduled": "Programmée",
+        "sending": "Envoi en cours",
+        "sent": "Envoyée",
+        "cancelled": "Annulée"
+      },
+      "untitled": "Sans objet",
+      "createdOn": "Créée le {date}",
+      "newTitle": "Nouvelle campagne",
+      "editTitle": "Campagne",
+      "back": "Campagnes",
+      "editor": {
+        "save": "Enregistrer le brouillon",
+        "saved": "Brouillon enregistré. L'aperçu est à jour.",
+        "subjectTitle": "Objet de l'e-mail",
+        "subject": "Objet",
+        "subjectPlaceholder": "Ex. {token}, -20 % sur les soins visage ce mois-ci",
+        "insertFirstName": "Prénom de la cliente",
+        "contentTitle": "Contenu",
+        "title": "Titre (facultatif)",
+        "titlePlaceholder": "Ex. Les beaux jours arrivent",
+        "body": "Texte",
+        "bodyDefault": "Bonjour {token},\n\n",
+        "bodyHint": "Laissez une ligne vide entre deux paragraphes. {token} est remplacé par le prénom de chaque cliente.",
+        "fallback": "Si le prénom manque",
+        "fallbackPlaceholder": "Ex. chère cliente",
+        "fallbackHint": "Remplace {token} quand la fiche n'a pas de prénom. Laissé vide : « Bonjour, ».",
+        "image": "Image",
+        "noImage": "Sans image",
+        "noPhotos": "Ajoutez des photos à votre site (Mon site) pour en mettre une dans vos campagnes.",
+        "offerTitle": "Offre et bouton",
+        "offer": "Mettre en avant",
+        "offerNone": "Rien, ou un lien de mon choix",
+        "offerHint": "Le bouton mène à la bonne page de votre site. Vous pouvez changer son texte.",
+        "offerEmptyHint": "Choisissez une promotion, un code promo ou les cartes cadeaux déjà créés dans votre espace.",
+        "offerPromotion": "Promotion : {name}",
+        "offerCode": "Code promo : {code}",
+        "offerGiftCard": "Cartes cadeaux",
+        "buttonLabel": "Texte du bouton",
+        "buttonAuto": "Automatique (ex. Réserver)",
+        "buttonPlaceholder": "Ex. Découvrir",
+        "buttonUrl": "Lien du bouton",
+        "audienceTitle": "Destinataires",
+        "audienceHint": "Seules les clientes qui ont accepté vos offres, ont une adresse e-mail et ne sont pas bloquées reçoivent la campagne. Une même adresse ne reçoit qu'un e-mail.",
+        "segment": {
+          "all": "Toutes mes clientes joignables",
+          "loyal": "Fidèles",
+          "new": "Nouvelles",
+          "inactive": "Pas revenues depuis…"
+        },
+        "inactiveMonths": "Sans visite depuis",
+        "segmentCount": "{count, plural, =0 {aucune} one {# cliente} other {# clientes}}",
+        "monthsOption": "{count, plural, one {# mois} other {# mois}}",
+        "audienceTotal": "{count, plural, one {Cette campagne partira à # cliente.} other {Cette campagne partira à # clientes.}}",
+        "audienceEmpty": "Aucune cliente joignable dans ce groupe pour l'instant : choisissez-en un autre."
+      },
+      "preview": {
+        "title": "Aperçu",
+        "device": "Appareil",
+        "phone": "Téléphone",
+        "desktop": "Ordinateur",
+        "frame": "Aperçu de l'e-mail",
+        "sample": "Exemple avec le prénom « {firstName} ». Le lien « Se désinscrire » est personnel pour chaque cliente.",
+        "test": "M'envoyer un test",
+        "testHint": "L'e-mail arrive à {email}, tel que vos clientes le recevront.",
+        "testDone": "C'est parti : l'e-mail de test arrive dans quelques instants.",
+        "sampleName": "Camille"
+      },
+      "delete": "Supprimer le brouillon",
+      "deleteConfirm": "Supprimer ce brouillon ?",
+      "readOnly": "Cette campagne n'est plus un brouillon : son contenu ne peut plus être modifié.",
+      "recipients": {
+        "title": "Destinataires",
+        "count": "{count, plural, one {# cliente recevra cette campagne.} other {# clientes recevront cette campagne.}}",
+        "none": "Aucune cliente joignable dans ce groupe pour l'instant.",
+        "segment": {
+          "all": "Toutes vos clientes joignables par e-mail.",
+          "loyal": "Vos clientes fidèles joignables par e-mail.",
+          "new": "Vos nouvelles clientes joignables par e-mail.",
+          "inactive": "Vos clientes joignables qui ne sont pas revenues depuis {months} mois."
+        },
+        "exact": "Le nombre est recalculé au moment de l'envoi.",
+        "show": "Voir les destinataires",
+        "more": "{count, plural, one {et # autre cliente} other {et # autres clientes}}",
+        "why": "Pourquoi certaines clientes ne sont pas joignables ?"
+      },
+      "send": {
+        "title": "Envoi",
+        "when": "Quand envoyer la campagne ?",
+        "now": "Tout de suite",
+        "later": "À une date et une heure choisies",
+        "date": "Date",
+        "time": "Heure",
+        "submitNow": "{count, plural, one {Envoyer à # cliente} other {Envoyer à # clientes}}",
+        "submitLater": "Programmer l'envoi",
+        "confirmNow": "{count, plural, one {Envoyer à # cliente ? Une fois partie, la campagne ne peut plus être annulée.} other {Envoyer à # clientes ? Une fois partie, la campagne ne peut plus être annulée.}}",
+        "confirmLater": "{count, plural, one {Programmer l'envoi à # cliente le {day} à {time} ? Vous pourrez l'annuler jusqu'au départ.} other {Programmer l'envoi à # clientes le {day} à {time} ? Vous pourrez l'annuler jusqu'au départ.}}",
+        "doneNow": "C'est parti : l'envoi commence dans quelques minutes.",
+        "doneLater": "Envoi programmé.",
+        "hint": "C'est le brouillon enregistré qui part : enregistrez vos dernières modifications avant d'envoyer. Les e-mails partent par petits lots, au nom de votre établissement, et les réponses arrivent sur votre adresse.",
+        "nobody": "Aucune cliente joignable dans ce groupe : choisissez d'autres destinataires pour pouvoir envoyer.",
+        "scheduledFor": "{count, plural, one {Envoi programmé le {day} à {time}, à # cliente.} other {Envoi programmé le {day} à {time}, à # clientes.}}",
+        "scheduledHint": "Vous pouvez annuler jusqu'au départ ; la campagne redeviendra un brouillon modifiable.",
+        "cancel": "Annuler l'envoi",
+        "cancelConfirm": "Annuler l'envoi ? La campagne redevient un brouillon.",
+        "cancelled": "Envoi annulé : la campagne est de nouveau un brouillon.",
+        "sending": "Envoi en cours : {done} sur {total}.",
+        "sendingHint": "Les e-mails partent par petits lots. Une campagne partie ne peut plus être annulée.",
+        "starting": "L'envoi commence dans quelques minutes.",
+        "sentOn": "{count, plural, =0 {Envoyée le {day}.} one {Envoyée le {day} à # cliente.} other {Envoyée le {day} à # clientes.}}",
+        "results": {
+          "sent": "Envoyés",
+          "skipped": "Écartés (accord retiré avant l'envoi)",
+          "failed": "Non envoyés (erreur)",
+          "bounced": "Adresses invalides",
+          "complained": "Signalés comme indésirables",
+          "unsubscribed": "Désinscriptions"
+        },
+        "startingSoon": "{count, plural, one {Envoi à # cliente : il commence dans quelques minutes.} other {Envoi à # clientes : il commence dans quelques minutes.}}",
+        "overMonth": "Votre établissement peut envoyer {cap} e-mails de campagne par mois ; il en reste {remaining} ce mois-ci. {thisMonth, plural, =0 {Rien ne peut partir ce mois-ci :} one {# e-mail partira ce mois-ci,} other {# e-mails partiront ce mois-ci,}} {nextMonth, plural, one {le dernier à partir du {date}.} other {les # autres à partir du {date}.}}",
+        "overDay": "Pour protéger la réputation des envois, un nombre limité d'e-mails part chaque jour : cette campagne partira sur environ {days} jours.",
+        "spread": "J'accepte que l'envoi soit étalé.",
+        "spreadShort": "Accepter l'envoi étalé",
+        "waitingMonth": "Plafond du mois atteint : la suite part à partir du {date}.",
+        "waitingDay": "Nombre d'e-mails du jour atteint : la suite part demain.",
+        "stopped": "Envoi arrêté par notre équipe : les e-mails qui n'étaient pas encore partis ne partiront pas."
+      },
+      "readOnlyScheduled": "Annulez l'envoi pour modifier la campagne.",
+      "monthUsage": "E-mails de campagne ce mois-ci : {used} sur {cap}.",
+      "startedOn": "Partie le {date}",
+      "scheduledOn": "Prévue le {date}",
+      "duplicate": "Dupliquer",
+      "stats": {
+        "title": "Résultats",
+        "recipients": "Destinataires",
+        "delivered": "Livrés",
+        "opened": "Ouvertures*",
+        "clicked": "Clics",
+        "unsubscribed": "Désinscriptions",
+        "share": "({percent} %)",
+        "openedNote": "* Ouvertures : estimation. Certaines messageries ouvrent les e-mails d'elles-mêmes, d'autres cachent l'ouverture. Les clics sont plus fiables.",
+        "waiting": "Les livraisons, ouvertures et clics arrivent au fil des heures."
+      },
+      "suspended": {
+        "title": "Vos campagnes sont suspendues pour le moment",
+        "complaints": "Trop de clientes ont signalé une campagne comme courrier indésirable. Pour protéger vos envois, plus rien ne part : notre équipe regarde avec vous et réactive vos campagnes.",
+        "bounces": "Trop d'e-mails sont revenus à des adresses invalides. Pour protéger vos envois, plus rien ne part : notre équipe regarde avec vous et réactive vos campagnes.",
+        "admin": "Notre équipe a mis vos campagnes en pause. Elle vous recontacte pour les réactiver."
+      },
+      "duplicateHint": "Crée un nouveau brouillon avec le même objet, le même contenu et les mêmes destinataires, à relire avant l'envoi."
     }
   },
   "notifications": {
@@ -6482,6 +6827,10 @@
       },
       "confirmation_sms": {
         "text": "Rendez-vous confirmé le {date} à {time} chez {business}."
+      },
+      "offersInvite": {
+        "text": "Envie de connaître les offres et nouveautés de {business} ?",
+        "label": "Recevoir nos offres"
       }
     },
     "manager": {
@@ -6568,6 +6917,9 @@
       },
       "attendance_reminder": {
         "body": "{count, plural, one {# rendez-vous d'aujourd'hui à pointer : venu ou absent ?} other {# rendez-vous d'aujourd'hui à pointer : venus ou absents ?}}"
+      },
+      "note_reminder": {
+        "body": "Rappel : {text}"
       },
       "stripe_invite": {
         "subject": "Activez les acomptes en ligne sur votre site",
@@ -6727,6 +7079,19 @@
         "title": "Nouveau questionnaire de mise en route",
         "intro": "{name} a rempli son questionnaire : vous pouvez commencer la création de son site.",
         "open": "Ouvrir la fiche du client"
+      },
+      "email_quota": {
+        "subject": "Forfait Brevo utilisé à {percent} %",
+        "title": "Le forfait d'e-mails Brevo est presque épuisé",
+        "intro": "{total} e-mails ont été envoyés ce mois-ci, sur les {plan} du forfait Brevo ({percent} %), dont {campaigns} e-mails de campagne.",
+        "action": "À faire : passer à un forfait Brevo supérieur avant qu'il soit épuisé, ou baisser le plafond des campagnes dans l'admin (Réglages, Messages). Pensez à mettre à jour la taille du forfait dans l'admin."
+      },
+      "campaign_suspended": {
+        "subject": "Campagnes suspendues : {name}",
+        "title": "Les campagnes d'un client ont été suspendues",
+        "intro": "Une campagne de {name} a dépassé le seuil {reason, select, complaints {de plaintes (courrier indésirable)} other {d'adresses invalides}} : {complaints} % de plaintes et {bounces} % d'adresses invalides sur {sent} e-mails envoyés. Ses envois sont arrêtés et aucune nouvelle campagne ne peut partir.",
+        "action": "À faire : regarder la campagne et sa liste de clientes, prendre contact avec le client, puis lever la suspension ou arrêter la campagne depuis l'admin (Clients, Campagnes).",
+        "open": "Voir les campagnes"
       }
     },
     "giftCard": {
@@ -6828,6 +7193,16 @@
       "introAppointment": "Avant votre rendez-vous du {date}, {business} vous demande de remplir « {title} ».",
       "how": "Cela prend une minute, depuis votre téléphone, sans créer de compte.",
       "open": "Remplir le formulaire"
+    },
+    "campaign": {
+      "offer": "Offre",
+      "codeOffer": "Votre réduction",
+      "until": "Jusqu'au",
+      "book": "Réserver",
+      "giftCard": "Offrir une carte cadeau",
+      "why": "Vous recevez cet e-mail car vous avez accepté de recevoir les offres de {business}.",
+      "unsubscribe": "Se désinscrire",
+      "testSubject": "[Test] {subject}"
     }
   },
   "legal": {

@@ -185,6 +185,45 @@ export default async function ShopPage({ params }: PageProps<"/[locale]/espace/[
         ? t("stockOut")
         : t("stockLeft", { count: product.stockQuantity });
 
+  /** Retrait en boutique et livraison (réglages de la boutique). */
+  const fulfillmentBlock = fulfillment && (
+    <details className={ui.card}>
+      <summary className="flex min-h-11 cursor-pointer items-center text-lg font-semibold text-night">
+        {t("fulfillmentTitle")}
+      </summary>
+      <p className="mt-2 text-sm text-ink/70">{t("fulfillmentHint")}</p>
+      <ActionForm action={saveShopSettingsAction} submitLabel={tCommon("save")} className="mt-4 space-y-4">
+        <Hidden values={{ tenantId: page.tenantId }} />
+        <div>
+          <CheckboxField name="pickup" label={t("pickup")} defaultChecked={fulfillment.pickup} />
+          <CheckboxField name="delivery" label={t("delivery")} defaultChecked={fulfillment.delivery} />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <TextField
+            name="deliveryFee"
+            inputMode="decimal"
+            label={t("deliveryFee", { currency: page.fmt.currency })}
+            hint={t("deliveryFeeHint")}
+            defaultValue={
+              fulfillment.deliveryFeeCents ? centsToInput(fulfillment.deliveryFeeCents) : undefined
+            }
+          />
+          <TextField
+            name="freeDeliveryFrom"
+            inputMode="decimal"
+            label={t("freeDeliveryFrom", { currency: page.fmt.currency })}
+            hint={t("freeDeliveryFromHint")}
+            defaultValue={
+              fulfillment.freeDeliveryFromCents === null
+                ? undefined
+                : centsToInput(fulfillment.freeDeliveryFromCents)
+            }
+          />
+        </div>
+      </ActionForm>
+    </details>
+  );
+
   return (
     <div className="space-y-6">
       <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
@@ -238,60 +277,14 @@ export default async function ShopPage({ params }: PageProps<"/[locale]/espace/[
               )}
             </p>
           )}
-          {fulfillment && (
-            <details className={ui.card}>
-              <summary className="flex min-h-11 cursor-pointer items-center text-lg font-semibold text-night">
-                {t("fulfillmentTitle")}
-              </summary>
-              <p className="mt-2 text-sm text-ink/70">{t("fulfillmentHint")}</p>
-              <ActionForm
-                action={saveShopSettingsAction}
-                submitLabel={tCommon("save")}
-                className="mt-4 space-y-4"
-              >
-                <Hidden values={{ tenantId: page.tenantId }} />
-                <div>
-                  <CheckboxField name="pickup" label={t("pickup")} defaultChecked={fulfillment.pickup} />
-                  <CheckboxField
-                    name="delivery"
-                    label={t("delivery")}
-                    defaultChecked={fulfillment.delivery}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <TextField
-                    name="deliveryFee"
-                    inputMode="decimal"
-                    label={t("deliveryFee", { currency: page.fmt.currency })}
-                    hint={t("deliveryFeeHint")}
-                    defaultValue={
-                      fulfillment.deliveryFeeCents ? centsToInput(fulfillment.deliveryFeeCents) : undefined
-                    }
-                  />
-                  <TextField
-                    name="freeDeliveryFrom"
-                    inputMode="decimal"
-                    label={t("freeDeliveryFrom", { currency: page.fmt.currency })}
-                    hint={t("freeDeliveryFromHint")}
-                    defaultValue={
-                      fulfillment.freeDeliveryFromCents === null
-                        ? undefined
-                        : centsToInput(fulfillment.freeDeliveryFromCents)
-                    }
-                  />
-                </div>
-              </ActionForm>
-            </details>
-          )}
+          {products.length > 0 && fulfillmentBlock}
           {/* Catégories déjà utilisées, proposées pendant la saisie. */}
           <datalist id="shop-categories">
             {[...new Set(products.map((product) => product.category).filter(Boolean))].map((category) => (
               <option key={category} value={category!} />
             ))}
           </datalist>
-          {products.length === 0 ? (
-            <p className="text-ink/70">{t("empty")}</p>
-          ) : (
+          {products.length > 0 && (
             <ul className="space-y-3">
               {products.map((product, index) => (
                 <li key={product.id}>
@@ -426,10 +419,42 @@ export default async function ShopPage({ params }: PageProps<"/[locale]/espace/[
               ))}
             </ul>
           )}
-          <details className={ui.card} open={products.length === 0}>
-            <summary className="flex min-h-11 cursor-pointer items-center text-lg font-semibold text-night">
-              + {t("new")}
-            </summary>
+          {/* Boutique vide : un accueil simple, le formulaire s'ouvre au toucher du bouton. */}
+          <details className={`${ui.card} group`}>
+            {products.length === 0 ? (
+              <summary className="flex cursor-pointer list-none flex-col items-center gap-3 py-4 text-center group-open:items-start group-open:py-0 group-open:text-left [&::-webkit-details-marker]:hidden">
+                <span
+                  aria-hidden="true"
+                  className="flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent group-open:hidden"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="size-7"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M5.5 8.5h13l-1 11.5h-11zM9 8.5V7a3 3 0 0 1 6 0v1.5" />
+                  </svg>
+                </span>
+                <span className="font-display text-[1.2rem] font-semibold text-night group-open:hidden">
+                  {t("emptyTitle")}
+                </span>
+                <span className="max-w-md text-ink-soft group-open:hidden">{t("emptyText")}</span>
+                <span className={`${ui.primaryButton} sm:w-auto group-open:hidden`}>
+                  + {t("firstProduct")}
+                </span>
+                <span className="hidden min-h-11 items-center text-lg font-semibold text-night group-open:flex">
+                  + {t("new")}
+                </span>
+              </summary>
+            ) : (
+              <summary className="flex min-h-11 cursor-pointer items-center text-lg font-semibold text-night">
+                + {t("new")}
+              </summary>
+            )}
             <p className="mt-2 text-sm text-ink/70">{t("newHint")}</p>
             <ActionForm
               action={saveProductAction}
@@ -440,6 +465,8 @@ export default async function ShopPage({ params }: PageProps<"/[locale]/espace/[
               {fields(null)}
             </ActionForm>
           </details>
+          {/* Boutique vide : le réglage du retrait vient après le premier produit. */}
+          {products.length === 0 && fulfillmentBlock}
         </>
       )}
     </div>

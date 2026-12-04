@@ -8,7 +8,10 @@ import {
   searchCustomersAction,
 } from "@/app/(platform)/[locale]/espace/[tenantId]/actions";
 import { ActionForm } from "@/components/admin/ActionForm";
+import { formatPhone } from "@/modules/phone";
+import { isoWeekday } from "@/modules/booking/time";
 import { DayStrip } from "@/components/manager/DayStrip";
+import { FreeSlotPicker } from "@/components/manager/FreeSlotPicker";
 import { ui } from "@/components/ui/styles";
 import { REPEAT_MONTHS, REPEAT_WEEKS, seriesDates } from "@/modules/agenda/series";
 import { birthMonthNames } from "@/modules/customers/birthday";
@@ -21,6 +24,8 @@ type Props = {
   defaults: {
     /** Aujourd'hui dans le fuseau de l'établissement (AAAA-MM-JJ). */
     today: string;
+    /** Jours de fermeture habituels (1 = lundi … 7 = dimanche). */
+    closedWeekdays: number[];
     date: string;
     time: string;
     /** Heure choisie dans l'agenda : on la garde même si elle n'est pas dans les créneaux libres. */
@@ -33,11 +38,6 @@ type Props = {
 type Found = { id: string; firstName: string; lastName: string | null; phone: string | null };
 
 /** Créneaux libres rangés par moment de la journée (heure de début). */
-const PERIODS = [
-  { key: "morning", test: (hour: number) => hour < 12 },
-  { key: "afternoon", test: (hour: number) => hour >= 12 && hour < 17 },
-  { key: "evening", test: (hour: number) => hour >= 17 },
-] as const;
 
 /** Recherche sans tenir compte des accents ni des majuscules. */
 const fold = (value: string) =>
@@ -62,7 +62,6 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
   const [date, setDate] = useState(defaults.date);
   // Les 14 jours à partir d'aujourd'hui (fuseau de l'établissement), en une bande qui défile ;
   // une date plus loin : « Autre date ».
-  const [period, setPeriod] = useState<(typeof PERIODS)[number]["key"] | null>(null);
   // Aucune heure tant qu'elle n'est pas touchée (sauf heure venue de l'agenda) : pas d'heure cachée.
   const [time, setTime] = useState(defaults.timeChosen ? defaults.time : "");
   // Heure saisie à la main (ou venue de l'agenda) : gardée même hors des créneaux libres.
@@ -181,19 +180,6 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
   const pill =
     "min-h-11 rounded-full border-2 border-navy/15 px-4 font-semibold text-night first-letter:uppercase aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white";
 
-  // Moments de la journée qui ont des créneaux libres ; celui affiché suit l'heure choisie.
-  const periodOf = (slot: string) =>
-    PERIODS.find((item) => item.test(Number(slot.split(":")[0])))?.key ?? "morning";
-  const periodsWithSlots = PERIODS.map((item) => item.key).filter((key) =>
-    (free ?? []).some((slot) => periodOf(slot) === key),
-  );
-  const shownPeriod =
-    period && periodsWithSlots.includes(period)
-      ? period
-      : (free ?? []).includes(time)
-        ? periodOf(time)
-        : (periodsWithSlots[0] ?? "morning");
-
   const chip =
     "relative cursor-pointer rounded-[var(--radius-card)] border-2 px-4 py-3 has-[:checked]:border-navy has-[:checked]:bg-navy has-[:checked]:text-white";
   const step = "flex items-center gap-2 text-lg font-semibold text-night";
@@ -213,8 +199,11 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
         {mode === "existing" ? (
           <div className="space-y-2">
             {customer && <input type="hidden" name="customerId" value={customer.id} />}
-            {/* Nom tapé sans choisir dans la liste : un nouveau client est créé avec ce nom. */}
-            {!customer && typedName.first && (
+            {/*
+              Nom tapé sans client correspondant : un nouveau client est créé avec ce nom. S'il y en a
+              dans la liste, il faut en toucher un (ou « Créer ») : pas de doublon par mégarde.
+            */}
+            {!customer && typedName.first && searched === query && found.length === 0 && (
               <>
                 <input type="hidden" name="firstName" value={typedName.first} />
                 <input type="hidden" name="lastName" value={typedName.last} />
@@ -251,7 +240,9 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
                       <span className="font-semibold">
                         {[item.firstName, item.lastName].filter(Boolean).join(" ")}
                       </span>
-                      {item.phone && <span className="ml-2 text-sm text-ink/70">{item.phone}</span>}
+                      {item.phone && (
+                        <span className="ml-2 text-sm text-ink/70">{formatPhone(item.phone)}</span>
+                      )}
                     </button>
                   </li>
                 ))}
@@ -266,7 +257,7 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
                     : t("noCustomerFound", { name: query.trim() })}
               </p>
             )}
-            {!customer && query.trim().length >= 2 && searched === query && found.length === 0 ? (
+            {!customer && query.trim().length >= 2 && searched === query ? (
               <button
                 type="button"
                 onClick={() => {
@@ -496,6 +487,7 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
           today={defaults.today}
           value={date}
           onChange={setDate}
+          closedWeekdays={defaults.closedWeekdays}
         />
         <input type="hidden" name="time" value={time} />
         {serviceIds.length === 0 ? (
@@ -505,44 +497,18 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
             <div>
               <p className="mb-2 text-sm font-semibold text-night">{t("freeSlots")}</p>
               {free.length === 0 ? (
-                <p className="text-sm text-ink/70">{t("noFreeSlots")}</p>
+                <p className="text-sm text-ink/70">
+                  {defaults.closedWeekdays.includes(isoWeekday(date)) ? t("closedDayHint") : t("noFreeSlots")}
+                </p>
               ) : (
-                <div className="space-y-3">
-                  {/* Un moment de la journée à la fois : moins de boutons à l'écran. */}
-                  {periodsWithSlots.length > 1 && (
-                    <div className="flex rounded-xl bg-[#eceff5] p-1">
-                      {periodsWithSlots.map((key) => (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => setPeriod(key)}
-                          aria-pressed={shownPeriod === key}
-                          className="flex min-h-10 flex-1 items-center justify-center rounded-lg px-2 text-[0.9375rem] font-medium text-ink-soft transition aria-pressed:bg-white aria-pressed:text-night aria-pressed:shadow-[0_1px_3px_rgba(15,24,48,.12)]"
-                        >
-                          {t(`periods.${key}`)}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                    {free
-                      .filter((slot) => periodOf(slot) === shownPeriod)
-                      .map((slot) => (
-                        <button
-                          key={slot}
-                          type="button"
-                          onClick={() => {
-                            setTime(slot);
-                            setManualTime(false);
-                          }}
-                          aria-pressed={time === slot}
-                          className="min-h-11 rounded-full border-2 border-navy/15 px-1 font-semibold text-night tabular-nums aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white"
-                        >
-                          {slot}
-                        </button>
-                      ))}
-                  </div>
-                </div>
+                <FreeSlotPicker
+                  free={free}
+                  time={time}
+                  onPick={(slot) => {
+                    setTime(slot);
+                    setManualTime(false);
+                  }}
+                />
               )}
             </div>
           )

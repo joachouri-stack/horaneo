@@ -810,6 +810,8 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                     <p className="mt-2 text-mk-body text-ink-soft">
                       {t(`steps.items.${key}.text`, {
                         trial: data.trialDays > 0 ? "yes" : "no",
+                        // Formule mensuelle sans engagement proposée : résiliation libre annoncée.
+                        free: data.noCommitment ? "yes" : "no",
                         days: data.goLiveDays,
                       })}
                     </p>

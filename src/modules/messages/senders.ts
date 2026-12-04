@@ -13,6 +13,13 @@ export type OutgoingEmail = {
   fromName: string;
   /** Les réponses de la cliente arrivent directement à l'établissement. */
   replyTo?: string | null;
+  /**
+   * E-mail d'offres : adresse de désinscription en un clic, envoyée dans les en-têtes
+   * List-Unsubscribe et List-Unsubscribe-Post (exigés par Gmail et Yahoo).
+   */
+  unsubscribeUrl?: string | null;
+  /** Étiquettes de suivi (ex. la campagne), renvoyées avec les retours de la messagerie. */
+  tags?: string[];
 };
 
 export type OutgoingSms = {

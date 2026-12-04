@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { Hidden, TextField } from "@/components/admin/fields";
+import { Hidden, TextArea, TextField } from "@/components/admin/fields";
 import { CustomerFields } from "@/components/manager/CustomerFields";
 import { CustomerTimeline } from "@/components/manager/CustomerTimeline";
 import { DASH_ICONS, DashIcon, panel } from "@/components/manager/DashboardWidgets";
@@ -9,6 +9,7 @@ import { ui } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
 import { managerPage } from "@/lib/manager/page";
 import { formatBirthday } from "@/modules/customers/birthday";
+import { consentHistory } from "@/modules/customers/consent";
 import { getCustomer, possibleDuplicates } from "@/modules/customers/customers";
 import { customerTimeline } from "@/modules/customers/timeline";
 import { customerDocuments } from "@/modules/documents/documents";
@@ -17,13 +18,17 @@ import { formatPhone } from "@/modules/phone";
 import { recentNoShows } from "@/modules/agenda/queries";
 import { NoShowWarning } from "@/components/manager/NoShowWarning";
 import { capitalize } from "@/lib/text";
+import { CUSTOMER_SEGMENTS } from "@/config/customers";
+import { TEXT_LIMITS } from "@/config/text-limits";
 import { canAccess } from "@/modules/team/access";
+import { siteBookingUrl } from "@/modules/site/booking-url";
 import {
   adjustLoyaltyAction,
   deleteCustomerAction,
   mergeCustomerAction,
   blockCustomerAction,
   saveCustomerAction,
+  saveCustomerNoteAction,
   useLoyaltyRewardAction,
 } from "../../actions";
 
@@ -52,6 +57,22 @@ const STATUS_TONE: Record<string, string> = {
   cancelled: "bg-mist-50 text-ink/70",
 };
 
+/** Étiquettes du client (mêmes groupes que la liste). */
+const CHIP_TONE = {
+  loyal: "bg-accent-soft text-accent-strong",
+  new: "bg-success/15 text-[#1e6b48]",
+  inactive: "bg-[#fdf3e2] text-[#8a5212]",
+} as const;
+
+const APPOINTMENT_EVENTS = new Set<string>([
+  "booked_online",
+  "booked_manual",
+  "attended",
+  "no_show",
+  "cancelled",
+]);
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** Fiche client : identité et contact, chiffres, historique, fidélité, modification et suppression. */
 export default async function CustomerPage({
   params,
@@ -67,7 +88,12 @@ export default async function CustomerPage({
   const card = await page.db((tx) => getCustomer(tx, page.tenantId, customerId, page.locale));
   if (!card) notFound();
   const loyalty = await page.db((tx) => loyaltyForManager(tx, page.tenantId, customerId));
-  const timeline = await page.db((tx) => customerTimeline(tx, page.tenantId, customerId));
+  // Suivi sous l'historique : messages envoyés et commandes (les rendez-vous, leurs réservations,
+  // venues et annulations sont déjà dans l'historique juste au-dessus).
+  const timeline = (await page.db((tx) => customerTimeline(tx, page.tenantId, customerId))).filter(
+    (event) => !APPOINTMENT_EVENTS.has(event.kind),
+  );
+  const consentEvents = await page.db((tx) => consentHistory(tx, page.tenantId, customerId));
   const tLoyalty = await getTranslations("manager.loyalty");
   // Documents rattachés à la fiche : si le pack comprend la rubrique et que la personne y a accès.
   const showDocuments = Boolean(page.tenant.features.documents) && canAccess(page.space, "documents");
@@ -107,6 +133,33 @@ export default async function CustomerPage({
   const isOwner = canAccess(page.space, "owner") && !customer.anonymizedAt;
   // Fiches qui ressemblent à celle-ci (même téléphone, e-mail ou nom) : à fusionner.
   const duplicates = isOwner ? await page.db((tx) => possibleDuplicates(tx, page.tenantId, customer.id)) : [];
+  // Groupes du client, avec les règles de la liste : fidèle, nouveau, à relancer.
+  const { loyalVisits, newDays, inactiveDays } = CUSTOMER_SEGMENTS;
+  const sinceLastVisit = stats.lastVisitAt ? now.getTime() - stats.lastVisitAt.getTime() : null;
+  const toWinBack =
+    stats.visits > 0 && sinceLastVisit !== null && sinceLastVisit > inactiveDays * DAY_MS && !upcoming.length;
+  const chips = (Object.keys(CHIP_TONE) as (keyof typeof CHIP_TONE)[]).filter((key) =>
+    key === "loyal"
+      ? stats.visits >= loyalVisits
+      : key === "new"
+        ? now.getTime() - customer.createdAt.getTime() < newDays * DAY_MS && stats.visits < loyalVisits
+        : toWinBack,
+  );
+  // À relancer : SMS déjà écrit, avec le lien de réservation (même texte que la liste).
+  const bookingUrl =
+    toWinBack && page.tenant.status === "active"
+      ? await page.db((tx) => siteBookingUrl(tx, page.tenantId))
+      : null;
+  const winbackSms = t(bookingUrl ? "winback.sms" : "winback.smsNoLink", {
+    name: customer.firstName,
+    business: page.business.name,
+    link: bookingUrl ?? "",
+  });
+  // Fidélité : compteur et bon en cours, en tête de fiche.
+  const loyaltyCard =
+    loyalty?.summary && (loyalty.summary.active || loyalty.summary.reward) ? loyalty.summary : null;
+  const rewardName =
+    loyaltyCard?.rewardLabel || (loyaltyCard?.rewardCents ? page.fmt.money(loyaltyCard.rewardCents) : null);
   /** Une ligne de l'historique (le prochain rendez-vous est mis en avant). */
   const row = (item: (typeof history)[number]) => (
     <li key={item.id}>
@@ -154,12 +207,26 @@ export default async function CustomerPage({
           >
             {initials}
           </span>
-          <h1
-            id="client"
-            className="min-w-0 font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.025em] text-night"
-          >
-            {name}
-          </h1>
+          <div className="min-w-0">
+            <h1
+              id="client"
+              className="font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.025em] text-night"
+            >
+              {name}
+            </h1>
+            {chips.length > 0 && (
+              <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                {chips.map((key) => (
+                  <li
+                    key={key}
+                    className={`rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium ${CHIP_TONE[key]}`}
+                  >
+                    {t(`badge.${key}`)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
         <NoShowWarning count={recentAbsences} />
         {/* Client bloqué : bien visible pour toute l'équipe. */}
@@ -195,8 +262,9 @@ export default async function CustomerPage({
               : t("birthdayUnknown")}
           </li>
         </ul>
+        {/* Les gestes du quotidien : appeler, écrire, lui donner rendez-vous. */}
         <div className="flex gap-2">
-          {customer.phone && (
+          {customer.phone ? (
             <>
               <a href={`tel:${customer.phone}`} className={`${action} bg-night text-white hover:bg-navy`}>
                 {tManager("appointment.call")}
@@ -208,16 +276,82 @@ export default async function CustomerPage({
                 {tManager("appointment.sms")}
               </a>
             </>
+          ) : (
+            customer.email && (
+              <a
+                href={`mailto:${customer.email}`}
+                className={`${action} border border-hairline bg-white text-night hover:border-accent-line hover:text-accent`}
+              >
+                {tManager("appointment.email")}
+              </a>
+            )
           )}
-          {customer.email && (
-            <a
-              href={`mailto:${customer.email}`}
-              className={`${action} border border-hairline bg-white text-night hover:border-accent-line hover:text-accent`}
-            >
-              {tManager("appointment.email")}
-            </a>
-          )}
+          <Link
+            href={`${page.base}/rendez-vous/nouveau?cliente=${customer.id}`}
+            className={`${action} bg-brand text-white`}
+          >
+            <DashIcon d={DASH_ICONS.plus} className="h-5 w-5" />
+            {t("bookShort")}
+          </Link>
         </div>
+        {/* Prochain rendez-vous, ou client à relancer avec un SMS déjà écrit. */}
+        {upcoming[0] ? (
+          <Link
+            href={`${page.base}/rendez-vous/${upcoming[0].id}`}
+            className="flex min-h-12 items-center gap-3 rounded-xl bg-accent-soft/60 px-4 py-2 text-[0.95rem] font-medium text-night transition hover:bg-accent-soft"
+          >
+            <DashIcon d={DASH_ICONS.calendar} className="h-5 w-5 shrink-0 text-accent" />
+            {t("nextAppointment", { date: appointmentDate.format(upcoming[0].startsAt) })}
+          </Link>
+        ) : (
+          toWinBack && (
+            <div className="rounded-xl border border-[#f0d9b5] bg-[#fdf3e2]/60 p-4">
+              <p className="font-semibold text-[#8a5212]">{t("winbackTitle")}</p>
+              <p className="mt-0.5 text-sm text-ink/80">
+                {t("winbackHint", { weeks: Math.floor((sinceLastVisit ?? 0) / (7 * DAY_MS)) })}
+              </p>
+              {customer.phone && (
+                <a
+                  href={`sms:${customer.phone}?&body=${encodeURIComponent(winbackSms)}`}
+                  className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-[#f0d9b5] bg-white px-4 text-[0.9375rem] font-medium text-[#8a5212] transition hover:bg-[#fdf3e2]"
+                >
+                  {t("winbackSms")}
+                </a>
+              )}
+            </div>
+          )
+        )}
+        {/* Note toujours visible, modifiable sur place. */}
+        <details className="group rounded-2xl bg-mist-50 p-4">
+          <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-night">{t("notes")}</span>
+              <span
+                className={`mt-0.5 block whitespace-pre-line group-open:hidden ${customer.notes ? "text-ink/80" : "text-sm text-ink-soft"}`}
+              >
+                {customer.notes || t("noteEmpty")}
+              </span>
+            </span>
+            <span className="shrink-0 text-sm font-medium text-accent underline underline-offset-4 group-open:hidden">
+              {customer.notes ? t("noteEdit") : t("noteAdd")}
+            </span>
+          </summary>
+          <ActionForm
+            action={saveCustomerNoteAction}
+            submitLabel={tCommon("save")}
+            successMessage={t("noteSaved")}
+            className="mt-2 space-y-3"
+          >
+            <Hidden values={{ tenantId: page.tenantId, id: customer.id }} />
+            <TextArea
+              name="notes"
+              label={t("notesHint")}
+              defaultValue={customer.notes}
+              rows={3}
+              maxLength={TEXT_LIMITS.customerNotes}
+            />
+          </ActionForm>
+        </details>
         <dl className="grid grid-cols-3 divide-x divide-hairline rounded-2xl bg-mist-50 py-3">
           {[
             { label: t("visitsStat", { count: stats.visits }), value: String(stats.visits) },
@@ -233,6 +367,12 @@ export default async function CustomerPage({
           ))}
         </dl>
         <dl className="-mt-2 space-y-1 text-sm">
+          {stats.toCheck > 0 && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-ink-soft">{t("toCheck")}</dt>
+              <dd className="font-medium text-warning-ink">{t("toCheckCount", { count: stats.toCheck })}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-3">
             <dt className="text-ink-soft">{t("lastVisit")}</dt>
             <dd className="font-medium text-night">
@@ -244,69 +384,147 @@ export default async function CustomerPage({
             <dd className="font-medium text-night">{capitalize(sinceFormat.format(customer.createdAt))}</dd>
           </div>
         </dl>
-        <Link
-          href={`${page.base}/rendez-vous/nouveau?cliente=${customer.id}`}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 font-semibold text-white transition"
-        >
-          <DashIcon d={DASH_ICONS.plus} className="h-5 w-5" />
-          {t("book")}
-        </Link>
-      </section>
-
-      <div className="min-w-0 space-y-6">
-        {customer.notes && (
-          <section aria-labelledby="notes" className={panel}>
-            <h2 id="notes" className="mb-2 font-display text-[1.1rem] font-semibold text-night">
-              {t("notes")}
-            </h2>
-            <p className="whitespace-pre-line text-ink/80">{customer.notes}</p>
-          </section>
-        )}
-
-        {showDocuments && (
-          <section aria-labelledby="documents" className={panel}>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 id="documents" className="font-display text-[1.1rem] font-semibold text-night">
-                {tDocuments("customerSection.title")}
-              </h2>
-              <span className="flex flex-wrap gap-x-4">
-                <Link
-                  href={`${page.base}/documents/scanner?cliente=${customer.id}`}
-                  className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent underline"
-                >
-                  {tDocuments("customerSection.scan")}
-                </Link>
-                <Link
-                  href={`${page.base}/documents?cliente=${customer.id}#import`}
-                  className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent underline"
-                >
-                  {tDocuments("customerSection.add")}
-                </Link>
+        {/* Accord pour les offres (e-mail et SMS) et sa preuve : chaque accord, chaque retrait. */}
+        <details className="group rounded-2xl border border-hairline p-4">
+          <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-night">{t("offers.title")}</span>
+              <span className="mt-0.5 block text-sm text-ink/80">
+                {customer.emailConsent && !customer.marketingOptOutAt
+                  ? customer.consentAt
+                    ? t("offers.granted", { date: page.fmt.short(customer.consentAt) })
+                    : t("offers.grantedNoDate")
+                  : customer.marketingOptOutAt
+                    ? t("offers.optedOut", { date: page.fmt.short(customer.marketingOptOutAt) })
+                    : t("offers.none")}
               </span>
-            </div>
-            {linkedDocuments.length === 0 ? (
-              <p className="text-ink-soft">{tDocuments("customerSection.empty")}</p>
+            </span>
+            <span className="shrink-0 text-sm font-medium text-accent underline underline-offset-4 group-open:hidden">
+              {t("offers.history")}
+            </span>
+          </summary>
+          <div className="mt-3 border-t border-hairline pt-3">
+            <p className="text-[0.8125rem] text-ink-soft">{t("offers.historyHint")}</p>
+            {consentEvents.length === 0 ? (
+              <p className="mt-2 text-sm text-ink-soft">{t("offers.historyEmpty")}</p>
             ) : (
-              <ul className="divide-y divide-hairline">
-                {linkedDocuments.map((item) => (
-                  <li key={item.id}>
-                    <Link
-                      href={`${page.base}/documents/${item.id}`}
-                      className="flex min-h-12 items-center justify-between gap-3 py-2 hover:text-accent"
-                    >
-                      <span className="min-w-0 truncate font-medium text-night">{item.title}</span>
-                      <span className="shrink-0 text-sm text-ink-soft">
-                        {item.categoryName ? `${item.categoryName} · ` : ""}
-                        {page.fmt.short(item.createdAt)}
+              <ol className="mt-2 space-y-2 text-sm">
+                {consentEvents.map((event) => (
+                  <li key={event.id} className="flex gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className={`mt-1.5 size-2 shrink-0 rounded-full ${event.granted ? "bg-[#2f9e6b]" : "bg-ink-soft"}`}
+                    />
+                    <span className="min-w-0">
+                      <span className="font-medium text-night">
+                        {t(event.granted ? "offers.event.granted" : "offers.event.withdrawn")}
+                      </span>{" "}
+                      <span className="text-ink/80">{t(`offers.source.${event.source}`)}</span>
+                      <span className="block text-[0.8125rem] text-ink-soft">
+                        {page.fmt.short(event.createdAt)}
                       </span>
-                    </Link>
+                    </span>
                   </li>
                 ))}
-              </ul>
+              </ol>
+            )}
+          </div>
+        </details>
+        {/* Fidélité : où en est le client, et son bon quand il l'a gagné. */}
+        {loyaltyCard && (
+          <section aria-labelledby="fidelite" className="space-y-3 rounded-2xl border border-hairline p-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="fidelite" className="font-semibold text-night">
+                {tLoyalty("card")}
+              </h2>
+              {loyaltyCard.active && (
+                <span className="text-sm font-medium text-night tabular-nums">
+                  {tLoyalty("progress", { points: loyaltyCard.points, required: loyaltyCard.visitsRequired })}
+                </span>
+              )}
+            </div>
+            {loyaltyCard.active && (
+              <>
+                <div className="h-2.5 overflow-hidden rounded-full bg-navy/10">
+                  <div
+                    className="h-full rounded-full bg-brand"
+                    style={{
+                      width: `${Math.min(100, (loyaltyCard.points / loyaltyCard.visitsRequired) * 100)}%`,
+                    }}
+                  />
+                </div>
+                {!loyaltyCard.reward && loyaltyCard.remaining > 0 && (
+                  <p className="text-sm text-ink/80">
+                    {tLoyalty("remaining", { count: loyaltyCard.remaining })}
+                    {rewardName && (
+                      <span className="block text-ink-soft">
+                        {tLoyalty("rewardIs", { label: rewardName })}
+                      </span>
+                    )}
+                  </p>
+                )}
+              </>
+            )}
+            {loyaltyCard.reward && (
+              <div className="space-y-2 rounded-xl border-2 border-dashed border-accent-line bg-accent-soft/40 p-3">
+                <p className="font-semibold text-night">
+                  {tLoyalty("reward", {
+                    label: loyaltyCard.reward.label || page.fmt.money(loyaltyCard.reward.amountCents ?? 0),
+                  })}
+                </p>
+                <p className="text-sm text-ink/70">
+                  {tLoyalty("rewardValid", { date: page.fmt.short(loyaltyCard.reward.expiresAt) })}
+                </p>
+                <ActionForm
+                  action={useLoyaltyRewardAction}
+                  submitLabel={tLoyalty("useReward")}
+                  confirm={tLoyalty("useRewardConfirm")}
+                >
+                  <Hidden values={{ tenantId: page.tenantId, rewardId: loyaltyCard.reward.id }} />
+                </ActionForm>
+              </div>
+            )}
+            {loyalty?.config.included && (
+              <details className="group">
+                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-sm font-medium text-accent underline underline-offset-4 group-open:hidden [&::-webkit-details-marker]:hidden">
+                  {tLoyalty("manage")}
+                </summary>
+                <ActionForm
+                  action={adjustLoyaltyAction}
+                  submitLabel={tLoyalty("adjustSubmit")}
+                  resetOnSuccess
+                  className="space-y-3"
+                >
+                  <Hidden values={{ tenantId: page.tenantId, customerId: customer.id }} />
+                  <TextField name="points" type="number" label={tLoyalty("adjustPoints")} required />
+                  <TextField name="reason" label={tLoyalty("adjustReason")} required />
+                </ActionForm>
+                {loyalty.history.length > 0 && (
+                  <div className="mt-4">
+                    <h3 className="mb-1 text-sm font-semibold text-night">{tLoyalty("history")}</h3>
+                    <ul className="divide-y divide-hairline text-sm">
+                      {loyalty.history.map((event) => (
+                        <li key={event.id} className="flex justify-between gap-3 py-2">
+                          <span>
+                            {tLoyalty(`kinds.${event.kind}`)}
+                            {event.reason && event.reason !== "expired" && ` — ${event.reason}`}
+                            <span className="block text-ink/70">{page.fmt.short(event.createdAt)}</span>
+                          </span>
+                          <span className="font-semibold">
+                            {event.points > 0 ? `+${event.points}` : event.points}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </details>
             )}
           </section>
         )}
+      </section>
 
+      <div className="min-w-0 space-y-6">
         <section aria-labelledby="historique" className={panel}>
           <h2 id="historique" className="mb-3 font-display text-[1.1rem] font-semibold text-night">
             {t("history")}
@@ -353,109 +571,61 @@ export default async function CustomerPage({
               )}
             </div>
           )}
-        </section>
-
-        {/* Suivi : réservations, visites et messages envoyés, en frise. */}
-        <section aria-labelledby="suivi" className={panel}>
-          <h2 id="suivi" className="font-display text-[1.1rem] font-semibold text-night">
-            {t("timeline.title")}
-          </h2>
-          <p className="mb-3 mt-1 text-sm text-ink/70">{t("timeline.hint")}</p>
-          <CustomerTimeline events={timeline.slice(0, 3)} base={page.base} fmt={timelineFormat} />
-          {timeline.length > 3 && (
-            <details className="group">
-              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-sm font-medium text-accent group-open:hidden [&::-webkit-details-marker]:hidden">
-                {t("showAll", { count: timeline.length })}
+          {/* Tout le suivi (réservations, visites, messages envoyés), replié sous l'historique. */}
+          {timeline.length > 0 && (
+            <details className="group mt-4 border-t border-hairline pt-2">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-medium text-night [&::-webkit-details-marker]:hidden">
+                {t("followUp", { count: timeline.length })}
+                <span aria-hidden="true" className="text-ink-soft transition group-open:rotate-180">
+                  ▾
+                </span>
               </summary>
-              <CustomerTimeline events={timeline.slice(3)} base={page.base} fmt={timelineFormat} />
+              <p className="mb-3 text-sm text-ink/70">{t("timeline.hint")}</p>
+              <CustomerTimeline events={timeline} base={page.base} fmt={timelineFormat} />
             </details>
           )}
         </section>
 
-        {/* Fidélité : seulement quand le programme est actif (ou qu'un bon reste à utiliser). */}
-        {loyalty?.config.included && (loyalty.config.enabled || loyalty.summary?.reward) && (
-          <section className={`${ui.card} space-y-4`} aria-labelledby="fidelite">
-            <h2 id="fidelite" className="text-lg font-semibold">
-              {tLoyalty("card")}
-            </h2>
-            {loyalty.summary?.active && (
-              <>
-                <p className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
-                  {tLoyalty("progress", {
-                    points: loyalty.summary.points,
-                    required: loyalty.summary.visitsRequired,
-                  })}
-                </p>
-                <div className="h-3 overflow-hidden rounded-full bg-navy/10">
-                  <div
-                    className="h-full rounded-full bg-navy"
-                    style={{
-                      width: `${Math.min(100, (loyalty.summary.points / loyalty.summary.visitsRequired) * 100)}%`,
-                    }}
-                  />
-                </div>
-              </>
-            )}
-            {loyalty.summary?.reward && (
-              <div className="space-y-2 rounded-[var(--radius-card)] border-2 border-dashed border-navy/30 p-4">
-                <p className="font-semibold">
-                  {tLoyalty("reward", {
-                    label:
-                      loyalty.summary.reward.label || page.fmt.money(loyalty.summary.reward.amountCents ?? 0),
-                  })}
-                </p>
-                <p className="text-sm text-ink/70">
-                  {tLoyalty("rewardValid", { date: page.fmt.short(loyalty.summary.reward.expiresAt) })}
-                </p>
-                <ActionForm
-                  action={useLoyaltyRewardAction}
-                  submitLabel={tLoyalty("useReward")}
-                  confirm={tLoyalty("useRewardConfirm")}
+        {showDocuments && (
+          <section aria-labelledby="documents" className={panel}>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 id="documents" className="font-display text-[1.1rem] font-semibold text-night">
+                {tDocuments("customerSection.title")}
+              </h2>
+              <span className="flex flex-wrap gap-x-4">
+                <Link
+                  href={`${page.base}/documents/scanner?cliente=${customer.id}`}
+                  className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent underline"
                 >
-                  <Hidden values={{ tenantId: page.tenantId, rewardId: loyalty.summary.reward.id }} />
-                </ActionForm>
-              </div>
-            )}
-            {!loyalty.summary?.active && (
-              <p className="text-ink/70">
-                {loyalty.config.included ? tLoyalty("inactive") : tLoyalty("notIncluded")}
-              </p>
-            )}
-            {loyalty.config.included && (
-              <details>
-                <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-night">
-                  {tLoyalty("adjust")}
-                </summary>
-                <ActionForm
-                  action={adjustLoyaltyAction}
-                  submitLabel={tLoyalty("adjustSubmit")}
-                  resetOnSuccess
-                  className="mt-3 space-y-3"
+                  {tDocuments("customerSection.scan")}
+                </Link>
+                <Link
+                  href={`${page.base}/documents?cliente=${customer.id}#import`}
+                  className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent underline"
                 >
-                  <Hidden values={{ tenantId: page.tenantId, customerId: customer.id }} />
-                  <TextField name="points" type="number" label={tLoyalty("adjustPoints")} required />
-                  <TextField name="reason" label={tLoyalty("adjustReason")} required />
-                </ActionForm>
-              </details>
-            )}
-            {loyalty.history.length > 0 && (
-              <div>
-                <h3 className="mb-2 font-semibold">{tLoyalty("history")}</h3>
-                <ul className="divide-y divide-navy/10 text-sm">
-                  {loyalty.history.map((event) => (
-                    <li key={event.id} className="flex justify-between gap-3 py-2">
-                      <span>
-                        {tLoyalty(`kinds.${event.kind}`)}
-                        {event.reason && event.reason !== "expired" && ` — ${event.reason}`}
-                        <span className="block text-ink/70">{page.fmt.short(event.createdAt)}</span>
+                  {tDocuments("customerSection.add")}
+                </Link>
+              </span>
+            </div>
+            {linkedDocuments.length === 0 ? (
+              <p className="text-ink-soft">{tDocuments("customerSection.empty")}</p>
+            ) : (
+              <ul className="divide-y divide-hairline">
+                {linkedDocuments.map((item) => (
+                  <li key={item.id}>
+                    <Link
+                      href={`${page.base}/documents/${item.id}`}
+                      className="flex min-h-12 items-center justify-between gap-3 py-2 hover:text-accent"
+                    >
+                      <span className="min-w-0 truncate font-medium text-night">{item.title}</span>
+                      <span className="shrink-0 text-sm text-ink-soft">
+                        {item.categoryName ? `${item.categoryName} · ` : ""}
+                        {page.fmt.short(item.createdAt)}
                       </span>
-                      <span className="font-semibold">
-                        {event.points > 0 ? `+${event.points}` : event.points}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
         )}
@@ -471,7 +641,7 @@ export default async function CustomerPage({
           <div className="mt-8">
             <ActionForm action={saveCustomerAction} submitLabel={tCommon("save")}>
               <Hidden values={{ tenantId: page.tenantId, id: customer.id }} />
-              <CustomerFields customer={customer} />
+              <CustomerFields customer={customer} withNotes={false} />
             </ActionForm>
           </div>
         </details>

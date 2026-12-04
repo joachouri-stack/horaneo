@@ -1,3 +1,4 @@
+import { platformEmailsThisMonth } from "@/modules/campaigns/quota";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { listTenants } from "@/modules/tenants/queries";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -22,7 +23,7 @@ import { adminQuery } from "@/lib/admin/mutation";
 import { requireAdmin } from "@/lib/auth/session";
 import { centsToInput } from "@/lib/format";
 import { getPlatformSetting } from "@/modules/settings";
-import { env } from "@/config/env";
+import { env, publicAppUrl } from "@/config/env";
 import { recentEmails } from "@/modules/messages/health";
 import { demoTenantWarning } from "@/modules/site/demo";
 import { listShowcase, SHOWCASE_MAX, SHOWCASE_QUOTE_MAX } from "@/modules/showcase/showcase";
@@ -73,6 +74,11 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
       "sms_pack_size",
       "sms_pack_price_cents",
       "sms_warning_percent",
+      "campaign_monthly_cap",
+      "campaign_daily_cap",
+      "brevo_monthly_emails",
+      "brevo_warning_percent",
+      "campaign_max_per_day",
       "go_live_delay_days",
       "trial_days",
       "referral_reward_months",
@@ -119,6 +125,9 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
 
   // Onglet des messages : derniers e-mails de la file, pour vérifier qu'ils partent.
   const emails = tab === "messages" ? await adminQuery((tx) => recentEmails(tx)) : [];
+  // E-mails du mois (forfait Brevo) : messages automatiques et campagnes.
+  const emailUsage =
+    tab === "messages" ? await adminQuery((tx) => platformEmailsThisMonth(tx, new Date())) : null;
   // Garde-fou : le site de démonstration ne doit pas être celui d'un vrai salon.
   const demoWarning = await adminQuery((tx) => demoTenantWarning(tx));
   const tEmail = await getTranslations("admin.settings.emailCheck");
@@ -487,6 +496,11 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
               iosStep1: tPush("iosStep1"),
               iosStep2: tPush("iosStep2"),
               iosStep3: tPush("iosStep3", { product: env().PRODUCT_NAME }),
+              siteAppTitle: tPush("siteAppTitle", { product: env().PRODUCT_NAME }),
+              // Adresse à ouvrir dans Safari, sans « https:// » (plus simple à lire et à taper).
+              siteAppStep1: tPush("siteAppStep1", {
+                url: `${publicAppUrl().replace(/^https?:\/\//, "")}/${locale}/admin`,
+              }),
               working: tPush("working"),
               error: tPush("error"),
               sound: tPush("sound"),
@@ -516,6 +530,26 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                 {field("attendance_reminder_time", "time")}
                 {field("weekly_summary_time", "time")}
                 {field("sms_warning_percent", "number", t("smsWarningHint"))}
+              </div>
+            </Section>
+            <Section title={t("campaigns")}>
+              {emailUsage && (
+                <p className="mb-3 text-sm text-ink/70">
+                  {t("emailUsage", {
+                    total: emailUsage.total,
+                    messages: emailUsage.messages,
+                    campaigns: emailUsage.campaigns,
+                  })}{" "}
+                  {emailUsage.percent !== null &&
+                    t("emailUsagePlan", { plan: emailUsage.plan, percent: emailUsage.percent })}
+                </p>
+              )}
+              <div className="grid gap-4 sm:grid-cols-2">
+                {field("campaign_monthly_cap", "number", t("campaignMonthlyHint"))}
+                {field("campaign_daily_cap", "number", t("campaignDailyHint"))}
+                {field("campaign_max_per_day", "number", t("campaignMaxPerDayHint"))}
+                {field("brevo_monthly_emails", "number", t("brevoPlanHint"))}
+                {field("brevo_warning_percent", "number", t("brevoWarningHint"))}
               </div>
             </Section>
           </>,
