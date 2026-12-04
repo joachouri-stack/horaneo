@@ -6,6 +6,8 @@ export const CAMPAIGN_AUDIENCE = {
   defaultInactiveMonths: 3,
   /** Destinataires montrés au plus dans « Voir les destinataires » (le nombre, lui, est exact). */
   previewLimit: 100,
+  /** Clientes cochées au plus dans la liste pour une même campagne. */
+  maxSelected: 1000,
 } as const;
 
 /** Envoi des campagnes, par la tâche planifiée (toutes les 5 minutes). */

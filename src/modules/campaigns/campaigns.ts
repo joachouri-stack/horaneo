@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, gte, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { CAMPAIGN_AUDIENCE } from "@/config/campaigns";
 import { TEXT_LIMITS } from "@/config/text-limits";
@@ -6,6 +6,7 @@ import type { Transaction } from "@/db/client";
 import {
   assets,
   campaigns,
+  customers,
   promoCodes,
   promotions,
   type CampaignAudience,
@@ -66,7 +67,9 @@ export const campaignInput = z.object({
     .optional()
     .transform((value) => value || ""),
   firstNameFallback: optionalText(40),
-  segment: z.enum(["all", "loyal", "new", "inactive"]).default("all"),
+  segment: z.enum(["all", "loyal", "new", "inactive", "selected"]).default("all"),
+  /** Clientes cochées dans la liste (groupe « selected »). */
+  customerIds: z.array(z.uuid()).max(CAMPAIGN_AUDIENCE.maxSelected).default([]),
   /** Un des choix proposés (configuration), pour que le nombre affiché soit celui envoyé. */
   inactiveMonths: z.coerce
     .number()
@@ -152,7 +155,9 @@ export async function saveCampaignDraft(
           segment: "inactive",
           inactiveMonths: input.inactiveMonths ?? CAMPAIGN_AUDIENCE.defaultInactiveMonths,
         }
-      : { segment: input.segment };
+      : input.segment === "selected"
+        ? { segment: "selected", customerIds: await ownCustomerIds(tx, tenantId, input.customerIds) }
+        : { segment: input.segment };
   const values = { subject: input.subject, content, audience };
   if (campaignId) {
     const [updated] = await tx
@@ -168,6 +173,43 @@ export async function saveCampaignDraft(
   const [created] = await tx
     .insert(campaigns)
     .values({ tenantId, ...values, createdBy: userId ?? null })
+    .returning();
+  return created;
+}
+
+/** Garde les fiches de l'entreprise parmi les identifiants reçus (sans doublon, dans l'ordre). */
+async function ownCustomerIds(tx: Transaction, tenantId: string, ids: string[]) {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return [];
+  const rows = await tx
+    .select({ id: customers.id })
+    .from(customers)
+    .where(and(eq(customers.tenantId, tenantId), inArray(customers.id, unique)));
+  const owned = new Set(rows.map((row) => row.id));
+  return unique.filter((id) => owned.has(id));
+}
+
+export const selectedCustomersInput = z.object({
+  customerIds: z.array(z.uuid()).min(1).max(CAMPAIGN_AUDIENCE.maxSelected),
+});
+
+/**
+ * Liste Clientes → « Écrire un e-mail » : un brouillon vide adressé aux clientes cochées
+ * (l'objet et le texte s'écrivent ensuite dans l'éditeur).
+ */
+export async function startCampaignForCustomers(
+  tx: Transaction,
+  tenantId: string,
+  raw: z.input<typeof selectedCustomersInput>,
+  userId?: string | null,
+) {
+  await assertCampaignsIncluded(tx, tenantId);
+  const input = selectedCustomersInput.parse(raw);
+  const customerIds = await ownCustomerIds(tx, tenantId, input.customerIds);
+  if (customerIds.length === 0) throw new AppError("invalid", "customerIds");
+  const [created] = await tx
+    .insert(campaigns)
+    .values({ tenantId, audience: { segment: "selected", customerIds }, createdBy: userId ?? null })
     .returning();
   return created;
 }

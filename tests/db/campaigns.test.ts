@@ -8,6 +8,7 @@ import {
   personalize,
   queueCampaignTest,
   saveCampaignDraft,
+  startCampaignForCustomers,
 } from "@/modules/campaigns/campaigns";
 import { audienceCounts, countRecipients, listRecipients } from "@/modules/campaigns/recipients";
 import { dispatchMessages } from "@/modules/messages/dispatch";
@@ -276,6 +277,70 @@ describe.skipIf(!hasTestDatabase)("campagnes e-mail", () => {
       new: 1,
       inactive: { 3: 1, 6: 0 },
     });
+  });
+
+  it("clientes cochées dans la liste : brouillon pour elles seules, joignables, jamais celles d'un autre", async () => {
+    const { tenant, business, user, asTenant } = await setup("campaign-selected");
+    const other = await setup("campaign-selected-other");
+    const now = new Date("2026-12-03T10:00:00Z");
+    const old = new Date("2026-01-10T10:00:00Z");
+    const consent = { emailConsent: true, consentAt: old };
+    const people = await owner
+      .insert(s.customers)
+      .values(
+        [
+          { firstName: "Alice", email: "alice@example.com", ...consent },
+          { firstName: "Bea", email: "bea@example.com" },
+          { firstName: "Chloé", email: "chloe@example.com", ...consent },
+        ].map((row) => ({
+          tenantId: tenant.id,
+          businessId: business.id,
+          locale: "fr",
+          createdAt: old,
+          ...row,
+        })),
+      )
+      .returning();
+    const id = (name: string) => people.find((row) => row.firstName === name)!.id;
+    const created = await asTenant((tx) =>
+      startCampaignForCustomers(
+        tx,
+        tenant.id,
+        { customerIds: [id("Alice"), id("Bea"), id("Alice"), other.customer.id] },
+        user.id,
+      ),
+    );
+    expect(created.status).toBe("draft");
+    expect(created.subject).toBe("");
+    // Doublon et fiche d'une autre entreprise retirés.
+    expect(created.audience).toEqual({ segment: "selected", customerIds: [id("Alice"), id("Bea")] });
+    // Bea n'a pas accepté les offres : seule Alice recevra l'e-mail (Chloé n'est pas cochée).
+    const recipients = await asTenant((tx) =>
+      listRecipients(tx, tenant.id, business.id, created.audience, now),
+    );
+    expect(recipients.map((row) => row.firstName)).toEqual(["Alice"]);
+
+    // L'éditeur garde la sélection, ou passe à un groupe.
+    const kept = await asTenant((tx) =>
+      saveCampaignDraft(
+        tx,
+        tenant.id,
+        { ...draft, segment: "selected", customerIds: [id("Alice"), id("Chloé")] },
+        created.id,
+      ),
+    );
+    expect(kept.audience).toEqual({ segment: "selected", customerIds: [id("Alice"), id("Chloé")] });
+    expect(await asTenant((tx) => countRecipients(tx, tenant.id, business.id, kept.audience, now))).toBe(2);
+    expect(
+      await asTenant((tx) =>
+        countRecipients(tx, tenant.id, business.id, { segment: "selected", customerIds: [] }, now),
+      ),
+    ).toBe(0);
+
+    // Aucune fiche de l'entreprise : refusé.
+    await expect(
+      asTenant((tx) => startCampaignForCustomers(tx, tenant.id, { customerIds: [other.customer.id] })),
+    ).rejects.toMatchObject({ code: "invalid" });
   });
 
   it("« Pas revenues depuis » : seulement un des choix proposés", async () => {

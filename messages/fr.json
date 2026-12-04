@@ -4168,6 +4168,18 @@
         "confirm": "{count, plural, one {Marquer # cliente comme ayant accepté vos offres ?} other {Marquer # clientes comme ayant accepté vos offres ?}} La date et votre nom seront gardés dans chaque fiche, comme preuve.",
         "done": "C'est fait : l'accord est enregistré dans la fiche de chaque cliente.",
         "nothing": "Toutes vos clientes joignables ont déjà donné leur accord, ou se sont désinscrites."
+      },
+      "select": {
+        "start": "Envoyer un e-mail groupé",
+        "cancel": "Annuler",
+        "hint": "Cochez les clients à qui écrire, puis touchez « Écrire l'e-mail ». Seuls ceux qui ont accepté vos offres le recevront.",
+        "all": "Tout cocher",
+        "none": "Tout décocher",
+        "count": "{count, plural, =0 {Aucun client coché} one {# client coché} other {# clients cochés}}",
+        "write": "Écrire l'e-mail",
+        "unreachable": "Ne recevra pas l'e-mail (pas d'adresse ou pas d'accord pour les offres)",
+        "unreachableShort": "Pas joignable par e-mail",
+        "checkbox": "Choisir {name}"
       }
     },
     "site": {
@@ -6660,13 +6672,15 @@
           "all": "Toutes mes clientes joignables",
           "loyal": "Fidèles",
           "new": "Nouvelles",
-          "inactive": "Pas revenues depuis…"
+          "inactive": "Pas revenues depuis…",
+          "selected": "{count, plural, one {La cliente cochée dans la liste} other {Les # clientes cochées dans la liste}}"
         },
         "inactiveMonths": "Sans visite depuis",
         "segmentCount": "{count, plural, =0 {aucune} one {# cliente} other {# clientes}}",
         "monthsOption": "{count, plural, one {# mois} other {# mois}}",
         "audienceTotal": "{count, plural, one {Cette campagne partira à # cliente.} other {Cette campagne partira à # clientes.}}",
-        "audienceEmpty": "Aucune cliente joignable dans ce groupe pour l'instant : choisissez-en un autre."
+        "audienceEmpty": "Aucune cliente joignable dans ce groupe pour l'instant : choisissez-en un autre.",
+        "selectedSkipped": "{count, plural, one {# cliente cochée ne recevra pas l'e-mail : pas d'adresse, pas d'accord pour les offres, ou bloquée.} other {# clientes cochées ne recevront pas l'e-mail : pas d'adresse, pas d'accord pour les offres, ou bloquées.}}"
       },
       "preview": {
         "title": "Aperçu",
@@ -6691,7 +6705,8 @@
           "all": "Toutes vos clientes joignables par e-mail.",
           "loyal": "Vos clientes fidèles joignables par e-mail.",
           "new": "Vos nouvelles clientes joignables par e-mail.",
-          "inactive": "Vos clientes joignables qui ne sont pas revenues depuis {months} mois."
+          "inactive": "Vos clientes joignables qui ne sont pas revenues depuis {months} mois.",
+          "selected": "{count, plural, one {La cliente cochée dans la liste, si elle est joignable par e-mail.} other {Les clientes cochées dans la liste ({count}) joignables par e-mail.}}"
         },
         "exact": "Le nombre est recalculé au moment de l'envoi.",
         "show": "Voir les destinataires",
