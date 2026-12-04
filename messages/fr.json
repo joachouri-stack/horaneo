@@ -1983,7 +1983,7 @@
         "smsQuota": "SMS du mois (inclus dans le pack)",
         "smsFromPacks": "SMS pris sur les recharges ce mois-ci",
         "smsPacksRemaining": "SMS de recharge encore disponibles",
-        "smsPacks": "Recharges de SMS achetées",
+        "smsPacks": "Recharges de SMS (achetées ou offertes)",
         "smsPackLine": "{date} · {count} SMS · {amount} · {status, select, expired {plus disponible} other {{remaining} restants}}",
         "options": "Options",
         "optionsHint": "S'il paie par carte, l'option est ajoutée à son abonnement et facturée au prorata. Sinon, elle est activée gratuitement (site offert, période d'essai).",
@@ -2039,7 +2039,16 @@
         "campaignsTitle": "Campagnes e-mail",
         "campaignsActive": "Les campagnes de ce client peuvent partir.",
         "campaignsSuspended": "Campagnes suspendues depuis le {date} ({reason}).",
-        "campaignsSee": "Voir toutes les campagnes"
+        "campaignsSee": "Voir toutes les campagnes",
+        "smsGift": {
+          "title": "Offrir des SMS",
+          "hint": "Pour ce client seulement, sans paiement. Ils servent une fois les SMS du mois de son pack épuisés (tout de suite si son pack n'en comprend pas) et restent disponibles tant que son abonnement est actif.",
+          "count": "Nombre de SMS",
+          "submit": "Offrir les SMS",
+          "confirm": "Offrir ces SMS à {name} ?",
+          "done": "SMS offerts : ils sont disponibles tout de suite.",
+          "free": "offerts"
+        }
       },
       "identity": {
         "title": "Coordonnées",
@@ -4880,7 +4889,7 @@
       "smsRules": "Un rappel par SMS part la veille de chaque rendez-vous. Le compteur repart à zéro chaque mois, sans report des SMS non utilisés. Les SMS supplémentaires ne servent qu'une fois ceux du mois épuisés, et restent disponibles tant que votre abonnement est actif.",
       "smsBuy": "Ajouter {count} SMS pour {amount}",
       "smsBuyHint": "Vous payez par carte sur la page sécurisée de Stripe. Rien n'est facturé sans votre accord.",
-      "smsPacks": "SMS achetés",
+      "smsPacks": "SMS supplémentaires",
       "smsPackLine": "{date} · {count} SMS · {amount}",
       "smsPackRemaining": "{count, plural, =0 {épuisé} one {# restant} other {# restants}}",
       "smsPackExpired": "plus disponible (abonnement terminé)",
@@ -4905,6 +4914,7 @@
       "smsResetOn": "Le compteur repart à zéro le {date}",
       "smsExtraLeft": "{count, plural, one {# SMS acheté en réserve} other {# SMS achetés en réserve}}",
       "smsHowItWorks": "Comment ça marche ?",
+      "smsPackFree": "offerts",
       "smsOptionLater": "L'ajout de cette option en ligne n'est pas encore disponible : <link>écrivez-nous</link>, nous l'activons pour vous.",
       "cancelByMessage": "Pour résilier, <link>écrivez-nous</link> : nous nous en occupons."
     },

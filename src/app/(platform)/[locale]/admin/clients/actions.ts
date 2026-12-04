@@ -7,6 +7,7 @@ import { categoryFields } from "@/modules/catalog/icons";
 import { billingGateway } from "@/lib/payments/stripe-billing";
 import { changePlanManually } from "@/modules/billing/subscriptions";
 import { giftMonths } from "@/modules/billing/gift-months";
+import { giftSmsPack } from "@/modules/billing/sms-packs";
 import { cancelTenantDeletion, scheduleTenantDeletion } from "@/modules/tenants/deletion";
 import { completeOrdersOfTenant, linkOrderToTenant } from "@/modules/orders/orders";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -801,6 +802,21 @@ export async function cancelDeletionAction(_previous: Previous, data: FormData) 
 }
 
 /** Mois offerts à un client abonné (crédit sur son compte Stripe, déduit de ses prochaines factures). */
+/** Geste commercial : SMS offerts au client (recharge gratuite). */
+export async function giftSmsAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return adminMutation(
+    (result: Awaited<ReturnType<typeof giftSmsPack>>) => ({
+      action: "tenant.sms_gifted",
+      tenantId,
+      targetType: "sms_pack",
+      targetId: result.smsPackId,
+      details: { count: result.count },
+    }),
+    (tx) => giftSmsPack(tx, tenantId, { count: form.text(data, "count") }),
+  );
+}
+
 export async function giftMonthsAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
   return adminMutation(
