@@ -36,6 +36,10 @@ const BADGES = {
   blocked: "bg-danger-soft text-danger-ink",
 } as const;
 
+/** Action secondaire de l'en-tête (e-mail groupé, importer). */
+const SECONDARY_ACTION =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-hairline bg-white px-4 text-center text-[0.9375rem] font-medium leading-tight text-night transition hover:border-accent-line";
+
 /** Fichier clientes : chiffres clés, filtres par groupe, recherche et liste détaillée. */
 export default async function CustomersPage({
   params,
@@ -106,43 +110,37 @@ export default async function CustomersPage({
   return (
     // Recherche d'abord (sur téléphone), puis les filtres et la liste : les nombres sont sur les filtres.
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="font-display text-[1.75rem] font-semibold tracking-[-0.025em] text-night">
             {t("title")}
           </h1>
           <p className="mt-1 text-ink-soft">{t("subtitle")}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {/*
+          Téléphone : « Nouveau client » sur toute la largeur, les autres actions côte à côte
+          en dessous. Ordinateur : les actions à droite, « Nouveau client » en dernier.
+        */}
+        <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap lg:justify-end">
+          <Link
+            href={`${page.base}/clientes/nouvelle`}
+            className="col-span-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-[0.95rem] font-medium text-white shadow-[0_1px_2px_rgba(15,24,48,.08)] transition lg:order-last"
+          >
+            <DashIcon d={DASH_ICONS.plus} className="h-5 w-5" />
+            {t("new")}
+          </Link>
           {canEmail && !selecting && (
-            <Link
-              href={listHref({ choix: true })}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"
-            >
+            <Link href={listHref({ choix: true })} className={SECONDARY_ACTION}>
+              <DashIcon d={DASH_ICONS.mail} className="h-5 w-5 shrink-0" />
               {t("select.start")}
-            </Link>
-          )}
-          {/* Accord des clientes pour recevoir les offres : la gérante seulement. */}
-          {canAccess(page.space, "owner") && (
-            <Link
-              href={`${page.base}/clientes/accord-offres`}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"
-            >
-              {t("consentLink")}
             </Link>
           )}
           <Link
             href={`${page.base}/clientes/importer`}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"
+            className={`${SECONDARY_ACTION} ${canEmail && !selecting ? "" : "col-span-2"}`}
           >
+            <DashIcon d={DASH_ICONS.upload} className="h-5 w-5 shrink-0" />
             {t("importLink")}
-          </Link>
-          <Link
-            href={`${page.base}/clientes/nouvelle`}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-[0.95rem] font-medium text-white shadow-[0_1px_2px_rgba(15,24,48,.08)] transition"
-          >
-            <DashIcon d={DASH_ICONS.plus} className="h-5 w-5" />
-            {t("new")}
           </Link>
         </div>
       </div>
@@ -252,7 +250,15 @@ export default async function CustomersPage({
                     </span>
                     <span className="min-w-0">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="truncate font-medium text-night">{name}</span>
+                        <span className="truncate font-medium text-night">
+                          {/* Civilité en tête du nom (Mme, M.), si elle est renseignée. */}
+                          {customer.civility && (
+                            <span className="mr-1 font-normal text-ink-soft">
+                              {t(`civility.short.${customer.civility}`)}
+                            </span>
+                          )}
+                          {name}
+                        </span>
                         {badge && (
                           <span className={`rounded-full px-2 py-px text-xs font-medium ${BADGES[badge]}`}>
                             {t(`badge.${badge}`)}

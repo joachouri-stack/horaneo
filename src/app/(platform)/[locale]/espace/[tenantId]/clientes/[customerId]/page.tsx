@@ -212,6 +212,11 @@ export default async function CustomerPage({
               id="client"
               className="font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.025em] text-night"
             >
+              {customer.civility && (
+                <span className="mr-1.5 font-normal text-ink-soft">
+                  {t(`civility.short.${customer.civility}`)}
+                </span>
+              )}
               {name}
             </h1>
             {chips.length > 0 && (

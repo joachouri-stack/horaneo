@@ -4170,7 +4170,7 @@
         "nothing": "Toutes vos clientes joignables ont déjà donné leur accord, ou se sont désinscrites."
       },
       "select": {
-        "start": "Envoyer un e-mail groupé",
+        "start": "E-mail groupé",
         "cancel": "Annuler",
         "hint": "Cochez les clients à qui écrire, puis touchez « Écrire l'e-mail ». Seuls ceux qui ont accepté vos offres le recevront.",
         "all": "Tout cocher",
@@ -4180,6 +4180,16 @@
         "unreachable": "Ne recevra pas l'e-mail (pas d'adresse ou pas d'accord pour les offres)",
         "unreachableShort": "Pas joignable par e-mail",
         "checkbox": "Choisir {name}"
+      },
+      "civility": {
+        "legend": "Civilité",
+        "mrs": "Madame",
+        "mr": "Monsieur",
+        "none": "Non précisé",
+        "short": {
+          "mrs": "Mme",
+          "mr": "M."
+        }
       }
     },
     "site": {
