@@ -3703,7 +3703,15 @@
       "cancelSeries": "Annuler celui-ci et les suivants ({count})",
       "cancelSeriesConfirm": "Annuler ce rendez-vous et les suivants de la série ({count} rendez-vous) ?",
       "cancelSeriesHint": "Le client est prévenu pour chaque rendez-vous annulé.",
-      "cancelOnlyThis": "Annuler seulement celui-ci"
+      "cancelOnlyThis": "Annuler seulement celui-ci",
+      "skipReason": {
+        "demo": "site de démonstration (aucun SMS n'y part)",
+        "no_phone": "pas de numéro de téléphone dans la fiche",
+        "no_email": "pas d'adresse e-mail dans la fiche",
+        "past": "rendez-vous déjà passé",
+        "not_confirmed": "rendez-vous annulé ou modifié entre-temps",
+        "no_consent": "le client s'est désinscrit"
+      }
     },
     "manual": {
       "title": "Nouveau rendez-vous",
