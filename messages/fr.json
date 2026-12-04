@@ -1986,11 +1986,11 @@
         "smsPacks": "Recharges de SMS (achetées ou offertes)",
         "smsPackLine": "{date} · {count} SMS · {amount} · {status, select, expired {plus disponible} other {{remaining} restants}}",
         "options": "Options",
-        "optionsHint": "S'il paie par carte, l'option est ajoutée à son abonnement et facturée au prorata. Sinon, elle est activée gratuitement (site offert, période d'essai).",
+        "optionsHint": "Activée : le client a la fonction. Si son abonnement est payé par carte, le tarif s'ajoute à sa facture ; sinon c'est gratuit.",
         "optionOn": "Activer",
         "optionOff": "Désactiver",
-        "optionActive": "Active",
-        "optionBilled": "facturée",
+        "optionActive": "Activée",
+        "optionBilled": "facturée sur sa carte",
         "optionPrice": "{amount} par mois",
         "optionNoPrice": "Tarif à définir",
         "optionOffConfirm": "Désactiver l'option {name} pour {tenant} ? Elle disparaît tout de suite ; s'il paie par carte, les jours restants seront déduits de sa prochaine facture.",
@@ -2048,7 +2048,8 @@
           "confirm": "Offrir ces SMS à {name} ?",
           "done": "SMS offerts : ils sont disponibles tout de suite.",
           "free": "offerts"
-        }
+        },
+        "optionInactive": "Non activée"
       },
       "identity": {
         "title": "Coordonnées",

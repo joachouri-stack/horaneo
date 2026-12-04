@@ -1,6 +1,10 @@
 "use server";
 
+import { eq } from "drizzle-orm";
+import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
+import { planOptions } from "@/db/schema";
+import { pickLocalized, type Locale } from "@/i18n/locales";
 import type { ActionResult } from "@/lib/actions/result";
 import { adminMutation, form } from "@/lib/admin/mutation";
 import { billingGateway } from "@/lib/payments/stripe-billing";
@@ -40,12 +44,24 @@ export async function setTenantOptionAction(_previous: Previous, data: FormData)
   const tenantId = z.uuid().parse(form.text(data, "tenantId"));
   const code = form.text(data, "code");
   const active = form.text(data, "active") === "yes";
-  return adminMutation(
-    (result: Awaited<ReturnType<typeof setTenantOption>>) => ({
+  const result = await adminMutation(
+    (result: { outcome: Awaited<ReturnType<typeof setTenantOption>> }) => ({
       action: active ? "tenant.option_added" : "tenant.option_removed",
       tenantId,
-      details: { code, ...result },
+      details: { code, ...result.outcome },
     }),
-    (tx) => setTenantOption(tx, tenantId, { code, active }, billingGateway()),
+    async (tx) => {
+      const outcome = await setTenantOption(tx, tenantId, { code, active }, billingGateway());
+      const [option] = await tx
+        .select({ name: planOptions.name })
+        .from(planOptions)
+        .where(eq(planOptions.code, code));
+      return { outcome, name: option?.name };
+    },
   );
+  if (!result.ok) return result;
+  // Message d'après ce qui vient d'être fait (et non d'après l'état de la page, déjà rafraîchie).
+  const [t, locale] = await Promise.all([getTranslations("admin.tenant.overview"), getLocale()]);
+  const name = result.data?.name ? pickLocalized(result.data.name, locale as Locale) : code;
+  return { ...result, message: t(active ? "optionAdded" : "optionRemoved", { name }) };
 }
