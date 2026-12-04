@@ -385,7 +385,6 @@ export default async function TenantOverviewPage({
                                 })
                               : undefined
                         }
-                        successMessage={row ? t("optionRemoved", { name }) : t("optionAdded", { name })}
                       >
                         <Hidden values={{ tenantId, code: option.code, active: row ? "no" : "yes" }} />
                       </ActionForm>
