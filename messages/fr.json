@@ -2755,6 +2755,7 @@
           "manager_cancelled": "Annulation (gérante)",
           "manager_daily_summary": "Résumé du jour (gérante)",
           "customer_confirmation_sms": "Confirmation de rendez-vous (SMS)",
+          "customer_moved_sms": "Rendez-vous déplacé par l'établissement (SMS)",
           "customer_reminder_sms": "Rappel de rendez-vous (SMS)",
           "customer_payment_refunded": "Remboursement de l'acompte",
           "customer_gift_card": "Carte cadeau (bénéficiaire)",
@@ -3628,7 +3629,8 @@
         "customer_review_request": "Demande d'avis Google (e-mail)",
         "customer_birthday": "Joyeux anniversaire (e-mail)",
         "customer_winback": "Relance « Vous nous manquez » (e-mail)",
-        "customer_confirmation_sms": "Confirmation (SMS)"
+        "customer_confirmation_sms": "Confirmation (SMS)",
+        "customer_moved_sms": "Déplacé par vous (SMS)"
       },
       "editTotal": "Modifier le montant",
       "totalField": "Montant réglé par le client",
@@ -3920,7 +3922,8 @@
           "customer_birthday": "Message d'anniversaire envoyé",
           "shop_order": "Commande sur la boutique ({amount})",
           "customer_winback": "Relance « Vous nous manquez » envoyée",
-          "customer_confirmation_sms": "Confirmation envoyée par SMS"
+          "customer_confirmation_sms": "Confirmation envoyée par SMS",
+          "customer_moved_sms": "Changement d'horaire envoyé par SMS"
         }
       },
       "book": "Prendre un rendez-vous",
@@ -6833,6 +6836,9 @@
         "validity": "Valable jusqu'au {date}, une seule fois, en réservant en ligne ou sur place.",
         "unsubscribe": "Ne plus recevoir nos offres",
         "codePrefix": "RETOUR"
+      },
+      "moved_sms": {
+        "text": "Rendez-vous déplacé au {date} à {time} chez {business}."
       },
       "confirmation_sms": {
         "text": "Rendez-vous confirmé le {date} à {time} chez {business}."

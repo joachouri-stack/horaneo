@@ -63,6 +63,7 @@ import { setBusinessPhoto } from "@/modules/businesses/businesses";
 import { createTenant } from "@/modules/tenants/create";
 import { changePlan, changeStatus } from "@/modules/tenants/update";
 import { resolveManagerRole } from "@/lib/manager/role";
+import { renderMessage } from "@/modules/messages/render";
 import { hasTestDatabase, openAppDb, openTestDb, type TestDb } from "../setup/db";
 
 const TZ = "Europe/Paris";
@@ -345,6 +346,30 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       );
       const [later] = await owner.select().from(appointments).where(eq(appointments.id, a.appointmentId));
       expect(later.startsAt.toISOString()).toBe(at("16:00").toISOString());
+    });
+
+    it("déplacé par la gérante : la cliente est prévenue par e-mail et par SMS (nouvelle date)", async () => {
+      const s = await setup();
+      const a = await onlineBooking(s.id, s.massage.id, at("10:00"));
+      await asManager(s.id, (tx) =>
+        moveAppointment(tx, s.id, a.appointmentId, { start: at("11:30"), staffId: s.lea.id }),
+      );
+      const sent = await owner.select().from(messageLog).where(eq(messageLog.appointmentId, a.appointmentId));
+      const kinds = sent.map((row) => row.templateKey);
+      expect(kinds).toContain("customer.moved");
+      // Même règle que le SMS de confirmation (réglage de l'entreprise et SMS disponibles).
+      expect(kinds.includes("customer.moved_sms")).toBe(kinds.includes("customer.confirmation_sms"));
+      const sms = sent.find((row) => row.templateKey === "customer.moved_sms");
+      expect(sms?.channel).toBe("sms");
+      const rendered = await platform((tx) =>
+        renderMessage(tx, sms!, {
+          appUrl: "https://sirine.test",
+          productName: "Sirine",
+          now: new Date(at("08:00")),
+        } as never),
+      );
+      expect(rendered.kind).toBe("sms");
+      if (rendered.kind === "sms") expect(rendered.text).toMatch(/déplacé au .* à 11:30/);
     });
   });
 

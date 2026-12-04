@@ -25,7 +25,7 @@ import { creditBackForAppointment } from "@/modules/giftcards/giftcards";
 import { isLead, sameBooking } from "@/modules/booking/groups";
 import { AppError } from "@/modules/errors";
 import { trackAttendance } from "@/modules/loyalty/loyalty";
-import { queueBookingConfirmed, queueMessage } from "@/modules/messages/queue";
+import { customerSmsOn, queueBookingConfirmed, queueMessage } from "@/modules/messages/queue";
 import type { PaymentGateway } from "@/modules/payments/gateway";
 import { refundDeposit } from "@/modules/payments/refunds";
 import { parseMoney } from "@/modules/money";
@@ -207,6 +207,15 @@ export async function moveAppointment(
       // Chaque déplacement prévient la cliente (aller-retour compris).
       dedupeKey: null,
     });
+    // Aussi par SMS (même réglage que la confirmation) : une cliente sans e-mail est prévenue.
+    if (await customerSmsOn(tx, tenantId, appointment.id))
+      await queueMessage(tx, {
+        tenantId,
+        template: "customer.moved_sms",
+        appointmentId: appointment.id,
+        locale: appointment.locale,
+        dedupeKey: null,
+      });
   }
   return { from: appointment.startsAt, to: target.start };
 }
