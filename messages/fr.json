@@ -1,7 +1,16 @@
 {
   "metadata": {
     "title": "{product} : votre activité, un seul outil",
-    "description": "Le site web et la réservation en ligne des instituts, salons de coiffure, barbiers et pros du bien-être : site créé pour vous, réservation 24 h/24, rappels automatiques et acomptes."
+    "description": "Le site web et la réservation en ligne des instituts, salons de coiffure, barbiers et pros du bien-être : site créé pour vous, réservation 24 h/24, rappels automatiques et acomptes.",
+    "share": {
+      "title": "{product} : votre site web sur mesure, avec la réservation en ligne",
+      "description": "Nous créons votre site professionnel sur mesure, à votre image{live, plural, =0 {} one {, en ligne en # jour} other {, en ligne en # jours}}. Vos clientes réservent 24 h/24, avec rappels et acomptes automatiques.{hasPrice, select, yes { Pack {plan} : {price} {display}/mois} other {}}{days, plural, =0 {} =30 { · 1 mois d'essai gratuit} =60 { · 2 mois d'essai gratuits} one { · # jour d'essai gratuit} other { · # jours d'essai gratuits}}{free, select, yes { · sans engagement} other {}}.",
+      "imagePrice": "Pack {plan} · {price} {display}/mois",
+      "imageTrial": "{days, plural, =30 {1 mois d'essai gratuit} =60 {2 mois d'essai gratuits} one {# jour d'essai gratuit} other {# jours d'essai gratuits}}",
+      "imageNoCommitment": "Sans engagement",
+      "imageTitle": "Votre site web sur mesure,",
+      "imageAccent": "vos clientes réservent 24 h/24."
+    }
   },
   "platformErrors": {
     "notFoundTitle": "Page introuvable",
@@ -1189,7 +1198,10 @@
       "contactHint": "Vous pouvez aussi nous joindre au {contact}.",
       "book": "Réserver : {service}",
       "disclaimer": "Assistant automatique : les réponses peuvent contenir des erreurs. Ne partagez pas d'informations personnelles.",
-      "networkError": "La connexion a été interrompue. Vérifiez votre réseau puis renvoyez votre question."
+      "networkError": "La connexion a été interrompue. Vérifiez votre réseau puis renvoyez votre question.",
+      "chooseBusiness": "Bonjour ! Pour quel établissement avez-vous une question ?",
+      "withBusiness": "Vos questions concernent : {name}.",
+      "changeBusiness": "Changer"
     },
     "account": {
       "title": "Mes rendez-vous",
@@ -2509,7 +2521,7 @@
         "documentQuotes": "Devis préremplis (Documents)",
         "documentForms": "Formulaires et décharges à signer avant le rendez-vous (Documents)",
         "documentAiSort": "Drive rangé par l'IA (Documents)",
-        "emailCampaigns": "Campagnes e-mail aux clientes"
+        "emailCampaigns": "Campagnes e-mail aux clients"
       },
       "description": "Accroche",
       "descriptionHint": "Affichée sous le nom du pack sur le site commercial.",
@@ -3211,14 +3223,14 @@
     "billing_unavailable": "Les abonnements par carte ne sont pas configurés (clés Stripe manquantes).",
     "gift_needs_subscription": "Ce client n'a pas encore d'abonnement par carte : il doit d'abord s'abonner (essai compris). Vous pourrez ensuite lui offrir des mois.",
     "trial_offer_used": "Cette adresse a déjà utilisé son essai offert.",
-    "campaign_no_recipients": "Aucune cliente joignable dans ce groupe : la campagne ne peut pas partir.",
+    "campaign_no_recipients": "Aucun client joignable dans ce groupe : la campagne ne peut pas partir.",
     "campaign_count_changed": "Le nombre de destinataires vient de changer. Vérifiez-le, puis confirmez à nouveau.",
     "campaign_date_past": "Choisissez une date et une heure à venir.",
     "campaign_date_far": "L'envoi ne peut pas être programmé aussi loin.",
     "campaign_not_draft": "Cette campagne n'est plus un brouillon : elle ne peut pas être envoyée à nouveau. Dupliquez-la pour repartir de son contenu.",
     "campaign_already_started": "L'envoi a déjà commencé : une campagne partie ne peut plus être annulée.",
     "campaign_over_cap": "Cette campagne dépasse ce qui peut partir d'un coup : cochez « J'accepte que l'envoi soit étalé » pour la confirmer.",
-    "campaign_daily_limit": "Vous avez déjà le nombre maximum de campagnes prévu pour ce jour-là. Choisissez un autre jour pour ne pas lasser vos clientes.",
+    "campaign_daily_limit": "Vous avez déjà le nombre maximum de campagnes prévu pour ce jour-là. Choisissez un autre jour pour ne pas lasser vos clients.",
     "campaigns_suspended": "Vos campagnes sont suspendues pour le moment : trop d'e-mails sont revenus en plainte ou à une adresse invalide. Notre équipe vous recontacte."
   },
   "status": {
@@ -3504,7 +3516,7 @@
         "forms": "Fiches et décharges à faire remplir et signer par vos clients avant le rendez-vous, rangées automatiquement dans leur fiche.",
         "pdf": "Modifiez, signez, tamponnez et exportez vos PDF directement depuis votre espace, sur téléphone comme sur ordinateur.",
         "assistant": "Un assistant répond à vos clients sur votre site, jour et nuit : prestations, prix, horaires, réservation.",
-        "campaigns": "Écrivez un e-mail une seule fois et envoyez-le à toutes vos clientes qui acceptent vos offres : promotion du moment, nouvelle prestation, fermeture pour les vacances, carte cadeau pour la fête des mères."
+        "campaigns": "Écrivez un e-mail une seule fois et envoyez-le à tous vos clients qui acceptent vos offres : promotion du moment, nouvelle prestation, fermeture pour les vacances, carte cadeau pour la fête des mères."
       }
     },
     "today": {
@@ -4156,6 +4168,28 @@
         "confirm": "{count, plural, one {Marquer # cliente comme ayant accepté vos offres ?} other {Marquer # clientes comme ayant accepté vos offres ?}} La date et votre nom seront gardés dans chaque fiche, comme preuve.",
         "done": "C'est fait : l'accord est enregistré dans la fiche de chaque cliente.",
         "nothing": "Toutes vos clientes joignables ont déjà donné leur accord, ou se sont désinscrites."
+      },
+      "select": {
+        "start": "E-mail groupé",
+        "cancel": "Annuler",
+        "hint": "Cochez les clients à qui écrire, puis touchez « Écrire l'e-mail ». Seuls ceux qui ont accepté vos offres le recevront.",
+        "all": "Tout cocher",
+        "none": "Tout décocher",
+        "count": "{count, plural, =0 {Aucun client coché} one {# client coché} other {# clients cochés}}",
+        "write": "Écrire l'e-mail",
+        "unreachable": "Ne recevra pas l'e-mail (pas d'adresse ou pas d'accord pour les offres)",
+        "unreachableShort": "Pas joignable par e-mail",
+        "checkbox": "Choisir {name}"
+      },
+      "civility": {
+        "legend": "Civilité",
+        "mrs": "Madame",
+        "mr": "Monsieur",
+        "none": "Non précisé",
+        "short": {
+          "mrs": "Mme",
+          "mr": "M."
+        }
       }
     },
     "site": {
@@ -4449,7 +4483,7 @@
         "billing": "Faits en quelques clics.",
         "forms": "Fiches et décharges à signer.",
         "pdf": "Modifier, signer, tamponner.",
-        "campaigns": "Un e-mail à toutes vos clientes, en un geste."
+        "campaigns": "Un e-mail à tous vos clients, en un geste."
       },
       "badge": {
         "orders": "{count, plural, =0 {Aucune en cours} one {# en cours} other {# en cours}}",
@@ -6594,10 +6628,10 @@
     },
     "campaigns": {
       "title": "Campagnes e-mail",
-      "intro": "Écrivez un e-mail une seule fois et envoyez-le à vos clientes qui acceptent vos offres.",
+      "intro": "Écrivez un e-mail une seule fois et envoyez-le à vos clients qui acceptent vos offres.",
       "new": "Nouvelle campagne",
       "empty": "Aucune campagne pour le moment. Une promotion, une nouvelle prestation, une fermeture pour les vacances ? Écrivez votre première campagne.",
-      "reach": "{count, plural, =0 {Aucune cliente joignable par e-mail pour l'instant.} one {# cliente joignable par e-mail.} other {# clientes joignables par e-mail.}}",
+      "reach": "{count, plural, =0 {Aucun client joignable par e-mail pour l'instant.} one {# client joignable par e-mail.} other {# clients joignables par e-mail.}}",
       "reachLink": "Voir pourquoi les autres ne le sont pas",
       "status": {
         "draft": "Brouillon",
@@ -6617,15 +6651,15 @@
         "subjectTitle": "Objet de l'e-mail",
         "subject": "Objet",
         "subjectPlaceholder": "Ex. {token}, -20 % sur les soins visage ce mois-ci",
-        "insertFirstName": "Prénom de la cliente",
+        "insertFirstName": "Prénom du client",
         "contentTitle": "Contenu",
         "title": "Titre (facultatif)",
         "titlePlaceholder": "Ex. Les beaux jours arrivent",
         "body": "Texte",
         "bodyDefault": "Bonjour {token},\n\n",
-        "bodyHint": "Laissez une ligne vide entre deux paragraphes. {token} est remplacé par le prénom de chaque cliente.",
+        "bodyHint": "Laissez une ligne vide entre deux paragraphes. {token} est remplacé par le prénom de chaque client.",
         "fallback": "Si le prénom manque",
-        "fallbackPlaceholder": "Ex. chère cliente",
+        "fallbackPlaceholder": "Ex. cher client",
         "fallbackHint": "Remplace {token} quand la fiche n'a pas de prénom. Laissé vide : « Bonjour, ».",
         "image": "Image",
         "noImage": "Sans image",
@@ -6643,18 +6677,20 @@
         "buttonPlaceholder": "Ex. Découvrir",
         "buttonUrl": "Lien du bouton",
         "audienceTitle": "Destinataires",
-        "audienceHint": "Seules les clientes qui ont accepté vos offres, ont une adresse e-mail et ne sont pas bloquées reçoivent la campagne. Une même adresse ne reçoit qu'un e-mail.",
+        "audienceHint": "Seuls les clients qui ont accepté vos offres, ont une adresse e-mail et ne sont pas bloqués reçoivent la campagne. Une même adresse ne reçoit qu'un e-mail.",
         "segment": {
-          "all": "Toutes mes clientes joignables",
+          "all": "Tous mes clients joignables",
           "loyal": "Fidèles",
-          "new": "Nouvelles",
-          "inactive": "Pas revenues depuis…"
+          "new": "Nouveaux",
+          "inactive": "Pas revenus depuis…",
+          "selected": "{count, plural, one {Le client coché dans la liste} other {Les # clients cochés dans la liste}}"
         },
         "inactiveMonths": "Sans visite depuis",
-        "segmentCount": "{count, plural, =0 {aucune} one {# cliente} other {# clientes}}",
+        "segmentCount": "{count, plural, =0 {aucun} one {# client} other {# clients}}",
         "monthsOption": "{count, plural, one {# mois} other {# mois}}",
-        "audienceTotal": "{count, plural, one {Cette campagne partira à # cliente.} other {Cette campagne partira à # clientes.}}",
-        "audienceEmpty": "Aucune cliente joignable dans ce groupe pour l'instant : choisissez-en un autre."
+        "audienceTotal": "{count, plural, one {Cette campagne partira à # client.} other {Cette campagne partira à # clients.}}",
+        "audienceEmpty": "Aucun client joignable dans ce groupe pour l'instant : choisissez-en un autre.",
+        "selectedSkipped": "{count, plural, one {# client coché ne recevra pas l'e-mail : pas d'adresse, pas d'accord pour les offres, ou bloqué.} other {# clients cochés ne recevront pas l'e-mail : pas d'adresse, pas d'accord pour les offres, ou bloqués.}}"
       },
       "preview": {
         "title": "Aperçu",
@@ -6662,9 +6698,9 @@
         "phone": "Téléphone",
         "desktop": "Ordinateur",
         "frame": "Aperçu de l'e-mail",
-        "sample": "Exemple avec le prénom « {firstName} ». Le lien « Se désinscrire » est personnel pour chaque cliente.",
+        "sample": "Exemple avec le prénom « {firstName} ». Le lien « Se désinscrire » est personnel pour chaque client.",
         "test": "M'envoyer un test",
-        "testHint": "L'e-mail arrive à {email}, tel que vos clientes le recevront.",
+        "testHint": "L'e-mail arrive à {email}, tel que vos clients le recevront.",
         "testDone": "C'est parti : l'e-mail de test arrive dans quelques instants.",
         "sampleName": "Camille"
       },
@@ -6673,18 +6709,19 @@
       "readOnly": "Cette campagne n'est plus un brouillon : son contenu ne peut plus être modifié.",
       "recipients": {
         "title": "Destinataires",
-        "count": "{count, plural, one {# cliente recevra cette campagne.} other {# clientes recevront cette campagne.}}",
-        "none": "Aucune cliente joignable dans ce groupe pour l'instant.",
+        "count": "{count, plural, one {# client recevra cette campagne.} other {# clients recevront cette campagne.}}",
+        "none": "Aucun client joignable dans ce groupe pour l'instant.",
         "segment": {
-          "all": "Toutes vos clientes joignables par e-mail.",
-          "loyal": "Vos clientes fidèles joignables par e-mail.",
-          "new": "Vos nouvelles clientes joignables par e-mail.",
-          "inactive": "Vos clientes joignables qui ne sont pas revenues depuis {months} mois."
+          "all": "Tous vos clients joignables par e-mail.",
+          "loyal": "Vos clients fidèles joignables par e-mail.",
+          "new": "Vos nouveaux clients joignables par e-mail.",
+          "inactive": "Vos clients joignables qui ne sont pas revenus depuis {months} mois.",
+          "selected": "{count, plural, one {Le client coché dans la liste, s'il est joignable par e-mail.} other {Les clients cochés dans la liste ({count}) joignables par e-mail.}}"
         },
         "exact": "Le nombre est recalculé au moment de l'envoi.",
         "show": "Voir les destinataires",
-        "more": "{count, plural, one {et # autre cliente} other {et # autres clientes}}",
-        "why": "Pourquoi certaines clientes ne sont pas joignables ?"
+        "more": "{count, plural, one {et # autre client} other {et # autres clients}}",
+        "why": "Pourquoi certains clients ne sont pas joignables ?"
       },
       "send": {
         "title": "Envoi",
@@ -6693,15 +6730,15 @@
         "later": "À une date et une heure choisies",
         "date": "Date",
         "time": "Heure",
-        "submitNow": "{count, plural, one {Envoyer à # cliente} other {Envoyer à # clientes}}",
+        "submitNow": "{count, plural, one {Envoyer à # client} other {Envoyer à # clients}}",
         "submitLater": "Programmer l'envoi",
-        "confirmNow": "{count, plural, one {Envoyer à # cliente ? Une fois partie, la campagne ne peut plus être annulée.} other {Envoyer à # clientes ? Une fois partie, la campagne ne peut plus être annulée.}}",
-        "confirmLater": "{count, plural, one {Programmer l'envoi à # cliente le {day} à {time} ? Vous pourrez l'annuler jusqu'au départ.} other {Programmer l'envoi à # clientes le {day} à {time} ? Vous pourrez l'annuler jusqu'au départ.}}",
+        "confirmNow": "{count, plural, one {Envoyer à # client ? Une fois partie, la campagne ne peut plus être annulée.} other {Envoyer à # clients ? Une fois partie, la campagne ne peut plus être annulée.}}",
+        "confirmLater": "{count, plural, one {Programmer l'envoi à # client le {day} à {time} ? Vous pourrez l'annuler jusqu'au départ.} other {Programmer l'envoi à # clients le {day} à {time} ? Vous pourrez l'annuler jusqu'au départ.}}",
         "doneNow": "C'est parti : l'envoi commence dans quelques minutes.",
         "doneLater": "Envoi programmé.",
         "hint": "C'est le brouillon enregistré qui part : enregistrez vos dernières modifications avant d'envoyer. Les e-mails partent par petits lots, au nom de votre établissement, et les réponses arrivent sur votre adresse.",
-        "nobody": "Aucune cliente joignable dans ce groupe : choisissez d'autres destinataires pour pouvoir envoyer.",
-        "scheduledFor": "{count, plural, one {Envoi programmé le {day} à {time}, à # cliente.} other {Envoi programmé le {day} à {time}, à # clientes.}}",
+        "nobody": "Aucun client joignable dans ce groupe : choisissez d'autres destinataires pour pouvoir envoyer.",
+        "scheduledFor": "{count, plural, one {Envoi programmé le {day} à {time}, à # client.} other {Envoi programmé le {day} à {time}, à # clients.}}",
         "scheduledHint": "Vous pouvez annuler jusqu'au départ ; la campagne redeviendra un brouillon modifiable.",
         "cancel": "Annuler l'envoi",
         "cancelConfirm": "Annuler l'envoi ? La campagne redevient un brouillon.",
@@ -6709,7 +6746,7 @@
         "sending": "Envoi en cours : {done} sur {total}.",
         "sendingHint": "Les e-mails partent par petits lots. Une campagne partie ne peut plus être annulée.",
         "starting": "L'envoi commence dans quelques minutes.",
-        "sentOn": "{count, plural, =0 {Envoyée le {day}.} one {Envoyée le {day} à # cliente.} other {Envoyée le {day} à # clientes.}}",
+        "sentOn": "{count, plural, =0 {Envoyée le {day}.} one {Envoyée le {day} à # client.} other {Envoyée le {day} à # clients.}}",
         "results": {
           "sent": "Envoyés",
           "skipped": "Écartés (accord retiré avant l'envoi)",
@@ -6718,7 +6755,7 @@
           "complained": "Signalés comme indésirables",
           "unsubscribed": "Désinscriptions"
         },
-        "startingSoon": "{count, plural, one {Envoi à # cliente : il commence dans quelques minutes.} other {Envoi à # clientes : il commence dans quelques minutes.}}",
+        "startingSoon": "{count, plural, one {Envoi à # client : il commence dans quelques minutes.} other {Envoi à # clients : il commence dans quelques minutes.}}",
         "overMonth": "Votre établissement peut envoyer {cap} e-mails de campagne par mois ; il en reste {remaining} ce mois-ci. {thisMonth, plural, =0 {Rien ne peut partir ce mois-ci :} one {# e-mail partira ce mois-ci,} other {# e-mails partiront ce mois-ci,}} {nextMonth, plural, one {le dernier à partir du {date}.} other {les # autres à partir du {date}.}}",
         "overDay": "Pour protéger la réputation des envois, un nombre limité d'e-mails part chaque jour : cette campagne partira sur environ {days} jours.",
         "spread": "J'accepte que l'envoi soit étalé.",
@@ -6745,7 +6782,7 @@
       },
       "suspended": {
         "title": "Vos campagnes sont suspendues pour le moment",
-        "complaints": "Trop de clientes ont signalé une campagne comme courrier indésirable. Pour protéger vos envois, plus rien ne part : notre équipe regarde avec vous et réactive vos campagnes.",
+        "complaints": "Trop de clients ont signalé une campagne comme courrier indésirable. Pour protéger vos envois, plus rien ne part : notre équipe regarde avec vous et réactive vos campagnes.",
         "bounces": "Trop d'e-mails sont revenus à des adresses invalides. Pour protéger vos envois, plus rien ne part : notre équipe regarde avec vous et réactive vos campagnes.",
         "admin": "Notre équipe a mis vos campagnes en pause. Elle vous recontacte pour les réactiver."
       },

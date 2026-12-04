@@ -5,7 +5,7 @@ import { withPlatform, withTenant } from "@/db/access";
 import { chatModel } from "@/lib/ai/anthropic";
 import { currentSiteTenant, publicLimits } from "@/lib/site/current";
 import { consumeQuota, quotaStatus } from "@/modules/billing/usage";
-import { chatInput, isNewConversation, prepareChat } from "@/modules/chatbot/chat";
+import { chatbotBusinesses, chatInput, isNewConversation, prepareChat } from "@/modules/chatbot/chat";
 import { conversationToken, isValidConversation } from "@/modules/chatbot/conversation";
 import { type BookingLink, chatTools, runChatTool } from "@/modules/chatbot/tools";
 import { AppError, type AppErrorCode } from "@/modules/errors";
@@ -31,8 +31,21 @@ export async function askAssistantAction(raw: z.input<typeof chatInput>): Promis
     if (!publicLimits.chat.attempt(site.ip)) throw new AppError("rate_limited");
     const model = chatModel();
     if (!model) throw new AppError("chatbot_unavailable");
+    // Établissement de la conversation : celui choisi par le visiteur (site à plusieurs
+    // établissements), sinon le seul où l'assistant est proposé.
+    const offered = await withTenant(site.tenantId, (tx) => chatbotBusinesses(tx, site.tenantId));
+    const businessId =
+      offered.length === 1 && !raw.business
+        ? offered[0].id
+        : offered.find((item) => item.id === raw.business)?.id;
+    if (!businessId) throw new AppError(offered.length === 0 ? "chatbot_unavailable" : "invalid");
     // Informations de l'établissement relues maintenant (prix, horaires… à jour).
-    const request = await withTenant(site.tenantId, (tx) => prepareChat(tx, site.tenantId, raw));
+    const request = await withTenant(
+      site.tenantId,
+      (tx) => prepareChat(tx, site.tenantId, raw),
+      undefined,
+      businessId,
+    );
     // Nouvelle conversation (ou jeton absent, faux, expiré) : refusée si le quota du mois est
     // atteint ; elle n'est comptée qu'une fois la réponse obtenue (une panne ne coûte rien au
     // site), et un jeton est remis pour les questions suivantes.
@@ -51,8 +64,11 @@ export async function askAssistantAction(raw: z.input<typeof chatInput>): Promis
       ...request,
       tools: chatTools,
       runTool: async (name, input) => {
-        const { result, link } = await withTenant(site.tenantId, (tx) =>
-          runChatTool(tx, site.tenantId, name, input),
+        const { result, link } = await withTenant(
+          site.tenantId,
+          (tx) => runChatTool(tx, site.tenantId, name, input),
+          undefined,
+          businessId,
         );
         if (link) {
           const index = links.findIndex((item) => item.serviceId === link.serviceId);

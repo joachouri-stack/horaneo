@@ -23,7 +23,7 @@ import { ChatWidget } from "@/components/site/ChatWidget";
 import { chatModel } from "@/lib/ai/anthropic";
 import { env, publicAppUrl } from "@/config/env";
 import { withTenant } from "@/db/access";
-import { chatbotOffered } from "@/modules/chatbot/chat";
+import { chatbotBusinesses } from "@/modules/chatbot/chat";
 import { formatPhone } from "@/modules/phone";
 import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/cormorant-garamond/wght.css";
@@ -95,11 +95,12 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/s
     (["site", "booking", "errors", "weekdays"] as const).map((key) => [key, allMessages[key]]),
   );
   // Chatbot : pack qui le comprend, laissé activé par la gérante, et clé du fournisseur d'IA renseignée.
-  const chatbotOn =
-    site.tenant.status === "active" &&
-    site.features.aiChatbot &&
-    chatModel() !== null &&
-    (await withTenant(tenantId, (tx) => chatbotOffered(tx, tenantId)));
+  // Site à plusieurs établissements : ceux où il est proposé (le visiteur choisit d'abord).
+  const chatBusinesses =
+    site.tenant.status === "active" && site.features.aiChatbot && chatModel() !== null
+      ? await withTenant(tenantId, (tx) => chatbotBusinesses(tx, tenantId)).catch(() => [])
+      : [];
+  const chatbotOn = chatBusinesses.length > 0;
   const theme = buildTheme(site.tenant.theme, site.tenant.colors);
   const atelier = site.tenant.templateKey === "atelier" && site.features.fullSite;
   const style = {
@@ -176,6 +177,7 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/s
             >
               <ChatWidget
                 businessName={site.tenant.name}
+                businesses={chatBusinesses.length > 1 ? chatBusinesses : []}
                 contact={site.tenant.phone ? formatPhone(site.tenant.phone) : site.tenant.email}
               />
             </HideOnPaths>

@@ -324,6 +324,25 @@ describe.skipIf(!hasTestDatabase)("offre d'anniversaire", () => {
         saveCustomer(tx, s.id, { firstName: "Cam", email: row.email!, birthMonth: "", birthDay: "" }, row.id),
       );
       expect(await birthdayOf(s.id, "sans@example.com")).toEqual({ month: null, day: null });
+      // Civilité : choisie, gardée si le champ est absent, effacée si « Non précisé ».
+      const civilityOf = async () =>
+        (await owner.select().from(customers).where(eq(customers.id, row.id)))[0].civility;
+      await asTenant(s.id, (tx) =>
+        saveCustomer(tx, s.id, { firstName: "Cam", email: row.email!, civility: "mrs" }, row.id),
+      );
+      expect(await civilityOf()).toBe("mrs");
+      await asTenant(s.id, (tx) => saveCustomer(tx, s.id, { firstName: "Cam", email: row.email! }, row.id));
+      expect(await civilityOf()).toBe("mrs");
+      await asTenant(s.id, (tx) =>
+        saveCustomer(tx, s.id, { firstName: "Cam", email: row.email!, civility: "" }, row.id),
+      );
+      expect(await civilityOf()).toBeNull();
+      await expect(
+        owner
+          .update(customers)
+          .set({ civility: "x" as "mr" })
+          .where(eq(customers.id, row.id)),
+      ).rejects.toThrow();
       // La base refuse une date qui n'existe pas.
       await expect(
         owner.update(customers).set({ birthMonth: 4, birthDay: 31 }).where(eq(customers.id, row.id)),

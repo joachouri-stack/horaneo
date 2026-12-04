@@ -93,7 +93,15 @@ export default async function CampaignPage({
           <p className="mt-1 text-sm text-ink-soft">{t(`status.${campaign.status}`)}</p>
         </div>
         {draft ? (
-          <CampaignEditor tenantId={page.tenantId} draft={draftOf(campaign)} choices={choices} />
+          <CampaignEditor
+            tenantId={page.tenantId}
+            draft={{
+              ...draftOf(campaign),
+              // Clientes cochées : celles qui recevront l'e-mail (le nombre des destinataires actuels).
+              selectedCount: campaign.audience.segment === "selected" ? (recipients?.count ?? 0) : 0,
+            }}
+            choices={choices}
+          />
         ) : (
           <section aria-labelledby="campaign-status" className={`${panel} space-y-4`}>
             <h2 id="campaign-status" className="font-display text-[1.1rem] font-semibold text-night">
@@ -241,6 +249,7 @@ export default async function CampaignPage({
             <p className="text-sm text-ink-soft">
               {tRecipients(`segment.${campaign.audience.segment}`, {
                 months: campaign.audience.inactiveMonths ?? 0,
+                count: campaign.audience.customerIds?.length ?? 0,
               })}{" "}
               {tRecipients("exact")}
             </p>

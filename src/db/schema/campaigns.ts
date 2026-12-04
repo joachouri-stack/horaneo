@@ -47,11 +47,16 @@ export type CampaignContent = {
   firstNameFallback?: string;
 };
 
-/** Destinataires : toutes les clientes joignables, ou un groupe de la page Clientes. */
+/**
+ * Destinataires : toutes les clientes joignables, un groupe de la page Clientes, ou les
+ * clientes cochées dans la liste (« selected »).
+ */
 export type CampaignAudience = {
-  segment: "all" | "loyal" | "new" | "inactive";
+  segment: "all" | "loyal" | "new" | "inactive" | "selected";
   /** Groupe « Pas revenues depuis X mois ». */
   inactiveMonths?: number;
+  /** Clientes cochées dans la liste (seules les joignables reçoivent l'e-mail). */
+  customerIds?: string[];
 };
 
 export const campaigns = pgTable(
