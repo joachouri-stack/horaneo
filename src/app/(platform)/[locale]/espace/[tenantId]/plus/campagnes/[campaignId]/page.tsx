@@ -26,7 +26,7 @@ export default async function CampaignPage({
   ]);
   const campaign = await page.db((tx) => getCampaign(tx, page.tenantId, campaignId));
   if (!campaign) notFound();
-  const sampleName = page.session.user.name?.split(" ")[0] || "Camille";
+  const sampleName = page.session.user.name?.trim().split(/\s+/)[0] || tPreview("sampleName");
   const [choices, preview] = await page.db((tx) =>
     Promise.all([
       editorChoices(

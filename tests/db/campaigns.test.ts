@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withPlatform, withTenant } from "@/db/access";
 import * as s from "@/db/schema";
 import {
+  campaignChoices,
   deleteCampaignDraft,
   personalize,
   queueCampaignTest,
@@ -163,6 +164,38 @@ describe.skipIf(!hasTestDatabase)("campagnes e-mail", () => {
       buildCampaignEmail(tx, tenant.id, campaign, { firstName: null, unsubscribe: null }, options),
     );
     expect(anonymous?.text).toContain("Bonjour chère cliente,");
+  });
+
+  it("choix de l'éditeur : codes actifs et non expirés, jamais les codes personnels", async () => {
+    const { tenant, customer, asTenant } = await setup("campaign-choices");
+    await owner.insert(s.promoCodes).values([
+      {
+        tenantId: tenant.id,
+        code: "VALIDE",
+        discountType: "percent",
+        discountValue: 10,
+        validUntil: new Date("2027-01-31T00:00:00Z"),
+      },
+      {
+        tenantId: tenant.id,
+        code: "EXPIRE",
+        discountType: "percent",
+        discountValue: 10,
+        validUntil: new Date("2026-11-01T00:00:00Z"),
+      },
+      {
+        tenantId: tenant.id,
+        code: "PERSO",
+        discountType: "percent",
+        discountValue: 10,
+        customerId: customer.id,
+      },
+    ]);
+    const found = await asTenant((tx) => campaignChoices(tx, tenant.id, "2026-12-03", options.now));
+    const codes = found.promoCodes.map((code) => code.code);
+    expect(codes).toContain("VALIDE");
+    expect(codes).not.toContain("EXPIRE");
+    expect(codes).not.toContain("PERSO");
   });
 
   it("« M'envoyer un test » : l'e-mail réel, marqué [Test], à l'adresse de la personne connectée", async () => {

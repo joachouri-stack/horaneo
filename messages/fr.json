@@ -6555,7 +6555,8 @@
         "sample": "Exemple avec le prénom « {firstName} ». Le lien « Se désinscrire » est personnel pour chaque cliente.",
         "test": "M'envoyer un test",
         "testHint": "L'e-mail arrive à {email}, tel que vos clientes le recevront.",
-        "testDone": "C'est parti : l'e-mail de test arrive dans quelques instants."
+        "testDone": "C'est parti : l'e-mail de test arrive dans quelques instants.",
+        "sampleName": "Camille"
       },
       "delete": "Supprimer le brouillon",
       "deleteConfirm": "Supprimer ce brouillon ?",

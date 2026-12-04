@@ -619,10 +619,12 @@ export async function deleteCampaignAction(_previous: Previous, data: FormData) 
 /** « M'envoyer un test » : la campagne arrive dans la boîte de la personne connectée. */
 export async function sendCampaignTestAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
+  // Même prénom d'exemple que l'aperçu : celui de la personne connectée, sinon un prénom type.
+  const t = await getTranslations("manager.campaigns.preview");
   return managerMutation(tenantId, "marketing", "campaign.test_sent", (tx, { userEmail, userName }) =>
     queueCampaignTest(tx, tenantId, idOf(data)!, {
       email: userEmail ?? "",
-      firstName: userName?.split(" ")[0] ?? null,
+      firstName: userName?.trim().split(/\s+/)[0] || t("sampleName"),
     }),
   );
 }

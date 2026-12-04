@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { TEXT_LIMITS } from "@/config/text-limits";
 import type { Transaction } from "@/db/client";
@@ -209,7 +209,7 @@ export async function campaignChoices(tx: Transaction, tenantId: string, today: 
           eq(promoCodes.tenantId, tenantId),
           isNull(promoCodes.customerId),
           eq(promoCodes.isActive, true),
-          or(isNull(promoCodes.validUntil), sql`${promoCodes.validUntil} > ${now}`),
+          or(isNull(promoCodes.validUntil), gt(promoCodes.validUntil, now)),
         ),
       )
       .orderBy(asc(promoCodes.code)),
