@@ -765,7 +765,7 @@ export default async function AgendaPage({
                 (!openWeekdays.has(isoWeekday(day)) ||
                   dayOff.some((off) => off.staffId === null && off.kind === "closure"));
               const isToday = day === today;
-              const label = `${page.fmt.day(instant(day))} · ${t("dayCount", { count: dayAppointments.length })}`;
+              const label = `${page.fmt.day(instant(day))} · ${closed ? t("closedDay.short") : t("dayCount", { count: dayAppointments.length })}`;
               return (
                 <li key={day} className={outside ? "opacity-25" : ""}>
                   <Link
@@ -805,6 +805,10 @@ export default async function AgendaPage({
                     )}
                     {/* Écran large : les premiers rendez-vous écrits, puis « +N autres ». */}
                     <span className="hidden space-y-1 sm:block" aria-hidden="true">
+                      {/* Jour fermé (horaires ou fermeture) : écrit, pas seulement grisé. */}
+                      {closed && !outside && dayOff.length === 0 && (
+                        <span className="block text-[11px] text-[#b3b9c8]">{t("closedDay.short")}</span>
+                      )}
                       {dayOff.slice(0, 1).map((off) => (
                         <span
                           key={off.id}

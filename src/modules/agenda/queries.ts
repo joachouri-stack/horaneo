@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt, gte, ilike, inArray, isNull, like, lt, ne, or, sql } from "drizzle-orm";
 import type { Transaction } from "@/db/client";
-import { appointmentItems, appointments, customers, staffMembers, timeOff } from "@/db/schema";
+import { appointmentItems, appointments, customers, openingHours, staffMembers, timeOff } from "@/db/schema";
 import { pickLocalized, type Locale } from "@/i18n/locales";
 import { addDays, localToUtc, utcToLocal } from "@/modules/booking/time";
 import { NO_SHOW_ALERT } from "@/config/customers";
@@ -427,4 +427,32 @@ export async function weekCounts(
     const date = addDays(first, index);
     return { date, count: counts.get(date) ?? 0 };
   });
+}
+
+/** Jours de fermeture habituels d'une entreprise (1 = lundi … 7 = dimanche ; aucun horaire saisi : aucun). */
+export async function closedWeekdays(tx: Transaction, businessId: string) {
+  const hours = await tx
+    .select({ weekday: openingHours.weekday })
+    .from(openingHours)
+    .where(eq(openingHours.businessId, businessId));
+  const open = new Set(hours.map((hour) => hour.weekday));
+  return open.size ? [1, 2, 3, 4, 5, 6, 7].filter((day) => !open.has(day)) : [];
+}
+
+/** « Déplacer » un rendez-vous : ses prestations (pour les créneaux libres) et les jours de fermeture. */
+export async function moveChoices(tx: Transaction, tenantId: string, appointmentId: string) {
+  const [row] = await tx
+    .select({ businessId: appointments.businessId })
+    .from(appointments)
+    .where(and(eq(appointments.id, appointmentId), eq(appointments.tenantId, tenantId)));
+  if (!row) return { serviceIds: [], closedWeekdays: [] };
+  const items = await tx
+    .select({ serviceId: appointmentItems.serviceId })
+    .from(appointmentItems)
+    .where(eq(appointmentItems.appointmentId, appointmentId))
+    .orderBy(asc(appointmentItems.position));
+  return {
+    serviceIds: items.map((item) => item.serviceId).filter((id): id is string => Boolean(id)),
+    closedWeekdays: await closedWeekdays(tx, row.businessId),
+  };
 }

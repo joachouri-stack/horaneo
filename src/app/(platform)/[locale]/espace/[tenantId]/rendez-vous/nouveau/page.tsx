@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { ManualAppointmentForm } from "@/components/manager/ManualAppointmentForm";
 import { ui } from "@/components/ui/styles";
 import { customers, serviceCategories } from "@/db/schema";
+import { closedWeekdays } from "@/modules/agenda/queries";
 import { pickLocalized } from "@/i18n/locales";
 import { managerPage } from "@/lib/manager/page";
 import { agendaStaffFilter } from "@/modules/team/access";
@@ -19,16 +20,21 @@ export default async function NewAppointmentPage({
   const t = await getTranslations("manager.manual");
   const value = (key: string) => (typeof query[key] === "string" ? (query[key] as string) : undefined);
   const customerId = value("cliente");
-  const { context, categories, customer } = await page.db(async (tx) => ({
-    context: await loadBookingContext(tx, page.tenantId),
-    categories: await tx
-      .select({ id: serviceCategories.id, name: serviceCategories.name })
-      .from(serviceCategories),
-    customer:
-      customerId && /^[0-9a-f-]{36}$/i.test(customerId)
-        ? (await tx.select().from(customers).where(eq(customers.id, customerId)))[0]
-        : undefined,
-  }));
+  const { context, categories, customer, closed } = await page.db(async (tx) => {
+    const context = await loadBookingContext(tx, page.tenantId);
+    return {
+      context,
+      // Jours de fermeture : marqués « Fermé » dans le choix du jour.
+      closed: await closedWeekdays(tx, context.business.id),
+      categories: await tx
+        .select({ id: serviceCategories.id, name: serviceCategories.name })
+        .from(serviceCategories),
+      customer:
+        customerId && /^[0-9a-f-]{36}$/i.test(customerId)
+          ? (await tx.select().from(customers).where(eq(customers.id, customerId)))[0]
+          : undefined,
+    };
+  });
   const ownStaff = agendaStaffFilter(page.space);
   const now = utcToLocal(new Date(), page.tenant.timezone);
   const date = value("date") && DATE_PATTERN.test(value("date")!) ? value("date")! : now.date;
@@ -61,6 +67,7 @@ export default async function NewAppointmentPage({
             }))}
           defaults={{
             today: now.date,
+            closedWeekdays: closed,
             date,
             time,
             timeChosen: time === value("heure"),
