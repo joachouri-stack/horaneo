@@ -1,5 +1,6 @@
 "use server";
 
+import { duplicateCampaign } from "@/modules/campaigns/tracking";
 import { categoryFields } from "@/modules/catalog/icons";
 import { redeemOnSite, updateGiftCardSettings } from "@/modules/giftcards/giftcards";
 import { deletePromotion, savePromotion } from "@/modules/promotions/promotions";
@@ -23,6 +24,9 @@ import { withPlatform } from "@/db/access";
 import { z } from "zod";
 import { canAccess } from "@/modules/team/access";
 import { setWinback } from "@/modules/promo/winback";
+import { deleteCampaignDraft, queueCampaignTest, saveCampaignDraft } from "@/modules/campaigns/campaigns";
+import { cancelScheduledCampaign, scheduleCampaign } from "@/modules/campaigns/sending";
+import { bulkGrantConsent } from "@/modules/customers/consent";
 import { importCustomers, type importCustomersInput } from "@/modules/customers/import";
 import { redirect } from "@/i18n/navigation";
 import { resolveLocale } from "@/i18n/translator";
@@ -468,8 +472,8 @@ export async function deleteTimeOffAction(_previous: Previous, data: FormData) {
 
 /** Import d'un fichier clients, par lots (le navigateur découpe les gros fichiers). */
 export async function importCustomersAction(tenantId: string, input: z.input<typeof importCustomersInput>) {
-  return managerMutation(uuid.parse(tenantId), "customers", "customer.imported", (tx) =>
-    importCustomers(tx, tenantId, input),
+  return managerMutation(uuid.parse(tenantId), "customers", "customer.imported", (tx, { userId }) =>
+    importCustomers(tx, tenantId, input, new Date(), userId),
   );
 }
 
@@ -493,7 +497,7 @@ export async function saveCustomerAction(
     tenantId,
     "customers",
     id ? "customer.updated" : "customer.created",
-    (tx) =>
+    (tx, { userId, role }) =>
       saveCustomer(
         tx,
         tenantId,
@@ -506,8 +510,13 @@ export async function saveCustomerAction(
           // Jour et mois : vides tous les deux pour effacer l'anniversaire.
           birthMonth: form.text(data, "birthMonth"),
           birthDay: form.text(data, "birthDay"),
+          // Case « accepte mes offres » : le champ caché indique qu'elle était dans le formulaire.
+          marketingConsent: data.has("marketingConsentShown")
+            ? data.get("marketingConsent") === "on"
+            : undefined,
         },
         id,
+        { userId, admin: role === "admin" },
       ),
   );
   if (result.ok && !id)
@@ -539,6 +548,24 @@ export async function deleteCustomerAction(_previous: Previous, data: FormData) 
 }
 
 /**
+ * « Marquer comme ayant accepté les offres » (gérante principale seulement) : toutes les fiches
+ * proposées ou une sélection. La case de confirmation rappelle qu'elle doit pouvoir le prouver.
+ */
+export async function bulkConsentAction(_previous: Previous, data: FormData): Promise<ActionResult<unknown>> {
+  const tenantId = tenantIdOf(data);
+  if (data.get("proof") !== "on") return { ok: false, error: "invalid", field: "proof" };
+  const selected = data.getAll("customerId").map(String);
+  return managerMutation(tenantId, "owner", "customer.consent_bulk", (tx, { userId, role }) =>
+    bulkGrantConsent(
+      tx,
+      tenantId,
+      data.get("scope") === "selected" ? { scope: "selected", customerIds: selected } : { scope: "all" },
+      { userId, admin: role === "admin" },
+    ),
+  );
+}
+
+/**
  * Fusionne une fiche en double dans celle-ci (gérante principale seulement) : passe par
  * le rôle plateforme, car l'historique de fidélité n'est jamais modifiable depuis l'espace.
  */
@@ -547,6 +574,113 @@ export async function mergeCustomerAction(_previous: Previous, data: FormData) {
   const keepId = idOf(data)!;
   return managerPlatformMutation(tenantId, "customer.merged", (tx, { businessId }) =>
     mergeCustomers(tx, tenantId, { keepId, removeId: form.text(data, "removeId"), businessId }),
+  );
+}
+
+// ─── Campagnes e-mail ─────────────────────────────────────────────────────────
+
+/** Enregistre le brouillon d'une campagne ; une nouvelle campagne ouvre sa page (aperçu, test). */
+export async function saveCampaignAction(
+  _previous: Previous,
+  data: FormData,
+): Promise<ActionResult<unknown>> {
+  const tenantId = tenantIdOf(data);
+  const id = idOf(data);
+  const result = await managerMutation(
+    tenantId,
+    "marketing",
+    id ? "campaign.updated" : "campaign.created",
+    (tx, { userId }) =>
+      saveCampaignDraft(
+        tx,
+        tenantId,
+        {
+          subject: form.text(data, "subject"),
+          title: form.optional(data, "title"),
+          body: form.text(data, "body"),
+          imageAssetId: form.optional(data, "imageAssetId"),
+          buttonLabel: form.optional(data, "buttonLabel"),
+          buttonUrl: form.optional(data, "buttonUrl"),
+          offer: form.optional(data, "offer"),
+          firstNameFallback: form.optional(data, "firstNameFallback"),
+          segment: (form.optional(data, "segment") ?? "all") as "all",
+          inactiveMonths: form.optional(data, "inactiveMonths"),
+        },
+        id,
+        userId,
+      ),
+  );
+  if (result.ok && !id)
+    redirect({
+      href: `/espace/${tenantId}/plus/campagnes/${(result.data as { id: string }).id}`,
+      locale: resolveLocale(await getLocale()),
+    });
+  return result;
+}
+
+/** Supprime un brouillon de campagne. */
+export async function deleteCampaignAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const result = await managerMutation(tenantId, "marketing", "campaign.deleted", (tx) =>
+    deleteCampaignDraft(tx, tenantId, idOf(data)!),
+  );
+  if (result.ok)
+    redirect({ href: `/espace/${tenantId}/plus/campagnes`, locale: resolveLocale(await getLocale()) });
+  return result;
+}
+
+/** « M'envoyer un test » : la campagne arrive dans la boîte de la personne connectée. */
+/** « Envoyer à 412 clientes ? » : tout de suite ou à la date choisie. */
+export async function scheduleCampaignAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "marketing", "campaign.scheduled", (tx, { userId }) =>
+    scheduleCampaign(
+      tx,
+      tenantId,
+      idOf(data)!,
+      {
+        when: data.get("when") === "later" ? "later" : "now",
+        date: String(data.get("date") ?? ""),
+        time: String(data.get("time") ?? ""),
+        expected: String(data.get("expected") ?? ""),
+        spread: data.get("spread") === "yes",
+      },
+      userId,
+    ),
+  );
+}
+
+/** Annule un envoi programmé (la campagne redevient un brouillon). */
+export async function cancelCampaignAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "marketing", "campaign.cancelled", (tx) =>
+    cancelScheduledCampaign(tx, tenantId, idOf(data)!),
+  );
+}
+
+/** Duplique une campagne (même envoyée) : nouveau brouillon ouvert dans l'éditeur. */
+export async function duplicateCampaignAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const result = await managerMutation(tenantId, "marketing", "campaign.duplicated", (tx, { userId }) =>
+    duplicateCampaign(tx, tenantId, idOf(data)!, userId),
+  );
+  if (result.ok && result.data)
+    redirect({
+      href: `/espace/${tenantId}/plus/campagnes/${result.data.id}`,
+      locale: resolveLocale(await getLocale()),
+    });
+  return result;
+}
+
+export async function sendCampaignTestAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  // Même prénom d'exemple que l'aperçu : celui de la personne connectée, sinon un prénom type.
+  const t = await getTranslations("manager.campaigns.preview");
+  return managerMutation(tenantId, "marketing", "campaign.test_sent", (tx, { userEmail, userName }) =>
+    queueCampaignTest(tx, tenantId, idOf(data)!, {
+      email: userEmail ?? "",
+      firstName: userName?.trim().split(/\s+/)[0] || t("sampleName"),
+    }),
   );
 }
 

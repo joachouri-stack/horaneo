@@ -25,7 +25,7 @@ const ICONS = {
 const ITEMS = [
   { href: "/admin", key: "home", paths: [] },
   { href: "/admin/commandes", key: "todo", paths: ["/admin/commandes", "/admin/demandes"] },
-  { href: "/admin/clients", key: "clients", paths: ["/admin/clients"] },
+  { href: "/admin/clients", key: "clients", paths: ["/admin/clients", "/admin/campagnes"] },
   { href: "/admin/paiements", key: "billing", paths: ["/admin/paiements"] },
   {
     href: "/admin/packs",

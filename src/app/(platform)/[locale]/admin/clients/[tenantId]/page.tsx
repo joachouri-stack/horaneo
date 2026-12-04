@@ -1,3 +1,5 @@
+import { getPlatformSetting } from "@/modules/settings";
+import { resumeCampaignsAction, suspendCampaignsAction } from "../../campagnes/actions";
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, Section, SelectField, TextField } from "@/components/admin/fields";
@@ -84,6 +86,9 @@ export default async function TenantOverviewPage({
   // Pays et devise en toutes lettres plutôt qu'en codes (FR, EUR).
   const regionName = new Intl.DisplayNames(locale, { type: "region" });
   const currencyName = new Intl.DisplayNames(locale, { type: "currency" });
+  // Plafond des campagnes e-mail par client (réglages de la plateforme).
+  const tCampaigns = await getTranslations("admin.campaigns");
+  const campaignCap = Number(await adminQuery((tx) => getPlatformSetting(tx, "campaign_monthly_cap")));
   const usageLine = (used: number, limit: number | null | undefined) =>
     t("usageOf", { used, limit: limit === null || limit === undefined ? t("unlimited") : limit });
   const statusActions = (
@@ -405,6 +410,8 @@ export default async function TenantOverviewPage({
                 { label: t("smsQuota"), value: usageLine(sms.usage?.used ?? 0, limits.smsPerMonth) },
                 { label: t("smsFromPacks"), value: String(sms.usage?.fromPacks ?? 0) },
                 { label: t("smsPacksRemaining"), value: String(sms.usage?.packsRemaining ?? 0) },
+                { label: t("emailsSent"), value: String(usage?.emailsSent ?? 0) },
+                { label: t("campaignEmails"), value: usageLine(usage?.campaignEmailsSent ?? 0, campaignCap) },
               ].map((item) => (
                 <div key={item.label}>
                   <dt className="text-sm text-ink/70">{item.label}</dt>
@@ -412,6 +419,32 @@ export default async function TenantOverviewPage({
                 </div>
               ))}
             </dl>
+            {/* Campagnes e-mail : suspendues (plaintes, adresses invalides, décision de l'équipe) ou non. */}
+            <div className="mt-6 space-y-2 border-t border-hairline pt-4">
+              <h3 className="font-bold">{t("campaignsTitle")}</h3>
+              <p className="text-ink/80">
+                {tenant.campaignsSuspendedAt
+                  ? t("campaignsSuspended", {
+                      date: formatDate(tenant.campaignsSuspendedAt, locale),
+                      reason: tCampaigns(`reason.${tenant.campaignsSuspendedReason ?? "admin"}`),
+                    })
+                  : t("campaignsActive")}
+              </p>
+              <ActionForm
+                action={tenant.campaignsSuspendedAt ? resumeCampaignsAction : suspendCampaignsAction}
+                submitLabel={tCampaigns(tenant.campaignsSuspendedAt ? "resume" : "suspend")}
+                variant="secondary"
+                confirm={tCampaigns(tenant.campaignsSuspendedAt ? "resumeConfirm" : "suspendConfirm", {
+                  name: tenant.name,
+                })}
+                className="flex flex-wrap items-center gap-x-6 gap-y-3"
+              >
+                <Hidden values={{ tenantId }} />
+                <Link href="/admin/campagnes" className="font-semibold text-night underline">
+                  {t("campaignsSee")}
+                </Link>
+              </ActionForm>
+            </div>
             {sms.packs.length > 0 && (
               <div className="mt-4 border-t border-navy/10 pt-4 text-sm">
                 <p className="font-semibold">{t("smsPacks")}</p>
