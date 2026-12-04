@@ -115,6 +115,22 @@ export const DEFAULT_PLATFORM_SETTINGS = {
   sms_pack_price_cents: 900,
   /** Alerte à la gérante quand ce pourcentage du quota de SMS du mois est atteint (puis à 100 %). */
   sms_warning_percent: 80,
+  /**
+   * Campagnes e-mail : plafond technique par client et par mois (tous ses e-mails de campagne).
+   * Au-delà, la suite de l'envoi part au début du mois suivant (proposé à la gérante).
+   */
+  campaign_monthly_cap: 50_000,
+  /**
+   * Campagnes e-mail : plafond de toute la plateforme par jour (réputation de l'adresse
+   * d'envoi, limites de Brevo). Au-delà, les envois continuent le lendemain.
+   */
+  campaign_daily_cap: 30_000,
+  /** Forfait Brevo : e-mails compris par mois (0 : non renseigné, pas d'alerte). */
+  brevo_monthly_emails: 0,
+  /** Alerte aux administratrices quand les e-mails du mois atteignent ce pourcentage du forfait Brevo. */
+  brevo_warning_percent: 80,
+  /** Campagnes e-mail au plus par établissement et par jour (date d'envoi). */
+  campaign_max_per_day: 2,
   /** Délai de mise en ligne annoncé après une commande, en jours ouvrés. */
   go_live_delay_days: 5,
   /** Commission prélevée sur les acomptes, en pourcentage (0 = aucune). */
@@ -518,6 +534,8 @@ const GRID_BUSINESS = {
   setupAssistance: true,
   advancedCrm: true,
   marketingAutomation: true,
+  // Campagnes e-mail aux clientes qui acceptent les offres : réservées au Business.
+  emailCampaigns: true,
   loyalty: true,
   monthlySummary: true,
   advancedSeo: true,

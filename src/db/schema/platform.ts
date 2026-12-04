@@ -134,6 +134,8 @@ export type PlanFeatures = {
   dataExport?: boolean;
   advancedCrm?: boolean;
   marketingAutomation?: boolean;
+  /** Campagnes e-mail : écrire un e-mail et l'envoyer aux clientes qui acceptent les offres. */
+  emailCampaigns?: boolean;
   aiChatbot?: boolean;
   whatsappAssistant?: boolean;
   aiTexts?: boolean;

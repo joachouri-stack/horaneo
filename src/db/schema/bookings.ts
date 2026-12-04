@@ -319,6 +319,8 @@ export const usageCounters = pgTable(
     /** SMS pris sur les packs achetés, une fois le quota du mois épuisé. */
     smsFromPacks: integer().notNull().default(0),
     emailsSent: integer().notNull().default(0),
+    /** E-mails de campagne envoyés (plafond mensuel des campagnes). */
+    campaignEmailsSent: integer().notNull().default(0),
     ...timestamps(),
   },
   (t) => [

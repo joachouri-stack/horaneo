@@ -116,7 +116,15 @@ export const requireManager = cache(async (locale: Locale, tenantId: string) => 
 });
 
 /** Contexte d'une modification : qui agit, avec quels droits, pour quelle entreprise. */
-export type ManagerContext = { userId: string; role: ManagerRole; businessId: string; space: SpaceAccess };
+export type ManagerContext = {
+  userId: string;
+  role: ManagerRole;
+  businessId: string;
+  space: SpaceAccess;
+  /** Adresse et nom de la personne connectée (ex. « M'envoyer un test »). */
+  userEmail?: string;
+  userName?: string | null;
+};
 
 /** Pour les lectures dans une action : droits revérifiés, rôle du tenant, entreprise de la gérante. */
 export async function managerQuery<T>(
@@ -155,7 +163,15 @@ export async function managerMutation<T>(
   try {
     const data = await withTenant(
       tenantId,
-      (tx) => fn(tx, { userId: session.user.id, role, businessId, space }),
+      (tx) =>
+        fn(tx, {
+          userId: session.user.id,
+          role,
+          businessId,
+          space,
+          userEmail: session.user.email,
+          userName: session.user.name,
+        }),
       undefined,
       businessId,
     );

@@ -32,6 +32,7 @@ export function CustomerImport({ tenantId, listHref }: { tenantId: string; listH
   const [parsed, setParsed] = useState<Parsed | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
+  const [updateExisting, setUpdateExisting] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [report, setReport] = useState<ImportReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,12 +62,20 @@ export function CustomerImport({ tenantId, listHref }: { tenantId: string; listH
   const start = async () => {
     if (mapped.length === 0) return;
     setError(null);
-    const total: ImportReport = { created: 0, duplicates: 0, invalid: 0, problems: [], quotaReached: false };
+    const total: ImportReport = {
+      created: 0,
+      duplicates: 0,
+      updated: 0,
+      invalid: 0,
+      problems: [],
+      quotaReached: false,
+    };
     setProgress({ done: 0, total: mapped.length });
     for (let offset = 0; offset < mapped.length; offset += BATCH) {
       const result = await importCustomersAction(tenantId, {
         rows: mapped.slice(offset, offset + BATCH),
         consent,
+        updateExisting,
       });
       if (!result.ok || !result.data) {
         setError(tErrors(result.ok ? "invalid" : result.error));
@@ -75,6 +84,7 @@ export function CustomerImport({ tenantId, listHref }: { tenantId: string; listH
       const batch = result.data;
       total.created += batch.created;
       total.duplicates += batch.duplicates;
+      total.updated += batch.updated;
       total.invalid += batch.invalid;
       total.problems.push(...batch.problems);
       setProgress({ done: Math.min(offset + BATCH, mapped.length), total: mapped.length });
@@ -94,7 +104,10 @@ export function CustomerImport({ tenantId, listHref }: { tenantId: string; listH
         <h2 className="text-lg font-semibold text-night">{t("doneTitle")}</h2>
         <ul className="space-y-1 text-night">
           <li className="font-medium">{t("created", { count: report.created })}</li>
-          {report.duplicates > 0 && <li>{t("duplicates", { count: report.duplicates })}</li>}
+          {report.updated > 0 && <li>{t("updated", { count: report.updated })}</li>}
+          {report.duplicates - report.updated > 0 && (
+            <li>{t("duplicates", { count: report.duplicates - report.updated })}</li>
+          )}
           {report.invalid > 0 && <li>{t("invalid", { count: report.invalid })}</li>}
         </ul>
         {report.quotaReached && <p className={ui.error}>{t("quotaReached")}</p>}
@@ -219,6 +232,18 @@ export function CustomerImport({ tenantId, listHref }: { tenantId: string; listH
               <span>
                 <span className="font-medium text-night">{t("consent")}</span>
                 <span className="mt-0.5 block text-[0.9375rem] text-ink-soft">{t("consentHint")}</span>
+              </span>
+            </label>
+            <label className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                checked={updateExisting}
+                onChange={(event) => setUpdateExisting(event.target.checked)}
+                className="mt-1 size-5 shrink-0 accent-[var(--color-accent)]"
+              />
+              <span>
+                <span className="font-medium text-night">{t("updateExisting")}</span>
+                <span className="mt-0.5 block text-[0.9375rem] text-ink-soft">{t("updateExistingHint")}</span>
               </span>
             </label>
             {error && (

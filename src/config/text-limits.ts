@@ -11,4 +11,8 @@ export const TEXT_LIMITS = {
   customerNotes: 2000,
   testimonialText: 1500,
   managerNote: 2000,
+  /** Campagnes e-mail : objet, titre, texte. */
+  campaignSubject: 150,
+  campaignTitle: 120,
+  campaignBody: 5000,
 } as const;

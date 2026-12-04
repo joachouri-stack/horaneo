@@ -19,6 +19,10 @@ export type Email = {
   text: string;
   fromName?: string;
   replyTo?: string | null;
+  /** E-mail d'offres : désinscription en un clic (en-têtes List-Unsubscribe, RFC 8058). */
+  unsubscribeUrl?: string | null;
+  /** Étiquettes de suivi, renvoyées par Brevo avec les retours (erreur, plainte…). */
+  tags?: string[];
 };
 
 export const testOutbox: Email[] = [];
@@ -56,6 +60,13 @@ export async function sendEmail(email: Email): Promise<{ id: string | null }> {
       sender: { name: fromName, email: fromAddress },
       to: recipients.map((address) => ({ email: address })),
       replyTo: email.replyTo ? { email: email.replyTo } : undefined,
+      headers: email.unsubscribeUrl
+        ? {
+            "List-Unsubscribe": `<${email.unsubscribeUrl}>`,
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+          }
+        : undefined,
+      tags: email.tags?.length ? email.tags : undefined,
       subject: email.subject,
       htmlContent: email.html,
       textContent: email.text,

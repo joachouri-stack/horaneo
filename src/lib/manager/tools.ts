@@ -13,6 +13,7 @@ export type ToolKey =
   | "unavailability"
   | "loyalty"
   | "promotions"
+  | "campaigns"
   | "promo"
   | "giftCards"
   | "shop"
@@ -60,6 +61,8 @@ export const TOOL_GROUPS: { key: ToolGroupKey; items: Tool[] }[] = [
       // Fidélité et anniversaire des clientes (offert avec les codes promo).
       { key: "loyalty", href: "/plus/fidelite", area: "marketing", feature: ["loyalty", "promoCodes"] },
       { key: "promotions", href: "/plus/promotions", area: "marketing", feature: "promotions" },
+      // Campagnes e-mail : toujours visibles ; sans le pack qui les comprend, la page les présente.
+      { key: "campaigns", href: "/plus/campagnes", area: "marketing" },
       { key: "promo", href: "/plus/codes-promo", area: "marketing", feature: "promoCodes" },
       { key: "giftCards", href: "/plus/cartes-cadeaux", area: "marketing", feature: "giftCards" },
       // Boutique : produits en vente (solution Commerce).

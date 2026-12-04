@@ -4,6 +4,7 @@ import { DASH_ICONS, DashIcon, panel } from "@/components/manager/DashboardWidge
 import { initials } from "@/components/manager/DayTimeline";
 import { ui } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
+import { canAccess } from "@/modules/team/access";
 import { managerPage } from "@/lib/manager/page";
 import {
   CUSTOMER_SEGMENT_KEYS,
@@ -101,6 +102,15 @@ export default async function CustomersPage({
           <p className="mt-1 text-ink-soft">{t("subtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {/* Accord des clientes pour recevoir les offres : la gérante seulement. */}
+          {canAccess(page.space, "owner") && (
+            <Link
+              href={`${page.base}/clientes/accord-offres`}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"
+            >
+              {t("consentLink")}
+            </Link>
+          )}
           <Link
             href={`${page.base}/clientes/importer`}
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-hairline bg-white px-5 text-[0.95rem] font-medium text-night transition hover:border-accent-line"

@@ -1,4 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
+import { readOffersOptInToken, readUnsubscribeToken } from "@/modules/customers/unsubscribe";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withPlatform, withTenant } from "@/db/access";
 import type { Transaction } from "@/db/client";
@@ -192,6 +193,12 @@ describe.skipIf(!hasTestDatabase)("messages automatiques", () => {
       // « Ajouter à mon agenda » : fichier du site et Google Agenda.
       expect(confirmation.text).toContain(`http://${s.slug}.localhost:3000/rendez-vous/${token}/agenda`);
       expect(confirmation.text).toContain("https://calendar.google.com/calendar/render?action=TEMPLATE");
+      // Cliente sans accord pour les offres : une invitation discrète à les recevoir, signée.
+      const optIn = /Recevoir nos offres : (\S+)\/recevoir-nos-offres\?t=(\S+)/.exec(confirmation.text);
+      expect(optIn?.[1]).toBe(`http://${s.slug}.localhost:3000`);
+      expect(readOffersOptInToken(optIn![2])?.customerId).toBeTruthy();
+      // Un lien d'inscription ne sert pas à se désinscrire (et inversement).
+      expect(readUnsubscribeToken(optIn![2])).toBeNull();
       expect((await asTenant(s.id, (tx) => findByManageToken(tx, s.id, token!)))?.appointment.id).toBe(
         result.appointmentId,
       );
