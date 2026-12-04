@@ -15,6 +15,7 @@ import {
   plans,
   staffMembers,
   tenantDomains,
+  managerNotes,
   pushSubscriptions,
   businessSettings,
   businesses,
@@ -345,6 +346,60 @@ async function managerDevices(tx: Transaction, tenantId: string, row: MessageRow
     );
 }
 
+/**
+ * Rappel d'une note : notification sur les appareils de la seule personne qui l'a écrite,
+ * si elle fait toujours partie de l'entreprise. Rien si la note a été faite, supprimée ou
+ * déplacée à un autre jour entre-temps.
+ */
+async function renderNoteReminder(
+  tx: Transaction,
+  row: MessageRow,
+  tenant: TenantInfo,
+  options: RenderOptions,
+): Promise<Rendered> {
+  const data = row.data as { noteId?: string; userId?: string; date?: string };
+  if (!data.noteId || !data.userId) return { kind: "skip", reason: "no_note" };
+  const [note] = await tx
+    .select({ body: managerNotes.body, remindOn: managerNotes.remindOn, isDone: managerNotes.isDone })
+    .from(managerNotes)
+    .where(
+      and(
+        eq(managerNotes.tenantId, tenant.id),
+        eq(managerNotes.id, data.noteId),
+        eq(managerNotes.userId, data.userId),
+      ),
+    );
+  if (!note || note.isDone || note.remindOn !== data.date) return { kind: "skip", reason: "no_note" };
+  const devices = await tx
+    .selectDistinct({
+      id: pushSubscriptions.id,
+      endpoint: pushSubscriptions.endpoint,
+      p256dh: pushSubscriptions.p256dh,
+      auth: pushSubscriptions.auth,
+    })
+    .from(pushSubscriptions)
+    .innerJoin(memberships, eq(memberships.userId, pushSubscriptions.userId))
+    .where(
+      and(
+        eq(pushSubscriptions.userId, data.userId),
+        eq(memberships.tenantId, tenant.id),
+        row.businessId ? eq(memberships.businessId, row.businessId) : undefined,
+      ),
+    );
+  if (devices.length === 0) return { kind: "skip", reason: "no_device" };
+  const t = await getTranslator(resolveLocale(row.locale));
+  // Début de la note seulement : une notification reste courte sur l'écran verrouillé.
+  const text = note.body.length > 120 ? `${note.body.slice(0, 119).trimEnd()}…` : note.body;
+  return {
+    kind: "push",
+    devices,
+    title: tenant.name,
+    body: t("notifications.manager.note_reminder.body", { text }),
+    url: `${options.appUrl}/${resolveLocale(row.locale)}/espace/${tenant.id}/plus/notes`,
+    tag: row.id,
+  };
+}
+
 /** Appareils des administratrices qui ont activé les notifications. */
 async function adminDevices(tx: Transaction) {
   return tx
@@ -434,6 +489,7 @@ export async function renderMessage(
     return renderShopOrder(tx, row, template, tenant, options);
   if (template === "customer.birthday") return renderBirthday(tx, row, tenant, options);
   if (template === "customer.winback") return renderWinback(tx, row, tenant, options);
+  if (template === "manager.note_reminder") return renderNoteReminder(tx, row, tenant, options);
   if (template === "collaborator.invite") return renderCollaboratorInvite(tx, row, tenant, options);
   if (template === "signer.request" || template === "signer.completed")
     return renderSigner(tx, row, template, tenant, options);
