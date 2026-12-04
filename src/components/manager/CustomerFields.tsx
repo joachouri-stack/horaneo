@@ -16,8 +16,17 @@ type Customer = {
 /**
  * Champs d'une fiche cliente (création et modification).
  * `quick` : création rapide, prénom et téléphone d'abord, le reste replié sous « Plus d'infos ».
+ * `withNotes={false}` : sans la note (fiche cliente, où elle se modifie dans son propre encadré).
  */
-export async function CustomerFields({ customer, quick }: { customer?: Customer; quick?: boolean }) {
+export async function CustomerFields({
+  customer,
+  quick,
+  withNotes = true,
+}: {
+  customer?: Customer;
+  quick?: boolean;
+  withNotes?: boolean;
+}) {
   const t = await getTranslations("manager.manual");
   const tCustomers = await getTranslations("manager.customers");
   const locale = await getLocale();
@@ -59,16 +68,18 @@ export async function CustomerFields({ customer, quick }: { customer?: Customer;
         </div>
         <p className="mt-1 text-sm text-ink/70">{tCustomers("birthdayHint")}</p>
       </fieldset>
-      <div className="sm:col-span-2">
-        <TextArea
-          name="notes"
-          label={tCustomers("notes")}
-          hint={tCustomers("notesHint")}
-          defaultValue={customer?.notes}
-          maxLength={TEXT_LIMITS.customerNotes}
-          rows={3}
-        />
-      </div>
+      {withNotes && (
+        <div className="sm:col-span-2">
+          <TextArea
+            name="notes"
+            label={tCustomers("notes")}
+            hint={tCustomers("notesHint")}
+            defaultValue={customer?.notes}
+            maxLength={TEXT_LIMITS.customerNotes}
+            rows={3}
+          />
+        </div>
+      )}
     </>
   );
   if (quick)

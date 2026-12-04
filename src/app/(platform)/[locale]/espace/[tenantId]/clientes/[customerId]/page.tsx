@@ -63,6 +63,13 @@ const CHIP_TONE = {
   inactive: "bg-[#fdf3e2] text-[#8a5212]",
 } as const;
 
+const APPOINTMENT_EVENTS = new Set<string>([
+  "booked_online",
+  "booked_manual",
+  "attended",
+  "no_show",
+  "cancelled",
+]);
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Fiche client : identité et contact, chiffres, historique, fidélité, modification et suppression. */
@@ -80,7 +87,11 @@ export default async function CustomerPage({
   const card = await page.db((tx) => getCustomer(tx, page.tenantId, customerId, page.locale));
   if (!card) notFound();
   const loyalty = await page.db((tx) => loyaltyForManager(tx, page.tenantId, customerId));
-  const timeline = await page.db((tx) => customerTimeline(tx, page.tenantId, customerId));
+  // Suivi sous l'historique : messages envoyés et commandes (les rendez-vous, leurs réservations,
+  // venues et annulations sont déjà dans l'historique juste au-dessus).
+  const timeline = (await page.db((tx) => customerTimeline(tx, page.tenantId, customerId))).filter(
+    (event) => !APPOINTMENT_EVENTS.has(event.kind),
+  );
   const tLoyalty = await getTranslations("manager.loyalty");
   // Documents rattachés à la fiche : si le pack comprend la rubrique et que la personne y a accès.
   const showDocuments = Boolean(page.tenant.features.documents) && canAccess(page.space, "documents");
@@ -582,7 +593,7 @@ export default async function CustomerPage({
           <div className="mt-8">
             <ActionForm action={saveCustomerAction} submitLabel={tCommon("save")}>
               <Hidden values={{ tenantId: page.tenantId, id: customer.id }} />
-              <CustomerFields customer={customer} />
+              <CustomerFields customer={customer} withNotes={false} />
             </ActionForm>
           </div>
         </details>

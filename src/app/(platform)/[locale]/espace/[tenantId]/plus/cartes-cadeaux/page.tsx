@@ -14,7 +14,7 @@ import { redeemGiftCardAction, saveGiftCardSettingsAction } from "../../actions"
 
 const FILTERS = ["all", "active", "used", "expired"] as const;
 
-/** Cartes cadeaux : encaisser une carte sur place, liste des cartes, réglages. */
+/** Cartes cadeaux : utiliser une carte sur place, liste des cartes, réglages. */
 export default async function GiftCardsPage({
   params,
   searchParams,
@@ -49,9 +49,12 @@ export default async function GiftCardsPage({
   const visible = data.cards.filter((card) => filter === "all" || card.state === (filter as GiftCardState));
   const settings = data.settings;
 
-  // Cartes pas encore proposées sur le site : les réglages d'abord (rien à encaisser pour l'instant).
-  const settingsFirst = available && !settings.giftCardsEnabled;
-  const settingsSection = available && (
+  // Pas de vente possible tant que le paiement en ligne n'est pas prêt : on
+  // n'affiche pas un interrupteur trompeur (sauf pour couper une vente déjà ouverte).
+  const canSell = available && (payment === "active" || settings.giftCardsEnabled);
+  // Cartes pas encore proposées sur le site : les réglages d'abord (rien à utiliser pour l'instant).
+  const settingsFirst = canSell && !settings.giftCardsEnabled;
+  const settingsSection = canSell && (
     <Section title={t("settingsTitle")} collapsible={!settingsFirst} open={settingsFirst}>
       <ActionForm action={saveGiftCardSettingsAction} submitLabel={tCommon("save")} className="space-y-4">
         <Hidden values={{ tenantId: page.tenantId }} />
@@ -111,7 +114,7 @@ export default async function GiftCardsPage({
 
       {settingsFirst && settingsSection}
 
-      {/* Encaisser une carte au salon : un bouton, le formulaire s'ouvre au toucher. */}
+      {/* Utiliser une carte sur place : un bouton, le formulaire s'ouvre au toucher. */}
       <details className={`${ui.card} group`}>
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
           <span className="text-lg font-semibold text-night">{t("redeemTitle")}</span>
