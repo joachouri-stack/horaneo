@@ -897,6 +897,13 @@
       "when": 1796354746905,
       "tag": "0127_campaign_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1796370989626,
+      "tag": "0128_private_business_isolation",
+      "breakpoints": true
     }
   ]
 }
