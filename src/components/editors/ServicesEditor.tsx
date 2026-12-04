@@ -115,7 +115,7 @@ export async function ServicesEditor({
             )}
             <ul className="space-y-2">
               {group.items.map((service, serviceIndex) => (
-                <li key={service.id} className="flex items-start gap-1">
+                <li key={service.id} className="flex items-start gap-2">
                   <details
                     name="prestation"
                     className="group min-w-0 flex-1 rounded-xl border border-navy/10 bg-white open:border-accent-line"
@@ -199,7 +199,7 @@ export async function ServicesEditor({
         <div className="mt-4 space-y-4">
           <ul className="space-y-2">
             {categories.map((category, categoryIndex) => (
-              <li key={category.id} className="flex items-start gap-1">
+              <li key={category.id} className="flex items-start gap-2">
                 <details
                   name="categorie"
                   className="group/cat min-w-0 flex-1 rounded-xl border border-navy/10 open:border-accent-line"

@@ -3,12 +3,13 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import type { ActionResult } from "@/lib/admin/mutation";
+import { ORDER_BUTTON, OrderIcon } from "@/components/ui/order";
 
 type Action = (previous: ActionResult<unknown> | null, data: FormData) => Promise<ActionResult<unknown>>;
 
 /**
- * Flèches « monter » / « descendre » d'un élément d'une liste : deux petits boutons
- * à côté de la ligne, plutôt que des liens texte. Un message s'affiche seulement en cas d'erreur.
+ * Flèches « monter » / « descendre » d'un élément d'une liste : deux boutons côte à côte
+ * à droite de la ligne (même style partout, voir ui/order), plutôt que des liens texte. Un message s'affiche seulement en cas d'erreur.
  */
 export function MoveButtons({
   action,
@@ -33,24 +34,13 @@ export function MoveButtons({
       disabled={!enabled || pending}
       aria-label={direction === "up" ? labels.up : labels.down}
       title={direction === "up" ? labels.up : labels.down}
-      className="flex size-10 items-center justify-center rounded-lg text-ink/70 transition hover:bg-navy/5 hover:text-night disabled:invisible"
+      className={ORDER_BUTTON}
     >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d={direction === "up" ? "M12 19V5M6 11l6-6 6 6" : "M12 5v14M6 13l6 6 6-6"} />
-      </svg>
+      <OrderIcon direction={direction} />
     </button>
   );
   return (
-    <form action={formAction} className="flex shrink-0 flex-col">
+    <form action={formAction} className="flex shrink-0 items-center gap-1.5 pt-3">
       {Object.entries(values).map(([key, value]) =>
         value === undefined ? null : <input key={key} type="hidden" name={key} value={value} />,
       )}
