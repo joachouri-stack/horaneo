@@ -180,7 +180,9 @@ export function BookingFlow(props: Props) {
     beneficiaryName: "",
     birthDay: "",
     birthMonth: "",
-    marketingConsent: false,
+    // Offres de l'établissement proposées par défaut (ses propres prestations) : la case se
+    // décoche ici, et chaque e-mail permet de se désinscrire en un clic.
+    marketingConsent: true,
     website: "",
   });
   const headingRef = useRef<HTMLHeadingElement>(null);
