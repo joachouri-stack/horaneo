@@ -44,6 +44,7 @@ export type AppErrorCode =
   | "campaign_date_far"
   | "campaign_not_draft"
   | "campaign_already_started"
+  | "campaign_over_cap"
   | "quota_reached"
   | "last_free_plan"
   | "twin_rule"

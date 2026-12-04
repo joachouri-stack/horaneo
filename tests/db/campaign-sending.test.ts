@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withPlatform, withTenant } from "@/db/access";
 import * as s from "@/db/schema";
@@ -10,6 +10,7 @@ import {
   runCampaigns,
   scheduleCampaign,
 } from "@/modules/campaigns/sending";
+import { campaignSendPlan } from "@/modules/campaigns/quota";
 import { anonymizeCustomer } from "@/modules/customers/customers";
 import { createFakeSenders } from "../setup/fake-senders";
 import { createTenantWithData } from "../setup/fixtures";
@@ -243,5 +244,106 @@ describe.skipIf(!hasTestDatabase)("envoi des campagnes e-mail", () => {
     const erased = (await recipientsOf(campaign.id)).find((row) => row.firstName === null);
     expect(erased?.email.startsWith("anonyme-")).toBe(true);
     expect(erased?.customerId).toBeNull();
+  });
+
+  /** Réglages des plafonds le temps d'un test (remis par défaut ensuite). */
+  async function withSettings(values: Record<string, number>, fn: () => Promise<void>) {
+    await owner
+      .insert(s.platformSettings)
+      .values(Object.entries(values).map(([key, value]) => ({ key, value })))
+      .onConflictDoNothing();
+    for (const [key, value] of Object.entries(values)) {
+      await owner.update(s.platformSettings).set({ value }).where(eq(s.platformSettings.key, key));
+    }
+    try {
+      await fn();
+    } finally {
+      await owner.delete(s.platformSettings).where(inArray(s.platformSettings.key, Object.keys(values)));
+    }
+  }
+
+  it("plafond mensuel : étalement accepté, la suite part le mois suivant, compteur et alerte Brevo", async () => {
+    // Mois à part : les autres tests n'y envoient rien.
+    const day = new Date("2027-02-10T10:00:00Z");
+    await withSettings(
+      { campaign_monthly_cap: 2, brevo_monthly_emails: 2, brevo_warning_percent: 80 },
+      async () => {
+        const { tenant, user, asTenant, campaign } = await setup("quota-month");
+        const plan = await asTenant((tx) => campaignSendPlan(tx, tenant.id, 3, true, day));
+        expect(plan).toMatchObject({
+          thisMonth: 2,
+          nextMonth: 1,
+          needsSpread: true,
+          nextPeriodStart: "2027-03-01",
+        });
+        const schedule = (spread: boolean) =>
+          asTenant((tx) =>
+            scheduleCampaign(tx, tenant.id, campaign.id, { when: "now", expected: 3, spread }, user.id, day),
+          );
+        await expect(schedule(false)).rejects.toMatchObject({ code: "campaign_over_cap" });
+        await schedule(true);
+
+        const fake = createFakeSenders();
+        expect(await runCampaigns(platform, fake.senders, options(day))).toMatchObject({
+          sent: 2,
+          finished: 0,
+        });
+        // Plafond atteint : rien de plus ce mois-ci.
+        expect(await runCampaigns(platform, fake.senders, options(day))).toMatchObject({ sent: 0 });
+        const [counter] = await owner
+          .select()
+          .from(s.usageCounters)
+          .where(and(eq(s.usageCounters.tenantId, tenant.id), eq(s.usageCounters.period, "2027-02")));
+        expect(counter.campaignEmailsSent).toBe(2);
+        // Forfait Brevo presque épuisé : une seule alerte pour le mois.
+        const alerts = await owner
+          .select()
+          .from(s.messageLog)
+          .where(eq(s.messageLog.dedupeKey, "admin.email_quota:2027-02"));
+        expect(alerts).toHaveLength(1);
+
+        const next = new Date("2027-03-01T10:00:00Z");
+        expect(await runCampaigns(platform, fake.senders, options(next))).toMatchObject({
+          sent: 1,
+          finished: 1,
+        });
+        expect(fake.emails).toHaveLength(3);
+      },
+    );
+  });
+
+  it("plafond quotidien de la plateforme : l'envoi continue les jours suivants", async () => {
+    const day = new Date("2027-05-05T10:00:00Z");
+    await withSettings({ campaign_daily_cap: 1 }, async () => {
+      const { tenant, user, asTenant, campaign } = await setup("quota-day");
+      const plan = await asTenant((tx) => campaignSendPlan(tx, tenant.id, 3, true, day));
+      expect(plan).toMatchObject({ thisMonth: 3, nextMonth: 0, days: 3, needsSpread: true });
+      await expect(
+        asTenant((tx) =>
+          scheduleCampaign(tx, tenant.id, campaign.id, { when: "now", expected: 3 }, user.id, day),
+        ),
+      ).rejects.toMatchObject({ code: "campaign_over_cap" });
+      await asTenant((tx) =>
+        scheduleCampaign(
+          tx,
+          tenant.id,
+          campaign.id,
+          { when: "now", expected: 3, spread: true },
+          user.id,
+          day,
+        ),
+      );
+      const fake = createFakeSenders();
+      expect(await runCampaigns(platform, fake.senders, options(day))).toMatchObject({ sent: 1 });
+      expect(await runCampaigns(platform, fake.senders, options(day))).toMatchObject({ sent: 0 });
+      const tomorrow = new Date("2027-05-06T10:00:00Z");
+      expect(await runCampaigns(platform, fake.senders, options(tomorrow))).toMatchObject({ sent: 1 });
+      expect(
+        await runCampaigns(platform, fake.senders, options(new Date("2027-05-07T10:00:00Z"))),
+      ).toMatchObject({
+        sent: 1,
+        finished: 1,
+      });
+    });
   });
 });

@@ -20,6 +20,13 @@ import { prepareCampaignEmail, type RenderOptions } from "@/modules/messages/ren
 import type { MessageSenders } from "@/modules/messages/senders";
 import { getTenantPlan } from "@/modules/quotas";
 import { assertCampaignsIncluded, getCampaign } from "./campaigns";
+import {
+  campaignSendPlan,
+  countCampaignEmails,
+  platformDailyAllowance,
+  queueEmailQuotaAlert,
+  tenantAllowance,
+} from "./quota";
 import { countRecipients, listRecipients } from "./recipients";
 
 /**
@@ -48,6 +55,8 @@ export const scheduleCampaignInput = z.object({
     .or(z.literal("")),
   /** Nombre affiché à la gérante au moment de confirmer. */
   expected: z.coerce.number().int().min(0),
+  /** La gérante accepte que l'envoi soit étalé (plafond du mois ou de la journée dépassé). */
+  spread: z.boolean().default(false),
 });
 
 /** Confirme l'envoi d'un brouillon : tout de suite (prochain passage de la tâche) ou programmé. */
@@ -83,6 +92,9 @@ export async function scheduleCampaign(
   if (count === 0) throw new AppError("campaign_no_recipients");
   // Le nombre a changé depuis l'affichage (désinscription, nouvelle cliente) : on le redit.
   if (count !== input.expected) throw new AppError("campaign_count_changed");
+  // Plus que le plafond du mois ou de la journée : envoi étalé, seulement si la gérante l'accepte.
+  const plan = await campaignSendPlan(tx, tenantId, count, input.when === "now", now);
+  if (plan.needsSpread && !input.spread) throw new AppError("campaign_over_cap");
 
   const [updated] = await tx
     .update(campaigns)
@@ -90,7 +102,7 @@ export async function scheduleCampaign(
     .where(and(eq(campaigns.tenantId, tenantId), eq(campaigns.id, campaignId), eq(campaigns.status, "draft")))
     .returning();
   if (!updated) throw new AppError("campaign_not_draft");
-  return { count, sendAt };
+  return { count, sendAt, plan };
 }
 
 /**
@@ -189,13 +201,12 @@ async function startDueCampaigns(tx: Transaction, now: Date) {
 }
 
 /** Réserve un lot d'adresses à envoyer (jamais deux fois la même, même avec deux tâches). */
-async function claimRecipients(tx: Transaction, limit: number, now: Date) {
+async function claimRecipients(tx: Transaction, campaignId: string, limit: number, now: Date) {
   const ids = await tx
     .select({ id: campaignRecipients.id })
     .from(campaignRecipients)
-    .innerJoin(campaigns, eq(campaigns.id, campaignRecipients.campaignId))
-    .where(and(eq(campaignRecipients.status, "pending"), eq(campaigns.status, "sending")))
-    .orderBy(asc(campaigns.startedAt), asc(campaignRecipients.id))
+    .where(and(eq(campaignRecipients.campaignId, campaignId), eq(campaignRecipients.status, "pending")))
+    .orderBy(asc(campaignRecipients.id))
     .limit(limit)
     .for("update", { of: campaignRecipients, skipLocked: true });
   if (ids.length === 0) return [];
@@ -350,27 +361,57 @@ export async function runCampaigns(
   const interrupted = await platform((tx) => failStaleClaims(tx, now));
   const started = await platform((tx) => startDueCampaigns(tx, now));
   const result = { interrupted, started, sent: 0, skipped: 0, failed: 0, retried: 0, finished: 0 };
-  let budget = perTick;
-  while (budget > 0) {
-    const claimed = await platform((tx) => claimRecipients(tx, Math.min(batch, budget), now));
-    if (claimed.length === 0) break;
-    budget -= claimed.length;
-    const groups = new Map<string, Claimed[]>();
-    for (const row of claimed) groups.set(row.campaignId, [...(groups.get(row.campaignId) ?? []), row]);
-    for (const [campaignId, group] of groups) {
-      const outcomes = await sendGroup(platform, senders, options, campaignId, group);
-      await platform((tx) => saveOutcomes(tx, outcomes, now));
+  // Plafond de la plateforme pour la journée : au-delà, la suite part le lendemain.
+  const daily = await platform((tx) => platformDailyAllowance(tx, now));
+  let budget = Math.min(perTick, daily.remaining);
+  // Campagnes en cours, les plus anciennes d'abord.
+  const active = await platform((tx) =>
+    tx
+      .select({ id: campaigns.id, tenantId: campaigns.tenantId })
+      .from(campaigns)
+      .where(eq(campaigns.status, "sending"))
+      .orderBy(asc(campaigns.startedAt), asc(campaigns.id)),
+  );
+  // Plafond du mois de chaque client : au-delà, la suite part le mois suivant.
+  const remaining = new Map<string, number>();
+  let transient = false;
+  for (const campaign of active) {
+    if (budget <= 0 || transient) break;
+    if (!remaining.has(campaign.tenantId))
+      remaining.set(
+        campaign.tenantId,
+        (await platform((tx) => tenantAllowance(tx, campaign.tenantId, now))).remainingToSend,
+      );
+    while (budget > 0) {
+      const allowance = remaining.get(campaign.tenantId) ?? 0;
+      const size = Math.min(batch, budget, allowance);
+      if (size <= 0) break;
+      const claimed = await platform((tx) => claimRecipients(tx, campaign.id, size, now));
+      if (claimed.length === 0) break;
+      budget -= claimed.length;
+      const outcomes = await sendGroup(platform, senders, options, campaign.id, claimed);
+      const sent = outcomes.filter((outcome) => outcome.status === "sent").length;
+      await platform(async (tx) => {
+        await saveOutcomes(tx, outcomes, now);
+        await countCampaignEmails(tx, new Map([[campaign.tenantId, sent]]), now);
+      });
+      remaining.set(campaign.tenantId, allowance - sent);
       for (const outcome of outcomes) {
         if (outcome.status === "sent") result.sent += 1;
         else if (outcome.status === "skipped") result.skipped += 1;
         else if (outcome.status === "failed") result.failed += 1;
         else result.retried += 1;
       }
+      // Erreur passagère : l'adresse est réessayée au passage suivant, pas dans celui-ci.
+      if (result.retried > 0) {
+        transient = true;
+        break;
+      }
     }
-    // Erreur passagère : l'adresse est réessayée au passage suivant, pas dans celui-ci.
-    if (result.retried > 0) break;
   }
   result.finished = await platform((tx) => finishCampaigns(tx, now));
+  // Forfait Brevo presque épuisé : alerte aux administratrices (une fois par mois).
+  await platform((tx) => queueEmailQuotaAlert(tx, now));
   return result;
 }
 

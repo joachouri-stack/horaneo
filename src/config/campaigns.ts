@@ -21,6 +21,8 @@ export const CAMPAIGN_SENDING = {
    * marquée en échec plutôt que renvoyée, pour ne jamais envoyer deux fois le même e-mail.
    */
   staleClaimMinutes: 30,
+  /** Fuseau du « jour » du plafond quotidien de la plateforme. */
+  dayTimezone: "Europe/Paris",
   /** Programmation au plus tard, en jours. */
   maxScheduleDays: 90,
 } as const;

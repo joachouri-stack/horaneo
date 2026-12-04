@@ -1,10 +1,23 @@
 "use client";
 
+import { dateFormatter } from "@/lib/format";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { ui } from "@/components/ui/styles";
 import { scheduleCampaignAction } from "@/app/(platform)/[locale]/espace/[tenantId]/actions";
+
+/** Comment partira la campagne (plafond du mois du client, plafond de la journée). */
+export type SendPlan = {
+  thisMonth: number;
+  nextMonth: number;
+  days: number;
+  cap: number;
+  remaining: number;
+  /** Premier jour du mois suivant (AAAA-MM-JJ). */
+  nextPeriodStart: string;
+  needsSpread: boolean;
+};
 
 /**
  * Envoi d'un brouillon : tout de suite ou à une date choisie, après la confirmation
@@ -15,10 +28,13 @@ export function CampaignSend({
   campaignId,
   count,
   today,
+  plans,
 }: {
   tenantId: string;
   campaignId: string;
   count: number;
+  /** Étalement éventuel : envoi tout de suite, ou programmé. */
+  plans: { now: SendPlan; later: SendPlan };
   /** Date du jour chez l'établissement (AAAA-MM-JJ). */
   today: string;
 }) {
@@ -28,13 +44,16 @@ export function CampaignSend({
   const [date, setDate] = useState(today);
   const [time, setTime] = useState("10:00");
   const day = date
-    ? new Intl.DateTimeFormat(locale, {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        timeZone: "UTC",
-      }).format(new Date(`${date}T12:00:00Z`))
+    ? dateFormatter(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })(
+        new Date(`${date}T12:00:00Z`),
+      )
     : "";
+  const plan = plans[when];
+  const number = new Intl.NumberFormat(locale);
+  // « 1er janvier » : le mois suivant commence toujours le premier.
+  const nextStart = dateFormatter(locale, { day: "numeric", month: "long", timeZone: "UTC" })(
+    new Date(`${plan.nextPeriodStart}T12:00:00Z`),
+  );
   const choice =
     "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-hairline px-4 py-2 transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft/40";
 
@@ -99,6 +118,33 @@ export function CampaignSend({
               className={ui.input}
             />
           </div>
+        </div>
+      )}
+      {plan.needsSpread && (
+        <div className="space-y-3 rounded-xl bg-[#fdf3e2] p-4 text-[#6b3f0c]">
+          {plan.nextMonth > 0 && (
+            <p>
+              {t("overMonth", {
+                cap: number.format(plan.cap),
+                remaining: number.format(plan.remaining),
+                thisMonth: plan.thisMonth,
+                nextMonth: plan.nextMonth,
+                date: nextStart,
+              })}
+            </p>
+          )}
+          {plan.days > 1 && <p>{t("overDay", { days: plan.days })}</p>}
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              name="spread"
+              value="yes"
+              required
+              data-error-label={t("spreadShort")}
+              className="mt-0.5 h-6 w-6 shrink-0 accent-navy"
+            />
+            <span className="font-medium">{t("spread")}</span>
+          </label>
         </div>
       )}
       <p className="text-sm text-ink-soft">{t("hint")}</p>

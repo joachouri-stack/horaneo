@@ -631,6 +631,7 @@ export async function scheduleCampaignAction(_previous: Previous, data: FormData
         date: String(data.get("date") ?? ""),
         time: String(data.get("time") ?? ""),
         expected: String(data.get("expected") ?? ""),
+        spread: data.get("spread") === "yes",
       },
       userId,
     ),

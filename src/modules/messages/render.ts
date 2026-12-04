@@ -416,6 +416,7 @@ export async function renderMessage(
   if (template === "admin.callback_request") return renderCallback(tx, row, options);
   if (template === "admin.setup_submitted") return renderSetupSubmitted(tx, row, options);
   if (template === "admin.disk_alert") return renderDiskAlert(tx, row, options);
+  if (template === "admin.email_quota") return renderEmailQuota(tx, row, options);
   if (template.startsWith("account.") || template.startsWith("admin."))
     return renderAccount(tx, row, template, options);
   if (!row.tenantId) return { kind: "skip", reason: "no_tenant" };
@@ -2170,6 +2171,42 @@ async function renderDiskAlert(tx: Transaction, row: MessageRow, options: Render
     kind: "email",
     to: admins.map((admin) => admin.email),
     subject: t("notifications.admin.disk_alert.subject", values),
+    html,
+    text,
+    fromName: options.productName,
+    replyTo: null,
+  };
+}
+
+// ─── Forfait Brevo presque épuisé (à l'administratrice) ───────────────────────
+
+async function renderEmailQuota(tx: Transaction, row: MessageRow, options: RenderOptions): Promise<Rendered> {
+  const admins = await tx.select({ email: users.email }).from(users).where(eq(users.isPlatformAdmin, true));
+  if (admins.length === 0) return { kind: "skip", reason: "no_admin" };
+  const data = row.data as { total?: number; plan?: number; percent?: number; campaigns?: number };
+  const locale = resolveLocale("fr");
+  const t = await getTranslator(locale);
+  const number = new Intl.NumberFormat(locale);
+  const values = {
+    percent: data.percent ?? 0,
+    total: number.format(data.total ?? 0),
+    plan: number.format(data.plan ?? 0),
+    campaigns: number.format(data.campaigns ?? 0),
+  };
+  const { html, text } = renderEmail({
+    locale,
+    brandName: options.productName,
+    title: t("notifications.admin.email_quota.title"),
+    paragraphs: [
+      t("notifications.admin.email_quota.intro", values),
+      t("notifications.admin.email_quota.action"),
+    ],
+    footer: [options.productName],
+  });
+  return {
+    kind: "email",
+    to: admins.map((admin) => admin.email),
+    subject: t("notifications.admin.email_quota.subject", values),
     html,
     text,
     fromName: options.productName,

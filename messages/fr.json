@@ -1999,7 +1999,9 @@
           "confirm": "Offrir ces mois à « {name} » ? Le crédit est appliqué tout de suite sur son compte Stripe.",
           "done": "Mois offerts : le crédit apparaît sur son compte Stripe et sera déduit de ses prochaines factures.",
           "needsSubscription": "Possible une fois que le client s'est abonné par carte (essai compris)."
-        }
+        },
+        "emailsSent": "E-mails envoyés ce mois-ci (messages automatiques)",
+        "campaignEmails": "E-mails de campagne ce mois-ci"
       },
       "identity": {
         "title": "Coordonnées",
@@ -2800,7 +2802,18 @@
         "paying": "Il a un abonnement payant en cours.",
         "effects": "Sur le site de démonstration, ses clientes ne reçoivent aucun SMS, la gérante n'est pas prévenue des réservations, le paiement en ligne est coupé, et les réservations sont effacées au bout d'un jour. Choisissez un site qui ne sert qu'à la démonstration, ou « Aucun ».",
         "fix": "Changer le site de démonstration"
-      }
+      },
+      "campaigns": "Campagnes e-mail",
+      "campaign_monthly_cap": "E-mails de campagne par client et par mois",
+      "campaignMonthlyHint": "Au-delà, la gérante accepte que la suite parte le mois suivant.",
+      "campaign_daily_cap": "E-mails de campagne par jour (toute la plateforme)",
+      "campaignDailyHint": "Au-delà, l'envoi continue le lendemain, pour protéger la réputation des envois.",
+      "brevo_monthly_emails": "E-mails compris dans le forfait Brevo (par mois)",
+      "brevoPlanHint": "0 = non renseigné : pas d'alerte.",
+      "brevo_warning_percent": "Alerte Brevo à partir de (% du forfait utilisé)",
+      "brevoWarningHint": "Les administratrices reçoivent un e-mail et une notification, une fois par mois.",
+      "emailUsage": "Ce mois-ci : {total, number} e-mails envoyés ({messages, number} messages automatiques, {campaigns, number} e-mails de campagne).",
+      "emailUsagePlan": "{percent} % du forfait de {plan, number} e-mails."
     },
     "billing": {
       "title": "Paiements des abonnements",
@@ -3139,7 +3152,8 @@
     "campaign_date_past": "Choisissez une date et une heure à venir.",
     "campaign_date_far": "L'envoi ne peut pas être programmé aussi loin.",
     "campaign_not_draft": "Cette campagne n'est plus un brouillon : elle ne peut pas être envoyée à nouveau. Dupliquez-la pour repartir de son contenu.",
-    "campaign_already_started": "L'envoi a déjà commencé : une campagne partie ne peut plus être annulée."
+    "campaign_already_started": "L'envoi a déjà commencé : une campagne partie ne peut plus être annulée.",
+    "campaign_over_cap": "Cette campagne dépasse ce qui peut partir d'un coup : cochez « J'accepte que l'envoi soit étalé » pour la confirmer."
   },
   "status": {
     "draft": "En création",
@@ -6618,9 +6632,16 @@
           "complained": "Signalés comme indésirables",
           "unsubscribed": "Désinscriptions"
         },
-        "startingSoon": "{count, plural, one {Envoi à # cliente : il commence dans quelques minutes.} other {Envoi à # clientes : il commence dans quelques minutes.}}"
+        "startingSoon": "{count, plural, one {Envoi à # cliente : il commence dans quelques minutes.} other {Envoi à # clientes : il commence dans quelques minutes.}}",
+        "overMonth": "Votre établissement peut envoyer {cap} e-mails de campagne par mois ; il en reste {remaining} ce mois-ci. {thisMonth, plural, =0 {Rien ne peut partir ce mois-ci :} one {# e-mail partira ce mois-ci,} other {# e-mails partiront ce mois-ci,}} {nextMonth, plural, one {le dernier à partir du {date}.} other {les # autres à partir du {date}.}}",
+        "overDay": "Pour protéger la réputation des envois, un nombre limité d'e-mails part chaque jour : cette campagne partira sur environ {days} jours.",
+        "spread": "J'accepte que l'envoi soit étalé.",
+        "spreadShort": "Accepter l'envoi étalé",
+        "waitingMonth": "Plafond du mois atteint : la suite part à partir du {date}.",
+        "waitingDay": "Nombre d'e-mails du jour atteint : la suite part demain."
       },
-      "readOnlyScheduled": "Annulez l'envoi pour modifier la campagne."
+      "readOnlyScheduled": "Annulez l'envoi pour modifier la campagne.",
+      "monthUsage": "E-mails de campagne ce mois-ci : {used} sur {cap}."
     }
   },
   "notifications": {
@@ -6978,6 +6999,12 @@
         "title": "Nouveau questionnaire de mise en route",
         "intro": "{name} a rempli son questionnaire : vous pouvez commencer la création de son site.",
         "open": "Ouvrir la fiche du client"
+      },
+      "email_quota": {
+        "subject": "Forfait Brevo utilisé à {percent} %",
+        "title": "Le forfait d'e-mails Brevo est presque épuisé",
+        "intro": "{total} e-mails ont été envoyés ce mois-ci, sur les {plan} du forfait Brevo ({percent} %), dont {campaigns} e-mails de campagne.",
+        "action": "À faire : passer à un forfait Brevo supérieur avant qu'il soit épuisé, ou baisser le plafond des campagnes dans l'admin (Réglages, Messages). Pensez à mettre à jour la taille du forfait dans l'admin."
       }
     },
     "giftCard": {

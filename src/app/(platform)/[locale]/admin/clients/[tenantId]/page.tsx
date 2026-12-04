@@ -1,3 +1,4 @@
+import { getPlatformSetting } from "@/modules/settings";
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, Section, SelectField, TextField } from "@/components/admin/fields";
@@ -84,6 +85,8 @@ export default async function TenantOverviewPage({
   // Pays et devise en toutes lettres plutôt qu'en codes (FR, EUR).
   const regionName = new Intl.DisplayNames(locale, { type: "region" });
   const currencyName = new Intl.DisplayNames(locale, { type: "currency" });
+  // Plafond des campagnes e-mail par client (réglages de la plateforme).
+  const campaignCap = Number(await adminQuery((tx) => getPlatformSetting(tx, "campaign_monthly_cap")));
   const usageLine = (used: number, limit: number | null | undefined) =>
     t("usageOf", { used, limit: limit === null || limit === undefined ? t("unlimited") : limit });
   const statusActions = (
@@ -405,6 +408,8 @@ export default async function TenantOverviewPage({
                 { label: t("smsQuota"), value: usageLine(sms.usage?.used ?? 0, limits.smsPerMonth) },
                 { label: t("smsFromPacks"), value: String(sms.usage?.fromPacks ?? 0) },
                 { label: t("smsPacksRemaining"), value: String(sms.usage?.packsRemaining ?? 0) },
+                { label: t("emailsSent"), value: String(usage?.emailsSent ?? 0) },
+                { label: t("campaignEmails"), value: usageLine(usage?.campaignEmailsSent ?? 0, campaignCap) },
               ].map((item) => (
                 <div key={item.label}>
                   <dt className="text-sm text-ink/70">{item.label}</dt>

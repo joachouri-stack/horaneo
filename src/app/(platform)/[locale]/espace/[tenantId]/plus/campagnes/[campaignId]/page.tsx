@@ -7,11 +7,13 @@ import { CampaignPreview } from "@/components/manager/campaigns/CampaignPreview"
 import { CampaignSend } from "@/components/manager/campaigns/CampaignSend";
 import { panel } from "@/components/manager/DashboardWidgets";
 import { draftOf, editorChoices, previewCampaign, recipientsPreview } from "@/lib/manager/campaigns";
+import { dateFormatter } from "@/lib/format";
 import { Link } from "@/i18n/navigation";
 import { canAccess } from "@/modules/team/access";
 import { managerPage } from "@/lib/manager/page";
 import { utcToLocal } from "@/modules/booking/time";
 import { getCampaign } from "@/modules/campaigns/campaigns";
+import { campaignSendPlan, platformDailyAllowance, tenantAllowance } from "@/modules/campaigns/quota";
 import { campaignProgress } from "@/modules/campaigns/sending";
 import { cancelCampaignAction, deleteCampaignAction, sendCampaignTestAction } from "../../../actions";
 
@@ -35,21 +37,38 @@ export default async function CampaignPage({
   if (!campaign) notFound();
   const sampleName = page.session.user.name?.trim().split(/\s+/)[0] || tPreview("sampleName");
   const draft = campaign.status === "draft";
-  // L'une après l'autre : elles partagent la connexion de la transaction.
-  const { choices, preview, recipients, progress } = await page.db(async (tx) => ({
-    choices: await editorChoices(
-      tx,
-      page.tenantId,
-      page.businessId,
-      page.locale,
-      page.tenant.timezone,
-      Boolean(page.tenant.features.giftCards),
-    ),
-    preview: await previewCampaign(tx, page.tenantId, campaign, sampleName),
-    recipients: draft ? await recipientsPreview(tx, campaign) : null,
-    progress: draft ? null : await campaignProgress(tx, page.tenantId, campaign.id),
-  }));
   const now = new Date();
+  // L'une après l'autre : elles partagent la connexion de la transaction.
+  const { choices, preview, recipients, progress, plans, waiting } = await page.db(async (tx) => {
+    const recipients = draft ? await recipientsPreview(tx, campaign) : null;
+    return {
+      choices: await editorChoices(
+        tx,
+        page.tenantId,
+        page.businessId,
+        page.locale,
+        page.tenant.timezone,
+        Boolean(page.tenant.features.giftCards),
+      ),
+      preview: await previewCampaign(tx, page.tenantId, campaign, sampleName),
+      recipients,
+      progress: draft ? null : await campaignProgress(tx, page.tenantId, campaign.id),
+      // Plafonds : la gérante voit avant d'envoyer si la campagne devra être étalée.
+      plans: recipients
+        ? {
+            now: await campaignSendPlan(tx, page.tenantId, recipients.count, true, now),
+            later: await campaignSendPlan(tx, page.tenantId, recipients.count, false, now),
+          }
+        : null,
+      waiting:
+        campaign.status === "sending"
+          ? {
+              tenant: await tenantAllowance(tx, page.tenantId, now),
+              daily: await platformDailyAllowance(tx, now),
+            }
+          : null,
+    };
+  });
   const today = utcToLocal(now, page.tenant.timezone).date;
 
   return (
@@ -114,6 +133,22 @@ export default async function CampaignPage({
                   />
                 </div>
                 <p className="text-sm text-ink-soft">{tSend("sendingHint")}</p>
+                {waiting && waiting.tenant.remainingToSend === 0 ? (
+                  <p className="rounded-xl bg-mist-50 px-3 py-2 text-sm text-night">
+                    {tSend("waitingMonth", {
+                      date: dateFormatter(page.locale, { day: "numeric", month: "long", timeZone: "UTC" })(
+                        new Date(`${waiting.tenant.nextPeriodStart}T12:00:00Z`),
+                      ),
+                    })}
+                  </p>
+                ) : (
+                  waiting &&
+                  waiting.daily.remaining === 0 && (
+                    <p className="rounded-xl bg-mist-50 px-3 py-2 text-sm text-night">
+                      {tSend("waitingDay")}
+                    </p>
+                  )
+                )}
               </>
             )}
             {campaign.status === "sent" && (
@@ -223,7 +258,7 @@ export default async function CampaignPage({
             </p>
           </ActionForm>
         </section>
-        {draft && recipients && (
+        {draft && recipients && plans && (
           <section aria-labelledby="campaign-send" className={`${panel} space-y-4`}>
             <h2 id="campaign-send" className="font-display text-[1.1rem] font-semibold text-night">
               {tSend("title")}
@@ -232,6 +267,7 @@ export default async function CampaignPage({
               tenantId={page.tenantId}
               campaignId={campaign.id}
               count={recipients.count}
+              plans={plans}
               today={today}
             />
           </section>

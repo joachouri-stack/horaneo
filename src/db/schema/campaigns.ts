@@ -149,5 +149,7 @@ export const campaignRecipients = pgTable(
     index("campaign_recipients_status_idx").on(t.campaignId, t.status),
     index("campaign_recipients_message_idx").on(t.providerMessageId),
     index("campaign_recipients_customer_idx").on(t.tenantId, t.customerId),
+    // Plafond quotidien de la plateforme : e-mails partis depuis le début du jour.
+    index("campaign_recipients_sent_idx").on(t.sentAt),
   ],
 );
