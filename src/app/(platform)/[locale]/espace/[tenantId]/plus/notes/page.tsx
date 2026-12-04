@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Hidden, TextArea, TextField } from "@/components/admin/fields";
 import { ui } from "@/components/ui/styles";
+import { NOTE_REMINDER_TIME } from "@/config/defaults";
 import { TEXT_LIMITS } from "@/config/text-limits";
 import { managerPage } from "@/lib/manager/page";
 import { utcToLocal } from "@/modules/booking/time";
@@ -99,7 +100,7 @@ export default async function NotesPage({ params }: PageProps<"/[locale]/espace/
                 name="remindOn"
                 type="date"
                 label={t("form.remindOn")}
-                hint={t("form.remindOnHint")}
+                hint={t("form.remindOnHint", { time: NOTE_REMINDER_TIME.replace(":", " h ") })}
                 defaultValue={note.remindOn}
               />
             </ActionForm>
@@ -141,7 +142,12 @@ export default async function NotesPage({ params }: PageProps<"/[locale]/espace/
             rows={4}
             required
           />
-          <TextField name="remindOn" type="date" label={t("form.remindOn")} hint={t("form.remindOnHint")} />
+          <TextField
+            name="remindOn"
+            type="date"
+            label={t("form.remindOn")}
+            hint={t("form.remindOnHint", { time: NOTE_REMINDER_TIME.replace(":", " h ") })}
+          />
         </ActionForm>
       </section>
 

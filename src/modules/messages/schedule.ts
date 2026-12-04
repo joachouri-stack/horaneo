@@ -9,6 +9,7 @@ import {
   messageLog,
   plans,
   businessSettings,
+  managerNotes,
   tenants,
   type PlanFeatures,
   type PlanLimits,
@@ -18,7 +19,7 @@ import { addDays, isoWeekday, localToUtc, timeToMinutes, utcToLocal } from "@/mo
 import { birthdaysCelebratedOn } from "@/modules/customers/birthday";
 import { createPersonalPromoCode } from "@/modules/promo/codes";
 import { getPlatformSetting } from "@/modules/settings";
-import { DEFAULT_WINBACK } from "@/config/defaults";
+import { DEFAULT_WINBACK, NOTE_REMINDER_TIME } from "@/config/defaults";
 import { expireStaleHolds } from "@/modules/booking/create";
 import { queueMessage } from "./queue";
 
@@ -234,6 +235,42 @@ export async function queueAttendanceReminders(tx: Transaction, now: Date) {
       dedupeKey: `manager.attendance_reminder:${business.id}:${date}`,
     });
     count += 1;
+  }
+  return count;
+}
+
+/**
+ * Rappel d'une note (notification sur le téléphone de la personne qui l'a écrite), le matin du
+ * jour choisi. Une seule notification par note et par jour ; une note faite n'est pas rappelée.
+ */
+export async function queueNoteReminders(tx: Transaction, now: Date) {
+  let count = 0;
+  for (const business of await activeBusinesses(tx)) {
+    const window = inWindow(now, business.timezone, NOTE_REMINDER_TIME);
+    if (!window.open) continue;
+    const date = window.local.date;
+    const due = await tx
+      .select({ id: managerNotes.id, userId: managerNotes.userId })
+      .from(managerNotes)
+      .where(
+        and(
+          eq(managerNotes.tenantId, business.tenantId),
+          eq(managerNotes.businessId, business.id),
+          eq(managerNotes.isDone, false),
+          eq(managerNotes.remindOn, date),
+        ),
+      );
+    for (const note of due) {
+      await queueMessage(tx, {
+        tenantId: business.tenantId,
+        businessId: business.id,
+        template: "manager.note_reminder",
+        locale: business.defaultLocale,
+        data: { noteId: note.id, userId: note.userId, date },
+        dedupeKey: `manager.note_reminder:${note.id}:${date}`,
+      });
+      count += 1;
+    }
   }
   return count;
 }
