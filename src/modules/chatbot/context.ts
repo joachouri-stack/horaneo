@@ -1,9 +1,10 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { Transaction } from "@/db/client";
-import { openingHours, products } from "@/db/schema";
+import { openingHours } from "@/db/schema";
 import { pickLocalized } from "@/i18n/locales";
 import { resolveLocale } from "@/i18n/translator";
 import { loadBookingContext } from "@/modules/booking/availability";
+import { shopProducts } from "@/modules/shop/catalog";
 
 /**
  * Informations de l'établissement données au chatbot, relues à chaque question :
@@ -33,13 +34,9 @@ export async function chatbotFacts(tx: Transaction, tenantId: string) {
     .from(openingHours)
     .where(and(eq(openingHours.tenantId, tenantId), eq(openingHours.businessId, business.id)))
     .orderBy(asc(openingHours.weekday), asc(openingHours.opensAt));
+  // Boutique de cet établissement seulement (comme sa page Boutique), au plus 60 produits.
   const shop = context.features.commerce
-    ? await tx
-        .select()
-        .from(products)
-        .where(and(eq(products.tenantId, tenantId), eq(products.isActive, true)))
-        .orderBy(asc(products.sortOrder))
-        .limit(60)
+    ? (await shopProducts(tx, tenantId, business.id, locale)).slice(0, 60)
     : [];
 
   const lines: string[] = [];
@@ -102,9 +99,19 @@ export async function chatbotFacts(tx: Transaction, tenantId: string) {
   }
 
   if (shop.length > 0) {
-    lines.push("", "Products sold in the online shop (name — price):");
+    lines.push("", "Products sold in the online shop (name — price — availability):");
     for (const product of shop) {
-      lines.push(`- ${pickLocalized(product.name, locale)} — ${money(product.priceCents, currency, locale)}`);
+      // Produit à variantes : le prix le plus bas (« from ») ; épuisé si plus aucune variante en stock.
+      const prices = product.variants.length
+        ? product.variants.map((variant) => variant.priceCents)
+        : [product.priceCents];
+      const low = Math.min(...prices);
+      const price = `${product.variants.length && prices.some((value) => value !== low) ? "from " : ""}${money(low, product.currency, locale)}`;
+      const stocks = product.variants.length
+        ? product.variants.map((variant) => variant.stockQuantity)
+        : [product.stockQuantity];
+      const soldOut = stocks.every((stock) => stock !== null && stock <= 0);
+      lines.push(`- ${product.name} — ${price} — ${soldOut ? "sold out for now" : "available"}`);
     }
   }
   return {
