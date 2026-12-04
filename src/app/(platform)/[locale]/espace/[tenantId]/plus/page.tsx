@@ -61,10 +61,11 @@ export default async function MorePage({ params }: PageProps<"/[locale]/espace/[
   const profileName = page.multiBusiness ? page.business.name : page.tenant.name;
   const profileText = (value: LocalizedText | null | undefined) =>
     value?.[page.tenant.defaultLocale as keyof typeof value] ?? "";
+  // Présentation sur le site seulement pour le modèle Atelier ou plusieurs établissements :
+  // sinon la page « Mon profil » ne contient que la photo, la carte ne promet rien de plus.
+  const withTexts = page.tenant.templateKey === "atelier" || page.multiBusiness;
   const cardMember =
-    owner && (page.tenant.templateKey === "atelier" || page.multiBusiness)
-      ? await page.db((tx) => ownerCardMember(tx, page.tenantId, page.business))
-      : null;
+    owner && withTexts ? await page.db((tx) => ownerCardMember(tx, page.tenantId, page.business)) : null;
   const role = profileText(cardMember?.role) || profileText(page.business.profile?.role);
 
   // Pas de rubrique pour une fonction que le pack ne comprend pas : le menu reste court.
@@ -106,7 +107,12 @@ export default async function MorePage({ params }: PageProps<"/[locale]/espace/[
           )}
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[1.0625rem] font-semibold text-night">{profileName}</span>
-            <span className="block truncate text-sm text-ink-soft">{role || t("profileCard.empty")}</span>
+            <span className="block truncate text-sm text-ink-soft">
+              {role ||
+                t(
+                  withTexts ? "profileCard.empty" : photo ? "profileCard.photoSet" : "profileCard.emptyPhoto",
+                )}
+            </span>
           </span>
           <span className="hidden text-sm font-medium text-accent sm:inline">{t("profileCard.edit")}</span>
           <Chevron />

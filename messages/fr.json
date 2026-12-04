@@ -3513,7 +3513,7 @@
       "helloNoName": "Bonjour !",
       "subtitle": "Voici votre journée du {date}.",
       "revenue": "Prévu aujourd'hui",
-      "weekRevenue": "Sur 7 jours",
+      "weekRevenue": "7 derniers jours",
       "todayOnline": "{count, plural, =0 {Aucun rendez-vous pris en ligne} one {# rendez-vous pris en ligne} other {# rendez-vous pris en ligne}}",
       "trendLabel": "par rapport aux 7 jours précédents",
       "keyFigures": "Chiffres clés",
@@ -3549,7 +3549,9 @@
       "checkIn": "Client venu ?",
       "ordersOpen": "{count, plural, one {# commande de la boutique à traiter.} other {# commandes de la boutique à traiter.}}",
       "ordersLink": "Voir les commandes",
-      "tomorrow": "Demain"
+      "tomorrow": "Demain",
+      "trendShort": "par rapport aux 7 jours d'avant",
+      "todayNone": "Aucun rendez-vous aujourd'hui"
     },
     "status": {
       "confirmed": "Confirmé",
@@ -3585,7 +3587,7 @@
       "attended": "Venu",
       "noShow": "Absent",
       "noShowConfirm": "Marquer ce rendez-vous comme manqué (client absent) ?",
-      "undo": "Remettre « confirmé »",
+      "undo": "Annuler le pointage",
       "move": "Déplacer",
       "moveTitle": "Déplacer le rendez-vous",
       "date": "Date",
@@ -3640,7 +3642,7 @@
       "quote": "Faire un devis",
       "forms": "Formulaires",
       "formCompleted": "Rempli · voir le document signé",
-      "formPending": "En attente de la cliente",
+      "formPending": "En attente du client",
       "formCancelled": "Annulé",
       "seriesTitle": "Rendez-vous répété : {position} sur {total}",
       "cancelSeries": "Annuler celui-ci et les suivants ({count})",
@@ -3747,7 +3749,7 @@
       "add": "Ajouter",
       "newAppointment": "Rendez-vous",
       "searchLabel": "Trouver un rendez-vous",
-      "searchPlaceholder": "Trouver un rendez-vous (nom, téléphone)",
+      "searchPlaceholder": "Nom ou téléphone",
       "searchResults": "{count, plural, =0 {Aucun rendez-vous trouvé pour « {query} ».} one {# rendez-vous trouvé pour « {query} »} other {# rendez-vous trouvés pour « {query} »}}",
       "searchClear": "Effacer la recherche",
       "searchUpcoming": "À venir",
@@ -3809,7 +3811,7 @@
     },
     "notes": {
       "title": "Notes et rappels",
-      "intro": "Vos notes personnelles : une idée, une chose à commander, une cliente à rappeler. Vous seul les voyez, et vous pouvez les partager par e-mail ou WhatsApp.",
+      "intro": "Vos notes personnelles : une idée, une chose à commander, un client à rappeler. Vous êtes la seule à les voir, et vous pouvez les partager par e-mail ou WhatsApp.",
       "form": {
         "title": "Nouvelle note",
         "body": "Note",
@@ -3840,7 +3842,7 @@
       }
     },
     "unavailability": {
-      "title": "Je ne suis pas disponible",
+      "title": "Indisponibilités",
       "intro": "Ces moments ne seront plus proposés à la réservation en ligne.",
       "block": "Quelques heures",
       "leave": "Un ou plusieurs jours",
@@ -3892,7 +3894,7 @@
       "upcomingTitle": "{count, plural, one {À venir (#)} other {À venir (#)}}",
       "pastTitle": "Passés",
       "showAll": "Voir tout ({count})",
-      "lastVisit": "Dernière venue",
+      "lastVisit": "Dernière visite",
       "lastVisitNone": "Pas encore venu",
       "customerSince": "Client depuis",
       "timeline": {
@@ -4066,7 +4068,7 @@
       "bookShort": "RDV",
       "nextAppointment": "Prochain rendez-vous : {date}",
       "winbackTitle": "À relancer",
-      "winbackHint": "Pas revenu depuis {weeks} semaines, et aucun rendez-vous prévu.",
+      "winbackHint": "Pas revenu depuis {months} mois, et aucun rendez-vous prévu.",
       "winbackSms": "Lui écrire un SMS",
       "followUp": "Messages envoyés et commandes ({count})",
       "filterPill": {
@@ -4151,7 +4153,7 @@
         "title": "Couleurs du site",
         "intro": "Choisissez une palette : votre site change tout de suite, et les textes restent toujours lisibles.",
         "original": "Couleurs d'origine de votre site",
-        "sample": "Réserver",
+        "sample": "Bouton",
         "done": "Couleurs enregistrées : votre site est à jour.",
         "palettes": {
           "rose": "Rose poudré",
@@ -4421,7 +4423,7 @@
         "customerData": "Copies et suppressions demandées.",
         "help": "Questions, contact et demandes.",
         "export": "Vos données en tableaux.",
-        "documents": "Classés automatiquement.",
+        "documents": "Vos fichiers, rangés par dossier.",
         "billing": "Faits en quelques clics.",
         "forms": "Fiches et décharges à signer.",
         "pdf": "Modifier, signer, tamponner.",
@@ -4438,7 +4440,9 @@
       "pdf": "PDF Pro",
       "profileCard": {
         "edit": "Mon profil",
-        "empty": "Ajoutez votre photo et votre présentation"
+        "empty": "Ajoutez votre photo et votre présentation",
+        "emptyPhoto": "Ajoutez votre photo",
+        "photoSet": "Votre photo"
       },
       "logo": {
         "title": "Mon logo",
@@ -4834,7 +4838,8 @@
         "calendar": "Agenda sur mon téléphone",
         "calendarDesc": "Vos rendez-vous dans l'agenda du téléphone.",
         "profile": "Mon profil",
-        "profileDesc": "Votre photo et votre présentation."
+        "profileDesc": "Votre photo et votre présentation.",
+        "profilePhotoDesc": "Votre photo, affichée dans votre espace."
       },
       "title": "Réglages",
       "onlineTitle": "Réservation en ligne",
@@ -4881,7 +4886,7 @@
       "depositAmountLabel": "Montant ({currency})",
       "depositAmountHint": "Même montant demandé à chaque réservation, quel que soit le prix.",
       "summariesTo": "Envoyés aux gérantes de l'établissement, dont vous ({email}).",
-      "smsTitle": "SMS aux clientes",
+      "smsTitle": "SMS aux clients",
       "smsConfirmation": "Confirmation par SMS à chaque réservation",
       "smsConfirmationHelp": "En plus de l'e-mail. Chaque confirmation utilise 1 SMS de votre option ou de vos recharges. Le rappel SMS de la veille n'est pas concerné.",
       "smsNone": "Vous n'avez pas de SMS en ce moment : aucun SMS ne part. <link>Activer l'option SMS</link>"
@@ -4891,6 +4896,10 @@
         "google": {
           "subject": "Relier ma fiche Google",
           "message": "Bonjour, pouvez-vous relier ma fiche Google à mon site, pour afficher mes avis et envoyer les demandes d'avis ? Voici le nom et l'adresse de mon établissement tels qu'ils apparaissent sur Google : "
+        },
+        "site": {
+          "subject": "Modifier mon site",
+          "message": "Bonjour, je voudrais modifier mon site : "
         }
       },
       "title": "Besoin d'aide ?",
@@ -5252,7 +5261,7 @@
         "iosStep1": "Ouvrez cette page dans Safari (pas depuis WhatsApp, Gmail ou Instagram), puis touchez le bouton Partager (le carré avec une flèche vers le haut).",
         "iosStep2": "Faites défiler la liste et choisissez « Sur l'écran d'accueil ». Si l'option « Ouvrir en tant qu'app web » apparaît, laissez-la activée. Touchez « Ajouter ».",
         "iosStep3": "Quittez Safari : sur l'écran d'accueil de l'iPhone, une nouvelle icône « {product} » est apparue (glissez vers la gauche si elle est sur une autre page). Touchez-la : l'espace s'ouvre en plein écran, sans barre d'adresse. Allez dans Notifications et touchez « Activer les notifications ».",
-        "siteAppTitle": "Vous êtes dans l'application de votre site (celle de vos clientes) : les notifications de l'espace pro ne peuvent pas s'activer ici. Installez l'application {product} de votre espace :",
+        "siteAppTitle": "Vous êtes dans l'application de votre site (celle de vos clients) : les notifications de l'espace pro ne peuvent pas s'activer ici. Installez l'application {product} de votre espace :",
         "siteAppStep1": "Ouvrez Safari et allez sur {url}, puis touchez le bouton Partager (le carré avec une flèche vers le haut).",
         "working": "Un instant…",
         "error": "L'activation n'a pas abouti. Réessayez dans un instant.",
@@ -5602,7 +5611,7 @@
       "folderCount": "{count, plural, =0 {Vide} one {# document} other {# documents}}",
       "storageLabel": "Espace utilisé",
       "colName": "Nom",
-      "colFolder": "Dossier ou cliente",
+      "colFolder": "Dossier ou client",
       "colDate": "Ajouté le",
       "colSize": "Taille",
       "categoriesNav": "Dossiers",
@@ -5639,7 +5648,7 @@
         "quotes": "Devis",
         "contracts": "Contrats",
         "waivers": "Décharges et consentements",
-        "customerForms": "Fiches clientes",
+        "customerForms": "Fiches clients",
         "suppliers": "Fournisseurs",
         "admin": "Administratif",
         "diplomas": "Diplômes"
@@ -5666,10 +5675,10 @@
         "sortedInto": "Rangé dans « {folder} »"
       },
       "customer": {
-        "label": "Fiche cliente",
-        "search": "Rechercher une cliente (nom, téléphone…)",
+        "label": "Fiche client",
+        "search": "Rechercher un client (nom, téléphone…)",
         "remove": "Retirer",
-        "none": "Aucune cliente trouvée."
+        "none": "Aucun client trouvé."
       },
       "edit": {
         "title": "Nom et dossier",
@@ -5697,8 +5706,8 @@
         "downloaded": "Téléchargé",
         "renamed": "Renommé",
         "categorized": "Changé de dossier",
-        "linked": "Rattaché à une fiche cliente",
-        "unlinked": "Détaché de la fiche cliente",
+        "linked": "Rattaché à une fiche client",
+        "unlinked": "Détaché de la fiche client",
         "trashed": "Mis à la corbeille",
         "restored": "Restauré",
         "deleted": "Supprimé définitivement",
@@ -5720,7 +5729,7 @@
         "share_revoked": "Lien de partage désactivé",
         "generated": "Créé automatiquement",
         "sent": "Envoyé par e-mail",
-        "form_completed": "Formulaire rempli et signé par la cliente",
+        "form_completed": "Formulaire rempli et signé par le client",
         "more": "Voir {count, plural, one {l'action précédente} other {les # actions précédentes}}",
         "auto_sorted": "Rangé par l'IA"
       },
@@ -5833,7 +5842,7 @@
         "back": "Revenir au document",
         "locked": "Ce document est verrouillé et ne peut plus être modifié.",
         "lockedBanner": "Document verrouillé depuis le {date} : son contenu ne peut plus être modifié.",
-        "invoiceWarning": "Attention : une facture déjà remise à une cliente ne doit pas être modifiée. La loi impose d'émettre une facture d'avoir pour la corriger.",
+        "invoiceWarning": "Attention : une facture déjà remise à un client ne doit pas être modifiée. La loi impose d'émettre une facture d'avoir pour la corriger.",
         "tools": "Outils",
         "tool": {
           "replace": "Modifier un texte",
@@ -6175,21 +6184,21 @@
         "totalTtc": "Total TTC",
         "total": "Total",
         "reasonShown": "Motif : {reason}",
-        "sendTitle": "Envoyer à la cliente",
+        "sendTitle": "Envoyer au client",
         "sendIntro": "Elle reçoit à {email} un e-mail avec un lien pour télécharger le PDF.",
         "sentOn": "Envoyée le {date} à {email}.",
         "send": "Envoyer par e-mail",
         "sendAgain": "Renvoyer",
         "sendDone": "E-mail en cours d'envoi.",
-        "noEmail": "Aucune adresse e-mail sur cette facture : téléchargez le PDF pour le remettre à la cliente.",
+        "noEmail": "Aucune adresse e-mail sur cette facture : téléchargez le PDF pour le remettre au client.",
         "creditTitle": "Annuler par un avoir",
         "editTitle": "Modifier la facture",
-        "editIntro": "Corrigez la cliente, les lignes ou les montants : l'ancienne facture est annulée par un avoir et la facture corrigée reçoit un nouveau numéro, en une seule fois.",
+        "editIntro": "Corrigez le client, les lignes ou les montants : l'ancienne facture est annulée par un avoir et la facture corrigée reçoit un nouveau numéro, en une seule fois.",
         "editLink": "Modifier",
         "creditIntro": "Une facture émise ne se modifie ni ne se supprime. En cas d'erreur, un avoir du même montant l'annule ; vous pourrez ensuite en faire une nouvelle.",
         "reason": "Motif",
         "reasonPlaceholder": "Ex. : erreur de prix",
-        "creditSend": "Envoyer aussi l'avoir à la cliente par e-mail",
+        "creditSend": "Envoyer aussi l'avoir au client par e-mail",
         "creditSubmit": "Créer l'avoir",
         "creditConfirm": "Annuler la facture {number} par un avoir ? Cette action est définitive.",
         "creditDone": "Avoir créé.",
@@ -6201,8 +6210,8 @@
           "address": "Adresse (facultatif)",
           "addressPlaceholder": "Rue, code postal, ville",
           "linesTitle": "Lignes",
-          "linesIntro": "Indiquez les prix payés par la cliente.",
-          "linesIntroVat": "Indiquez les prix TTC payés par la cliente : le HT et la TVA sont calculés.",
+          "linesIntro": "Indiquez les prix payés par le client.",
+          "linesIntroVat": "Indiquez les prix TTC payés par le client : le HT et la TVA sont calculés.",
           "lineNumber": "Ligne {number}",
           "removeLine": "Retirer",
           "label": "Désignation",
@@ -6252,7 +6261,7 @@
           "autoAttended": "Créer la facture quand un rendez-vous est marqué « venue »",
           "autoAttendedHint": "Prestations et remise reprises du rendez-vous. Seulement pour les rendez-vous qui suivent l'activation.",
           "autoShop": "Créer la facture quand une commande de la boutique est payée",
-          "autoSend": "Envoyer ces factures automatiques à la cliente par e-mail",
+          "autoSend": "Envoyer ces factures automatiques au client par e-mail",
           "autoSendHint": "Si son adresse e-mail est connue.",
           "identity": {
             "title": "Votre entreprise",
@@ -6348,14 +6357,14 @@
         "downloadPdf": "Télécharger",
         "inDocuments": "Dans les documents",
         "content": "Contenu",
-        "sendTitle": "Envoyer à la cliente",
+        "sendTitle": "Envoyer au client",
         "sendIntro": "Elle reçoit à {email} un e-mail avec un lien pour télécharger le devis.",
         "sentOn": "Envoyé le {date} à {email}.",
         "send": "Envoyer par e-mail",
         "sendAgain": "Renvoyer",
         "sendDone": "E-mail en cours d'envoi.",
-        "noEmail": "Aucune adresse e-mail sur ce devis : téléchargez le PDF pour le remettre à la cliente.",
-        "answerTitle": "Réponse de la cliente",
+        "noEmail": "Aucune adresse e-mail sur ce devis : téléchargez le PDF pour le remettre au client.",
+        "answerTitle": "Réponse du client",
         "answerIntro": "Notez ici sa réponse quand elle vous la donne (e-mail, devis signé, de vive voix).",
         "expiredHint": "La date de validité est dépassée : vous pouvez tout de même noter sa réponse, ou refaire un devis.",
         "accept": "Devis accepté",
@@ -6364,8 +6373,8 @@
         "answerDone": "Réponse enregistrée.",
         "decidedOn": "{status} le {date}.",
         "invoiceTitle": "Faire la facture",
-        "invoiceIntro": "Une facture est créée avec les mêmes lignes et la même cliente, puis rangée dans vos documents.",
-        "invoiceSend": "Envoyer aussi la facture à la cliente par e-mail",
+        "invoiceIntro": "Une facture est créée avec les mêmes lignes et le même client, puis rangée dans vos documents.",
+        "invoiceSend": "Envoyer aussi la facture au client par e-mail",
         "invoiceSubmit": "Transformer en facture",
         "invoiceConfirm": "Créer la facture à partir du devis {number} ? Elle sera numérotée et ne pourra plus être modifiée.",
         "invoiceDone": "Facture créée.",
@@ -6375,8 +6384,8 @@
         "redoHint": "Pour changer ce devis, utilisez « Modifier » : une nouvelle version le remplace.",
         "form": {
           "name": "Nom sur le devis",
-          "linesIntro": "Indiquez les prix proposés à la cliente.",
-          "linesIntroVat": "Indiquez les prix TTC proposés à la cliente : le HT et la TVA sont calculés.",
+          "linesIntro": "Indiquez les prix proposés au client.",
+          "linesIntroVat": "Indiquez les prix TTC proposés au client : le HT et la TVA sont calculés.",
           "send": "Envoyer le devis à {email} par e-mail",
           "confirm": "Émettre ce devis ? Il reçoit un numéro et est rangé dans vos documents. Vous pourrez le modifier ensuite.",
           "issue": "Émettre le devis",
@@ -6399,10 +6408,10 @@
         "back": "Documents",
         "backList": "← Formulaires",
         "title": "Formulaires et décharges",
-        "subtitle": "Questions et décharges que la cliente remplit et signe sur son téléphone avant son rendez-vous. Le document signé est rangé sur sa fiche.",
+        "subtitle": "Questions et décharges que le client remplit et signe sur son téléphone avant son rendez-vous. Le document signé est rangé sur sa fiche.",
         "upsell": {
           "title": "Formulaires et décharges",
-          "text": "Envoyez automatiquement une décharge ou une fiche à remplir dès qu'une cliente réserve certaines prestations : elle la signe sur son téléphone, le PDF est rangé sur sa fiche. Compris dans les packs Pro et Business.",
+          "text": "Envoyez automatiquement une décharge ou une fiche à remplir dès qu'un client réserve certaines prestations : il la signe sur son téléphone, le PDF est rangé sur sa fiche. Compris dans les packs Pro et Business.",
           "cta": "Voir les packs"
         },
         "new": "Nouveau formulaire",
@@ -6433,15 +6442,15 @@
           },
           "kindHints": {
             "waiver": "Le document signé est rangé avec vos décharges.",
-            "form": "Le document rempli est rangé avec vos fiches clientes."
+            "form": "Le document rempli est rangé avec vos fiches clients."
           },
           "title": "Titre",
           "titlePlaceholder": "Ex. : Décharge épilation laser",
           "intro": "Texte à lire (facultatif)",
-          "introPlaceholder": "Ex. : déroulement de la séance, précautions, ce que la cliente accepte…",
+          "introPlaceholder": "Ex. : déroulement de la séance, précautions, ce que le client accepte…",
           "fieldsTitle": "Questions",
           "healthWarning": "Ne posez pas de questions sur la santé (traitements, allergies, grossesse…) : ces données demandent un hébergement certifié, qui n'est pas encore proposé ici.",
-          "noFields": "Aucune question : la cliente lit le texte et signe.",
+          "noFields": "Aucune question : le client lit le texte et signe.",
           "fieldNumber": "Question {number}",
           "moveUp": "Monter",
           "moveDown": "Descendre",
@@ -6461,9 +6470,9 @@
           "required": "Réponse obligatoire",
           "requiredCheckbox": "Case obligatoire à cocher",
           "addField": "+ Ajouter une question",
-          "requireSignature": "Demander la signature de la cliente",
+          "requireSignature": "Demander la signature du client",
           "servicesTitle": "Envoi automatique",
-          "servicesIntro": "Le formulaire part par e-mail dès qu'une cliente réserve une de ces prestations (pour les réservations suivantes). Sans prestation cochée, vous l'envoyez à la main depuis un rendez-vous.",
+          "servicesIntro": "Le formulaire part par e-mail dès qu'un client réserve une de ces prestations (pour les réservations suivantes). Sans prestation cochée, vous l'envoyez à la main depuis un rendez-vous.",
           "noServices": "Aucune prestation pour l'instant.",
           "active": "Actif (proposé et envoyé)",
           "save": "Enregistrer",
