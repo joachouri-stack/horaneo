@@ -234,6 +234,8 @@ export async function customerMessagesOf(tx: Transaction, tenantId: string, appo
       id: messageLog.id,
       template: messageLog.templateKey,
       status: messageLog.status,
+      // Raison d'un message non envoyé (« no_phone », « demo »…), montrée à la gérante.
+      reason: messageLog.error,
       sentAt: messageLog.sentAt,
       createdAt: messageLog.createdAt,
     })

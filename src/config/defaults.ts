@@ -40,15 +40,8 @@ export const DEFAULT_PLATFORM_SETTINGS = {
     // Grille Starter, Pro, Business : module Formation et outils pas encore développés (la
     // boutique en ligne est livrée).
     "formation",
-    // Chatbot : livré, présenté comme inclus. Site multilingue : proposé sur demande (Business).
-    "whatsappAssistant",
-    "aiTexts",
-    "aiImages",
-    "marketingAutomation",
-    "advancedCrm",
-    "advancedSeo",
-    "stockManagement",
-    "accountingExport",
+    // Chatbot, référencement avancé, stocks, suivi et relances, campagnes, export comptable,
+    // textes et images par IA, assistant WhatsApp : présentés comme inclus (Business).
     "cashRegisterNf525",
     // Anciens packs.
     "advancedBranding",

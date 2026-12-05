@@ -8,11 +8,13 @@
  * tests/client-messages.test.ts le vérifie en lisant le code.
  */
 export const CLIENT_MESSAGE_PATHS = [
+  "admin.assistant",
   "admin.create",
   "admin.errors",
   "admin.nav",
   "admin.security",
   "admin.tenant.hours",
+  "admin.tenant.staffHours",
   "admin.tenant.logo",
   "admin.tenant.photos",
   "admin.tenant.tabs",

@@ -139,7 +139,11 @@ export default async function MorePage({ params }: PageProps<"/[locale]/espace/[
               {group.items.map((item) => {
                 const count = isCounted(item.key) ? counts[item.key] : 0;
                 return (
-                  <li key={item.key} data-tool="" data-tool-text={`${t(item.key)} ${t(`desc.${item.key}`)}`}>
+                  <li
+                    key={item.key}
+                    data-tool=""
+                    data-tool-text={`${t(item.key)} ${t(`desc.${item.key}`)} ${t(`keywords.${item.key}`)}`}
+                  >
                     <Link
                       href={`${page.base}${item.href}`}
                       className="group flex min-h-16 items-center gap-3.5 px-4 py-3 transition hover:bg-mist-50"

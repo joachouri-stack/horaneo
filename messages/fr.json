@@ -51,7 +51,8 @@
     "moreOptions": "Plus d'options",
     "loading": "Chargement…",
     "unsaved": "Modifications non enregistrées",
-    "unsavedLeave": "Vos modifications ne sont pas enregistrées. Quitter quand même ?"
+    "unsavedLeave": "Vos modifications ne sont pas enregistrées. Quitter quand même ?",
+    "clock": "{minutes, select, 00 {{hours} h} other {{hours} h {minutes}}}"
   },
   "languages": {
     "fr": "Français",
@@ -716,8 +717,8 @@
           "card": "Campagnes marketing automatisées"
         },
         "onlinePayment": {
-          "label": "Paiements Stripe et acomptes",
-          "card": "Paiements Stripe et acomptes"
+          "label": "Paiement par carte et acomptes",
+          "card": "Paiement par carte et acomptes"
         },
         "accountingExport": {
           "label": "Export des données comptables",
@@ -1759,6 +1760,22 @@
     "adminLink": "Espace admin"
   },
   "admin": {
+    "assistant": {
+      "open": "Assistant",
+      "close": "Fermer",
+      "title": "Assistant",
+      "intro": "Posez votre question : un réglage à trouver, une option à comprendre, une réponse à préparer pour un client.",
+      "examplesTitle": "Par exemple :",
+      "example1": "Où se règlent les acomptes ?",
+      "example2": "Comment ajouter un témoignage sur l'accueil ?",
+      "example3": "Un visiteur demande ce que comprend le pack le moins cher : que lui répondre ?",
+      "label": "Votre question",
+      "placeholder": "Votre question…",
+      "send": "Envoyer",
+      "thinking": "L'assistant cherche…",
+      "copy": "Copier la réponse",
+      "offline": "Connexion interrompue : réessayez."
+    },
     "diskBanner": "Disque du serveur plein à {percent} % (il reste {free} Go) : libérez de la place avant qu'il ne soit saturé. Les commandes à lancer sont dans l'e-mail d'alerte.",
     "metaTitle": "Administration",
     "title": "Espace admin",
@@ -1982,14 +1999,14 @@
         "smsQuota": "SMS du mois (inclus dans le pack)",
         "smsFromPacks": "SMS pris sur les recharges ce mois-ci",
         "smsPacksRemaining": "SMS de recharge encore disponibles",
-        "smsPacks": "Recharges de SMS achetées",
+        "smsPacks": "Recharges de SMS (achetées ou offertes)",
         "smsPackLine": "{date} · {count} SMS · {amount} · {status, select, expired {plus disponible} other {{remaining} restants}}",
         "options": "Options",
-        "optionsHint": "S'il paie par carte, l'option est ajoutée à son abonnement et facturée au prorata. Sinon, elle est activée gratuitement (site offert, période d'essai).",
+        "optionsHint": "Activée : le client a la fonction. Si son abonnement est payé par carte, le tarif s'ajoute à sa facture ; sinon c'est gratuit.",
         "optionOn": "Activer",
         "optionOff": "Désactiver",
-        "optionActive": "Active",
-        "optionBilled": "facturée",
+        "optionActive": "Activée",
+        "optionBilled": "facturée sur sa carte",
         "optionPrice": "{amount} par mois",
         "optionNoPrice": "Tarif à définir",
         "optionOffConfirm": "Désactiver l'option {name} pour {tenant} ? Elle disparaît tout de suite ; s'il paie par carte, les jours restants seront déduits de sa prochaine facture.",
@@ -2038,7 +2055,17 @@
         "campaignsTitle": "Campagnes e-mail",
         "campaignsActive": "Les campagnes de ce client peuvent partir.",
         "campaignsSuspended": "Campagnes suspendues depuis le {date} ({reason}).",
-        "campaignsSee": "Voir toutes les campagnes"
+        "campaignsSee": "Voir toutes les campagnes",
+        "smsGift": {
+          "title": "Offrir des SMS",
+          "hint": "Pour ce client seulement, sans paiement. Ils servent une fois les SMS du mois de son pack épuisés (tout de suite si son pack n'en comprend pas) et restent disponibles tant que son abonnement est actif.",
+          "count": "Nombre de SMS",
+          "submit": "Offrir les SMS",
+          "confirm": "Offrir ces SMS à {name} ?",
+          "done": "SMS offerts : ils sont disponibles tout de suite.",
+          "free": "offerts"
+        },
+        "optionInactive": "Non activée"
       },
       "identity": {
         "title": "Coordonnées",
@@ -2402,6 +2429,17 @@
           "links": "Site actuel et réseaux",
           "notes": "Autre chose"
         }
+      },
+      "staffHours": {
+        "title": "Horaires de travail",
+        "closed": "Repos",
+        "open": "Travaille",
+        "copyToOpenDays": "Copier ces horaires sur les autres jours travaillés",
+        "addRange": "Ajouter une plage",
+        "removeRange": "Retirer",
+        "opens": "Début",
+        "closes": "Fin",
+        "hint": "Touchez l'interrupteur pour indiquer un jour travaillé ou de repos. Pour une pause déjeuner, ajoutez une deuxième plage."
       }
     },
     "requests": {
@@ -2748,9 +2786,9 @@
           "empty_week": "Aucun rendez-vous cette semaine : pas de résumé à envoyer.",
           "no_period": "Aucune activité sur la période : pas de bilan à envoyer.",
           "no_tenant": "Établissement introuvable.",
-          "no_customer": "Cliente introuvable.",
-          "no_consent": "La cliente n'a pas accepté ce type de message.",
-          "already_booked": "La cliente a déjà réservé depuis.",
+          "no_customer": "Client introuvable.",
+          "no_consent": "Le client ne reçoit pas ce type de message (désinscrit ou case décochée).",
+          "already_booked": "Le client a déjà réservé depuis.",
           "code_unusable": "Code promo plus utilisable.",
           "no_code": "Code promo introuvable.",
           "login_expired": "Code de connexion expiré ou déjà utilisé.",
@@ -2768,7 +2806,7 @@
           "no_signer": "Signataire introuvable.",
           "not_completed": "Signature pas encore terminée.",
           "no_request": "Demande introuvable.",
-          "not_attended": "La cliente n'est pas venue.",
+          "not_attended": "Le client n'est pas venu.",
           "no_place": "Fiche Google non renseignée.",
           "no_user": "Compte introuvable.",
           "no_admin": "Aucune administratrice à prévenir.",
@@ -2841,7 +2879,8 @@
         "domain": "Il a son propre nom de domaine ({domain}).",
         "paying": "Il a un abonnement payant en cours.",
         "effects": "Sur le site de démonstration, ses clientes ne reçoivent aucun SMS, la gérante n'est pas prévenue des réservations, le paiement en ligne est coupé, et les réservations sont effacées au bout d'un jour. Choisissez un site qui ne sert qu'à la démonstration, ou « Aucun ».",
-        "fix": "Changer le site de démonstration"
+        "fix": "Changer le site de démonstration",
+        "smsBought": "Il a des SMS achetés ou offerts."
       },
       "campaigns": "Campagnes e-mail",
       "campaign_monthly_cap": "E-mails de campagne par client et par mois",
@@ -3231,7 +3270,8 @@
     "campaign_already_started": "L'envoi a déjà commencé : une campagne partie ne peut plus être annulée.",
     "campaign_over_cap": "Cette campagne dépasse ce qui peut partir d'un coup : cochez « J'accepte que l'envoi soit étalé » pour la confirmer.",
     "campaign_daily_limit": "Vous avez déjà le nombre maximum de campagnes prévu pour ce jour-là. Choisissez un autre jour pour ne pas lasser vos clients.",
-    "campaigns_suspended": "Vos campagnes sont suspendues pour le moment : trop d'e-mails sont revenus en plainte ou à une adresse invalide. Notre équipe vous recontacte."
+    "campaigns_suspended": "Vos campagnes sont suspendues pour le moment : trop d'e-mails sont revenus en plainte ou à une adresse invalide. Notre équipe vous recontacte.",
+    "demo_tenant_real": "Ce site semble être celui d'un vrai salon (abonnement payant, nom de domaine à lui ou SMS achetés ou offerts) : il ne peut pas servir de site de démonstration, ses réservations y seraient effacées."
   },
   "status": {
     "draft": "En création",
@@ -3681,7 +3721,15 @@
       "cancelSeries": "Annuler celui-ci et les suivants ({count})",
       "cancelSeriesConfirm": "Annuler ce rendez-vous et les suivants de la série ({count} rendez-vous) ?",
       "cancelSeriesHint": "Le client est prévenu pour chaque rendez-vous annulé.",
-      "cancelOnlyThis": "Annuler seulement celui-ci"
+      "cancelOnlyThis": "Annuler seulement celui-ci",
+      "skipReason": {
+        "demo": "site de démonstration (aucun SMS n'y part)",
+        "no_phone": "pas de numéro de téléphone dans la fiche",
+        "no_email": "pas d'adresse e-mail dans la fiche",
+        "past": "rendez-vous déjà passé",
+        "not_confirmed": "rendez-vous annulé ou modifié entre-temps",
+        "no_consent": "le client s'est désinscrit"
+      }
     },
     "manual": {
       "title": "Nouveau rendez-vous",
@@ -4033,7 +4081,8 @@
           "phone": "Téléphone",
           "email": "E-mail",
           "birthday": "Anniversaire (date de naissance)",
-          "notes": "Notes"
+          "notes": "Notes",
+          "civility": "Civilité (Madame / Monsieur)"
         },
         "previewTitle": "Aperçu des premières lignes",
         "birthdayNote": "Seuls le jour et le mois de l'anniversaire sont gardés, jamais l'année.",
@@ -4057,7 +4106,7 @@
         "again": "Importer un autre fichier",
         "back": "Voir mes clients",
         "updateExisting": "Mettre à jour les clients déjà présents",
-        "updateExistingHint": "Complète seulement les informations qui manquent dans leur fiche (nom, téléphone, e-mail, anniversaire, notes), sans rien remplacer. Si vous avez coché la case ci-dessus, leur accord pour les offres est aussi enregistré, sauf pour ceux qui se sont désinscrits.",
+        "updateExistingHint": "Complète seulement les informations qui manquent dans leur fiche (nom, téléphone, e-mail, civilité, anniversaire, notes), sans rien remplacer. Si vous avez coché la case ci-dessus, leur accord pour les offres est aussi enregistré, sauf pour ceux qui se sont désinscrits.",
         "updated": "{count, plural, one {# client déjà présent mis à jour} other {# clients déjà présents mis à jour}}"
       },
       "block": {
@@ -4118,8 +4167,8 @@
         "title": "Offres par e-mail et SMS",
         "granted": "A accepté de recevoir vos offres depuis le {date}.",
         "grantedNoDate": "A accepté de recevoir vos offres.",
-        "optedOut": "S'est désinscrite le {date} : elle ne reçoit plus vos offres.",
-        "none": "N'a pas donné son accord : elle ne reçoit pas vos offres.",
+        "optedOut": "S'est désinscrit le {date} : ne reçoit plus vos offres.",
+        "none": "Ne reçoit pas vos offres (case décochée dans sa fiche).",
         "history": "Historique de l'accord",
         "historyHint": "La preuve de chaque accord et de chaque retrait, à présenter en cas de contrôle.",
         "historyEmpty": "Aucun changement enregistré depuis la mise en place de l'historique.",
@@ -4138,36 +4187,37 @@
           "complaint": "signalé comme indésirable"
         },
         "field": "Reçoit mes offres par e-mail et SMS",
-        "fieldHint": "Cochée par défaut : vos clients reçoivent vos offres et peuvent se désinscrire en un clic dans chaque e-mail. Décochez si le client ne veut pas en recevoir."
+        "fieldHint": "Cochée par défaut : vos clients reçoivent vos offres et peuvent se désinscrire en un clic dans chaque e-mail. Décochez si le client ne veut pas en recevoir.",
+        "fieldHintEdit": "Le client peut aussi se désinscrire lui-même en un clic dans chaque e-mail."
       },
       "consentLink": "Accord pour les offres",
       "consentBulk": {
         "title": "Accord pour les offres",
-        "intro": "Vos offres par e-mail ne partent que vers les clientes qui ont accepté de les recevoir. C'est la loi (RGPD, règles de la CNIL), et cela protège la bonne réception de vos e-mails.",
-        "reachTitle": "Clientes joignables par e-mail",
+        "intro": "Vos clients reçoivent vos offres par défaut. Chaque e-mail contient un lien pour se désinscrire en un clic : ceux qui l'ont utilisé ne reçoivent plus rien.",
+        "reachTitle": "Clients joignables par e-mail",
         "reachOf": "sur {total, plural, one {# fiche} other {# fiches}}",
-        "reachHint": "Elles ont une adresse e-mail et ont accepté de recevoir vos offres.",
+        "reachHint": "Ils ont une adresse e-mail et reçoivent vos offres.",
         "reason": {
-          "noConsent": "Pas d'accord pour les offres",
+          "noConsent": "Case des offres décochée",
           "noEmail": "Pas d'adresse e-mail",
-          "optedOut": "Désinscrites",
-          "blocked": "Bloquées par l'établissement"
+          "optedOut": "Désinscrits",
+          "blocked": "Bloqués par l'établissement"
         },
-        "markTitle": "Marquer comme ayant accepté les offres",
-        "markIntro": "Pour les clientes qui vous ont dit oui (au salon, par écrit, sur votre ancien logiciel). Les clientes désinscrites ne sont jamais proposées : elles redonnent leur accord elles-mêmes, ou vous le cochez dans leur fiche.",
-        "scopeLegend": "Quelles clientes ?",
-        "scopeAll": "Toutes les clientes sans accord ({count})",
-        "scopeSelected": "Seulement celles que je coche",
-        "selectedCount": "{count, plural, =0 {Aucune cliente cochée} one {# cliente cochée} other {# clientes cochées}}",
+        "markTitle": "Remettre les offres à des clients",
+        "markIntro": "Pour les clients dont la case « Reçoit mes offres » a été décochée. Les clients désinscrits ne sont jamais proposés : ils se réinscrivent eux-mêmes, ou vous recochez la case dans leur fiche.",
+        "scopeLegend": "Quels clients ?",
+        "scopeAll": "Tous les clients concernés ({count})",
+        "scopeSelected": "Seulement ceux que je coche",
+        "selectedCount": "{count, plural, =0 {Aucun client coché} one {# client coché} other {# clients cochés}}",
         "selectAll": "Tout cocher",
         "selectNone": "Tout décocher",
         "partial": "Les {shown} fiches les plus récentes sur {total}. Pour les autres, choisissez « Toutes ».",
-        "proof": "Je confirme que ces clientes m'ont donné leur accord pour recevoir mes offres et que je peux le prouver en cas de contrôle.",
+        "proof": "Je confirme que ces clients sont d'accord pour recevoir mes offres.",
         "proofShort": "Confirmation",
-        "submit": "{count, plural, =0 {Marquer} one {Marquer # cliente} other {Marquer # clientes}}",
-        "confirm": "{count, plural, one {Marquer # cliente comme ayant accepté vos offres ?} other {Marquer # clientes comme ayant accepté vos offres ?}} La date et votre nom seront gardés dans chaque fiche, comme preuve.",
-        "done": "C'est fait : l'accord est enregistré dans la fiche de chaque cliente.",
-        "nothing": "Toutes vos clientes joignables ont déjà donné leur accord, ou se sont désinscrites."
+        "submit": "{count, plural, =0 {Valider} one {Valider pour # client} other {Valider pour # clients}}",
+        "confirm": "{count, plural, one {Remettre les offres à # client ?} other {Remettre les offres à # clients ?}} La date et votre nom seront gardés dans chaque fiche.",
+        "done": "C'est fait : ces clients reçoivent de nouveau vos offres.",
+        "nothing": "Tous vos clients reçoivent déjà vos offres, sauf ceux qui se sont désinscrits."
       },
       "select": {
         "start": "E-mail groupé",
@@ -4179,7 +4229,8 @@
         "write": "Écrire l'e-mail",
         "unreachable": "Ne recevra pas l'e-mail (pas d'adresse ou pas d'accord pour les offres)",
         "unreachableShort": "Pas joignable par e-mail",
-        "checkbox": "Choisir {name}"
+        "checkbox": "Choisir {name}",
+        "noneReachable": "Aucun client de cette liste n'a d'adresse e-mail : ajoutez-la dans leur fiche pour pouvoir leur écrire."
       },
       "civility": {
         "legend": "Civilité",
@@ -4295,10 +4346,10 @@
           "addCover": "Ajouter une photo",
           "changeCover": "Changer la photo",
           "secondPhoto": "Petite photo",
-          "secondPhotoHint": "La photo plus petite, posée à côté de la grande. Sans photo choisie ici, le site prend celle de « Votre établissement ».",
+          "secondPhotoHint": "La photo plus petite, posée à côté de la grande. Sans photo choisie ici, le site prend celle de la page « L'établissement ».",
           "noSecondPhoto": "Automatique",
           "removeSecondPhoto": "Retirer la petite photo",
-          "removeSecondConfirm": "Retirer la petite photo ? Le site reprendra celle de « Votre établissement »."
+          "removeSecondConfirm": "Retirer la petite photo ? Le site reprendra celle de la page « L'établissement »."
         },
         "about": {
           "title": "L'établissement",
@@ -4536,7 +4587,33 @@
         "save": "Enregistrer",
         "saved": "Enregistré : votre site affiche déjà les nouveaux textes."
       },
-      "campaigns": "Campagnes e-mail"
+      "campaigns": "Campagnes e-mail",
+      "keywords": {
+        "stats": "chiffre d'affaires ca objectifs bilan",
+        "billing": "facture tva numérotation",
+        "pdf": "signature signer tampon",
+        "documents": "fichiers dossiers scanner",
+        "settings": "sms rappel confirmation acompte avis notifications",
+        "subscription": "pack forfait sms prix résilier",
+        "customerData": "rgpd suppression données",
+        "calendar": "google agenda synchronisation ical",
+        "help": "contact support question modification",
+        "campaigns": "email mail newsletter mailing",
+        "payments": "carte acompte stripe",
+        "assistant": "ia intelligence artificielle",
+        "team": "collaborateur employé horaires",
+        "notes": "rappel mémo pense-bête",
+        "unavailability": "absence congés bloquer pause",
+        "loyalty": "points fidélité récompense relance",
+        "promotions": "réduction offre soldes",
+        "promo": "code réduction",
+        "giftCards": "bon cadeau",
+        "shop": "vente produits boutique",
+        "orders": "achats commandes",
+        "forms": "questionnaire fiche consentement",
+        "referral": "parrainer recommander",
+        "export": "télécharger sauvegarde excel csv"
+      }
     },
     "stats": {
       "title": "Statistiques",
@@ -4780,7 +4857,7 @@
       "subscribe": "Choisir ce pack",
       "subscribeHint": "Paiement par carte sur la page sécurisée de Stripe.",
       "setupFee": "Frais de création : {amount} (une seule fois).",
-      "unavailable": "Le changement de pack en ligne n'est pas encore disponible. Contactez-nous.",
+      "unavailable": "Le changement de pack en ligne n'est pas encore disponible : <link>écrivez-nous</link>, nous nous en occupons.",
       "returnOk": "Merci ! Votre paiement est enregistré : votre nouveau pack s'active dans quelques instants.",
       "returnCancel": "Paiement annulé : votre pack n'a pas changé.",
       "result": {
@@ -4839,7 +4916,7 @@
       "smsRules": "Un rappel par SMS part la veille de chaque rendez-vous. Le compteur repart à zéro chaque mois, sans report des SMS non utilisés. Les SMS supplémentaires ne servent qu'une fois ceux du mois épuisés, et restent disponibles tant que votre abonnement est actif.",
       "smsBuy": "Ajouter {count} SMS pour {amount}",
       "smsBuyHint": "Vous payez par carte sur la page sécurisée de Stripe. Rien n'est facturé sans votre accord.",
-      "smsPacks": "SMS achetés",
+      "smsPacks": "SMS supplémentaires",
       "smsPackLine": "{date} · {count} SMS · {amount}",
       "smsPackRemaining": "{count, plural, =0 {épuisé} one {# restant} other {# restants}}",
       "smsPackExpired": "plus disponible (abonnement terminé)",
@@ -4863,7 +4940,10 @@
       "smsUsedUnlimited": "{used} SMS utilisés ce mois-ci",
       "smsResetOn": "Le compteur repart à zéro le {date}",
       "smsExtraLeft": "{count, plural, one {# SMS acheté en réserve} other {# SMS achetés en réserve}}",
-      "smsHowItWorks": "Comment ça marche ?"
+      "smsHowItWorks": "Comment ça marche ?",
+      "smsPackFree": "offerts",
+      "smsOptionLater": "L'ajout de cette option en ligne n'est pas encore disponible : <link>écrivez-nous</link>, nous l'activons pour vous.",
+      "cancelByMessage": "Pour résilier, <link>écrivez-nous</link> : nous nous en occupons."
     },
     "settings": {
       "depositScope": "Demander l'acompte à",
@@ -4999,7 +5079,7 @@
     },
     "referral": {
       "title": "Parrainage",
-      "subtitle": "Recommandez {product} à une autre professionnelle : {months, plural, one {# mois d'abonnement offert} other {# mois d'abonnement offerts}} pour vous, à chaque nouvelle cliente.",
+      "subtitle": "Recommandez {product} à une autre professionnelle : {months, plural, one {# mois d'abonnement offert} other {# mois d'abonnement offerts}} pour vous, à chaque professionnelle qui s'abonne grâce à vous.",
       "linkTitle": "Votre lien de parrainage",
       "linkLabel": "Lien à partager",
       "copy": "Copier",
@@ -5255,7 +5335,7 @@
         "percentHint": "Mettez 0 pour envoyer le message sans réduction.",
         "days": "Validité du code (jours)",
         "daysHint": "Entre 1 et 90 jours à partir de l'envoi.",
-        "consentNote": "Seuls les clients qui ont accepté de recevoir vos offres sont relancés (case cochée en réservant, ou confirmée lors d'un import). Chaque e-mail contient un lien pour ne plus en recevoir.",
+        "consentNote": "Les clients qui se sont désinscrits ou dont la case « Reçoit mes offres » est décochée ne sont pas relancés. Chaque e-mail contient un lien pour ne plus en recevoir.",
         "preview": "Aperçu du message",
         "sampleName": "Camille",
         "unavailable": "La relance automatique des clients est incluse {plan, select, none {dans un pack supérieur} other {à partir du pack {plan}}}."
@@ -6632,7 +6712,7 @@
       "new": "Nouvelle campagne",
       "empty": "Aucune campagne pour le moment. Une promotion, une nouvelle prestation, une fermeture pour les vacances ? Écrivez votre première campagne.",
       "reach": "{count, plural, =0 {Aucun client joignable par e-mail pour l'instant.} one {# client joignable par e-mail.} other {# clients joignables par e-mail.}}",
-      "reachLink": "Voir pourquoi les autres ne le sont pas",
+      "reachLink": "Voir qui ne l'est pas, et pourquoi",
       "status": {
         "draft": "Brouillon",
         "scheduled": "Programmée",
@@ -6689,7 +6769,7 @@
         "segmentCount": "{count, plural, =0 {aucun} one {# client} other {# clients}}",
         "monthsOption": "{count, plural, one {# mois} other {# mois}}",
         "audienceTotal": "{count, plural, one {Cette campagne partira à # client.} other {Cette campagne partira à # clients.}}",
-        "audienceEmpty": "Aucun client joignable dans ce groupe pour l'instant : choisissez-en un autre.",
+        "audienceEmpty": "Aucun client joignable par e-mail dans ce groupe pour l'instant.",
         "selectedSkipped": "{count, plural, one {# client coché ne recevra pas l'e-mail : pas d'adresse, pas d'accord pour les offres, ou bloqué.} other {# clients cochés ne recevront pas l'e-mail : pas d'adresse, pas d'accord pour les offres, ou bloqués.}}"
       },
       "preview": {
@@ -6737,7 +6817,7 @@
         "doneNow": "C'est parti : l'envoi commence dans quelques minutes.",
         "doneLater": "Envoi programmé.",
         "hint": "C'est le brouillon enregistré qui part : enregistrez vos dernières modifications avant d'envoyer. Les e-mails partent par petits lots, au nom de votre établissement, et les réponses arrivent sur votre adresse.",
-        "nobody": "Aucun client joignable dans ce groupe : choisissez d'autres destinataires pour pouvoir envoyer.",
+        "nobody": "Aucun client joignable par e-mail dans ce groupe pour l'instant.",
         "scheduledFor": "{count, plural, one {Envoi programmé le {day} à {time}, à # client.} other {Envoi programmé le {day} à {time}, à # clients.}}",
         "scheduledHint": "Vous pouvez annuler jusqu'au départ ; la campagne redeviendra un brouillon modifiable.",
         "cancel": "Annuler l'envoi",
@@ -6786,7 +6866,8 @@
         "bounces": "Trop d'e-mails sont revenus à des adresses invalides. Pour protéger vos envois, plus rien ne part : notre équipe regarde avec vous et réactive vos campagnes.",
         "admin": "Notre équipe a mis vos campagnes en pause. Elle vous recontacte pour les réactiver."
       },
-      "duplicateHint": "Crée un nouveau brouillon avec le même objet, le même contenu et les mêmes destinataires, à relire avant l'envoi."
+      "duplicateHint": "Crée un nouveau brouillon avec le même objet, le même contenu et les mêmes destinataires, à relire avant l'envoi.",
+      "reachLinkNone": "Pourquoi ? Ajoutez l'e-mail de vos clients dans leur fiche."
     }
   },
   "notifications": {

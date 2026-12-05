@@ -750,11 +750,20 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
 
     it("fichier clientes : visites, dépenses et groupes (nouvelles, à relancer)", async () => {
       const s = await setup();
-      const a = await onlineBooking(s.id, s.massage.id, at("10:00"), "marie.dupont@example.com");
+      // Visite récente (même jour de la semaine que DAY, au plus tard la semaine passée) : avec une
+      // date fixe, Camille deviendrait « à relancer » une fois DAY passé de deux mois.
+      const week = 7 * 24 * 60 * 60 * 1000;
+      const base = new Date(`${DAY}T12:00:00Z`).getTime();
+      const weeks = Math.max(0, Math.floor((Date.now() - base - 24 * 60 * 60 * 1000) / week));
+      const visitDay = new Date(base + weeks * week).toISOString().slice(0, 10);
+      const visit = at("10:00", visitDay);
+      const a = await onlineBooking(s.id, s.massage.id, visit, "marie.dupont@example.com");
       await asManager(s.id, (tx) => setAttendance(tx, s.id, a.appointmentId, "attended"));
       await asManager(s.id, (tx) => saveCustomer(tx, s.id, { firstName: "Zoé", phone: "0611223344" }));
 
-      const today = await asManager(s.id, (tx) => customerDirectory(tx, s.id, { now: new Date() }));
+      // Date du jeu d'essai (et non la date du jour) : le test ne vieillit pas.
+      const now = at("18:00");
+      const today = await asManager(s.id, (tx) => customerDirectory(tx, s.id, { now }));
       expect(today.counts).toEqual({
         all: 2,
         visited: 1,
@@ -766,20 +775,16 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       });
       const camille = today.customers.find((row) => row.firstName === "Camille")!;
       expect(camille).toMatchObject({ visits: 1, spentCents: 7000, isNew: true, inactive: false });
-      expect(camille.lastVisit?.getTime()).toBe(at("10:00").getTime());
+      expect(camille.lastVisit?.getTime()).toBe(visit.getTime());
       expect(today.customers.find((row) => row.firstName === "Zoé")).toMatchObject({ visits: 0 });
       // Tri : par nom (Camille, Zoé), par montant dépensé ou dernière visite (Camille d'abord).
-      const bySpent = await asManager(s.id, (tx) =>
-        customerDirectory(tx, s.id, { now: new Date(), sort: "spent" }),
-      );
+      const bySpent = await asManager(s.id, (tx) => customerDirectory(tx, s.id, { now, sort: "spent" }));
       expect(bySpent.customers.map((row) => row.firstName)).toEqual(["Camille", "Zoé"]);
-      const byVisit = await asManager(s.id, (tx) =>
-        customerDirectory(tx, s.id, { now: new Date(), sort: "lastVisit" }),
-      );
+      const byVisit = await asManager(s.id, (tx) => customerDirectory(tx, s.id, { now, sort: "lastVisit" }));
       expect(byVisit.customers[0].firstName).toBe("Camille");
 
       // Trois mois plus tard : Camille n'est pas revenue, elle est à relancer.
-      const later = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
+      const later = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
       const inactive = await asManager(s.id, (tx) =>
         customerDirectory(tx, s.id, { now: later, segment: "inactive" }),
       );

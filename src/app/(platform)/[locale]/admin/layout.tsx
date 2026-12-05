@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { AdminAssistant } from "@/components/admin/AdminAssistant";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { chatModel } from "@/lib/ai/anthropic";
 import { NextIntlClientProvider } from "next-intl";
 import { NotificationSound } from "@/components/manager/NotificationSound";
 import { spaceClientMessages } from "@/i18n/client-messages";
@@ -53,6 +55,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/[locale]/a
           {children}
         </div>
       </div>
+      {/* Assistant : administratrice vérifiée, et clé du fournisseur d'IA renseignée. */}
+      {verified && chatModel() && <AdminAssistant />}
       <NotificationSound />
     </NextIntlClientProvider>
   );

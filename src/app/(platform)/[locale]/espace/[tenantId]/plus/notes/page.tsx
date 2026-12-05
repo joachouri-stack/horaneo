@@ -16,7 +16,9 @@ import { createNoteAction, deleteNoteAction, setNoteDoneAction, updateNoteAction
  */
 export default async function NotesPage({ params }: PageProps<"/[locale]/espace/[tenantId]/plus/notes">) {
   const page = await managerPage(params, "agenda");
-  const t = await getTranslations("manager.notes");
+  const [t, tCommon] = await Promise.all([getTranslations("manager.notes"), getTranslations("common")]);
+  const [reminderHours, reminderMinutes] = NOTE_REMINDER_TIME.split(":");
+  const reminderTime = tCommon("clock", { hours: Number(reminderHours), minutes: reminderMinutes });
   const notes = await page.db((tx) => listNotes(tx, page.tenantId, page.userId));
   const today = utcToLocal(new Date(), page.tenant.timezone).date;
   const businessName = page.multiBusiness ? page.business.name : page.tenant.name;
@@ -100,7 +102,7 @@ export default async function NotesPage({ params }: PageProps<"/[locale]/espace/
                 name="remindOn"
                 type="date"
                 label={t("form.remindOn")}
-                hint={t("form.remindOnHint", { time: NOTE_REMINDER_TIME.replace(":", " h ") })}
+                hint={t("form.remindOnHint", { time: reminderTime })}
                 defaultValue={note.remindOn}
               />
             </ActionForm>
@@ -146,7 +148,7 @@ export default async function NotesPage({ params }: PageProps<"/[locale]/espace/
             name="remindOn"
             type="date"
             label={t("form.remindOn")}
-            hint={t("form.remindOnHint", { time: NOTE_REMINDER_TIME.replace(":", " h ") })}
+            hint={t("form.remindOnHint", { time: reminderTime })}
           />
         </ActionForm>
       </section>

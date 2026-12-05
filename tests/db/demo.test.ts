@@ -17,6 +17,7 @@ import { createTenant } from "@/modules/tenants/create";
 import { changeStatus } from "@/modules/tenants/update";
 import { createFakeSenders } from "../setup/fake-senders";
 import { hasTestDatabase, openAppDb, openTestDb, type TestDb } from "../setup/db";
+import { updatePlatformSettings } from "@/modules/billing/admin";
 
 /** Site de démonstration : réservations fictives (ni paiement, ni SMS, ni alerte à la gérante), effacées au bout d'un jour. */
 describe.skipIf(!hasTestDatabase)("site de démonstration", () => {
@@ -122,6 +123,7 @@ describe.skipIf(!hasTestDatabase)("site de démonstration", () => {
       name: `Salon ${slug}`,
       ownDomain: `${slug}.fr`,
       paying: false,
+      smsBought: false,
     });
     // Abonnement payant en cours : alerte aussi.
     await owner.delete(tenantDomains).where(eq(tenantDomains.hostname, `${slug}.fr`));
@@ -137,5 +139,9 @@ describe.skipIf(!hasTestDatabase)("site de démonstration", () => {
     // Pas de site de démonstration : rien.
     await platform((tx) => setPlatformSetting(tx, "demo_tenant_id", ""));
     expect(await platform((tx) => demoTenantWarning(tx))).toBeNull();
+    // Choisir ce vrai salon comme site de démonstration est refusé.
+    await expect(
+      platform((tx) => updatePlatformSettings(tx, { demo_tenant_id: tenant.id })),
+    ).rejects.toMatchObject({ code: "demo_tenant_real" });
   });
 });
