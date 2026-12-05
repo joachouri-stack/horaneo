@@ -777,7 +777,9 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       expect(byVisit.customers[0].firstName).toBe("Camille");
 
       // Trois mois plus tard : Camille n'est pas revenue, elle est à relancer.
-      const later = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
+      // (Comptés depuis aujourd'hui au plus tôt : les fiches viennent d'être créées et restent
+      // « nouvelles » 30 jours, quelle que soit la date du jeu d'essai.)
+      const later = new Date(Math.max(now.getTime(), Date.now()) + 90 * 24 * 60 * 60 * 1000);
       const inactive = await asManager(s.id, (tx) =>
         customerDirectory(tx, s.id, { now: later, segment: "inactive" }),
       );
