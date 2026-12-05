@@ -192,6 +192,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
             {[
               demoWarning.ownDomain && t("demoWarning.domain", { domain: demoWarning.ownDomain }),
               demoWarning.paying && t("demoWarning.paying"),
+              demoWarning.smsBought && t("demoWarning.smsBought"),
             ]
               .filter(Boolean)
               .join(" ")}{" "}

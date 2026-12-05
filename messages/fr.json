@@ -2863,7 +2863,8 @@
         "domain": "Il a son propre nom de domaine ({domain}).",
         "paying": "Il a un abonnement payant en cours.",
         "effects": "Sur le site de démonstration, ses clientes ne reçoivent aucun SMS, la gérante n'est pas prévenue des réservations, le paiement en ligne est coupé, et les réservations sont effacées au bout d'un jour. Choisissez un site qui ne sert qu'à la démonstration, ou « Aucun ».",
-        "fix": "Changer le site de démonstration"
+        "fix": "Changer le site de démonstration",
+        "smsBought": "Il a des SMS achetés ou offerts."
       },
       "campaigns": "Campagnes e-mail",
       "campaign_monthly_cap": "E-mails de campagne par client et par mois",
@@ -3253,7 +3254,8 @@
     "campaign_already_started": "L'envoi a déjà commencé : une campagne partie ne peut plus être annulée.",
     "campaign_over_cap": "Cette campagne dépasse ce qui peut partir d'un coup : cochez « J'accepte que l'envoi soit étalé » pour la confirmer.",
     "campaign_daily_limit": "Vous avez déjà le nombre maximum de campagnes prévu pour ce jour-là. Choisissez un autre jour pour ne pas lasser vos clients.",
-    "campaigns_suspended": "Vos campagnes sont suspendues pour le moment : trop d'e-mails sont revenus en plainte ou à une adresse invalide. Notre équipe vous recontacte."
+    "campaigns_suspended": "Vos campagnes sont suspendues pour le moment : trop d'e-mails sont revenus en plainte ou à une adresse invalide. Notre équipe vous recontacte.",
+    "demo_tenant_real": "Ce site semble être celui d'un vrai salon (abonnement payant, nom de domaine à lui ou SMS achetés ou offerts) : il ne peut pas servir de site de démonstration, ses réservations y seraient effacées."
   },
   "status": {
     "draft": "En création",
@@ -3703,7 +3705,15 @@
       "cancelSeries": "Annuler celui-ci et les suivants ({count})",
       "cancelSeriesConfirm": "Annuler ce rendez-vous et les suivants de la série ({count} rendez-vous) ?",
       "cancelSeriesHint": "Le client est prévenu pour chaque rendez-vous annulé.",
-      "cancelOnlyThis": "Annuler seulement celui-ci"
+      "cancelOnlyThis": "Annuler seulement celui-ci",
+      "skipReason": {
+        "demo": "site de démonstration (aucun SMS n'y part)",
+        "no_phone": "pas de numéro de téléphone dans la fiche",
+        "no_email": "pas d'adresse e-mail dans la fiche",
+        "past": "rendez-vous déjà passé",
+        "not_confirmed": "rendez-vous annulé ou modifié entre-temps",
+        "no_consent": "le client s'est désinscrit"
+      }
     },
     "manual": {
       "title": "Nouveau rendez-vous",

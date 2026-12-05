@@ -117,6 +117,7 @@ export type AppErrorCode =
   | "option_price_missing"
   | "option_unavailable"
   | "option_monthly_only"
+  | "demo_tenant_real"
   | "document_empty"
   | "document_too_large"
   | "document_unsupported"

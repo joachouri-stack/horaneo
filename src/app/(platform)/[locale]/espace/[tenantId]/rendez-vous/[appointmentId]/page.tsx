@@ -508,6 +508,10 @@ export default async function AppointmentPage({
                   </span>
                   <span className="text-ink/70">
                     {t(`appointment.messageStatus.${message.status}`)}
+                    {message.status === "skipped" &&
+                      message.reason &&
+                      t.has(`appointment.skipReason.${message.reason}` as "appointment.messages") &&
+                      ` : ${t(`appointment.skipReason.${message.reason}` as "appointment.messages")}`}
                     {message.sentAt &&
                       ` · ${page.fmt.short(message.sentAt)} ${page.fmt.time(message.sentAt)}`}
                   </span>
