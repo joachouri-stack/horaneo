@@ -77,8 +77,10 @@ import { menuFields, saveSiteMenu, type MenuPageKey } from "@/modules/site/menu"
 import { DATE_PATTERN, localToUtc, utcToLocal } from "@/modules/booking/time";
 import { REPEAT_MONTHS, REPEAT_WEEKS, seriesDates } from "@/modules/agenda/series";
 import {
+  bulkAdjustPrices,
   deleteCategory,
   deleteService,
+  duplicateService,
   moveCategory,
   moveService,
   saveCategory,
@@ -764,6 +766,30 @@ export async function deleteServiceAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
   return managerMutation(tenantId, "site", "service.deleted", (tx) =>
     deleteService(tx, tenantId, idOf(data)!),
+  );
+}
+
+/** Copie d'une prestation, rangée juste après l'originale. */
+export async function duplicateServiceAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const t = await getTranslations("admin.tenant.services");
+  return managerMutation(tenantId, "site", "service.duplicated", (tx) =>
+    duplicateService(tx, tenantId, idOf(data)!, { nameSuffix: t("copySuffix") }),
+  );
+}
+
+/** Hausse ou baisse des prix de plusieurs prestations d'un coup. */
+export async function bulkPricesAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const scope = form.text(data, "scope");
+  const [direction, mode] = form.text(data, "change").split(":");
+  return managerMutation(tenantId, "site", "service.prices_adjusted", (tx) =>
+    bulkAdjustPrices(tx, tenantId, {
+      categoryId: scope === "all" ? undefined : scope === "none" ? null : scope,
+      mode: mode === "percent" ? "percent" : "amount",
+      direction: direction === "down" ? "down" : "up",
+      value: form.text(data, "value"),
+    }),
   );
 }
 

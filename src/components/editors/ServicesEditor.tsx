@@ -47,6 +47,10 @@ export async function ServicesEditor({
     addCategoryLogo?: Action;
     /** Place d'une catégorie ou d'une prestation (« monter » ou « descendre »). */
     move?: Action;
+    /** Copie d'une prestation (espace gérante). */
+    duplicateService?: Action;
+    /** Hausse ou baisse de plusieurs prix d'un coup (espace gérante). */
+    bulkPrices?: Action;
   };
   /**
    * Même présentation simplifiée (prestations d'abord, catégories repliées) ; « admin » ajoute
@@ -105,6 +109,65 @@ export async function ServicesEditor({
             </ActionForm>
           </div>
         </details>
+        {actions.bulkPrices && services.length > 1 && (
+          <details className="group/bulk rounded-xl border border-navy/10 open:border-accent-line">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-night">{t("bulk.title")}</span>
+                <span className="block text-sm text-ink/70">{t("bulk.hint")}</span>
+              </span>
+              <span aria-hidden="true" className="shrink-0 text-ink/50 transition group-open/bulk:rotate-180">
+                ▾
+              </span>
+            </summary>
+            <div className="border-t border-navy/10 p-4">
+              <ActionForm
+                action={actions.bulkPrices}
+                submitLabel={t("bulk.apply")}
+                confirm={t("bulk.confirm")}
+                successMessage={t("bulk.done")}
+              >
+                <Hidden values={{ tenantId, businessId }} />
+                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem]">
+                  <SelectField
+                    id="bulk-scope"
+                    name="scope"
+                    label={t("bulk.scope")}
+                    defaultValue="all"
+                    options={[
+                      { value: "all", label: t("bulk.allServices") },
+                      ...categoryOptions,
+                      ...(groups.some((group) => group.key === "none" && group.title)
+                        ? [{ value: "none", label: t("noCategory") }]
+                        : []),
+                    ]}
+                  />
+                  <SelectField
+                    id="bulk-change"
+                    name="change"
+                    label={t("bulk.change")}
+                    defaultValue="up:amount"
+                    options={[
+                      { value: "up:amount", label: t("bulk.upAmount") },
+                      { value: "down:amount", label: t("bulk.downAmount") },
+                      { value: "up:percent", label: t("bulk.upPercent") },
+                      { value: "down:percent", label: t("bulk.downPercent") },
+                    ]}
+                  />
+                  <TextField
+                    id="bulk-value"
+                    name="value"
+                    label={t("bulk.value")}
+                    inputMode="decimal"
+                    placeholder="5"
+                    required
+                  />
+                </div>
+                <p className="text-sm text-ink/70">{t("bulk.rounding")}</p>
+              </ActionForm>
+            </div>
+          </details>
+        )}
         {services.length === 0 && <p className="text-ink/70">{t("empty")}</p>}
         {groups.map((group) => (
           <div key={group.key}>
@@ -158,15 +221,28 @@ export async function ServicesEditor({
                           }}
                         />
                       </ActionForm>
-                      <ActionForm
-                        action={actions.deleteService}
-                        submitLabel={t("deleteService")}
-                        variant="danger"
-                        className=""
-                        confirm={tCommon("confirmDelete")}
-                      >
-                        <Hidden values={{ tenantId, businessId, id: service.id }} />
-                      </ActionForm>
+                      <div className="flex flex-wrap items-start gap-3">
+                        {actions.duplicateService && (
+                          <ActionForm
+                            action={actions.duplicateService}
+                            submitLabel={t("duplicate")}
+                            variant="secondary"
+                            className=""
+                            successMessage={t("duplicated")}
+                          >
+                            <Hidden values={{ tenantId, businessId, id: service.id }} />
+                          </ActionForm>
+                        )}
+                        <ActionForm
+                          action={actions.deleteService}
+                          submitLabel={t("deleteService")}
+                          variant="danger"
+                          className=""
+                          confirm={tCommon("confirmDelete")}
+                        >
+                          <Hidden values={{ tenantId, businessId, id: service.id }} />
+                        </ActionForm>
+                      </div>
                     </div>
                   </details>
                   {actions.move && group.items.length > 1 && (
