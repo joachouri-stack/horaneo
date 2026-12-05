@@ -3,8 +3,10 @@ import { ServicesEditor } from "@/components/editors/ServicesEditor";
 import { managerPage } from "@/lib/manager/page";
 import { listCategories, listServices } from "@/modules/catalog/services";
 import {
+  bulkPricesAction,
   deleteCategoryAction,
   deleteServiceAction,
+  duplicateServiceAction,
   moveCatalogAction,
   saveCategoryAction,
   saveServiceAction,
@@ -37,6 +39,8 @@ export default async function ManagerServicesPage({
           saveService: saveServiceAction,
           deleteService: deleteServiceAction,
           move: moveCatalogAction,
+          duplicateService: duplicateServiceAction,
+          bulkPrices: bulkPricesAction,
         }}
       />
     </div>
