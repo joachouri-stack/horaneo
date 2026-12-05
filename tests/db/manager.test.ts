@@ -14,6 +14,7 @@ import {
   products,
   shopOrderItems,
   shopOrders,
+  staffServices,
   usageCounters,
   formResponses,
   formTemplates,
@@ -35,7 +36,14 @@ import { getSlotsForRange, loadBookingContext, onlineStaff } from "@/modules/boo
 import { createBooking } from "@/modules/booking/create";
 import { updateBookingSettings } from "@/modules/booking/settings";
 import { localToUtc } from "@/modules/booking/time";
-import { listServices, moveService, saveService } from "@/modules/catalog/services";
+import {
+  deleteService,
+  duplicateService,
+  listServices,
+  moveService,
+  saveService,
+} from "@/modules/catalog/services";
+import { listPackageItems, savePackage } from "@/modules/catalog/packages";
 import {
   customerDirectory,
   deleteCustomer,
@@ -216,6 +224,76 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       await asManager(s.id, (tx) => setAttendance(tx, s.id, first.appointmentId, "no_show"));
       const after = await asManager(s.id, (tx) => todaySummary(tx, s.id, TZ, "fr", midday));
       expect(after).toMatchObject({ count: 1, revenueCents: 7000 });
+    });
+  });
+
+  describe("forfaits", () => {
+    it("durée calculée, membre qui sait tout faire, réservable en ligne comme une prestation", async () => {
+      const s = await setup();
+      const forfait = await asManager(s.id, (tx) =>
+        savePackage(tx, s.id, {
+          name: "Forfait détente",
+          serviceIds: [s.massage.id, s.surPlace.id],
+          price: "80",
+        }),
+      );
+      expect(forfait).toMatchObject({
+        isPackage: true,
+        durationMinutes: 90,
+        priceCents: 8000,
+        priceFrom: false,
+      });
+      const items = await asManager(s.id, (tx) => listPackageItems(tx, s.id));
+      expect(items.map((item) => item.serviceId)).toEqual([s.massage.id, s.surPlace.id]);
+      // Seule Léa fait les deux prestations.
+      const team = await owner.select().from(staffServices).where(eq(staffServices.serviceId, forfait.id));
+      expect(team.map((link) => link.staffId)).toEqual([s.lea.id]);
+
+      const booking = await onlineBooking(s.id, forfait.id, at("10:00"));
+      const [row] = await owner.select().from(appointments).where(eq(appointments.id, booking.appointmentId));
+      expect(row).toMatchObject({ staffId: s.lea.id, totalCents: 8000 });
+      expect(row.endsAt.getTime() - row.startsAt.getTime()).toBe(90 * 60_000);
+
+      // Il se modifie avec son propre formulaire ; une prestation comprise n'est que masquée.
+      expect(
+        await errorCode(
+          asManager(s.id, (tx) =>
+            saveService(tx, s.id, { name: "X", durationMinutes: 30, price: "10" }, forfait.id),
+          ),
+        ),
+      ).toBe("invalid");
+      expect(await asManager(s.id, (tx) => deleteService(tx, s.id, s.surPlace.id))).toEqual({
+        deleted: false,
+      });
+
+      // La copie garde le contenu.
+      const copy = await asManager(s.id, (tx) =>
+        duplicateService(tx, s.id, forfait.id, { nameSuffix: "(copie)" }),
+      );
+      const after = await asManager(s.id, (tx) => listPackageItems(tx, s.id));
+      expect(after.filter((item) => item.packageId === copy.id).map((item) => item.serviceId)).toEqual([
+        s.massage.id,
+        s.surPlace.id,
+      ]);
+    });
+
+    it("refuse un forfait d'une seule prestation, ou qui en contient un autre", async () => {
+      const s = await setup();
+      await expect(
+        asManager(s.id, (tx) =>
+          savePackage(tx, s.id, { name: "Seul", serviceIds: [s.massage.id], price: "60" }),
+        ),
+      ).rejects.toThrow();
+      const forfait = await asManager(s.id, (tx) =>
+        savePackage(tx, s.id, { name: "A", serviceIds: [s.massage.id, s.surPlace.id], price: "80" }),
+      );
+      expect(
+        await errorCode(
+          asManager(s.id, (tx) =>
+            savePackage(tx, s.id, { name: "B", serviceIds: [forfait.id, s.massage.id], price: "90" }),
+          ),
+        ),
+      ).toBe("invalid");
     });
   });
 

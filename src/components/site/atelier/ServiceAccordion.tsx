@@ -115,9 +115,9 @@ export async function ServiceAccordion({
                 service.currency,
                 site.locale,
               );
-              const was = service.promo
-                ? formatMoney(service.promo.referenceCents, service.currency, site.locale)
-                : null;
+              // Prix barré : celui d'avant la promotion, ou celui des prestations d'un forfait prises à part.
+              const wasCents = service.promo?.referenceCents ?? service.separateCents;
+              const was = wasCents === null ? null : formatMoney(wasCents, service.currency, site.locale);
               const name = (
                 <ServiceHeading className="font-site-body text-[1.08rem] leading-snug font-semibold text-site-heading sm:text-[1.15rem]">
                   {service.name}
@@ -146,6 +146,11 @@ export async function ServiceAccordion({
                       />
                     </span>
                   </div>
+                  {service.includes.length > 0 && (
+                    <p className="mt-1.5 text-[0.95rem] text-site-muted">
+                      {tServices("includes", { list: service.includes.join(" + ") })}
+                    </p>
+                  )}
                   {service.description && (
                     <ServiceDescription text={service.description} more={t("readMore")} />
                   )}

@@ -1,5 +1,6 @@
 "use server";
 
+import { savePackage } from "@/modules/catalog/packages";
 import { requestSiteReview, startSiteSetup } from "@/modules/setup/site-setup";
 import { queueStripeInvite } from "@/modules/payments/connect";
 
@@ -461,6 +462,35 @@ export async function saveServiceAction(_previous: Previous, data: FormData) {
           price: form.text(data, "price"),
           cost: form.text(data, "cost"),
           priceFrom: form.bool(data, "priceFrom"),
+          isOnlineBookable: form.bool(data, "isOnlineBookable"),
+          isActive: form.bool(data, "isActive"),
+        },
+        id,
+      ),
+  );
+}
+
+/** Forfait : plusieurs prestations vendues ensemble à un prix spécial. */
+export async function savePackageAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const id = idOf(data);
+  return adminMutation(
+    {
+      action: id ? "package.updated" : "package.created",
+      tenantId,
+      targetId: id,
+      businessId: businessIdOf(data),
+    },
+    (tx) =>
+      savePackage(
+        tx,
+        tenantId,
+        {
+          name: form.text(data, "name"),
+          description: form.optional(data, "description"),
+          categoryId: form.optional(data, "categoryId") ?? null,
+          serviceIds: form.all(data, "serviceIds"),
+          price: form.text(data, "price"),
           isOnlineBookable: form.bool(data, "isOnlineBookable"),
           isActive: form.bool(data, "isActive"),
         },
