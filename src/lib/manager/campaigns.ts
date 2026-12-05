@@ -81,6 +81,8 @@ export function draftOf(campaign: typeof campaigns.$inferSelect): CampaignDraft 
     firstNameFallback: campaign.content.firstNameFallback ?? "",
     segment: campaign.audience.segment,
     inactiveMonths: campaign.audience.inactiveMonths ?? 3,
+    customerIds: campaign.audience.customerIds ?? [],
+    selectedCount: 0,
   };
 }
 

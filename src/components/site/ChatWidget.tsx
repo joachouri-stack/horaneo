@@ -18,7 +18,16 @@ const MAX_TURNS = 19;
  * l'établissement et l'assistant répond. Rien n'est gardé : fermer la page
  * efface la conversation.
  */
-export function ChatWidget({ businessName, contact }: { businessName: string; contact: string | null }) {
+export function ChatWidget({
+  businessName,
+  contact,
+  businesses = [],
+}: {
+  businessName: string;
+  contact: string | null;
+  /** Site à plusieurs établissements : le visiteur choisit d'abord lequel (vide : un seul). */
+  businesses?: { id: string; name: string }[];
+}) {
   const t = useTranslations("site.chat");
   const tErrors = useTranslations("errors");
   const [open, setOpen] = useState(false);
@@ -34,6 +43,15 @@ export function ChatWidget({ businessName, contact }: { businessName: string; co
   // Jeton remis par le serveur à la première question, renvoyé avec les suivantes.
   const [conversation, setConversation] = useState<string | undefined>(undefined);
   const [pending, startTransition] = useTransition();
+  // Établissement choisi (site à plusieurs établissements) ; le changer recommence la conversation.
+  const [business, setBusiness] = useState<{ id: string; name: string } | null>(null);
+  const choosing = businesses.length > 1 && !business;
+  const choose = (next: { id: string; name: string } | null) => {
+    setBusiness(next);
+    setTurns([]);
+    setConversation(undefined);
+    setError(null);
+  };
   const list = useRef<HTMLOListElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
 
@@ -42,7 +60,7 @@ export function ChatWidget({ businessName, contact }: { businessName: string; co
   }, [turns, pending]);
   useEffect(() => {
     if (open) input.current?.focus();
-  }, [open]);
+  }, [open, business]);
 
   const send = () => {
     const question = draft.trim().slice(0, MAX_CHARS);
@@ -59,6 +77,7 @@ export function ChatWidget({ businessName, contact }: { businessName: string; co
       const result = await askAssistantAction({
         messages: history.map(({ role, content }) => ({ role, content })),
         conversation,
+        business: business?.id,
       }).catch(() => null);
       if (!result) {
         // La question revient dans le champ, prête à être renvoyée.
@@ -118,8 +137,34 @@ export function ChatWidget({ businessName, contact }: { businessName: string; co
           </header>
           <ol ref={list} aria-live="polite" className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
             <li className="max-w-[85%] rounded-2xl rounded-tl-sm bg-site-surface px-3.5 py-2.5 text-[0.95rem]">
-              {t("welcome")}
+              {choosing ? t("chooseBusiness") : t("welcome")}
             </li>
+            {choosing && (
+              <li className="flex flex-col gap-2">
+                {businesses.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => choose(item)}
+                    className="inline-flex min-h-11 items-center rounded-xl border border-site-border bg-site-bg px-3.5 py-2 text-left font-semibold hover:border-site-accent"
+                  >
+                    {item.name}
+                  </button>
+                ))}
+              </li>
+            )}
+            {business && businesses.length > 1 && (
+              <li className="flex flex-wrap items-center gap-x-2 text-sm text-site-muted">
+                {t("withBusiness", { name: business.name })}
+                <button
+                  type="button"
+                  onClick={() => choose(null)}
+                  className="inline-flex min-h-11 items-center font-semibold text-site-text underline underline-offset-4"
+                >
+                  {t("changeBusiness")}
+                </button>
+              </li>
+            )}
             {turns.map((turn, index) => (
               <li
                 key={index}
@@ -158,52 +203,55 @@ export function ChatWidget({ businessName, contact }: { businessName: string; co
               {contact && <> {t("contactHint", { contact })}</>}
             </p>
           )}
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              send();
-            }}
-            className="flex items-end gap-2 border-t border-site-border p-3"
-          >
-            <label htmlFor="assistant-question" className="sr-only">
-              {t("placeholder")}
-            </label>
-            <textarea
-              id="assistant-question"
-              ref={input}
-              rows={1}
-              maxLength={MAX_CHARS}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  send();
-                }
+          {/* Tant que l'établissement n'est pas choisi, pas de question à envoyer. */}
+          {!choosing && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                send();
               }}
-              placeholder={t("placeholder")}
-              className="max-h-28 min-h-11 flex-1 resize-none rounded-xl border border-site-border bg-site-bg px-3 py-2.5 text-[0.95rem] focus:border-site-accent focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={pending || !draft.trim()}
-              aria-label={t("send")}
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-site-button text-site-on-button disabled:opacity-50"
+              className="flex items-end gap-2 border-t border-site-border p-3"
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="size-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+              <label htmlFor="assistant-question" className="sr-only">
+                {t("placeholder")}
+              </label>
+              <textarea
+                id="assistant-question"
+                ref={input}
+                rows={1}
+                maxLength={MAX_CHARS}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    send();
+                  }
+                }}
+                placeholder={t("placeholder")}
+                className="max-h-28 min-h-11 flex-1 resize-none rounded-xl border border-site-border bg-site-bg px-3 py-2.5 text-[0.95rem] focus:border-site-accent focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={pending || !draft.trim()}
+                aria-label={t("send")}
+                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-site-button text-site-on-button disabled:opacity-50"
               >
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </button>
-          </form>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="size-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </button>
+            </form>
+          )}
           <p className="px-4 pb-3 text-[0.75rem] text-site-muted">{t("disclaimer")}</p>
         </section>
       )}

@@ -10,3 +10,6 @@ export const PLATFORM_CURRENCY = "EUR";
  * mois se règlent dans l'admin (Options).
  */
 export const SMS_OPTION_CODE = "sms-reminders";
+
+/** SMS offerts par l'administratrice à un client (geste commercial) : bornes du champ. */
+export const SMS_GIFT = { default: 100, max: 5000 } as const;

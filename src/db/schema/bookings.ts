@@ -43,6 +43,8 @@ export const customers = pgTable(
     businessId: uuid()
       .notNull()
       .default(sql`app_current_business()`),
+    /** Civilité choisie par l'établissement : Madame (« mrs ») ou Monsieur (« mr »), sinon vide. */
+    civility: text().$type<"mr" | "mrs">(),
     firstName: text().notNull(),
     lastName: text(),
     email: text(),

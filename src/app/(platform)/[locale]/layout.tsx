@@ -5,6 +5,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { env, publicAppUrl } from "@/config/env";
 import { routing } from "@/i18n/routing";
+import { shareTexts } from "@/lib/marketing/share";
 import { platformClientMessages } from "@/i18n/client-messages";
 import { resolveLocale } from "@/i18n/translator";
 // Polices fournies avec le projet : la construction ne dépend pas du réseau.
@@ -29,11 +30,16 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   const locale = resolveLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "metadata" });
   const product = env().PRODUCT_NAME;
+  // Lien partagé (WhatsApp, Facebook…) : la même accroche sur toutes les pages, même
+  // « Commander » : site sur mesure, prix du pack d'entrée, essai gratuit.
+  const share = await shareTexts(locale);
   return {
     metadataBase: new URL(publicAppUrl()),
     // Pages secondaires : « Mentions légales · Horaneo » (le nom du produit est ajouté).
     title: { default: t("title", { product }), template: `%s · ${product}` },
     description: t("description"),
+    openGraph: { ...share, type: "website", siteName: product },
+    twitter: { card: "summary_large_image", ...share },
   };
 }
 

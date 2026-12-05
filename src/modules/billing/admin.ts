@@ -16,6 +16,7 @@ import {
   type PlanLimits,
 } from "@/db/schema";
 import { AppError } from "@/modules/errors";
+import { demoTenantWarning } from "@/modules/site/demo";
 import { normalizePhone } from "@/modules/phone";
 import { getPlatformSetting, setPlatformSetting } from "@/modules/settings";
 import type { BillingGateway } from "./gateway";
@@ -508,6 +509,13 @@ export async function updatePlatformSettings(
     if (complete[key] === undefined) complete[key] = await currentSettingValue(tx, key);
   }
   const input = settingsInput.parse(complete);
+  // Site de démonstration : jamais celui d'un vrai salon (ses réservations y seraient effacées).
+  if (
+    input.demo_tenant_id &&
+    input.demo_tenant_id !== String(await currentSettingValue(tx, "demo_tenant_id")) &&
+    (await demoTenantWarning(tx, input.demo_tenant_id))
+  )
+    throw new AppError("demo_tenant_real", "demo_tenant_id");
   const { sms_pack_price, site_buyout_price, solutions_available, solutions_hidden, ...rest } = input;
   await setPlatformSetting(
     tx,
