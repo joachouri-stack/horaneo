@@ -39,22 +39,31 @@ const WITH_FALLBACK = /^claude-(opus|sonnet|fable)-/;
 function createChatModel(apiKey: string): ChatModel {
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 30_000 });
   return {
-    async reply({ model, system, messages, maxTokens, tools, runTool }) {
+    async reply({
+      model,
+      system,
+      messages,
+      maxTokens,
+      tools,
+      runTool,
+      effort = "low",
+      maxToolRounds = MAX_TOOL_ROUNDS,
+    }) {
       try {
         const conversation: Anthropic.Beta.BetaMessageParam[] = messages.map((turn) => ({
           role: turn.role,
           content: turn.content,
         }));
         // Le modèle peut consulter un outil (créneaux libres), puis répondre : quelques tours au plus.
-        for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
+        for (let round = 0; round < maxToolRounds; round += 1) {
           const response = await client.beta.messages.create({
             model,
             max_tokens: maxTokens,
             system: [{ type: "text", text: system, cache_control: CACHE }],
             messages: withCacheMark(conversation),
             ...(tools && tools.length > 0 ? { tools, tool_choice: { type: "auto" as const } } : {}),
-            // Réponses courtes et rapides : peu de réflexion suffit pour répondre sur un établissement.
-            output_config: { effort: "low" },
+            // Chatbot des sites : peu de réflexion suffit (« low ») ; l'assistant admin en demande un peu plus.
+            output_config: { effort },
             ...(WITH_FALLBACK.test(model)
               ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
               : {}),

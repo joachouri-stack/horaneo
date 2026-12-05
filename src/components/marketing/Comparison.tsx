@@ -220,8 +220,8 @@ export async function Comparison({
               ))}
             </tbody>
           )}
-          {/* Commander depuis le comparatif, sous chaque pack. */}
-          <tfoot>
+          {/* Commander depuis le comparatif, sous chaque pack (à partir de la tablette). */}
+          <tfoot className="hidden md:table-footer-group">
             <tr className="border-t border-hairline">
               <td className="p-4 lg:px-6" />
               {plans.map((plan, index) => {
@@ -255,6 +255,34 @@ export async function Comparison({
             </tr>
           </tfoot>
         </table>
+        {/* Sur téléphone : un grand bouton centré, sur toute la largeur, pour le pack choisi. */}
+        <div className="border-t border-hairline p-4 md:hidden">
+          {plans.map((plan, index) => {
+            const link =
+              "flex min-h-14 w-full items-center justify-center rounded-2xl px-4 text-center text-[1.125rem] font-semibold text-white shadow-[0_14px_30px_-14px_rgba(123,63,228,.8)] transition active:scale-[0.98] bg-[linear-gradient(120deg,var(--color-violet),var(--color-azure-dark))]";
+            const name = pickLocalized(plan.name, locale);
+            return (
+              <div key={plan.id} data-col={index}>
+                <Link
+                  href={{ pathname: "/commander", query: { pack: plan.code } }}
+                  data-billing-only={withYearly && plan.priceCents > 0 ? "month" : undefined}
+                  className={link}
+                >
+                  {tPlans("choose", { plan: name })}
+                </Link>
+                {withYearly && plan.priceCents > 0 && (
+                  <Link
+                    href={{ pathname: "/commander", query: { pack: plan.code, billing: "year" } }}
+                    data-billing-only="year"
+                    className={link}
+                  >
+                    {tPlans("choose", { plan: name })}
+                  </Link>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
     </PackColumns>
   );

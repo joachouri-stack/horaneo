@@ -1760,6 +1760,22 @@
     "adminLink": "Espace admin"
   },
   "admin": {
+    "assistant": {
+      "open": "Assistant",
+      "close": "Fermer",
+      "title": "Assistant",
+      "intro": "Posez votre question : un réglage à trouver, une option à comprendre, une réponse à préparer pour un client.",
+      "examplesTitle": "Par exemple :",
+      "example1": "Où se règlent les acomptes ?",
+      "example2": "Comment ajouter un témoignage sur l'accueil ?",
+      "example3": "Un visiteur demande ce que comprend le pack le moins cher : que lui répondre ?",
+      "label": "Votre question",
+      "placeholder": "Votre question…",
+      "send": "Envoyer",
+      "thinking": "L'assistant cherche…",
+      "copy": "Copier la réponse",
+      "offline": "Connexion interrompue : réessayez."
+    },
     "diskBanner": "Disque du serveur plein à {percent} % (il reste {free} Go) : libérez de la place avant qu'il ne soit saturé. Les commandes à lancer sont dans l'e-mail d'alerte.",
     "metaTitle": "Administration",
     "title": "Espace admin",
