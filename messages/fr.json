@@ -3733,6 +3733,17 @@
       }
     },
     "manual": {
+      "addService": "Ajouter une prestation",
+      "closeServices": "Fermer la liste",
+      "removeService": "Retirer {name}",
+      "summary": {
+        "title": "Résumé",
+        "customer": "Client",
+        "services": "Prestations",
+        "when": "Quand",
+        "staff": "Avec",
+        "toChoose": "À choisir"
+      },
       "title": "Nouveau rendez-vous",
       "services": "Prestations",
       "staff": "Avec",
