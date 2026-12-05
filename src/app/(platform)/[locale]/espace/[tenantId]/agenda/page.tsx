@@ -4,6 +4,9 @@ import { getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import { RememberAgendaMembers } from "@/components/manager/RememberAgendaMembers";
 import { agendaMembersCookie } from "@/lib/manager/agenda-members";
+import { AGENDA_ZOOM_COOKIE, AGENDA_ZOOMS, parseAgendaZoom } from "@/lib/manager/agenda-zoom";
+import { AgendaZoom } from "@/components/manager/AgendaZoom";
+import { MiniMonth } from "@/components/manager/MiniMonth";
 import { and, eq, inArray } from "drizzle-orm";
 import { DASH_ICONS, DashIcon } from "@/components/manager/DashboardWidgets";
 import { DayTimeline, initials } from "@/components/manager/DayTimeline";
@@ -17,6 +20,7 @@ import { managerPage } from "@/lib/manager/page";
 import { agendaStaffFilter, canAccess } from "@/modules/team/access";
 import { layoutLanes } from "@/modules/agenda/lanes";
 import {
+  agendaBusyDays,
   dayRange,
   listAgenda,
   listTimeOff,
@@ -72,7 +76,6 @@ function serviceInitials(name: string) {
 
 /** Décalage (en % de la colonne) de chaque rendez-vous en cascade dans une colonne partagée. */
 const CASCADE = 35;
-const HOUR_HEIGHT = 72; // pixels par heure dans les vues jour et semaine
 const VIEW_PARAM = { day: "jour", week: "semaine", month: "mois" } as const;
 const MONTH_PREVIEW = 3; // rendez-vous écrits dans une case du mois (écran large)
 const DEFAULT_COLOR = "#3a4bb8";
@@ -118,7 +121,6 @@ const TIME_OFF_ICONS: Record<string, string> = {
 const BREAK_ICON = "M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9ZM17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3";
 
 /** Pas des créneaux cliquables de la frise (minutes). */
-const SLOT_MINUTES = 30;
 
 /**
  * Agenda : vue jour (une colonne par membre), semaine (sept colonnes sur
@@ -146,7 +148,12 @@ export default async function AgendaPage({
   // « ?membres=a,b », sinon le dernier choix gardé sur l'appareil, sinon toute l'équipe.
   // « ?membre=a » (un seul membre) reste accepté pour les anciens liens.
   const UUID = /^[0-9a-f-]{36}$/i;
-  const savedMembers = (await cookies()).get(agendaMembersCookie(page.tenantId))?.value;
+  const cookieStore = await cookies();
+  const savedMembers = cookieStore.get(agendaMembersCookie(page.tenantId))?.value;
+  // Zoom des vues jour et semaine : taille d'un créneau cliquable et hauteur d'une heure.
+  const zoom = parseAgendaZoom(cookieStore.get(AGENDA_ZOOM_COOKIE)?.value);
+  const HOUR_HEIGHT = AGENDA_ZOOMS[zoom];
+  const SLOT_MINUTES = zoom;
   const rawMembers =
     typeof query.membres === "string"
       ? query.membres
@@ -172,6 +179,9 @@ export default async function AgendaPage({
   // Rappels de « Notes et rappels » sur la période affichée (le mois : ses seuls jours).
   const remindFrom = view === "month" ? monthFirst : start;
   const remindTo = view === "month" ? addDays(addMonths(date, 1), -1) : addDays(start, days - 1);
+  // Petit calendrier du mois (ordinateur) : semaines entières du mois de la date affichée.
+  const miniMonth = addMonths(date, 0);
+  const miniStart = addDays(miniMonth, 1 - isoWeekday(miniMonth));
 
   const {
     appointments: loadedAppointments,
@@ -184,7 +194,13 @@ export default async function AgendaPage({
     found,
     phoneCalendar,
     reminders,
+    busyDays,
   } = await page.db(async (tx) => ({
+    busyDays: await agendaBusyDays(tx, page.tenantId, {
+      ...(({ start: from, end: to }) => ({ from, to }))(dayRange(miniStart, tz, 42)),
+      timezone: tz,
+      staffIds: memberFilter ? [memberFilter] : null,
+    }),
     // Notes et rappels de la personne connectée (chacun ne voit que les siens).
     reminders: await agendaReminders(tx, page.tenantId, page.userId, {
       from: remindFrom,
@@ -395,6 +411,22 @@ export default async function AgendaPage({
     </>
   );
 
+  // Jour, semaine ou mois : dans la ligne du haut sur téléphone, dans le bandeau sur ordinateur.
+  const viewSwitch = (className: string) => (
+    <div className={`rounded-2xl bg-[#eceff5] p-1 ${className}`}>
+      {(["day", "week", "month"] as const).map((value) => (
+        <Link
+          key={value}
+          href={link({ vue: VIEW_PARAM[value] })}
+          aria-current={view === value ? "page" : undefined}
+          className={segment}
+        >
+          {t(value)}
+        </Link>
+      ))}
+    </div>
+  );
+
   const header = (
     <div className="space-y-4">
       {added && (
@@ -532,7 +564,7 @@ export default async function AgendaPage({
           </ul>
         </section>
       )}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 lg:hidden">
         {/* Téléphone : la loupe ouvre la recherche, à côté du choix de la vue. */}
         {!searchOpen && (
           <Link
@@ -543,26 +575,7 @@ export default async function AgendaPage({
             <DashIcon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4" className="h-5 w-5" />
           </Link>
         )}
-        <div className="grid min-w-0 flex-1 grid-cols-3 rounded-2xl bg-[#eceff5] p-1 sm:ml-auto sm:flex sm:flex-none">
-          {(["day", "week", "month"] as const).map((value) => (
-            <Link
-              key={value}
-              href={link({ vue: VIEW_PARAM[value] })}
-              aria-current={view === value ? "page" : undefined}
-              className={segment}
-            >
-              {t(value)}
-            </Link>
-          ))}
-        </div>
-        {/* Téléphone : « + » pour un nouveau rendez-vous, sur la même ligne que les vues. */}
-        <Link
-          href={`${page.base}/rendez-vous/nouveau?date=${date}`}
-          aria-label={t("newAppointment")}
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-[0_1px_2px_rgba(15,24,48,.08)] md:hidden"
-        >
-          <DashIcon d={DASH_ICONS.plus} className="h-5 w-5" />
-        </Link>
+        {viewSwitch("grid min-w-0 flex-1 grid-cols-3 sm:ml-auto sm:flex sm:flex-none")}
       </div>
       {found && (
         <section
@@ -688,11 +701,22 @@ export default async function AgendaPage({
       <div className="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-[360px]:flex-nowrap">
         <h2
           aria-live="polite"
-          className="min-w-0 font-display text-[1.35rem] font-semibold leading-tight tracking-[-0.025em] text-night sm:text-[1.6rem]"
+          className="min-w-0 font-display text-[1.35rem] font-semibold leading-tight tracking-[-0.025em] text-night sm:text-[1.6rem] lg:text-[1.4rem]"
         >
           {heading}
         </h2>
         <div className="flex shrink-0 items-center gap-2">
+          {/* Ordinateur : tout sur une ligne (vue, zoom, aujourd'hui, flèches). */}
+          <div className="mr-2 hidden items-center gap-2 lg:flex">
+            {viewSwitch("flex")}
+            {view !== "month" && (
+              <AgendaZoom
+                value={zoom}
+                label={t("zoom.label")}
+                options={{ 15: t("zoom.m15"), 30: t("zoom.m30"), 60: t("zoom.m60") }}
+              />
+            )}
+          </div>
           {!isCurrent && (
             <Link
               href={link({ date: today })}
@@ -727,6 +751,51 @@ export default async function AgendaPage({
   const bannerCard =
     "hn-brand-frame overflow-hidden rounded-[1.6rem] shadow-[0_1px_2px_rgba(15,24,48,.05),0_14px_32px_-22px_rgba(80,70,229,.45)]";
 
+  // Période surlignée dans le petit calendrier : le jour, la semaine ou le mois affiché.
+  const shownFrom = view === "month" ? monthFirst : start;
+  const shownTo = view === "month" ? addDays(addMonths(date, 1), -1) : addDays(start, days - 1);
+  const weekdayInitial = fmt({ weekday: "narrow" });
+  /**
+   * Mise en page commune : petit calendrier du mois à gauche (grand écran), l'agenda à droite,
+   * et un bouton rond « + » toujours à portée pour ajouter un rendez-vous.
+   */
+  const shell = (content: ReactNode) => (
+    <div className="xl:grid xl:grid-cols-[16rem_minmax(0,1fr)] xl:items-start xl:gap-6">
+      <aside className="hidden xl:sticky xl:top-6 xl:block">
+        <MiniMonth
+          month={miniMonth}
+          today={today}
+          from={shownFrom}
+          to={shownTo}
+          busy={busyDays}
+          hrefOf={(day) => link({ date: day })}
+          previousHref={link({ date: addMonths(date, -1) })}
+          nextHref={link({ date: addMonths(date, 1) })}
+          title={fmt({ month: "long", year: "numeric" }).format(instant(miniMonth))}
+          weekdays={Array.from({ length: 7 }, (_, index) =>
+            weekdayInitial.format(instant(addDays(miniStart, index))),
+          )}
+          labels={{
+            region: t("miniCalendar.label"),
+            previous: t("miniCalendar.previous"),
+            next: t("miniCalendar.next"),
+            busy: t("miniCalendar.busy"),
+          }}
+          dayLabel={(day) => page.fmt.day(instant(day))}
+        />
+      </aside>
+      {content}
+      <Link
+        href={`${page.base}/rendez-vous/nouveau?date=${date}${ownStaff ? `&membre=${ownStaff}` : ""}`}
+        aria-label={t("newAppointment")}
+        title={t("newAppointment")}
+        className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-30 flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-[0_12px_28px_-10px_rgba(80,70,229,.85)] transition hover:brightness-110 active:scale-95 lg:bottom-8 lg:right-8"
+      >
+        <DashIcon d={DASH_ICONS.plus} className="h-7 w-7" />
+      </Link>
+    </div>
+  );
+
   // ─── Mois : calendrier, une case par jour (le détail s'ouvre en vue jour) ──
   if (view === "month") {
     const gridDays = Array.from({ length: days }, (_, index) => addDays(start, index));
@@ -739,7 +808,7 @@ export default async function AgendaPage({
     // Chiffres du mois affiché (rendez-vous du mois seulement, pas des jours voisins).
     const monthDays = gridDays.filter((day) => day.slice(0, 7) === month);
     const monthCount = monthDays.reduce((sum, day) => sum + onDay(day).length, 0);
-    return (
+    return shell(
       <div className="flex flex-col gap-5">
         {header}
         {phoneBanner}
@@ -854,7 +923,7 @@ export default async function AgendaPage({
             })}
           </ul>
         </div>
-      </div>
+      </div>,
     );
   }
 
@@ -1380,7 +1449,7 @@ export default async function AgendaPage({
       slot: { date: day, staffId: ownStaff ?? (selected?.size === 1 ? [...selected][0] : null) },
       shared: !ownStaff && selected?.size !== 1 && staff.length > 1,
     }));
-    return (
+    return shell(
       <div className="flex flex-col gap-5">
         {header}
         {phoneBanner}
@@ -1490,7 +1559,7 @@ export default async function AgendaPage({
             );
           })}
         </div>
-      </div>
+      </div>,
     );
   }
 
@@ -1574,7 +1643,7 @@ export default async function AgendaPage({
     </Link>
   ));
 
-  return (
+  return shell(
     <div className="flex flex-col gap-5">
       {header}
       {phoneBanner}
@@ -1621,7 +1690,7 @@ export default async function AgendaPage({
           </div>
         </>
       )}
-    </div>
+    </div>,
   );
 }
 

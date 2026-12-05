@@ -3520,6 +3520,7 @@
       "agenda": "Agenda",
       "customers": "Clients",
       "site": "Mon site",
+      "services": "Prestations",
       "more": "Plus",
       "allTools": "Tous les outils",
       "documents": "Documents"
@@ -3799,6 +3800,18 @@
       "recapRepeat": "{weeks, plural, one {chaque semaine} other {toutes les # semaines}}, {count} fois"
     },
     "agenda": {
+      "zoom": {
+        "label": "Taille des créneaux",
+        "m15": "15 min",
+        "m30": "30 min",
+        "m60": "1 h"
+      },
+      "miniCalendar": {
+        "label": "Calendrier du mois",
+        "previous": "Mois précédent",
+        "next": "Mois suivant",
+        "busy": "rendez-vous ce jour"
+      },
       "title": "Agenda",
       "day": "Jour",
       "week": "Semaine",
