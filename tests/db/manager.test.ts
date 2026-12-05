@@ -14,6 +14,7 @@ import {
   products,
   shopOrderItems,
   shopOrders,
+  staffServices,
   usageCounters,
   formResponses,
   formTemplates,
@@ -35,7 +36,14 @@ import { getSlotsForRange, loadBookingContext, onlineStaff } from "@/modules/boo
 import { createBooking } from "@/modules/booking/create";
 import { updateBookingSettings } from "@/modules/booking/settings";
 import { localToUtc } from "@/modules/booking/time";
-import { listServices, moveService, saveService } from "@/modules/catalog/services";
+import {
+  deleteService,
+  duplicateService,
+  listServices,
+  moveService,
+  saveService,
+} from "@/modules/catalog/services";
+import { listPackageItems, savePackage } from "@/modules/catalog/packages";
 import {
   customerDirectory,
   deleteCustomer,
@@ -216,6 +224,76 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       await asManager(s.id, (tx) => setAttendance(tx, s.id, first.appointmentId, "no_show"));
       const after = await asManager(s.id, (tx) => todaySummary(tx, s.id, TZ, "fr", midday));
       expect(after).toMatchObject({ count: 1, revenueCents: 7000 });
+    });
+  });
+
+  describe("forfaits", () => {
+    it("durée calculée, membre qui sait tout faire, réservable en ligne comme une prestation", async () => {
+      const s = await setup();
+      const forfait = await asManager(s.id, (tx) =>
+        savePackage(tx, s.id, {
+          name: "Forfait détente",
+          serviceIds: [s.massage.id, s.surPlace.id],
+          price: "80",
+        }),
+      );
+      expect(forfait).toMatchObject({
+        isPackage: true,
+        durationMinutes: 90,
+        priceCents: 8000,
+        priceFrom: false,
+      });
+      const items = await asManager(s.id, (tx) => listPackageItems(tx, s.id));
+      expect(items.map((item) => item.serviceId)).toEqual([s.massage.id, s.surPlace.id]);
+      // Seule Léa fait les deux prestations.
+      const team = await owner.select().from(staffServices).where(eq(staffServices.serviceId, forfait.id));
+      expect(team.map((link) => link.staffId)).toEqual([s.lea.id]);
+
+      const booking = await onlineBooking(s.id, forfait.id, at("10:00"));
+      const [row] = await owner.select().from(appointments).where(eq(appointments.id, booking.appointmentId));
+      expect(row).toMatchObject({ staffId: s.lea.id, totalCents: 8000 });
+      expect(row.endsAt.getTime() - row.startsAt.getTime()).toBe(90 * 60_000);
+
+      // Il se modifie avec son propre formulaire ; une prestation comprise n'est que masquée.
+      expect(
+        await errorCode(
+          asManager(s.id, (tx) =>
+            saveService(tx, s.id, { name: "X", durationMinutes: 30, price: "10" }, forfait.id),
+          ),
+        ),
+      ).toBe("invalid");
+      expect(await asManager(s.id, (tx) => deleteService(tx, s.id, s.surPlace.id))).toEqual({
+        deleted: false,
+      });
+
+      // La copie garde le contenu.
+      const copy = await asManager(s.id, (tx) =>
+        duplicateService(tx, s.id, forfait.id, { nameSuffix: "(copie)" }),
+      );
+      const after = await asManager(s.id, (tx) => listPackageItems(tx, s.id));
+      expect(after.filter((item) => item.packageId === copy.id).map((item) => item.serviceId)).toEqual([
+        s.massage.id,
+        s.surPlace.id,
+      ]);
+    });
+
+    it("refuse un forfait d'une seule prestation, ou qui en contient un autre", async () => {
+      const s = await setup();
+      await expect(
+        asManager(s.id, (tx) =>
+          savePackage(tx, s.id, { name: "Seul", serviceIds: [s.massage.id], price: "60" }),
+        ),
+      ).rejects.toThrow();
+      const forfait = await asManager(s.id, (tx) =>
+        savePackage(tx, s.id, { name: "A", serviceIds: [s.massage.id, s.surPlace.id], price: "80" }),
+      );
+      expect(
+        await errorCode(
+          asManager(s.id, (tx) =>
+            savePackage(tx, s.id, { name: "B", serviceIds: [forfait.id, s.massage.id], price: "90" }),
+          ),
+        ),
+      ).toBe("invalid");
     });
   });
 
@@ -750,14 +828,7 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
 
     it("fichier clientes : visites, dépenses et groupes (nouvelles, à relancer)", async () => {
       const s = await setup();
-      // Visite récente (même jour de la semaine que DAY, au plus tard la semaine passée) : avec une
-      // date fixe, Camille deviendrait « à relancer » une fois DAY passé de deux mois.
-      const week = 7 * 24 * 60 * 60 * 1000;
-      const base = new Date(`${DAY}T12:00:00Z`).getTime();
-      const weeks = Math.max(0, Math.floor((Date.now() - base - 24 * 60 * 60 * 1000) / week));
-      const visitDay = new Date(base + weeks * week).toISOString().slice(0, 10);
-      const visit = at("10:00", visitDay);
-      const a = await onlineBooking(s.id, s.massage.id, visit, "marie.dupont@example.com");
+      const a = await onlineBooking(s.id, s.massage.id, at("10:00"), "marie.dupont@example.com");
       await asManager(s.id, (tx) => setAttendance(tx, s.id, a.appointmentId, "attended"));
       await asManager(s.id, (tx) => saveCustomer(tx, s.id, { firstName: "Zoé", phone: "0611223344" }));
 
@@ -775,7 +846,7 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       });
       const camille = today.customers.find((row) => row.firstName === "Camille")!;
       expect(camille).toMatchObject({ visits: 1, spentCents: 7000, isNew: true, inactive: false });
-      expect(camille.lastVisit?.getTime()).toBe(visit.getTime());
+      expect(camille.lastVisit?.getTime()).toBe(at("10:00").getTime());
       expect(today.customers.find((row) => row.firstName === "Zoé")).toMatchObject({ visits: 0 });
       // Tri : par nom (Camille, Zoé), par montant dépensé ou dernière visite (Camille d'abord).
       const bySpent = await asManager(s.id, (tx) => customerDirectory(tx, s.id, { now, sort: "spent" }));
@@ -784,7 +855,9 @@ describe.skipIf(!hasTestDatabase)("espace gérante : modules", () => {
       expect(byVisit.customers[0].firstName).toBe("Camille");
 
       // Trois mois plus tard : Camille n'est pas revenue, elle est à relancer.
-      const later = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
+      // (Comptés depuis aujourd'hui au plus tôt : les fiches viennent d'être créées et restent
+      // « nouvelles » 30 jours, quelle que soit la date du jeu d'essai.)
+      const later = new Date(Math.max(now.getTime(), Date.now()) + 90 * 24 * 60 * 60 * 1000);
       const inactive = await asManager(s.id, (tx) =>
         customerDirectory(tx, s.id, { now: later, segment: "inactive" }),
       );

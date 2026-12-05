@@ -79,6 +79,8 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
   const typedWords = /\d/.test(query) ? [] : query.trim().split(/\s+/).filter(Boolean);
   const typedName = { first: typedWords[0] ?? "", last: typedWords.slice(1).join(" ") };
   const [serviceQuery, setServiceQuery] = useState("");
+  // Liste des prestations repliée dès qu'une est choisie (fiche courte) ; « Ajouter » la rouvre.
+  const [pickingServices, setPickingServices] = useState(services.length !== 1);
   // Membre choisi (bouton « + » de sa colonne, ou pastille) : gardé tel quel. Sans choix, le premier
   // membre qui fait les prestations choisies, sinon le premier de l'équipe.
   const validTeam = team.filter((id) => staff.some((member) => member.id === id));
@@ -158,8 +160,13 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
     .map((id) => services.find((service) => service.id === id))
     .filter((service) => service !== undefined);
   // La liste reste en place quand on touche une prestation : la page ne bouge pas.
-  const toggle = (id: string, checked: boolean) =>
+  const toggle = (id: string, checked: boolean) => {
     setServiceIds(checked ? [...serviceIds, id] : serviceIds.filter((value) => value !== id));
+    if (checked) {
+      setPickingServices(false);
+      setServiceQuery("");
+    }
+  };
   /** Durée lisible : « 45 min », « 1 h », « 1 h 10 ». */
   const duration = (minutes: number) => {
     const h = Math.floor(minutes / 60);
@@ -187,407 +194,514 @@ export function ManualAppointmentForm({ tenantId, services, staff, defaults }: P
     "flex size-7 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-semibold text-white";
 
   return (
-    <ActionForm action={createManualAction} submitLabel={t("submit")} className="space-y-8">
+    <ActionForm
+      action={createManualAction}
+      submitLabel={t("submit")}
+      className="space-y-8"
+      stickySubmit
+      stickyBottomClass="bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] lg:bottom-0"
+    >
       <input type="hidden" name="tenantId" value={tenantId} />
-
-      {/* 1. La cliente : le plus souvent déjà connue, on la cherche d'abord. */}
-      <fieldset className="min-w-0 space-y-3">
-        <legend className={step}>
-          <span className={number}>1</span>
-          {t("customer")}
-        </legend>
-        {mode === "existing" ? (
-          <div className="space-y-2">
-            {customer && <input type="hidden" name="customerId" value={customer.id} />}
-            {/*
+      {/* Ordinateur : la fiche à gauche, le résumé de ce qui va être enregistré à droite. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-8">
+        <div className="min-w-0 space-y-8">
+          {/* 1. La cliente : le plus souvent déjà connue, on la cherche d'abord. */}
+          <fieldset className="min-w-0 space-y-3">
+            <legend className={step}>
+              <span className={number}>1</span>
+              {t("customer")}
+            </legend>
+            {mode === "existing" ? (
+              <div className="space-y-2">
+                {customer && <input type="hidden" name="customerId" value={customer.id} />}
+                {/*
               Nom tapé sans client correspondant : un nouveau client est créé avec ce nom. S'il y en a
               dans la liste, il faut en toucher un (ou « Créer ») : pas de doublon par mégarde.
             */}
-            {!customer && typedName.first && searched === query && found.length === 0 && (
-              <>
-                <input type="hidden" name="firstName" value={typedName.first} />
-                <input type="hidden" name="lastName" value={typedName.last} />
-              </>
-            )}
-            <label htmlFor="m-search" className="sr-only">
-              {t("search")}
-            </label>
-            <input
-              id="m-search"
-              type="search"
-              placeholder={t("search")}
-              value={customer ? customer.name : query}
-              onChange={(event) => {
-                setCustomer(null);
-                setQuery(event.target.value);
-              }}
-              className={`${ui.input} ${customer ? "border-navy font-semibold" : ""}`}
-            />
-            {!customer && query.trim().length >= 2 && found.length > 0 && (
-              <ul className="divide-y divide-navy/10 rounded-[var(--radius-card)] border border-navy/10 bg-white">
-                {found.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCustomer({
-                          id: item.id,
-                          name: [item.firstName, item.lastName].filter(Boolean).join(" "),
-                        })
-                      }
-                      className="block min-h-11 w-full px-4 py-3 text-left hover:bg-mist-50"
-                    >
-                      <span className="font-semibold">
-                        {[item.firstName, item.lastName].filter(Boolean).join(" ")}
-                      </span>
-                      {item.phone && (
-                        <span className="ml-2 text-sm text-ink/70">{formatPhone(item.phone)}</span>
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {!customer && query.trim().length >= 2 && searched === query && (
-              <p className="text-sm text-ink/70">
-                {found.length > 0
-                  ? t("tapToChooseOrNew", { name: query.trim() })
-                  : typedName.first
-                    ? t("willCreate", { name: query.trim() })
-                    : t("noCustomerFound", { name: query.trim() })}
-              </p>
-            )}
-            {!customer && query.trim().length >= 2 && searched === query ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setNewFirstName(query.trim());
-                  setMode("new");
-                }}
-                className="inline-flex min-h-11 items-center font-semibold text-night underline"
-              >
-                + {t("createCustomer", { name: query.trim() })}
-              </button>
+                {!customer && typedName.first && searched === query && found.length === 0 && (
+                  <>
+                    <input type="hidden" name="firstName" value={typedName.first} />
+                    <input type="hidden" name="lastName" value={typedName.last} />
+                  </>
+                )}
+                <label htmlFor="m-search" className="sr-only">
+                  {t("search")}
+                </label>
+                <input
+                  id="m-search"
+                  type="search"
+                  placeholder={t("search")}
+                  value={customer ? customer.name : query}
+                  onChange={(event) => {
+                    setCustomer(null);
+                    setQuery(event.target.value);
+                  }}
+                  className={`${ui.input} ${customer ? "border-navy font-semibold" : ""}`}
+                />
+                {!customer && query.trim().length >= 2 && found.length > 0 && (
+                  <ul className="divide-y divide-navy/10 rounded-[var(--radius-card)] border border-navy/10 bg-white">
+                    {found.map((item) => (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCustomer({
+                              id: item.id,
+                              name: [item.firstName, item.lastName].filter(Boolean).join(" "),
+                            })
+                          }
+                          className="block min-h-11 w-full px-4 py-3 text-left hover:bg-mist-50"
+                        >
+                          <span className="font-semibold">
+                            {[item.firstName, item.lastName].filter(Boolean).join(" ")}
+                          </span>
+                          {item.phone && (
+                            <span className="ml-2 text-sm text-ink/70">{formatPhone(item.phone)}</span>
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {!customer && query.trim().length >= 2 && searched === query && (
+                  <p className="text-sm text-ink/70">
+                    {found.length > 0
+                      ? t("tapToChooseOrNew", { name: query.trim() })
+                      : typedName.first
+                        ? t("willCreate", { name: query.trim() })
+                        : t("noCustomerFound", { name: query.trim() })}
+                  </p>
+                )}
+                {!customer && query.trim().length >= 2 && searched === query ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewFirstName(query.trim());
+                      setMode("new");
+                    }}
+                    className="inline-flex min-h-11 items-center font-semibold text-night underline"
+                  >
+                    + {t("createCustomer", { name: query.trim() })}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomer(null);
+                      setNewFirstName("");
+                      setMode("new");
+                    }}
+                    className="inline-flex min-h-11 items-center font-semibold text-night underline"
+                  >
+                    + {t("newCustomer")}
+                  </button>
+                )}
+              </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setCustomer(null);
-                  setNewFirstName("");
-                  setMode("new");
-                }}
-                className="inline-flex min-h-11 items-center font-semibold text-night underline"
-              >
-                + {t("newCustomer")}
-              </button>
+              <div className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(["firstName", "lastName", "phone", "email"] as const).map((field) => (
+                    <div key={field}>
+                      <label htmlFor={`m-${field}`} className={ui.label}>
+                        {t(field)}
+                      </label>
+                      <input
+                        id={`m-${field}`}
+                        name={field}
+                        type={field === "email" ? "email" : field === "phone" ? "tel" : "text"}
+                        autoComplete="off"
+                        required={field === "firstName"}
+                        defaultValue={field === "firstName" ? newFirstName : undefined}
+                        className={ui.input}
+                      />
+                    </div>
+                  ))}
+                </div>
+                {/* Anniversaire (jour et mois, sans l'année) : facultatif, pour l'offre anniversaire. */}
+                <fieldset>
+                  <legend className={ui.label}>{tCustomers("birthday")}</legend>
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3">
+                    <label htmlFor="m-birthDay" className="sr-only">
+                      {tCustomers("birthdayDay")}
+                    </label>
+                    <select id="m-birthDay" name="birthDay" defaultValue="" className={ui.input}>
+                      <option value="">{tCustomers("birthdayDay")}</option>
+                      {Array.from({ length: 31 }, (_, i) => (
+                        <option key={i + 1} value={i + 1}>
+                          {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                    <label htmlFor="m-birthMonth" className="sr-only">
+                      {tCustomers("birthdayMonth")}
+                    </label>
+                    <select id="m-birthMonth" name="birthMonth" defaultValue="" className={ui.input}>
+                      <option value="">{tCustomers("birthdayMonth")}</option>
+                      {birthMonthNames(locale).map((item) => (
+                        <option key={item.month} value={item.month}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <p className="mt-1 text-sm text-ink/70">{tCustomers("birthdayHint")}</p>
+                </fieldset>
+                <button
+                  type="button"
+                  onClick={() => setMode("existing")}
+                  className="inline-flex min-h-11 items-center font-semibold text-night underline"
+                >
+                  {t("searchExisting")}
+                </button>
+              </div>
             )}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {(["firstName", "lastName", "phone", "email"] as const).map((field) => (
-                <div key={field}>
-                  <label htmlFor={`m-${field}`} className={ui.label}>
-                    {t(field)}
+          </fieldset>
+
+          {/* 2. Les prestations, regroupées par catégorie, avec une recherche. */}
+          <fieldset className="min-w-0 space-y-3">
+            <legend className={step}>
+              <span className={number}>2</span>
+              {t("services")}
+            </legend>
+            {/* Prestations choisies (liste repliée) : retirer, ou en ajouter une autre. */}
+            {!pickingServices && inOrder.length > 0 && (
+              <div className="space-y-2">
+                <ul className="divide-y divide-hairline rounded-[var(--radius-card)] border border-hairline bg-white">
+                  {inOrder.map((service) => (
+                    <li key={service.id} className="flex min-h-12 items-center gap-3 px-4 py-2">
+                      <span aria-hidden="true" className="text-accent">
+                        ✓
+                      </span>
+                      <span className="min-w-0 flex-1 font-semibold text-night">{service.name}</span>
+                      <span className="shrink-0 text-sm text-ink/70">
+                        {duration(service.durationMinutes)}
+                      </span>
+                      {services.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = serviceIds.filter((value) => value !== service.id);
+                            setServiceIds(next);
+                            if (next.length === 0) setPickingServices(true);
+                          }}
+                          aria-label={t("removeService", { name: service.name })}
+                          className="flex size-9 shrink-0 items-center justify-center rounded-full text-ink-soft transition hover:bg-mist-50 hover:text-danger"
+                        >
+                          <span aria-hidden="true">✕</span>
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {services.length > serviceIds.length && (
+                  <button
+                    type="button"
+                    onClick={() => setPickingServices(true)}
+                    className="inline-flex min-h-11 items-center font-semibold text-night underline"
+                  >
+                    + {t("addService")}
+                  </button>
+                )}
+              </div>
+            )}
+            <div className={pickingServices || inOrder.length === 0 ? "space-y-3" : "hidden"}>
+              {services.length > 6 && (
+                <>
+                  <label htmlFor="m-service-search" className="sr-only">
+                    {t("searchService")}
                   </label>
                   <input
-                    id={`m-${field}`}
-                    name={field}
-                    type={field === "email" ? "email" : field === "phone" ? "tel" : "text"}
-                    autoComplete="off"
-                    required={field === "firstName"}
-                    defaultValue={field === "firstName" ? newFirstName : undefined}
+                    id="m-service-search"
+                    type="search"
+                    placeholder={t("searchService")}
+                    value={serviceQuery}
+                    onChange={(event) => setServiceQuery(event.target.value)}
                     className={ui.input}
                   />
-                </div>
-              ))}
-            </div>
-            {/* Anniversaire (jour et mois, sans l'année) : facultatif, pour l'offre anniversaire. */}
-            <fieldset>
-              <legend className={ui.label}>{tCustomers("birthday")}</legend>
-              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3">
-                <label htmlFor="m-birthDay" className="sr-only">
-                  {tCustomers("birthdayDay")}
-                </label>
-                <select id="m-birthDay" name="birthDay" defaultValue="" className={ui.input}>
-                  <option value="">{tCustomers("birthdayDay")}</option>
-                  {Array.from({ length: 31 }, (_, i) => (
-                    <option key={i + 1} value={i + 1}>
-                      {i + 1}
-                    </option>
-                  ))}
-                </select>
-                <label htmlFor="m-birthMonth" className="sr-only">
-                  {tCustomers("birthdayMonth")}
-                </label>
-                <select id="m-birthMonth" name="birthMonth" defaultValue="" className={ui.input}>
-                  <option value="">{tCustomers("birthdayMonth")}</option>
-                  {birthMonthNames(locale).map((item) => (
-                    <option key={item.month} value={item.month}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <p className="mt-1 text-sm text-ink/70">{tCustomers("birthdayHint")}</p>
-            </fieldset>
-            <button
-              type="button"
-              onClick={() => setMode("existing")}
-              className="inline-flex min-h-11 items-center font-semibold text-night underline"
-            >
-              {t("searchExisting")}
-            </button>
-          </div>
-        )}
-      </fieldset>
-
-      {/* 2. Les prestations, regroupées par catégorie, avec une recherche. */}
-      <fieldset className="min-w-0 space-y-3">
-        <legend className={step}>
-          <span className={number}>2</span>
-          {t("services")}
-        </legend>
-        <div className="space-y-3">
-          {services.length > 6 && (
-            <>
-              <label htmlFor="m-service-search" className="sr-only">
-                {t("searchService")}
-              </label>
-              <input
-                id="m-service-search"
-                type="search"
-                placeholder={t("searchService")}
-                value={serviceQuery}
-                onChange={(event) => setServiceQuery(event.target.value)}
-                className={ui.input}
-              />
-            </>
-          )}
-          {groups.map((group) => (
-            <div key={group.name ?? "other"} className="space-y-2">
-              {group.name && (
-                <p className="text-sm font-semibold tracking-wide text-ink/70 uppercase">{group.name}</p>
+                </>
               )}
-              <div className="grid gap-2 sm:grid-cols-2">
-                {group.items.map((service) => (
-                  <label key={service.id} className={`${chip} flex justify-between gap-2 border-navy/15`}>
-                    <input
-                      type="checkbox"
-                      checked={serviceIds.includes(service.id)}
-                      onChange={(event) => toggle(service.id, event.target.checked)}
-                      className="sr-only"
-                    />
-                    <span className="font-semibold">
-                      {serviceIds.includes(service.id) && <span aria-hidden="true">✓ </span>}
-                      {service.name}
-                    </span>
-                    <span className="shrink-0 text-sm whitespace-nowrap opacity-80">
-                      {duration(service.durationMinutes)}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-        {/* Prestations choisies, envoyées même quand la recherche les masque. */}
-        {serviceIds.map((id) => (
-          <input key={id} type="hidden" name="serviceIds" value={id} />
-        ))}
-      </fieldset>
-
-      {/* 3. Quand : la date, puis un créneau libre à toucher. */}
-      <fieldset className="min-w-0 space-y-3">
-        <legend className={step}>
-          <span className={number}>3</span>
-          {t("when")}
-        </legend>
-        {/* Avec qui : une pastille par membre ; on peut en toucher plusieurs. */}
-        {staff.length > 1 ? (
-          <div>
-            <p className={ui.label}>{t("staff")}</p>
-            <div className="flex flex-wrap gap-2">
-              {staff.map((member) => (
-                <button
-                  key={member.id}
-                  type="button"
-                  onClick={() => toggleMember(member.id)}
-                  aria-pressed={chosenTeam.includes(member.id)}
-                  className={pill}
-                >
-                  {member.name}
-                </button>
-              ))}
-            </div>
-            <p className="mt-1.5 text-sm text-ink/70">{t("pickSeveral")}</p>
-          </div>
-        ) : (
-          staff.length === 1 && (
-            <p className="text-sm text-ink/70">{t("withStaff", { name: staff[0].name })}</p>
-          )
-        )}
-        {/* Plusieurs membres : qui fait chaque prestation, à la suite. */}
-        {severalMembers &&
-          (serviceIds.length < 2 ? (
-            <p className="rounded-xl bg-mist-50 px-3 py-2 text-sm text-ink/80">{t("needMoreServices")}</p>
-          ) : (
-            <div className="space-y-3">
-              <p className={ui.label}>{t("splitTitle")}</p>
-              {inOrder.map((service, index) => (
-                <div key={service.id} className="rounded-xl border border-hairline p-3">
-                  <p className="mb-2 text-sm font-semibold text-night">
-                    {index > 0 && <span className="font-normal text-ink/70">{t("then")} </span>}
-                    {service.name}{" "}
-                    <span className="font-normal text-ink/70">· {duration(service.durationMinutes)}</span>
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {chosenTeam.map((memberId) => (
-                      <button
-                        key={memberId}
-                        type="button"
-                        onClick={() => setAssigned({ ...assigned, [service.id]: memberId })}
-                        aria-pressed={staffOf(service.id) === memberId}
-                        className={pill}
-                      >
-                        {nameOf(memberId)}
-                      </button>
+              {groups.map((group) => (
+                <div key={group.name ?? "other"} className="space-y-2">
+                  {group.name && (
+                    <p className="text-sm font-semibold tracking-wide text-ink/70 uppercase">{group.name}</p>
+                  )}
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {group.items.map((service) => (
+                      <label key={service.id} className={`${chip} flex justify-between gap-2 border-navy/15`}>
+                        <input
+                          type="checkbox"
+                          checked={serviceIds.includes(service.id)}
+                          onChange={(event) => toggle(service.id, event.target.checked)}
+                          className="sr-only"
+                        />
+                        <span className="font-semibold">
+                          {serviceIds.includes(service.id) && <span aria-hidden="true">✓ </span>}
+                          {service.name}
+                        </span>
+                        <span className="shrink-0 text-sm whitespace-nowrap opacity-80">
+                          {duration(service.durationMinutes)}
+                        </span>
+                      </label>
                     ))}
                   </div>
                 </div>
               ))}
-            </div>
-          ))}
-        <input type="hidden" name="staffId" value={staffPlan[0] ?? effectiveStaff} />
-        {multi &&
-          staffPlan.map((id, index) => <input key={index} type="hidden" name="staffPlan" value={id} />)}
-        {missingForStaff.length > 0 && (
-          <p className="rounded-xl bg-mist-50 px-3 py-2 text-sm text-ink/80">
-            {[...new Set(missingForStaff.map(staffOf))].map((memberId) => (
-              <span key={memberId} className="block">
-                {t("notInStaffServices", {
-                  name: nameOf(memberId),
-                  services: services
-                    .filter(
-                      (service) => missingForStaff.includes(service.id) && staffOf(service.id) === memberId,
-                    )
-                    .map((service) => service.name)
-                    .join(", "),
-                })}
-              </span>
-            ))}
-          </p>
-        )}
-        {/* Quel jour : une bande des 14 prochains jours qui défile, ou une autre date au calendrier. */}
-        <DayStrip
-          name="date"
-          id="m-date"
-          label={t("date")}
-          from={defaults.today}
-          today={defaults.today}
-          value={date}
-          onChange={setDate}
-          closedWeekdays={defaults.closedWeekdays}
-        />
-        <input type="hidden" name="time" value={time} />
-        {serviceIds.length === 0 ? (
-          <p className="text-sm text-ink/70">{t("pickServicesFirst")}</p>
-        ) : (
-          free !== null && (
-            <div>
-              <p className="mb-2 text-sm font-semibold text-night">{t("freeSlots")}</p>
-              {free.length === 0 ? (
-                <p className="text-sm text-ink/70">
-                  {defaults.closedWeekdays.includes(isoWeekday(date)) ? t("closedDayHint") : t("noFreeSlots")}
-                </p>
-              ) : (
-                <FreeSlotPicker
-                  free={free}
-                  time={time}
-                  onPick={(slot) => {
-                    setTime(slot);
-                    setManualTime(false);
-                  }}
-                />
+              {inOrder.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPickingServices(false)}
+                  className="inline-flex min-h-11 items-center font-semibold text-night underline"
+                >
+                  {t("closeServices")}
+                </button>
               )}
             </div>
-          )
-        )}
-        {/* Heure à la main, toujours possible : hors créneaux libres, ou avant d'avoir la liste. */}
-        <div className="max-w-56">
-          <label htmlFor="m-time" className={ui.label}>
-            {free !== null && free.length > 0 ? t("otherTime") : t("time")}
-          </label>
-          <input
-            id="m-time"
-            type="time"
-            step={300}
-            value={manualTime ? time : ""}
-            onChange={(event) => {
-              setTime(event.target.value);
-              setManualTime(Boolean(event.target.value));
-            }}
-            className={ui.input}
-          />
-        </div>
-        {/* Répéter : même jour de la semaine, même heure, pour un client régulier. */}
-        <div>
-          <p className={ui.label}>{t("repeat")}</p>
-          <div className="flex flex-wrap gap-2">
-            {[0, ...REPEAT_WEEKS].map((weeks) => (
-              <button
-                key={weeks}
-                type="button"
-                onClick={() => setRepeatWeeks(weeks)}
-                aria-pressed={repeatWeeks === weeks}
-                className={pill}
-              >
-                {weeks === 0 ? t("repeatOnce") : t("repeatEvery", { weeks })}
-              </button>
+            {/* Prestations choisies, envoyées même quand la recherche les masque. */}
+            {serviceIds.map((id) => (
+              <input key={id} type="hidden" name="serviceIds" value={id} />
             ))}
-          </div>
-          {repeatWeeks > 0 && (
-            <div className="mt-3">
-              <p className={ui.label}>{t("repeatFor")}</p>
+          </fieldset>
+
+          {/* 3. Quand : la date, puis un créneau libre à toucher. */}
+          <fieldset className="min-w-0 space-y-3">
+            <legend className={step}>
+              <span className={number}>3</span>
+              {t("when")}
+            </legend>
+            {/* Avec qui : une pastille par membre ; on peut en toucher plusieurs. */}
+            {staff.length > 1 ? (
+              <div>
+                <p className={ui.label}>{t("staff")}</p>
+                <div className="flex flex-wrap gap-2">
+                  {staff.map((member) => (
+                    <button
+                      key={member.id}
+                      type="button"
+                      onClick={() => toggleMember(member.id)}
+                      aria-pressed={chosenTeam.includes(member.id)}
+                      className={pill}
+                    >
+                      {member.name}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-sm text-ink/70">{t("pickSeveral")}</p>
+              </div>
+            ) : (
+              staff.length === 1 && (
+                <p className="text-sm text-ink/70">{t("withStaff", { name: staff[0].name })}</p>
+              )
+            )}
+            {/* Plusieurs membres : qui fait chaque prestation, à la suite. */}
+            {severalMembers &&
+              (serviceIds.length < 2 ? (
+                <p className="rounded-xl bg-mist-50 px-3 py-2 text-sm text-ink/80">{t("needMoreServices")}</p>
+              ) : (
+                <div className="space-y-3">
+                  <p className={ui.label}>{t("splitTitle")}</p>
+                  {inOrder.map((service, index) => (
+                    <div key={service.id} className="rounded-xl border border-hairline p-3">
+                      <p className="mb-2 text-sm font-semibold text-night">
+                        {index > 0 && <span className="font-normal text-ink/70">{t("then")} </span>}
+                        {service.name}{" "}
+                        <span className="font-normal text-ink/70">· {duration(service.durationMinutes)}</span>
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {chosenTeam.map((memberId) => (
+                          <button
+                            key={memberId}
+                            type="button"
+                            onClick={() => setAssigned({ ...assigned, [service.id]: memberId })}
+                            aria-pressed={staffOf(service.id) === memberId}
+                            className={pill}
+                          >
+                            {nameOf(memberId)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            <input type="hidden" name="staffId" value={staffPlan[0] ?? effectiveStaff} />
+            {multi &&
+              staffPlan.map((id, index) => <input key={index} type="hidden" name="staffPlan" value={id} />)}
+            {missingForStaff.length > 0 && (
+              <p className="rounded-xl bg-mist-50 px-3 py-2 text-sm text-ink/80">
+                {[...new Set(missingForStaff.map(staffOf))].map((memberId) => (
+                  <span key={memberId} className="block">
+                    {t("notInStaffServices", {
+                      name: nameOf(memberId),
+                      services: services
+                        .filter(
+                          (service) =>
+                            missingForStaff.includes(service.id) && staffOf(service.id) === memberId,
+                        )
+                        .map((service) => service.name)
+                        .join(", "),
+                    })}
+                  </span>
+                ))}
+              </p>
+            )}
+            {/* Quel jour : une bande des 14 prochains jours qui défile, ou une autre date au calendrier. */}
+            <DayStrip
+              name="date"
+              id="m-date"
+              label={t("date")}
+              from={defaults.today}
+              today={defaults.today}
+              value={date}
+              onChange={setDate}
+              closedWeekdays={defaults.closedWeekdays}
+            />
+            <input type="hidden" name="time" value={time} />
+            {serviceIds.length === 0 ? (
+              <p className="text-sm text-ink/70">{t("pickServicesFirst")}</p>
+            ) : (
+              free !== null && (
+                <div>
+                  <p className="mb-2 text-sm font-semibold text-night">{t("freeSlots")}</p>
+                  {free.length === 0 ? (
+                    <p className="text-sm text-ink/70">
+                      {defaults.closedWeekdays.includes(isoWeekday(date))
+                        ? t("closedDayHint")
+                        : t("noFreeSlots")}
+                    </p>
+                  ) : (
+                    <FreeSlotPicker
+                      free={free}
+                      time={time}
+                      onPick={(slot) => {
+                        setTime(slot);
+                        setManualTime(false);
+                      }}
+                    />
+                  )}
+                </div>
+              )
+            )}
+            {/* Heure à la main, toujours possible : hors créneaux libres, ou avant d'avoir la liste. */}
+            <div className="max-w-56">
+              <label htmlFor="m-time" className={ui.label}>
+                {free !== null && free.length > 0 ? t("otherTime") : t("time")}
+              </label>
+              <input
+                id="m-time"
+                type="time"
+                step={300}
+                value={manualTime ? time : ""}
+                onChange={(event) => {
+                  setTime(event.target.value);
+                  setManualTime(Boolean(event.target.value));
+                }}
+                className={ui.input}
+              />
+            </div>
+            {/* Répéter : même jour de la semaine, même heure, pour un client régulier. */}
+            <div>
+              <p className={ui.label}>{t("repeat")}</p>
               <div className="flex flex-wrap gap-2">
-                {REPEAT_MONTHS.map((months) => (
+                {[0, ...REPEAT_WEEKS].map((weeks) => (
                   <button
-                    key={months}
+                    key={weeks}
                     type="button"
-                    onClick={() => setRepeatMonths(months)}
-                    aria-pressed={repeatMonths === months}
+                    onClick={() => setRepeatWeeks(weeks)}
+                    aria-pressed={repeatWeeks === weeks}
                     className={pill}
                   >
-                    {t("repeatMonths", { months })}
+                    {weeks === 0 ? t("repeatOnce") : t("repeatEvery", { weeks })}
                   </button>
                 ))}
               </div>
-              <p className="mt-2 rounded-xl bg-mist-50 px-3 py-2 text-sm text-ink/80">
-                {t("repeatPreview", { count: series.length, last: longDate(series.at(-1) ?? date) })}
-              </p>
-              <input type="hidden" name="repeatWeeks" value={repeatWeeks} />
-              <input type="hidden" name="repeatMonths" value={repeatMonths} />
+              {repeatWeeks > 0 && (
+                <div className="mt-3">
+                  <p className={ui.label}>{t("repeatFor")}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {REPEAT_MONTHS.map((months) => (
+                      <button
+                        key={months}
+                        type="button"
+                        onClick={() => setRepeatMonths(months)}
+                        aria-pressed={repeatMonths === months}
+                        className={pill}
+                      >
+                        {t("repeatMonths", { months })}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 rounded-xl bg-mist-50 px-3 py-2 text-sm text-ink/80">
+                    {t("repeatPreview", { count: series.length, last: longDate(series.at(-1) ?? date) })}
+                  </p>
+                  <input type="hidden" name="repeatWeeks" value={repeatWeeks} />
+                  <input type="hidden" name="repeatMonths" value={repeatMonths} />
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      </fieldset>
+          </fieldset>
 
-      <details>
-        <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-night underline">
-          {t("addNote")}
-        </summary>
-        <div className="mt-2">
-          <label htmlFor="m-note" className={ui.label}>
-            {t("note")}
-          </label>
-          <textarea id="m-note" name="internalNote" rows={2} className={ui.input} />
+          <details>
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-night underline">
+              {t("addNote")}
+            </summary>
+            <div className="mt-2">
+              <label htmlFor="m-note" className={ui.label}>
+                {t("note")}
+              </label>
+              <textarea id="m-note" name="internalNote" rows={2} className={ui.input} />
+            </div>
+          </details>
         </div>
-      </details>
+        {/* Résumé (ordinateur) : toujours en vue pendant qu'on remplit la fiche. */}
+        <aside
+          aria-label={t("summary.title")}
+          className="hidden rounded-[var(--radius-card)] border border-hairline bg-mist-50 p-5 lg:sticky lg:top-6 lg:block"
+        >
+          <p className="font-display text-lg font-semibold text-night">{t("summary.title")}</p>
+          <dl className="mt-3 space-y-3 text-[0.9375rem]">
+            {(
+              [
+                [
+                  "customer",
+                  customer?.name ?? (mode === "existing" && typedName.first ? query.trim() : null),
+                ],
+                [
+                  "services",
+                  inOrder.length > 0
+                    ? `${inOrder.map((service) => service.name).join(" + ")} · ${duration(totalMinutes)}`
+                    : null,
+                ],
+                ["when", time ? `${longDate(date)} · ${time}` : null],
+                ["staff", multi ? [...new Set(staffPlan)].map(nameOf).join(", ") : staffName || null],
+              ] as const
+            ).map(([key, value]) => (
+              <div key={key}>
+                <dt className="text-[0.8125rem] font-medium uppercase tracking-[0.06em] text-ink-soft">
+                  {t(`summary.${key}`)}
+                </dt>
+                <dd className={value ? "font-semibold text-night first-letter:uppercase" : "text-ink/60"}>
+                  {value ?? t("summary.toChoose")}
+                </dd>
+              </div>
+            ))}
+            {repeatWeeks > 0 && (
+              <div>
+                <dt className="text-[0.8125rem] font-medium uppercase tracking-[0.06em] text-ink-soft">
+                  {t("repeat")}
+                </dt>
+                <dd className="font-semibold text-night">
+                  {t("recapRepeat", { weeks: repeatWeeks, count: series.length })}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </aside>
+      </div>
 
       {/* Récapitulatif juste au-dessus du bouton : ce qui va être enregistré, ou ce qu'il manque. */}
       <p
         role="status"
-        className={`rounded-xl px-4 py-3 text-[0.9375rem] ${
+        className={`rounded-xl px-4 py-3 text-[0.9375rem] lg:hidden ${
           time && serviceIds.length > 0 ? "bg-accent-soft font-semibold text-night" : "bg-mist-50 text-ink/70"
         }`}
       >

@@ -71,6 +71,8 @@ export function ManagerMain({ tenantId, children }: { tenantId: string; children
     // « Mon site » : les blocs à modifier et l'aperçu côte à côte.
     pathname === `${base}/site` ||
     pathname === `${base}/plus` ||
+    // Nouveau rendez-vous : la fiche et son résumé côte à côte.
+    pathname === `${base}/rendez-vous/nouveau` ||
     pathname === `${base}/plus/equipe` ||
     pathname.startsWith(`${base}/plus/statistiques`);
   return (

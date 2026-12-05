@@ -81,6 +81,8 @@ export async function Comparison({
     .map((group) => ({ ...group, rows: group.rows.filter((row) => !row.soon) }))
     .filter((group) => group.rows.length > 0);
   const upcoming = all.flatMap((group) => group.rows.filter((row) => row.soon));
+  const upcomingSolutions = new Set(upcoming.map((row) => row.solution));
+  const upcomingOnly = upcomingSolutions.size === 1 ? [...upcomingSolutions][0] : null;
   const money = (cents: number) => formatMoney(cents, PLATFORM_CURRENCY, locale, { cents: true });
   const withYearly = Boolean(yearly?.enabled);
   // Même pack mis en avant que sur les cartes : celui du milieu dans une grille de trois, sinon le dernier.
@@ -193,7 +195,8 @@ export async function Comparison({
             );
           })}
           {upcoming.length > 0 && (
-            <tbody>
+            // Annonces propres à une seule solution : le titre se masque avec elles.
+            <tbody data-only={upcomingOnly ?? undefined}>
               <tr>
                 <th
                   scope="colgroup"

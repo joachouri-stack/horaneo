@@ -77,6 +77,26 @@ export async function createTenantWithData(db: TestDb, label: string) {
     .values({ businessId, tenantId, name: "Léa", photoAssetId: asset.id })
     .returning();
   await db.insert(s.staffServices).values({ businessId, tenantId, staffId: staff.id, serviceId: service.id });
+  // Forfait : le soin et une seconde prestation.
+  const [extra] = await db
+    .insert(s.services)
+    .values({ businessId, tenantId, name: { fr: "Massage" }, durationMinutes: 30, priceCents: 3000 })
+    .returning();
+  const [forfait] = await db
+    .insert(s.services)
+    .values({
+      businessId,
+      tenantId,
+      name: { fr: "Forfait" },
+      durationMinutes: 90,
+      priceCents: 8000,
+      isPackage: true,
+    })
+    .returning();
+  await db.insert(s.servicePackageItems).values([
+    { businessId, tenantId, packageId: forfait.id, serviceId: service.id, position: 0 },
+    { businessId, tenantId, packageId: forfait.id, serviceId: extra.id, position: 1 },
+  ]);
   await db.insert(s.testimonials).values({ tenantId, authorName: "Camille", text: { fr: "Super" } });
 
   await db

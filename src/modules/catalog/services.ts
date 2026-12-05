@@ -1,8 +1,16 @@
-import { and, asc, count, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Transaction } from "@/db/client";
-import { assets, serviceCategories, services, staffServices, tenants } from "@/db/schema";
+import {
+  assets,
+  serviceCategories,
+  servicePackageItems,
+  services,
+  staffServices,
+  tenants,
+} from "@/db/schema";
 import { setLocalized } from "@/modules/content/localized";
+import { pickLocalized, type Locale } from "@/i18n/locales";
 import { slugify } from "@/modules/tenants/slug";
 import { CATEGORY_ICONS } from "./icons";
 import { reorderedPositions } from "@/modules/ordering";
@@ -216,6 +224,8 @@ export async function saveService(
       .from(services)
       .where(and(eq(services.id, serviceId), eq(services.tenantId, tenantId)));
     if (!existing) throw new AppError("not_found");
+    // Un forfait se modifie avec son propre formulaire (durée calculée, contenu).
+    if (existing.isPackage) throw new AppError("invalid");
     // Seules les prestations actives comptent dans le pack : une réactivation est contrôlée.
     if (!existing.isActive && input.isActive) await assertQuota(tx, tenantId, "services");
     const [updated] = await tx
@@ -309,4 +319,113 @@ export async function moveService(
       .update(services)
       .set({ sortOrder: update.sortOrder })
       .where(and(eq(services.tenantId, tenantId), eq(services.id, update.id)));
+}
+
+/** Copie le contenu d'un forfait sur un autre (duplication). */
+async function copyPackageItems(tx: Transaction, tenantId: string, fromId: string, toId: string) {
+  const items = await tx
+    .select()
+    .from(servicePackageItems)
+    .where(and(eq(servicePackageItems.tenantId, tenantId), eq(servicePackageItems.packageId, fromId)));
+  if (items.length > 0)
+    await tx.insert(servicePackageItems).values(items.map((item) => ({ ...item, packageId: toId })));
+}
+
+/**
+ * Copie d'une prestation (mêmes réglages et même équipe), rangée juste après l'originale.
+ * `nameSuffix` (ex. « (copie) ») est ajouté au nom dans la langue du site.
+ */
+export async function duplicateService(
+  tx: Transaction,
+  tenantId: string,
+  serviceId: string,
+  { nameSuffix }: { nameSuffix: string },
+) {
+  const { locale } = await tenantInfo(tx, tenantId);
+  const [existing] = await tx
+    .select()
+    .from(services)
+    .where(and(eq(services.id, serviceId), eq(services.tenantId, tenantId)));
+  if (!existing) throw new AppError("not_found");
+  if (existing.isActive) await assertQuota(tx, tenantId, "services");
+  const name = `${pickLocalized(existing.name, locale as Locale)} ${nameSuffix}`.trim().slice(0, 100);
+  await tx
+    .update(services)
+    .set({ sortOrder: sql`${services.sortOrder} + 1` })
+    .where(and(eq(services.tenantId, tenantId), gt(services.sortOrder, existing.sortOrder)));
+  const [created] = await tx
+    .insert(services)
+    .values({
+      tenantId,
+      businessId: existing.businessId,
+      categoryId: existing.categoryId,
+      name: setLocalized(existing.name, locale, name),
+      description: existing.description,
+      durationMinutes: existing.durationMinutes,
+      bufferMinutes: existing.bufferMinutes,
+      priceCents: existing.priceCents,
+      costCents: existing.costCents,
+      currency: existing.currency,
+      priceFrom: existing.priceFrom,
+      isOnlineBookable: existing.isOnlineBookable,
+      isActive: existing.isActive,
+      isPackage: existing.isPackage,
+      sortOrder: existing.sortOrder + 1,
+    })
+    .returning();
+  if (existing.isPackage) await copyPackageItems(tx, tenantId, existing.id, created.id);
+  const team = await tx
+    .select({ staffId: staffServices.staffId, businessId: staffServices.businessId })
+    .from(staffServices)
+    .where(and(eq(staffServices.tenantId, tenantId), eq(staffServices.serviceId, serviceId)));
+  if (team.length > 0)
+    await tx
+      .insert(staffServices)
+      .values(team.map((member) => ({ tenantId, ...member, serviceId: created.id })));
+  return created;
+}
+
+export const bulkPriceInput = z.object({
+  /** Absent : toutes les prestations ; null : celles sans catégorie. */
+  categoryId: z.uuid().nullable().optional(),
+  mode: z.enum(["amount", "percent"]),
+  direction: z.enum(["up", "down"]),
+  /** Euros (« 5 », « 2,50 ») ou pourcentage (« 10 »). */
+  value: z
+    .string()
+    .trim()
+    .regex(/^\d{1,4}([.,]\d{1,2})?$/)
+    .transform((value) => Number(value.replace(",", ".")))
+    .refine((value) => value > 0),
+});
+
+/**
+ * Change le prix de plusieurs prestations d'un coup : + ou − un montant, ou un pourcentage
+ * (arrondi à l'euro près). Un prix ne descend jamais sous zéro. Renvoie le nombre de prix changés.
+ */
+export async function bulkAdjustPrices(
+  tx: Transaction,
+  tenantId: string,
+  raw: z.input<typeof bulkPriceInput>,
+) {
+  const input = bulkPriceInput.parse(raw);
+  const targets = (await listServices(tx, tenantId)).filter(
+    (service) => input.categoryId === undefined || service.categoryId === input.categoryId,
+  );
+  const sign = input.direction === "up" ? 1 : -1;
+  let changed = 0;
+  for (const service of targets) {
+    const next =
+      input.mode === "amount"
+        ? service.priceCents + sign * Math.round(input.value * 100)
+        : Math.round((service.priceCents * (1 + (sign * input.value) / 100)) / 100) * 100;
+    const priceCents = Math.max(0, next);
+    if (priceCents === service.priceCents) continue;
+    await tx
+      .update(services)
+      .set({ priceCents })
+      .where(and(eq(services.tenantId, tenantId), eq(services.id, service.id)));
+    changed++;
+  }
+  return { changed };
 }

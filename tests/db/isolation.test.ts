@@ -56,6 +56,7 @@ const EXPECTED_TENANT_GRANTS: Record<string, string[]> = {
   service_categories: ["DELETE", "INSERT", "SELECT", "UPDATE"],
   services: ["DELETE", "INSERT", "SELECT", "UPDATE"],
   staff_members: ["DELETE", "INSERT", "SELECT", "UPDATE"],
+  service_package_items: ["DELETE", "INSERT", "SELECT", "UPDATE"],
   staff_services: ["DELETE", "INSERT", "SELECT", "UPDATE"],
   testimonials: ["DELETE", "INSERT", "SELECT", "UPDATE"],
   opening_hours: ["DELETE", "INSERT", "SELECT", "UPDATE"],

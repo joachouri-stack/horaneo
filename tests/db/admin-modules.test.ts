@@ -23,7 +23,9 @@ import {
   addCategoryLogo,
   saveService,
   listServices,
+  bulkAdjustPrices,
   deleteService,
+  duplicateService,
 } from "@/modules/catalog/services";
 import { SITE_PAGE_KEYS, updatePage } from "@/modules/content/pages";
 import { saveTestimonial } from "@/modules/content/testimonials";
@@ -396,6 +398,58 @@ describe.skipIf(!hasTestDatabase)("espace admin : modules", () => {
       );
       expect(await platform((tx) => deleteService(tx, tenant.id, service.id))).toEqual({ deleted: true });
       await platform((tx) => deleteCategory(tx, tenant.id, category.id));
+    });
+
+    it("duplique une prestation juste après l'originale et change plusieurs prix d'un coup", async () => {
+      const tenant = await newTenant();
+      const category = await platform((tx) => saveCategory(tx, tenant.id, { name: "Visage" }));
+      const add = (name: string, price: string, categoryId: string | null = category.id) =>
+        platform((tx) => saveService(tx, tenant.id, { name, categoryId, durationMinutes: 30, price }));
+      const first = await add("Soin éclat", "45");
+      await add("Soin hydratant", "39,90");
+      await add("Épilation", "12", null);
+
+      const copy = await platform((tx) =>
+        duplicateService(tx, tenant.id, first.id, { nameSuffix: "(copie)" }),
+      );
+      expect(copy).toMatchObject({
+        name: { fr: "Soin éclat (copie)" },
+        priceCents: 4500,
+        categoryId: category.id,
+      });
+      const names = (await platform((tx) => listServices(tx, tenant.id))).map((s) => s.name.fr);
+      expect(names).toEqual(["Soin éclat", "Soin éclat (copie)", "Soin hydratant", "Épilation"]);
+
+      // + 10 % sur la catégorie : arrondi à l'euro ; l'autre prestation ne bouge pas.
+      expect(
+        await platform((tx) =>
+          bulkAdjustPrices(tx, tenant.id, {
+            categoryId: category.id,
+            mode: "percent",
+            direction: "up",
+            value: "10",
+          }),
+        ),
+      ).toEqual({ changed: 3 });
+      const prices = async () =>
+        Object.fromEntries(
+          (await platform((tx) => listServices(tx, tenant.id))).map((s) => [s.name.fr, s.priceCents]),
+        );
+      expect(await prices()).toEqual({
+        "Soin éclat": 5000,
+        "Soin éclat (copie)": 5000,
+        "Soin hydratant": 4400,
+        Épilation: 1200,
+      });
+      // − 15 € partout : jamais sous zéro.
+      await platform((tx) =>
+        bulkAdjustPrices(tx, tenant.id, { mode: "amount", direction: "down", value: "15" }),
+      );
+      expect((await prices()).Épilation).toBe(0);
+      expect((await prices())["Soin hydratant"]).toBe(2900);
+      await expect(
+        platform((tx) => bulkAdjustPrices(tx, tenant.id, { mode: "amount", direction: "up", value: "0" })),
+      ).rejects.toThrow();
     });
 
     it("respecte la limite de 10 prestations du pack Basic", async () => {

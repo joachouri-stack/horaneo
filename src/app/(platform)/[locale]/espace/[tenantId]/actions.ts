@@ -2,6 +2,7 @@
 
 import { duplicateCampaign } from "@/modules/campaigns/tracking";
 import { categoryFields } from "@/modules/catalog/icons";
+import { savePackage } from "@/modules/catalog/packages";
 import { redeemOnSite, updateGiftCardSettings } from "@/modules/giftcards/giftcards";
 import { deletePromotion, savePromotion } from "@/modules/promotions/promotions";
 import { assertFeature } from "@/modules/quotas";
@@ -77,8 +78,10 @@ import { menuFields, saveSiteMenu, type MenuPageKey } from "@/modules/site/menu"
 import { DATE_PATTERN, localToUtc, utcToLocal } from "@/modules/booking/time";
 import { REPEAT_MONTHS, REPEAT_WEEKS, seriesDates } from "@/modules/agenda/series";
 import {
+  bulkAdjustPrices,
   deleteCategory,
   deleteService,
+  duplicateService,
   moveCategory,
   moveService,
   saveCategory,
@@ -764,6 +767,51 @@ export async function deleteServiceAction(_previous: Previous, data: FormData) {
   const tenantId = tenantIdOf(data);
   return managerMutation(tenantId, "site", "service.deleted", (tx) =>
     deleteService(tx, tenantId, idOf(data)!),
+  );
+}
+
+/** Forfait : plusieurs prestations vendues ensemble à un prix spécial. */
+export async function savePackageAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  return managerMutation(tenantId, "site", "package.saved", (tx) =>
+    savePackage(
+      tx,
+      tenantId,
+      {
+        name: form.text(data, "name"),
+        description: form.optional(data, "description"),
+        categoryId: form.optional(data, "categoryId") ?? null,
+        serviceIds: form.all(data, "serviceIds"),
+        price: form.text(data, "price"),
+        isOnlineBookable: form.bool(data, "isOnlineBookable"),
+        isActive: form.bool(data, "isActive"),
+      },
+      idOf(data),
+    ),
+  );
+}
+
+/** Copie d'une prestation, rangée juste après l'originale. */
+export async function duplicateServiceAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const t = await getTranslations("admin.tenant.services");
+  return managerMutation(tenantId, "site", "service.duplicated", (tx) =>
+    duplicateService(tx, tenantId, idOf(data)!, { nameSuffix: t("copySuffix") }),
+  );
+}
+
+/** Hausse ou baisse des prix de plusieurs prestations d'un coup. */
+export async function bulkPricesAction(_previous: Previous, data: FormData) {
+  const tenantId = tenantIdOf(data);
+  const scope = form.text(data, "scope");
+  const [direction, mode] = form.text(data, "change").split(":");
+  return managerMutation(tenantId, "site", "service.prices_adjusted", (tx) =>
+    bulkAdjustPrices(tx, tenantId, {
+      categoryId: scope === "all" ? undefined : scope === "none" ? null : scope,
+      mode: mode === "percent" ? "percent" : "amount",
+      direction: direction === "down" ? "down" : "up",
+      value: form.text(data, "value"),
+    }),
   );
 }
 
