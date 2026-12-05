@@ -456,3 +456,27 @@ export async function moveChoices(tx: Transaction, tenantId: string, appointment
     closedWeekdays: await closedWeekdays(tx, row.businessId),
   };
 }
+
+/**
+ * Jours (date locale « AAAA-MM-JJ ») qui ont au moins un rendez-vous affiché, sur une période :
+ * points du petit calendrier du mois de l'agenda.
+ */
+export async function agendaBusyDays(
+  tx: Transaction,
+  tenantId: string,
+  input: { from: Date; to: Date; timezone: string; staffIds?: string[] | null },
+) {
+  const rows = await tx
+    .select({ startsAt: appointments.startsAt })
+    .from(appointments)
+    .where(
+      and(
+        eq(appointments.tenantId, tenantId),
+        gte(appointments.startsAt, input.from),
+        lt(appointments.startsAt, input.to),
+        inArray(appointments.status, [...VISIBLE_STATUSES]),
+        input.staffIds?.length ? inArray(appointments.staffId, input.staffIds) : undefined,
+      ),
+    );
+  return new Set(rows.map((row) => utcToLocal(row.startsAt, input.timezone).date));
+}

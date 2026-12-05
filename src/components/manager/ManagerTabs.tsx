@@ -14,6 +14,7 @@ const ICONS = {
   customers:
     "M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 19v-1a4 4 0 0 0-3-3.87M16 2.13a4 4 0 0 1 0 7.75",
   site: "M3 5h18v12H3zM8 21h8M12 17v4",
+  services: "M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8M7.5 7.5h.01",
   more: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
 } as const;
 
@@ -22,6 +23,8 @@ const MAIN = [
   { key: "today", path: "", area: "agenda" },
   { key: "agenda", path: "/agenda", area: "agenda" },
   { key: "customers", path: "/clientes", area: "customers" },
+  // Prestations et prix : ouvertes souvent, en accès direct (barre latérale seulement).
+  { key: "services", path: "/site/prestations", area: "site" },
   { key: "site", path: "/site", area: "site" },
   { key: "more", path: "/plus", area: "agenda" },
 ] as const satisfies readonly { key: string; path: string; area: ManagerArea }[];
@@ -67,6 +70,8 @@ export function ManagerTabs({
   tools: VisibleToolGroups;
 }) {
   const main = MAIN.filter((tab) => areas.includes(tab.area));
+  // Téléphone : cinq onglets au plus (les prestations s'ouvrent depuis « Mon site »).
+  const bottom = main.filter((tab) => tab.key !== "services");
   const t = useTranslations("manager.tabs");
   const tMore = useTranslations("manager.more");
   const sideNav = useRef<HTMLElement>(null);
@@ -90,7 +95,9 @@ export function ManagerTabs({
         ? pathname === `${base}/plus`
         : path.startsWith("/documents")
           ? documentsSection === path
-          : pathname.startsWith(`${base}${path}`);
+          : path === "/site"
+            ? pathname.startsWith(`${base}/site`) && !pathname.startsWith(`${base}/site/prestations`)
+            : pathname.startsWith(`${base}${path}`);
   const sideLink =
     "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] font-medium text-ink-soft transition hover:bg-white hover:text-night aria-[current=page]:bg-white aria-[current=page]:text-accent aria-[current=page]:shadow-[0_1px_2px_rgba(15,24,48,.06)]";
 
@@ -101,8 +108,8 @@ export function ManagerTabs({
         aria-label={t("nav")}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
-        <ul className={`mx-auto grid max-w-3xl ${COLUMNS[main.length]}`}>
-          {main.map((tab) => (
+        <ul className={`mx-auto grid max-w-3xl ${COLUMNS[bottom.length]}`}>
+          {bottom.map((tab) => (
             <li key={tab.key}>
               <Link
                 href={`${base}${tab.path}`}
@@ -141,13 +148,22 @@ export function ManagerTabs({
               </li>
             ))}
         </ul>
-        <div className="-mr-2 min-h-0 flex-1 space-y-5 overflow-y-auto pr-2">
+        <div className="-mr-2 min-h-0 flex-1 space-y-1 overflow-y-auto pr-2">
+          {/* Groupes repliés : seul celui de la page ouverte est déplié (menu court, rien de perdu). */}
           {tools.map((group) => (
-            <div key={group.key}>
-              <p className="px-3 pb-1 text-[0.75rem] font-medium uppercase tracking-[0.08em] text-ink-soft">
+            <details
+              key={`${group.key}-${group.items.some((item) => isActive(item.href))}`}
+              open={group.items.some((item) => isActive(item.href))}
+              className="group/section"
+            >
+              <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between rounded-xl px-3 text-[0.75rem] font-medium uppercase tracking-[0.08em] text-ink-soft transition hover:bg-white hover:text-night [&::-webkit-details-marker]:hidden">
                 {tMore(`groups.${group.key}`)}
-              </p>
-              <ul className="space-y-px">
+                <Icon
+                  d="m6 9 6 6 6-6"
+                  className="h-4 w-4 shrink-0 transition group-open/section:rotate-180"
+                />
+              </summary>
+              <ul className="space-y-px pt-1">
                 {group.items.map((item) => (
                   <li key={item.key}>
                     <Link
@@ -161,7 +177,7 @@ export function ManagerTabs({
                   </li>
                 ))}
               </ul>
-            </div>
+            </details>
           ))}
           <Link
             href={`${base}/plus`}
