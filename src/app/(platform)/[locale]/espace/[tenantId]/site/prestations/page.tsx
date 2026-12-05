@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { ServicesEditor } from "@/components/editors/ServicesEditor";
 import { managerPage } from "@/lib/manager/page";
 import { listCategories, listServices } from "@/modules/catalog/services";
+import { listPackageItems } from "@/modules/catalog/packages";
 import {
   bulkPricesAction,
   deleteCategoryAction,
@@ -10,6 +11,7 @@ import {
   moveCatalogAction,
   saveCategoryAction,
   saveServiceAction,
+  savePackageAction,
 } from "../../actions";
 
 export default async function ManagerServicesPage({
@@ -17,9 +19,10 @@ export default async function ManagerServicesPage({
 }: PageProps<"/[locale]/espace/[tenantId]/site/prestations">) {
   const page = await managerPage(params, "site");
   const t = await getTranslations("manager.site");
-  const { categories, services } = await page.db(async (tx) => ({
+  const { categories, services, packageItems } = await page.db(async (tx) => ({
     categories: await listCategories(tx, page.tenantId),
     services: await listServices(tx, page.tenantId),
+    packageItems: await listPackageItems(tx, page.tenantId),
   }));
   return (
     <div className="space-y-6">
@@ -33,10 +36,12 @@ export default async function ManagerServicesPage({
         limit={page.tenant.limits.services}
         categories={categories}
         services={services}
+        packageItems={packageItems}
         actions={{
           saveCategory: saveCategoryAction,
           deleteCategory: deleteCategoryAction,
           saveService: saveServiceAction,
+          savePackage: savePackageAction,
           deleteService: deleteServiceAction,
           move: moveCatalogAction,
           duplicateService: duplicateServiceAction,

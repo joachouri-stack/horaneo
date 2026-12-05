@@ -170,6 +170,11 @@ export const services = pgTable(
     priceFrom: boolean().notNull().default(false),
     isOnlineBookable: boolean().notNull().default(true),
     isActive: boolean().notNull().default(true),
+    /**
+     * Forfait : plusieurs prestations vendues ensemble à un prix spécial (contenu dans
+     * service_package_items). Sa durée est la somme de celles des prestations comprises.
+     */
+    isPackage: boolean().notNull().default(false),
     sortOrder: integer().notNull().default(0),
     ...timestamps(),
   },
@@ -187,6 +192,38 @@ export const services = pgTable(
     check("services_buffer", sql`${t.bufferMinutes} between 0 and 240`),
     check("services_price", sql`${t.priceCents} >= 0`),
     check("services_cost", sql`${t.costCents} IS NULL OR ${t.costCents} >= 0`),
+  ],
+);
+
+/** Prestations comprises dans un forfait, dans l'ordre où elles sont faites. */
+export const servicePackageItems = pgTable(
+  "service_package_items",
+  {
+    tenantId: tenantRef(),
+    /** Rempli automatiquement avec l'entreprise en cours (app_current_business()). */
+    businessId: uuid()
+      .notNull()
+      .default(sql`app_current_business()`),
+    packageId: uuid().notNull(),
+    serviceId: uuid().notNull(),
+    position: smallint().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.packageId, t.serviceId] }),
+    businessForeignKey("service_package_items_business_fk", t, "cascade"),
+    foreignKey({
+      name: "service_package_items_package_fk",
+      columns: [t.businessId, t.packageId],
+      foreignColumns: [services.businessId, services.id],
+    }).onDelete("cascade"),
+    // Une prestation comprise dans un forfait ne se supprime pas (elle est désactivée à la place).
+    foreignKey({
+      name: "service_package_items_service_fk",
+      columns: [t.businessId, t.serviceId],
+      foreignColumns: [services.businessId, services.id],
+    }).onDelete("restrict"),
+    index("service_package_items_service_idx").on(t.serviceId),
+    check("service_package_items_not_self", sql`${t.packageId} <> ${t.serviceId}`),
   ],
 );
 

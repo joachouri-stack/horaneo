@@ -21,7 +21,9 @@ async function ServiceRow({
   const tServices = await getTranslations("site.services");
   const tOffers = await getTranslations("site.offers");
   const price = formatMoney(service.promo?.priceCents ?? service.priceCents, service.currency, locale);
-  const was = service.promo ? formatMoney(service.promo.referenceCents, service.currency, locale) : null;
+  // Prix barré : celui d'avant la promotion, ou celui des prestations d'un forfait prises à part.
+  const wasCents = service.promo?.referenceCents ?? service.separateCents;
+  const was = wasCents === null ? null : formatMoney(wasCents, service.currency, locale);
   return (
     <li className="flex flex-col gap-3 border-b border-site-border py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
@@ -33,6 +35,11 @@ async function ServiceRow({
             </span>
           )}
         </h3>
+        {service.includes.length > 0 && (
+          <p className="mt-1 text-site-muted">
+            {tServices("includes", { list: service.includes.join(" + ") })}
+          </p>
+        )}
         {service.description && <p className="mt-1 text-site-muted">{service.description}</p>}
         <p className="mt-1 text-site-muted">
           {formatDuration(

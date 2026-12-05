@@ -1334,7 +1334,8 @@
       "otherCategories": "Autres prestations",
       "durationMinutes": "{minutes} min",
       "durationHours": "{hours} h",
-      "durationHoursMinutes": "{hours} h {minutes}"
+      "durationHoursMinutes": "{hours} h {minutes}",
+      "includes": "Comprend : {list}"
     },
     "about": {
       "title": "L'établissement",
@@ -2131,6 +2132,22 @@
         "newService": "Nouvelle prestation",
         "addService": "Ajouter une prestation",
         "deleteService": "Supprimer cette prestation",
+        "addPackage": "Créer un forfait",
+        "newPackage": "Nouveau forfait",
+        "packageBadge": "Forfait",
+        "includes": "Comprend : {list}",
+        "package": {
+          "name": "Nom du forfait",
+          "namePlaceholder": "Ex. Forfait mariée",
+          "services": "Prestations comprises",
+          "servicesHint": "Cochez au moins 2 prestations, faites à la suite par la même personne.",
+          "noneSelected": "Aucune prestation cochée pour le moment.",
+          "total": "{count} prestations · {duration} au total · {price} si elles sont prises séparément",
+          "hours": "{hours} h",
+          "hoursMinutes": "{hours} h {minutes}",
+          "price": "Prix du forfait (€)",
+          "priceHint": "S'il est plus bas que le prix séparé, votre site affiche « au lieu de … »."
+        },
         "duplicate": "Dupliquer",
         "duplicated": "Copie créée juste en dessous",
         "copySuffix": "(copie)",

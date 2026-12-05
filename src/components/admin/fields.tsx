@@ -18,7 +18,7 @@ function Hint({ text }: { text?: string }) {
 }
 
 /** Message d'erreur sous un champ, et attributs à poser sur le champ. */
-function useFieldError(name: string, id: string) {
+export function useFieldError(name: string, id: string) {
   const error = useContext(FieldErrorsContext)[name];
   const errorId = `${id}-erreur`;
   return {

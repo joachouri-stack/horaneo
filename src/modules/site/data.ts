@@ -15,6 +15,7 @@ import {
   plans,
   products,
   serviceCategories,
+  servicePackageItems,
   services,
   sitePages,
   staffMembers,
@@ -52,6 +53,10 @@ export type SiteService = {
   bookOnline: boolean;
   /** Promotion en cours : prix réduit et prix barré (le plus bas des 30 jours précédents). */
   promo: { priceCents: number; referenceCents: number; title: string; endsOn: string } | null;
+  /** Forfait : noms des prestations comprises (sinon vide). */
+  includes: string[];
+  /** Forfait : total des prestations prises séparément, s'il est plus cher que le forfait. */
+  separateCents: number | null;
 };
 
 export type SiteCategory = {
@@ -111,6 +116,7 @@ export async function loadSiteData(tx: Transaction, tenantId: string, locale?: L
     settingsRows,
     popularRows,
     shopRows,
+    packageRows,
   ] = await Promise.all([
     tx
       .select()
@@ -209,6 +215,17 @@ export async function loadSiteData(tx: Transaction, tenantId: string, locale?: L
           inArray(products.businessId, activeBusinessIds),
         ),
       ),
+    // Contenu des forfaits (prestations comprises, même masquées).
+    tx
+      .select({
+        packageId: servicePackageItems.packageId,
+        name: services.name,
+        priceCents: services.priceCents,
+      })
+      .from(servicePackageItems)
+      .innerJoin(services, eq(services.id, servicePackageItems.serviceId))
+      .where(eq(servicePackageItems.tenantId, tenantId))
+      .orderBy(asc(servicePackageItems.position)),
   ]);
   const planFeatures = row.features as PlanFeatures;
   // Réservation en ligne : il faut que le pack l'inclue, puis que l'entreprise l'ait laissée ouverte.
@@ -278,6 +295,14 @@ export async function loadSiteData(tx: Transaction, tenantId: string, locale?: L
     isOnlineBookable: service.isOnlineBookable,
     // Bouton « Réserver » : seulement si l'entreprise prend aussi des rendez-vous en ligne.
     bookOnline: service.isOnlineBookable && bookingOpen(service.businessId),
+    ...(() => {
+      const items = service.isPackage ? packageRows.filter((item) => item.packageId === service.id) : [];
+      const separate = items.reduce((sum, item) => sum + item.priceCents, 0);
+      return {
+        includes: items.map((item) => text(item.name)),
+        separateCents: separate > service.priceCents ? separate : null,
+      };
+    })(),
     promo: (() => {
       const promotion = promoted.get(service.id);
       return promotion

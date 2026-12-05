@@ -1,7 +1,14 @@
 import { and, asc, count, eq, gt, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Transaction } from "@/db/client";
-import { assets, serviceCategories, services, staffServices, tenants } from "@/db/schema";
+import {
+  assets,
+  serviceCategories,
+  servicePackageItems,
+  services,
+  staffServices,
+  tenants,
+} from "@/db/schema";
 import { setLocalized } from "@/modules/content/localized";
 import { pickLocalized, type Locale } from "@/i18n/locales";
 import { slugify } from "@/modules/tenants/slug";
@@ -217,6 +224,8 @@ export async function saveService(
       .from(services)
       .where(and(eq(services.id, serviceId), eq(services.tenantId, tenantId)));
     if (!existing) throw new AppError("not_found");
+    // Un forfait se modifie avec son propre formulaire (durée calculée, contenu).
+    if (existing.isPackage) throw new AppError("invalid");
     // Seules les prestations actives comptent dans le pack : une réactivation est contrôlée.
     if (!existing.isActive && input.isActive) await assertQuota(tx, tenantId, "services");
     const [updated] = await tx
@@ -312,6 +321,16 @@ export async function moveService(
       .where(and(eq(services.tenantId, tenantId), eq(services.id, update.id)));
 }
 
+/** Copie le contenu d'un forfait sur un autre (duplication). */
+async function copyPackageItems(tx: Transaction, tenantId: string, fromId: string, toId: string) {
+  const items = await tx
+    .select()
+    .from(servicePackageItems)
+    .where(and(eq(servicePackageItems.tenantId, tenantId), eq(servicePackageItems.packageId, fromId)));
+  if (items.length > 0)
+    await tx.insert(servicePackageItems).values(items.map((item) => ({ ...item, packageId: toId })));
+}
+
 /**
  * Copie d'une prestation (mêmes réglages et même équipe), rangée juste après l'originale.
  * `nameSuffix` (ex. « (copie) ») est ajouté au nom dans la langue du site.
@@ -350,9 +369,11 @@ export async function duplicateService(
       priceFrom: existing.priceFrom,
       isOnlineBookable: existing.isOnlineBookable,
       isActive: existing.isActive,
+      isPackage: existing.isPackage,
       sortOrder: existing.sortOrder + 1,
     })
     .returning();
+  if (existing.isPackage) await copyPackageItems(tx, tenantId, existing.id, created.id);
   const team = await tx
     .select({ staffId: staffServices.staffId, businessId: staffServices.businessId })
     .from(staffServices)
