@@ -20,6 +20,7 @@ export const DASH_ICONS = {
   chart: "M4 20h16M7 16v-4M12 16V8M17 16v-7",
   mail: "M4 6h16v12H4zM4 7l8 6 8-6",
   upload: "M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v4h16v-4",
+  tag: "M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8M7.5 7.5h.01",
 } as const;
 
 export function DashIcon({ d, className = "h-5 w-5" }: { d: string; className?: string }) {

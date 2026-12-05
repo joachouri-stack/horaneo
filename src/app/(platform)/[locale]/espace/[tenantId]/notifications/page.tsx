@@ -1,5 +1,8 @@
 import { getTranslations } from "next-intl/server";
+import { MonthRecapCard } from "@/components/manager/MonthRecapCard";
 import { PushSettings } from "@/components/manager/PushSettings";
+import { monthStats } from "@/modules/stats/month";
+import { addMonths, utcToLocal } from "@/modules/booking/time";
 import { ui } from "@/components/ui/styles";
 import { vapidPublicKey } from "@/lib/push/send";
 import { Link } from "@/i18n/navigation";
@@ -45,6 +48,14 @@ export default async function NotificationsPage({
 }: PageProps<"/[locale]/espace/[tenantId]/notifications">) {
   const page = await managerPage(params, "owner");
   const t = await getTranslations("manager.notifications");
+  // Bilan du mois en tête : combien de rendez-vous pris, dont combien en ligne.
+  const now = new Date();
+  const thisMonth = utcToLocal(now, page.tenant.timezone).date.slice(0, 7);
+  const lastMonth = addMonths(`${thisMonth}-01`, -1).slice(0, 7);
+  const [recap, previousRecap] = await page.db(async (tx) => [
+    await monthStats(tx, page.tenantId, thisMonth, page.tenant.timezone, page.locale, now),
+    await monthStats(tx, page.tenantId, lastMonth, page.tenant.timezone, page.locale, now),
+  ]);
   const items = await page.db(async (tx) => {
     const list = await listNotifications(tx, page.tenantId, { userId: page.userId });
     // L'administratrice qui regarde l'espace ne change pas ce que la gérante a vu.
@@ -98,6 +109,12 @@ export default async function NotificationsPage({
         </h1>
         <p className="mt-1 text-sm text-ink/70">{t("intro", { days: NOTIFICATION_DAYS })}</p>
       </div>
+      <MonthRecapCard
+        current={recap}
+        previous={previousRecap}
+        locale={page.locale}
+        money={(cents) => page.fmt.money(cents)}
+      />
       {/* Réglage personnel de la gérante : pas proposé à l'administratrice qui regarde l'espace. */}
       {page.role !== "admin" && (
         <PushSettings
