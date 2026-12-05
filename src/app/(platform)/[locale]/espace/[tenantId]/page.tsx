@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { siteSetupView } from "@/modules/setup/site-setup";
-import { DASH_ICONS, DashIcon, panel, StatCard, Trend } from "@/components/manager/DashboardWidgets";
+import { DASH_ICONS, DashIcon, panel, StatCard } from "@/components/manager/DashboardWidgets";
+import { MonthRecapCard } from "@/components/manager/MonthRecapCard";
 import { DayTimeline, UpcomingList } from "@/components/manager/DayTimeline";
 import { InstallAppCard } from "@/components/manager/InstallAppCard";
 import { NextAppointmentCard } from "@/components/manager/NextAppointmentCard";
@@ -14,17 +15,17 @@ import { toolsOverview } from "@/modules/stats/tools";
 import { smsOptionState } from "@/modules/billing/sms-option";
 import { smsUsage } from "@/modules/messages/sms-usage";
 import { getPlatformSetting } from "@/modules/settings";
-import { dashboardStats, trendPercent } from "@/modules/stats/dashboard";
+import { monthStats } from "@/modules/stats/month";
 import { openShopOrdersCount } from "@/modules/shop/orders";
 import { agendaStaffFilter, canAccess } from "@/modules/team/access";
 import { capitalize } from "@/lib/text";
 import { supportWhatsappHref } from "@/lib/support/whatsapp";
 import { WhatsAppButton } from "@/components/manager/WhatsAppButton";
-import { addDays, utcToLocal } from "@/modules/booking/time";
+import { addDays, addMonths, utcToLocal } from "@/modules/booking/time";
 
 /**
  * Accueil de l'espace gérante : salutation et actions, rappels utiles, agenda du jour
- * (ou prochains rendez-vous) et trois chiffres clés. Les graphiques détaillés sont
+ * (ou prochains rendez-vous), chiffres du jour et bilan du mois, accès rapides. Les graphiques détaillés sont
  * sur la page Statistiques, pour que l'accueil reste centré sur la journée.
  */
 export default async function TodayPage({ params }: PageProps<"/[locale]/espace/[tenantId]">) {
@@ -32,17 +33,21 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
   const t = await getTranslations("manager.today");
   const now = new Date();
   const tz = page.tenant.timezone;
+  const thisMonth = utcToLocal(now, tz).date.slice(0, 7);
+  const lastMonth = addMonths(`${thisMonth}-01`, -1).slice(0, 7);
   // Collaborateur : ses rendez-vous seulement (si la gérante l'a choisi), chiffres s'ils lui sont ouverts.
   const staffId = agendaStaffFilter(page.space);
   const showStats = canAccess(page.space, "stats");
   const isOwner = canAccess(page.space, "owner");
-  const [summary, sms, warningPercent, stats, smsOption] = await page.db(
+  const [summary, sms, warningPercent, recap, previousRecap, smsOption] = await page.db(
     async (tx) =>
       [
         await todaySummary(tx, page.tenantId, tz, page.locale, now, staffId),
         await smsUsage(tx, page.tenantId),
         await getPlatformSetting(tx, "sms_warning_percent"),
-        await dashboardStats(tx, page.tenantId, tz, now),
+        // Bilan du mois en cours, comparé au mois précédent.
+        showStats ? await monthStats(tx, page.tenantId, thisMonth, tz, page.locale, now) : null,
+        showStats ? await monthStats(tx, page.tenantId, lastMonth, tz, page.locale, now) : null,
         // Option « Rappels par SMS » : réglée par la gérante de l'entreprise principale.
         isOwner && page.business.isPrimary ? await smsOptionState(tx, page.tenantId) : null,
       ] as const,
@@ -147,19 +152,15 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
         value={page.fmt.money(summary.revenueCents)}
         sub={summary.appointments.length === 0 ? t("todayNone") : t("todayOnline", { count: online })}
       />
-      <StatCard
-        icon={DASH_ICONS.chart}
-        tone="violet"
-        label={t("weekRevenue")}
-        value={page.fmt.money(stats.weekCents)}
-        sub={
-          <Trend
-            value={trendPercent(stats.weekCents, stats.previousWeekCents)}
-            label={t("trendLabel")}
-            caption={t("trendShort")}
-          />
-        }
-      />
+      {recap && previousRecap && (
+        <MonthRecapCard
+          current={recap}
+          previous={previousRecap}
+          locale={page.locale}
+          money={(cents) => page.fmt.money(cents)}
+          href={`${page.base}/plus/statistiques`}
+        />
+      )}
     </>
   );
 
@@ -209,6 +210,19 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
             href: `${page.base}/plus/demandes?sujet=google`,
             urgent: false,
           },
+        ]
+      : []),
+  ];
+
+  const shortcuts = [
+    ...(canAccess(page.space, "customers")
+      ? [{ key: "customer" as const, href: `${page.base}/clientes/nouvelle`, icon: DASH_ICONS.users }]
+      : []),
+    ...(canAccess(page.space, "site")
+      ? [
+          { key: "services" as const, href: `${page.base}/site/prestations`, icon: DASH_ICONS.tag },
+          { key: "hours" as const, href: `${page.base}/site/horaires`, icon: DASH_ICONS.clock },
+          { key: "site" as const, href: `${page.base}/site`, icon: DASH_ICONS.globe },
         ]
       : []),
   ];
@@ -323,17 +337,6 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
         </section>
       )}
 
-      {/* Téléphone : les deux chiffres clés en haut, avant la semaine (sur ordinateur : à côté de l'agenda). */}
-      {showStats && (
-        <Link
-          href={`${page.base}/plus/statistiques`}
-          aria-label={t("keyFigures")}
-          className="grid grid-cols-2 gap-3 lg:hidden"
-        >
-          {keyFigures}
-        </Link>
-      )}
-
       <WeekStrip
         days={weekDays}
         base={page.base}
@@ -406,16 +409,48 @@ export default async function TodayPage({ params }: PageProps<"/[locale]/espace/
         {showStats && (
           <aside aria-label={t("keyFigures")} className="hidden min-w-0 space-y-3 lg:block">
             <div className="grid gap-3">{keyFigures}</div>
-            <Link
-              href={`${page.base}/plus/statistiques`}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl border border-hairline bg-white px-4 text-[0.95rem] font-medium text-accent transition hover:border-accent-line"
-            >
-              {t("statsLink")}
-              <DashIcon d={DASH_ICONS.arrow} className="h-4 w-4" />
-            </Link>
           </aside>
         )}
       </div>
+
+      {/* Téléphone : les chiffres clés sous l'agenda du jour (sur ordinateur : à côté). */}
+      {showStats && (
+        <section aria-label={t("keyFigures")} className="grid gap-3 sm:grid-cols-2 lg:hidden">
+          {keyFigures}
+        </section>
+      )}
+
+      {/* Accès rapide : ce que la gérante cherche le plus souvent, en un toucher. */}
+      {shortcuts.length > 0 && (
+        <section aria-labelledby="acces-rapide">
+          <h2
+            id="acces-rapide"
+            className="mb-2 px-1 text-[0.8125rem] font-medium uppercase tracking-[0.08em] text-ink-soft"
+          >
+            {t("shortcuts.title")}
+          </h2>
+          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {shortcuts.map((shortcut) => (
+              <li key={shortcut.key}>
+                <Link
+                  href={shortcut.href}
+                  className="group flex h-full min-h-24 flex-col gap-2 rounded-[1.25rem] border border-hairline bg-white p-4 transition hover:border-accent-line hover:shadow-[0_8px_24px_-16px_rgba(15,24,48,.35)]"
+                >
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-accent-soft text-accent-strong">
+                    <DashIcon d={shortcut.icon} className="h-5 w-5" />
+                  </span>
+                  <span className="font-medium leading-snug text-night group-hover:text-accent">
+                    {t(`shortcuts.${shortcut.key}.label`)}
+                  </span>
+                  <span className="text-[0.8125rem] leading-snug text-ink-soft">
+                    {t(`shortcuts.${shortcut.key}.hint`)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Besoin d'aide ? Une ligne discrète, toujours en bas de l'accueil. */}
       {(canAsk || whatsappHref) && (
