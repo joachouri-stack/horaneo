@@ -123,12 +123,24 @@ describe("valeurs de départ des packs", () => {
     }
   });
 
-  it("annonce « Bientôt » le module Formation, les outils pas encore développés, et l'offre tablette à places limitées", () => {
+  it("annonce « Bientôt » le module Formation, la caisse NF525, et l'offre tablette à places limitées", () => {
     // Une fonction pas encore développée (ex. caisse certifiée NF525) n'est jamais présentée comme incluse.
     // Boutique en ligne : livrée, présentée comme incluse.
     expect(DEFAULT_PLATFORM_SETTINGS.features_soon).not.toContain("commerce");
-    for (const key of ["formation", "whatsappAssistant", "aiTexts", "aiImages", "cashRegisterNf525"])
+    for (const key of ["formation", "cashRegisterNf525"])
       expect(DEFAULT_PLATFORM_SETTINGS.features_soon).toContain(key);
+    // Outils du Business présentés comme inclus (plus « Bientôt »).
+    for (const key of [
+      "advancedSeo",
+      "stockManagement",
+      "advancedCrm",
+      "marketingAutomation",
+      "accountingExport",
+      "aiTexts",
+      "aiImages",
+      "whatsappAssistant",
+    ])
+      expect(DEFAULT_PLATFORM_SETTINGS.features_soon).not.toContain(key);
     // Site multilingue : proposé sur demande dans le Business (fait par l'équipe), pas « Bientôt ».
     expect(DEFAULT_PLATFORM_SETTINGS.features_soon).not.toContain("multilingual");
     expect(DEFAULT_LAUNCH_OFFERS[0]).toMatchObject({
