@@ -14,6 +14,8 @@ type Service = {
   priceFrom: boolean;
   isOnlineBookable: boolean;
   isActive: boolean;
+  processingMinutes?: number;
+  processingStartMinutes?: number | null;
 };
 
 /**
@@ -32,6 +34,29 @@ export async function ServiceFields({
   simple?: boolean;
 }) {
   const t = await getTranslations("admin.tenant.services");
+  // Temps de pose (ex. coloration) : le membre est libre pendant la pose.
+  const poseFields = (
+    <div className="grid grid-cols-2 items-start gap-4 sm:col-span-2">
+      <TextField
+        id={`${idPrefix}-processing`}
+        name="processingMinutes"
+        type="number"
+        inputMode="numeric"
+        label={t("processing")}
+        hint={t("processingHint")}
+        defaultValue={service?.processingMinutes ?? 0}
+      />
+      <TextField
+        id={`${idPrefix}-processing-start`}
+        name="processingStartMinutes"
+        type="number"
+        inputMode="numeric"
+        label={t("processingStart")}
+        hint={t("processingStartHint")}
+        defaultValue={service?.processingStartMinutes ?? ""}
+      />
+    </div>
+  );
   if (simple) {
     return (
       <div className="space-y-4">
@@ -116,6 +141,7 @@ export async function ServiceFields({
               hint={t("bufferHint")}
               defaultValue={service?.bufferMinutes ?? 0}
             />
+            {poseFields}
             <TextField
               id={`${idPrefix}-cost`}
               name="cost"
@@ -171,6 +197,7 @@ export async function ServiceFields({
         hint={t("bufferHint")}
         defaultValue={service?.bufferMinutes ?? 0}
       />
+      {poseFields}
       <TextField
         id={`${idPrefix}-cost`}
         name="cost"

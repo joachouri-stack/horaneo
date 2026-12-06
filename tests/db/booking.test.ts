@@ -14,6 +14,7 @@ import {
 import { getSlotsForRange, isOnlineQuotaReached, loadBookingContext } from "@/modules/booking/availability";
 import { setOnlineBooking } from "@/modules/booking/settings";
 import { createBooking, type BookingInput } from "@/modules/booking/create";
+import { moveAppointment, resizeAppointment } from "@/modules/agenda/actions";
 import { cancelByCustomer, findByManageToken, rescheduleByCustomer } from "@/modules/booking/manage";
 import { localToUtc } from "@/modules/booking/time";
 import { saveService } from "@/modules/catalog/services";
@@ -217,6 +218,83 @@ describe.skipIf(!hasTestDatabase)("moteur de réservation", () => {
         endsAt: at("23:59"),
       });
       expect(await slotTimes(s.id, [s.soin.id])).toEqual([]);
+    });
+  });
+
+  describe("temps de pose", () => {
+    /** Coloration de 80 min (pose de 30 min après 30 min), faite par Sonia, qui fait aussi le soin. */
+    async function withColoration() {
+      const s = await setup();
+      const coloration = await platform((tx) =>
+        saveService(tx, s.id, {
+          name: "Coloration",
+          durationMinutes: 80,
+          price: "60",
+          processingMinutes: 30,
+          processingStartMinutes: 30,
+        }),
+      );
+      const sonia = await platform((tx) =>
+        saveStaff(tx, s.id, { name: "Sonia", serviceIds: [coloration.id, s.soin.id] }),
+      );
+      return { ...s, coloration, sonia };
+    }
+
+    it("refuse une pose qui ne tient pas dans la prestation", async () => {
+      const s = await setup();
+      const save = (processingStartMinutes: number | null) =>
+        platform((tx) =>
+          saveService(tx, s.id, {
+            name: "Coloration",
+            durationMinutes: 80,
+            price: "60",
+            processingMinutes: 30,
+            processingStartMinutes,
+          }),
+        );
+      expect(await errorCode(save(60))).toBe("invalid"); // 60 + 30 dépasse 80
+      expect(await errorCode(save(null))).toBe("invalid");
+    });
+
+    it("un autre client peut être pris pendant la pose, pas en dehors", async () => {
+      const s = await withColoration();
+      const color = await book(s.id, {
+        serviceIds: [s.coloration.id],
+        staffId: s.sonia.id,
+        start: at("10:00"),
+      });
+      const [row] = await owner.select().from(appointments).where(eq(appointments.id, color.appointmentId));
+      expect(row.gapStartsAt?.toISOString()).toBe(at("10:30").toISOString());
+      expect(row.gapEndsAt?.toISOString()).toBe(at("11:00").toISOString());
+
+      const times = await slotTimes(s.id, [s.soin.id], s.sonia.id);
+      expect(times).toContain("10:30");
+      expect(times).not.toContain("10:15");
+      expect(times).not.toContain("10:45");
+
+      await book(s.id, { serviceIds: [s.soin.id], staffId: s.sonia.id, start: at("10:30") });
+      expect(
+        await errorCode(book(s.id, { serviceIds: [s.soin.id], staffId: s.sonia.id, start: at("10:45") })),
+      ).toBeDefined();
+    });
+
+    it("déplacer garde la pose ; raccourcir avant la fin de la pose la retire", async () => {
+      const s = await withColoration();
+      const color = await book(s.id, {
+        serviceIds: [s.coloration.id],
+        staffId: s.sonia.id,
+        start: at("10:00"),
+      });
+      await platform((tx) =>
+        moveAppointment(tx, s.id, color.appointmentId, { start: at("14:00"), staffId: s.sonia.id }),
+      );
+      let [row] = await owner.select().from(appointments).where(eq(appointments.id, color.appointmentId));
+      expect(row.gapStartsAt?.toISOString()).toBe(at("14:30").toISOString());
+      expect(row.gapEndsAt?.toISOString()).toBe(at("15:00").toISOString());
+      await platform((tx) => resizeAppointment(tx, s.id, color.appointmentId, 50));
+      [row] = await owner.select().from(appointments).where(eq(appointments.id, color.appointmentId));
+      expect(row.gapStartsAt).toBeNull();
+      expect(row.gapEndsAt).toBeNull();
     });
   });
 

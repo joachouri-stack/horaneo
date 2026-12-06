@@ -464,6 +464,13 @@ export async function saveServiceAction(_previous: Previous, data: FormData) {
           priceFrom: form.bool(data, "priceFrom"),
           isOnlineBookable: form.bool(data, "isOnlineBookable"),
           isActive: form.bool(data, "isActive"),
+          // Temps de pose : champs absents (formulaire sans pose) → inchangé.
+          processingMinutes: data.has("processingMinutes")
+            ? ((form.optional(data, "processingMinutes") ?? "0") as unknown as number)
+            : undefined,
+          processingStartMinutes: data.has("processingStartMinutes")
+            ? ((form.optional(data, "processingStartMinutes") ?? null) as unknown as number | null)
+            : undefined,
         },
         id,
       ),
