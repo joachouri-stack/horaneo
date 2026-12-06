@@ -180,6 +180,15 @@ describe("limitation des tentatives", () => {
     expect(limiter.attempt("b", 200)).toBe(true);
     expect(limiter.attempt("a", 1200)).toBe(true);
   });
+
+  it("inonder la table de clés nouvelles ne débloque pas une clé bloquée", () => {
+    const limiter = createRateLimiter({ max: 2, windowMs: 60_000 });
+    limiter.attempt("victime", 0);
+    limiter.attempt("victime", 1);
+    expect(limiter.attempt("victime", 2)).toBe(false);
+    for (let index = 0; index < 10_050; index += 1) limiter.attempt(`robot-${index}`, 3);
+    expect(limiter.attempt("victime", 4)).toBe(false);
+  });
 });
 
 describe("e-mail avec bouton", () => {

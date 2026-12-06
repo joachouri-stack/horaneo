@@ -7,6 +7,7 @@ import {
   assets,
   businessSettings,
   customers,
+  managerNotes,
   messageLog,
   services,
   staffMembers,
@@ -43,6 +44,7 @@ import { countUsage } from "@/modules/quotas";
 import { replaceOpeningHours } from "@/modules/schedule/opening-hours";
 import { saveStaff } from "@/modules/team/staff";
 import { saveSiteMenu, siteMenuState } from "@/modules/site/menu";
+import { createNote } from "@/modules/notes/notes";
 import { createTenant } from "@/modules/tenants/create";
 import { changeStatus } from "@/modules/tenants/update";
 import { hasTestDatabase, openAppDb, openTestDb, pgErrorCode, type TestDb } from "../setup/db";
@@ -275,6 +277,23 @@ describe.skipIf(!hasTestDatabase)("plusieurs entreprises sur un même site", () 
       .where(eq(messageLog.appointmentId, lailaBooking.appointmentId));
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.every((row) => row.businessId === site.laila.id)).toBe(true);
+  });
+
+  it("données privées (documents, factures, notes…) : invisibles sans l'entreprise déclarée", async () => {
+    const note = await asBusiness(site.laila.id, (tx) =>
+      createNote(tx, site.tenantId, {
+        userId: site.laila.managerId,
+        body: "Rappeler le fournisseur",
+        remindOn: "",
+      }),
+    );
+    const notesSeenBy = (businessId: string | null | undefined) =>
+      asBusiness(businessId, (tx) => tx.select({ id: managerNotes.id }).from(managerNotes));
+    expect((await notesSeenBy(site.laila.id)).map((row) => row.id)).toEqual([note.id]);
+    expect(await notesSeenBy(site.natacha.id)).toHaveLength(0);
+    // Vue « site » et entreprise non précisée : ni l'une ni l'autre.
+    expect(await notesSeenBy(null)).toHaveLength(0);
+    expect(await notesSeenBy(undefined)).toHaveLength(0);
   });
 
   it("l'administratrice qui précise une entreprise ne voit que ses lignes", async () => {

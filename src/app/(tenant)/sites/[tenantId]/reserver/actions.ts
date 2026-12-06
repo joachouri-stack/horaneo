@@ -5,7 +5,7 @@ import type { Transaction } from "@/db/client";
 import { sendQueuedSoon } from "@/lib/jobs/tick";
 import { paymentGateway } from "@/lib/payments/stripe";
 import { withServicesBusiness, withTokenBusiness } from "@/lib/site/business";
-import { currentSiteTenant, publicLimits } from "@/lib/site/current";
+import { attemptForContacts, currentSiteTenant, publicLimits } from "@/lib/site/current";
 import {
   getPlanSlotsForRange,
   getSlotsForRange,
@@ -173,6 +173,8 @@ export async function bookAction(raw: z.input<typeof bookInput>): Promise<Public
     const input = bookInput.parse(raw);
     const site = await currentSiteTenant();
     if (!publicLimits.booking.attempt(site.ip)) throw new AppError("rate_limited");
+    if (!site.preview && !attemptForContacts(site.tenantId, [input.customer.email, input.customer.phone]))
+      throw new AppError("rate_limited");
     return withServicesBusiness(site.tenantId, input.serviceIds, async (tx) => {
       const context = await loadBookingContext(tx, site.tenantId);
       const result = await createBooking(

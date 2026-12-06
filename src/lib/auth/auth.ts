@@ -24,6 +24,9 @@ import { createLinkToken, loginCodeFor } from "./login-code";
 
 export const MAGIC_LINK_TTL_SECONDS = MAGIC_LINK_TTL_MINUTES * 60;
 
+/** En-tête interne : adresse du visiteur calculée par clientIp (posé par la route /api/auth). */
+export const RESOLVED_IP_HEADER = "x-resolved-client-ip";
+
 /** Durée d'une connexion sans visite : 400 jours, la limite des navigateurs pour un cookie. */
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 400;
 
@@ -74,8 +77,11 @@ export function createAuth(database: Database) {
         : {}),
     },
     account: {
-      // Une même adresse e-mail = un même compte, qu'on arrive par Google, Apple ou lien magique.
-      accountLinking: { enabled: true, trustedProviders: ["google", "apple"] },
+      // Une même adresse e-mail = un même compte, qu'on arrive par Google, Apple ou lien magique,
+      // à condition que Google ou Apple confirme l'adresse (email_verified). Aucun fournisseur
+      // n'est déclaré « de confiance » : sinon une adresse jamais vérifiée chez lui suffirait à
+      // entrer dans le compte existant de même adresse.
+      accountLinking: { enabled: true, requireLocalEmailVerified: true },
     },
     user: {
       additionalFields: {
@@ -96,9 +102,9 @@ export function createAuth(database: Database) {
     advanced: {
       database: { generateId: false },
       useSecureCookies: isProduction,
-      ipAddress: {
-        ipAddressHeaders: config.CLIENT_IP_HEADERS.split(",").map((header) => header.trim().toLowerCase()),
-      },
+      // Adresse du visiteur posée par la route /api/auth (voir clientIp) : la même que pour
+      // les autres limites, Cloudflare compris.
+      ipAddress: { ipAddressHeaders: [RESOLVED_IP_HEADER] },
     },
     rateLimit: {
       enabled: config.NODE_ENV !== "test",

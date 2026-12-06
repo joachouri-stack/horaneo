@@ -47,4 +47,30 @@ export const publicLimits = {
   chat: createRateLimiter({ max: 30, windowMs: 10 * 60 * 1000 }),
   /** Questions d'une même conversation (jeton) : au plus la longueur d'une conversation. */
   chatConversation: createRateLimiter({ max: 12, windowMs: 60 * 60 * 1000 }),
+  /**
+   * Nouvelles conversations du chatbot par site, toutes adresses IP confondues : un robot qui
+   * change d'adresse ne peut pas vider en une journée le quota du mois de l'établissement.
+   */
+  chatNewPerSite: createRateLimiter({ max: 40, windowMs: 60 * 60 * 1000 }),
+  /**
+   * Réservations et commandes par contact (e-mail, téléphone) et par site : un robot qui change
+   * d'adresse IP ne peut ni remplir l'agenda au nom d'une même personne, ni faire envoyer des
+   * SMS en série au même numéro.
+   */
+  contact: createRateLimiter({ max: 5, windowMs: 60 * 60 * 1000 }),
 };
+
+/**
+ * Compte une réservation ou une commande pour chacun des contacts donnés (e-mail, téléphone) :
+ * false dès que l'un d'eux a atteint la limite. Contacts normalisés (casse, espaces, ponctuation).
+ */
+export function attemptForContacts(tenantId: string, contacts: (string | null | undefined)[]): boolean {
+  const keys = contacts
+    .map((value) => (value ?? "").trim().toLowerCase())
+    .map((value) => (value.includes("@") ? value : value.replace(/\D/g, "").slice(-9)))
+    .filter((value) => value.length >= 6)
+    .map((value) => `${tenantId}:${value}`);
+  // Toutes les clés sont comptées (pas d'arrêt au premier refus) : un même numéro réutilisé
+  // avec des e-mails différents reste bloqué.
+  return keys.map((key) => publicLimits.contact.attempt(key)).every(Boolean);
+}

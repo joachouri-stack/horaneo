@@ -52,6 +52,7 @@ export async function askAssistantAction(raw: z.input<typeof chatInput>): Promis
     let conversation = raw.conversation ?? "";
     const isNew = isNewConversation(raw) || !isValidConversation(conversation, site.tenantId);
     if (isNew) {
+      if (!publicLimits.chatNewPerSite.attempt(site.tenantId)) throw new AppError("rate_limited");
       const status = await withPlatform((tx) => quotaStatus(tx, site.tenantId, "aiChatConversations"));
       if (status.remaining !== null && status.remaining < 1) throw new AppError("chatbot_unavailable");
       conversation = conversationToken(site.tenantId);
