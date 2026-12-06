@@ -376,6 +376,61 @@ describe.skipIf(!hasTestDatabase)("devis", () => {
       key,
     );
 
+    // Nom en haut des pièces : un autre nom, ou aucun (la raison sociale prend sa place).
+    const identity = {
+      legalName: "Atelier Dupont EI",
+      siret: "98765432100012",
+      addressLine1: "8 avenue Foch",
+      postalCode: "75016",
+      city: "Paris",
+    };
+    const header = async () => {
+      const issued = await as(s.tenantId, (tx) =>
+        issueQuote(tx, store, s.tenantId, {
+          customerName: "Inès",
+          lines: [line("Soin", 5000)],
+          validityDays: 30,
+          userId: null,
+        }),
+      );
+      return issued.seller.name;
+    };
+    const siteName = await header();
+    expect(
+      await errorCode(
+        as(s.tenantId, (tx) =>
+          updateInvoicingIdentity(tx, s.tenantId, { ...identity, headerMode: "custom" }),
+        ),
+      ),
+    ).toBe("invalid");
+    await as(s.tenantId, (tx) =>
+      updateInvoicingIdentity(tx, s.tenantId, {
+        ...identity,
+        headerMode: "custom",
+        headerName: "Institut Ma Beauté",
+      }),
+    );
+    expect(await header()).toBe("Institut Ma Beauté");
+    expect(
+      await errorCode(
+        as(s.tenantId, (tx) =>
+          updateInvoicingIdentity(tx, s.tenantId, { ...identity, legalName: "", headerMode: "none" }),
+        ),
+      ),
+    ).toBe("invoice_header_needs_legal_name");
+    await as(s.tenantId, (tx) =>
+      updateInvoicingIdentity(tx, s.tenantId, { ...identity, headerMode: "none" }),
+    );
+    expect(await header()).toBe("Atelier Dupont EI");
+    await as(s.tenantId, (tx) =>
+      updateInvoicingIdentity(tx, s.tenantId, { ...identity, headerMode: "site" }),
+    );
+    expect(await header()).toBe(siteName);
+    // Les pièces déjà émises gardent leur nom.
+    expect((await as(s.tenantId, (tx) => getQuote(tx, s.tenantId, quote.id)))!.quote.seller.name).toBe(
+      siteName,
+    );
+
     // Hors de ces informations, l'entreprise reste en lecture seule pour la gérante.
     expect(
       await pgErrorCode(
