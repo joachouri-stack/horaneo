@@ -262,6 +262,8 @@ export async function ServicesEditor({
                         <span className="block text-sm text-ink/70">
                           {t("minutes", { count: service.durationMinutes })} ·{" "}
                           {formatMoney(service.priceCents, service.currency, locale)}
+                          {service.processingMinutes > 0 &&
+                            ` · ${t("poseBadge", { minutes: service.processingMinutes })}`}
                         </span>
                         {service.isPackage && (
                           <span className="mt-0.5 block text-sm text-ink/70">

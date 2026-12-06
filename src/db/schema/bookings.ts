@@ -171,6 +171,12 @@ export const appointments = pgTable(
     endsAt: utc().notNull(),
     /** Fin réelle de l'occupation de l'agenda : endsAt + temps de battement. */
     blockedUntil: utc().notNull(),
+    /**
+     * Temps de pose : fenêtre libre au milieu du rendez-vous (le membre peut y prendre une autre
+     * cliente). Les deux vides, ou les deux remplis, strictement entre le début et la fin.
+     */
+    gapStartsAt: utc(),
+    gapEndsAt: utc(),
     status: appointmentStatusEnum().notNull(),
     source: appointmentSourceEnum().notNull(),
     /** Fin de la réservation temporaire du créneau pendant le paiement. */
@@ -253,6 +259,10 @@ export const appointments = pgTable(
       foreignColumns: [t.tenantId, t.id],
     }).onDelete("restrict"),
     check("appointments_range", sql`${t.startsAt} < ${t.endsAt} and ${t.endsAt} <= ${t.blockedUntil}`),
+    check(
+      "appointments_gap",
+      sql`(${t.gapStartsAt} IS NULL AND ${t.gapEndsAt} IS NULL) OR (${t.startsAt} < ${t.gapStartsAt} AND ${t.gapStartsAt} < ${t.gapEndsAt} AND ${t.gapEndsAt} < ${t.endsAt})`,
+    ),
     check(
       "appointments_amounts",
       sql`${t.totalCents} >= 0 and ${t.discountCents} >= 0 and ${t.depositCents} >= 0 and ${t.depositCents} <= ${t.totalCents}`,

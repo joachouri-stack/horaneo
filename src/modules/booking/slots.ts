@@ -1,3 +1,4 @@
+import { occupied, type Pose } from "./pose";
 import { addDays, addMinutes, isoWeekday, localMinutesToUtc, timeToMinutes, utcToLocal } from "./time";
 
 /**
@@ -9,7 +10,8 @@ import { addDays, addMinutes, isoWeekday, localMinutesToUtc, timeToMinutes, utcT
  * - le début est assez tard (délai minimum) et la date pas trop lointaine ;
  * - la prestation ne tombe ni sur une fermeture, ni sur un congé du membre ;
  * - prestation + temps de battement ne chevauchent aucun rendez-vous du membre
- *   (les rendez-vous existants comptent eux aussi leur battement).
+ *   (les rendez-vous existants comptent eux aussi leur battement). Un temps de pose laisse
+ *   le membre libre : il peut tomber sur un autre rendez-vous, et inversement.
  */
 
 export type Interval = { start: Date; end: Date };
@@ -24,7 +26,7 @@ export type StaffInput = {
     validFrom: string | null;
     validUntil: string | null;
   }[];
-  /** Rendez-vous actifs : de leur début à la fin de leur battement. */
+  /** Rendez-vous actifs : de leur début à la fin de leur battement (pose exclue). */
   appointments: Interval[];
   /** Congés et créneaux bloqués du membre. */
   timeOff: Interval[];
@@ -43,6 +45,8 @@ export type DaySlotsInput = {
   rules: SlotRules;
   durationMinutes: number;
   bufferMinutes: number;
+  /** Temps de pose du rendez-vous demandé (membre libre pendant ce temps). */
+  pose?: Pose | null;
   openingHours: { weekday: number; opensAt: string; closesAt: string }[];
   /** Fermetures de tout l'établissement. */
   closures: Interval[];
@@ -126,7 +130,12 @@ export function computeDaySlots(input: DaySlotsInput): Slot[] {
         const blockEnd = addMinutes(serviceEnd, input.bufferMinutes);
         if (overlaps(start, serviceEnd, input.closures)) continue;
         if (overlaps(start, serviceEnd, member.timeOff)) continue;
-        if (overlaps(start, blockEnd, member.appointments)) continue;
+        if (
+          occupied(start, blockEnd, input.pose).some((part) =>
+            overlaps(part.start, part.end, member.appointments),
+          )
+        )
+          continue;
         const slot = byTime.get(minute) ?? {
           start,
           time: utcToLocal(start, rules.timezone).time,
@@ -165,7 +174,13 @@ export function chooseLeastLoaded(
  * prestation, chaque membre candidat doit être disponible pendant sa prestation (horaires,
  * congés), et libre jusqu'à la fin de son battement (rendez-vous existants).
  */
-export type PlanStep = { durationMinutes: number; bufferMinutes: number; staff: StaffInput[] };
+export type PlanStep = {
+  durationMinutes: number;
+  bufferMinutes: number;
+  /** Temps de pose de cette prestation, depuis son début. */
+  pose?: Pose | null;
+  staff: StaffInput[];
+};
 
 /** Créneau d'une suite de prestations : membres possibles pour chaque prestation, dans l'ordre. */
 export type PlanSlot = { start: Date; time: string; candidates: string[][] };
@@ -224,7 +239,9 @@ export function computePlanSlots(input: PlanSlotsInput): PlanSlot[] {
               (member) =>
                 within(windowsOf.get(member.id) ?? [], from, to) &&
                 !overlaps(stepStart, stepEnd, member.timeOff) &&
-                !overlaps(stepStart, blockEnd, member.appointments),
+                !occupied(stepStart, blockEnd, step.pose).some((part) =>
+                  overlaps(part.start, part.end, member.appointments),
+                ),
             )
             .map((member) => member.id),
         );

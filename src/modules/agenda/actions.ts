@@ -1,3 +1,4 @@
+import { gapOf, poseOf } from "@/modules/booking/pose";
 import { releasePromoUse } from "@/modules/booking/holds";
 import { assertQuota } from "@/modules/quotas";
 import { MAX_SERIES_LENGTH } from "./series";
@@ -183,6 +184,7 @@ export async function moveAppointment(
     );
   const duration = appointment.endsAt.getTime() - appointment.startsAt.getTime();
   const buffer = appointment.blockedUntil.getTime() - appointment.endsAt.getTime();
+  const shift = target.start.getTime() - appointment.startsAt.getTime();
   try {
     await tx
       .update(appointments)
@@ -191,6 +193,13 @@ export async function moveAppointment(
         startsAt: target.start,
         endsAt: new Date(target.start.getTime() + duration),
         blockedUntil: new Date(target.start.getTime() + duration + buffer),
+        // Le temps de pose suit le rendez-vous.
+        ...(appointment.gapStartsAt && appointment.gapEndsAt
+          ? {
+              gapStartsAt: new Date(appointment.gapStartsAt.getTime() + shift),
+              gapEndsAt: new Date(appointment.gapEndsAt.getTime() + shift),
+            }
+          : {}),
       })
       .where(eq(appointments.id, appointment.id));
   } catch (error) {
@@ -241,7 +250,14 @@ export async function resizeAppointment(
   try {
     await tx
       .update(appointments)
-      .set({ endsAt, blockedUntil: new Date(endsAt.getTime() + buffer) })
+      .set({
+        endsAt,
+        blockedUntil: new Date(endsAt.getTime() + buffer),
+        // Rendez-vous raccourci avant la fin de la pose : plus de pose (tout le temps est occupé).
+        ...(appointment.gapEndsAt && appointment.gapEndsAt >= endsAt
+          ? { gapStartsAt: null, gapEndsAt: null }
+          : {}),
+      })
       .where(eq(appointments.id, appointment.id));
   } catch (error) {
     slotTaken(error);
@@ -404,6 +420,8 @@ export async function createManualAppointment(
             segment.endsAt,
             segments.length === 1 ? totals.bufferMinutes : Math.max(buffer, breakMinutes),
           ),
+          // Temps de pose : le membre est libre pendant ce temps.
+          ...gapOf(segment.startsAt, poseOf(segment.services)),
           status: "confirmed",
           source: "manual",
           totalCents: lead ? totals.totalCents : 0,

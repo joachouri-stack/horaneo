@@ -24,6 +24,7 @@ import { currentPeriod } from "@/modules/tenants/queries";
 import { usageCounters } from "@/db/schema";
 import { activePromotionPrices } from "@/modules/promotions/promotions";
 import { computeTotals, withBreak } from "./pricing";
+import { occupiedByRow, poseOf } from "./pose";
 import {
   computeDaySlots,
   computePlanSlots,
@@ -220,6 +221,8 @@ async function loadSlotInputs(
         staffId: appointments.staffId,
         start: appointments.startsAt,
         end: appointments.blockedUntil,
+        gapStartsAt: appointments.gapStartsAt,
+        gapEndsAt: appointments.gapEndsAt,
         status: appointments.status,
         holdExpiresAt: appointments.holdExpiresAt,
       })
@@ -269,7 +272,8 @@ async function loadSlotInputs(
       })),
     appointments: active
       .filter((row) => row.staffId === member.id)
-      .map((row) => ({ start: row.start, end: row.end })),
+      // Rendez-vous avec un temps de pose : le membre est libre pendant la pose.
+      .flatMap((row) => occupiedByRow(row)),
     timeOff: timeOffRows
       .filter((row) => row.staffId === member.id)
       .map((row) => ({ start: row.startsAt, end: row.endsAt })),
@@ -292,7 +296,9 @@ export async function getSlotsForRange(
   context: BookingContext,
   options: RangeOptions,
 ): Promise<Map<string, Slot[]>> {
-  const { totals } = resolveServices(context, options.serviceIds, { onlineOnly: options.onlineOnly ?? true });
+  const { services: chosen, totals } = resolveServices(context, options.serviceIds, {
+    onlineOnly: options.onlineOnly ?? true,
+  });
   const allowed =
     (options.onlineOnly ?? true) ? new Set(onlineStaff(context).map((member) => member.id)) : null;
   const candidates = eligibleStaff(context, options.serviceIds, options.staffId).filter(
@@ -318,6 +324,7 @@ export async function getSlotsForRange(
         },
         durationMinutes: totals.durationMinutes,
         bufferMinutes: totals.bufferMinutes,
+        pose: poseOf(chosen),
         openingHours: opening,
         closures,
         staff: staffInputs,
@@ -375,6 +382,7 @@ export async function getPlanSlotsForRange(
         steps: chosen.map((service, index) => ({
           durationMinutes: service.durationMinutes,
           bufferMinutes: Math.max(service.bufferMinutes, breakMinutes),
+          pose: poseOf([service]),
           staff: stepStaff[index].map((member) => inputOf.get(member.id)!),
         })),
       }),

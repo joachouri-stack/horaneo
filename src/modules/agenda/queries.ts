@@ -73,6 +73,9 @@ export async function listAgenda(
       startsAt: appointments.startsAt,
       endsAt: appointments.endsAt,
       blockedUntil: appointments.blockedUntil,
+      /** Temps de pose : fenêtre libre au milieu du rendez-vous. */
+      gapStartsAt: appointments.gapStartsAt,
+      gapEndsAt: appointments.gapEndsAt,
       status: appointments.status,
       source: appointments.source,
       totalCents: appointments.totalCents,

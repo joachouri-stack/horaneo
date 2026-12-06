@@ -189,7 +189,25 @@ export const serviceInput = z.object({
   priceFrom: z.boolean().default(false),
   isOnlineBookable: z.boolean().default(true),
   isActive: z.boolean().default(true),
+  /**
+   * Temps de pose en minutes (0 : aucun) et moment où il commence, en minutes après le début.
+   * Absents : inchangés.
+   */
+  processingMinutes: z.coerce.number().int().min(0).max(480).optional(),
+  processingStartMinutes: z.coerce.number().int().min(0).max(1440).nullable().optional(),
 });
+
+/**
+ * Temps de pose retenu : au moins 5 minutes, qui commence au moins 5 minutes après le début et
+ * se termine avant la fin de la prestation (la cliente revient pour la finition).
+ */
+function checkedPose(durationMinutes: number, minutes: number, start: number | null) {
+  if (minutes === 0) return { processingMinutes: 0, processingStartMinutes: null };
+  if (minutes < 5) throw new AppError("invalid", "processingMinutes");
+  if (start === null || start < 5 || start + minutes >= durationMinutes)
+    throw new AppError("invalid", "processingStartMinutes");
+  return { processingMinutes: minutes, processingStartMinutes: start };
+}
 
 export async function listServices(tx: Transaction, tenantId: string) {
   return tx
@@ -207,6 +225,14 @@ export async function saveService(
 ) {
   const input = serviceInput.parse(raw);
   const { locale, currency } = await tenantInfo(tx, tenantId);
+  const poseFor = (previous?: { processingMinutes: number; processingStartMinutes: number | null }) =>
+    checkedPose(
+      input.durationMinutes,
+      input.processingMinutes ?? previous?.processingMinutes ?? 0,
+      input.processingStartMinutes !== undefined
+        ? input.processingStartMinutes
+        : (previous?.processingStartMinutes ?? null),
+    );
   const values = {
     categoryId: input.categoryId ?? null,
     durationMinutes: input.durationMinutes,
@@ -232,6 +258,7 @@ export async function saveService(
       .update(services)
       .set({
         ...values,
+        ...poseFor(existing),
         name: setLocalized(existing.name, locale, input.name),
         description: setLocalized(existing.description, locale, input.description),
       })
@@ -249,6 +276,7 @@ export async function saveService(
     .values({
       tenantId,
       ...values,
+      ...poseFor(),
       name: setLocalized({}, locale, input.name),
       description: setLocalized({}, locale, input.description),
       sortOrder: position,
@@ -363,6 +391,8 @@ export async function duplicateService(
       description: existing.description,
       durationMinutes: existing.durationMinutes,
       bufferMinutes: existing.bufferMinutes,
+      processingMinutes: existing.processingMinutes,
+      processingStartMinutes: existing.processingStartMinutes,
       priceCents: existing.priceCents,
       costCents: existing.costCents,
       currency: existing.currency,

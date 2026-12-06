@@ -36,6 +36,21 @@ describe("agenda : rendez-vous côte à côte", () => {
   });
 });
 
+describe("agenda : temps de pose", () => {
+  it("un rendez-vous pris pendant la pose s'affiche par-dessus, sans partager la colonne", () => {
+    const host = { ...item("a", "10:00", "11:20"), gapStartsAt: at("10:30"), gapEndsAt: at("11:00") };
+    const lanes = layoutLanes([host, item("b", "10:30", "11:00")]);
+    expect(lanes.get("a")).toEqual({ lane: 0, lanes: 1 });
+    expect(lanes.get("b")).toEqual({ lane: 0, lanes: 1, nested: true });
+  });
+
+  it("un rendez-vous qui déborde de la pose partage la colonne", () => {
+    const host = { ...item("a", "10:00", "11:20"), gapStartsAt: at("10:30"), gapEndsAt: at("11:00") };
+    const lanes = layoutLanes([host, item("b", "10:30", "11:15")]);
+    expect(lanes.get("b")).toEqual({ lane: 1, lanes: 2 });
+  });
+});
+
 describe("tableau de bord : évolution", () => {
   it("en pourcentage arrondi, rien sans période de comparaison", () => {
     expect(trendPercent(120, 100)).toBe(20);
