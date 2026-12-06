@@ -334,6 +334,9 @@ export const businessSettings = pgTable(
     invoiceFooter: text(),
     /** Logo du modèle de facture et de devis (PNG chiffré dans le stockage privé). */
     invoiceLogoKey: text(),
+    /** Nom en haut des factures et devis : « site » (nom du site), « custom » (invoiceHeaderName) ou « none » (raison sociale). */
+    invoiceHeaderMode: text().notNull().default("site"),
+    invoiceHeaderName: text(),
     /** Facture créée dès qu'un rendez-vous est marqué « venue ». */
     invoiceAutoAttended: boolean().notNull().default(false),
     /** Date d'activation : seuls les rendez-vous terminés depuis sont facturés automatiquement. */
@@ -361,6 +364,7 @@ export const businessSettings = pgTable(
     check("tenant_settings_deposit_percent", sql`${t.depositType} <> 'percent' or ${t.depositValue} <= 100`),
     check("tenant_settings_hold", sql`${t.holdMinutes} between 1 and 60`),
     check("business_settings_break", sql`${t.breakMinutes} between 0 and 120`),
+    check("business_settings_invoice_header_mode", sql`${t.invoiceHeaderMode} in ('site', 'custom', 'none')`),
     check("business_settings_gift_validity", sql`${t.giftCardValidityMonths} between 1 and 60`),
     check("business_settings_loyalty_visits", sql`${t.loyaltyVisitsRequired} between 2 and 50`),
     check("business_settings_loyalty_validity", sql`${t.loyaltyRewardValidityDays} between 7 and 730`),

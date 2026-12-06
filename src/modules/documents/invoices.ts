@@ -81,6 +81,8 @@ export async function invoicingSettings(tx: Transaction, tenantId: string, busin
       creditNotePrefix: businessSettings.creditNotePrefix,
       footer: businessSettings.invoiceFooter,
       logoKey: businessSettings.invoiceLogoKey,
+      headerMode: businessSettings.invoiceHeaderMode,
+      headerName: businessSettings.invoiceHeaderName,
       autoAttended: businessSettings.invoiceAutoAttended,
       autoShop: businessSettings.invoiceAutoShop,
       autoSend: businessSettings.invoiceAutoSend,
@@ -106,8 +108,16 @@ export async function invoicingSettings(tx: Transaction, tenantId: string, busin
     .filter(Boolean)
     .join(" ");
   const address = [street, town].filter(Boolean).join(", ") || null;
+  // Nom en haut des pièces : celui du site, un autre nom, ou la raison sociale seule.
+  const siteName = row.name || row.tenantName;
+  const headerName =
+    row.headerMode === "custom" && row.headerName
+      ? row.headerName
+      : row.headerMode === "none" && row.legalName
+        ? row.legalName
+        : siteName;
   const seller: InvoiceSeller = {
-    name: row.name || row.tenantName,
+    name: headerName,
     legalName: row.legalName,
     siret: row.siret,
     vatNumber: row.vatNumber,
@@ -122,7 +132,7 @@ export async function invoicingSettings(tx: Transaction, tenantId: string, busin
     !address && "address",
     row.vatRegime === "standard" && !row.vatNumber && "vatNumber",
   ].filter((item): item is string => Boolean(item));
-  return { ...row, seller, missing };
+  return { ...row, siteName, seller, missing };
 }
 
 export const invoicingSettingsInput = z.object({
@@ -222,6 +232,9 @@ const optionalText = (max: number) =>
 
 /** Identité de l'entreprise reprise sur chaque facture et chaque devis (aussi ses mentions légales). */
 export const invoicingIdentityInput = z.object({
+  /** Nom en haut des pièces : celui du site, un autre nom (headerName) ou aucun (raison sociale). */
+  headerMode: z.enum(["site", "custom", "none"]).default("site"),
+  headerName: optionalText(160),
   legalName: optionalText(160),
   /** 14 chiffres (espaces acceptés à la saisie). */
   siret: z
@@ -254,14 +267,27 @@ export async function updateInvoicingIdentity(
   tenantId: string,
   raw: z.input<typeof invoicingIdentityInput>,
 ) {
-  const input = invoicingIdentityInput.parse(raw);
+  const { headerMode, headerName, ...identity } = invoicingIdentityInput.parse(raw);
+  // Une facture porte toujours le nom de l'entreprise : sans nom en haut, la raison sociale le remplace.
+  if (headerMode === "custom" && !headerName) throw new AppError("invalid", "headerName");
+  if (headerMode === "none" && !identity.legalName)
+    throw new AppError("invoice_header_needs_legal_name", "legalName");
   await assertFeature(tx, tenantId, "documentInvoicing");
   const [updated] = await tx
     .update(businesses)
-    .set({ ...input, updatedAt: new Date() })
+    .set({ ...identity, updatedAt: new Date() })
     .where(and(eq(businesses.tenantId, tenantId), sql`${businesses.id} = app_current_business()`))
     .returning({ id: businesses.id });
   if (!updated) throw new AppError("not_found");
+  await tx
+    .update(businessSettings)
+    .set({ invoiceHeaderMode: headerMode, invoiceHeaderName: headerMode === "custom" ? headerName : null })
+    .where(
+      and(
+        eq(businessSettings.tenantId, tenantId),
+        sql`${businessSettings.businessId} = app_current_business()`,
+      ),
+    );
 }
 
 /** Logo du modèle : image contrôlée, PNG chiffré. L'ancien fichier est gardé (pièces déjà émises). */

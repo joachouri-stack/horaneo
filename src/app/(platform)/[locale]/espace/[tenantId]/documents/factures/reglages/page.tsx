@@ -9,6 +9,7 @@ import { INVOICE_VAT_RATES } from "@/config/documents";
 import { BackLink } from "@/components/manager/BackLink";
 import { managerPage } from "@/lib/manager/page";
 import { TemplateHeader } from "@/components/manager/documents/TemplateHeader";
+import { InvoiceHeaderField } from "@/components/manager/documents/InvoiceHeaderField";
 import { invoiceLogoDataUrl } from "@/lib/documents/logo";
 import { invoicingSettings } from "@/modules/documents/invoices";
 import {
@@ -54,7 +55,9 @@ export default async function InvoicingSettingsPage({
           <h2 id="invoicing-identity" className="font-display text-[1.1rem] font-semibold text-night">
             {t("identity.title")}
           </h2>
-          <p className="mt-1 mb-4 text-sm text-ink-soft">{t("identity.intro", { name: seller.name })}</p>
+          <p className="mt-1 mb-4 text-sm text-ink-soft">
+            {t("identity.intro", { name: settings.siteName })}
+          </p>
           <ActionForm
             action={saveInvoicingIdentityAction}
             submitLabel={t("identity.save")}
@@ -62,6 +65,18 @@ export default async function InvoicingSettingsPage({
             className="space-y-4"
           >
             <Hidden values={{ tenantId: page.tenantId }} />
+            <InvoiceHeaderField
+              defaultMode={settings.headerMode as "site" | "custom" | "none"}
+              defaultName={settings.headerName}
+              labels={{
+                mode: t("identity.headerMode"),
+                modeHint: t("identity.headerModeHint"),
+                site: t("identity.headerSite", { name: settings.siteName }),
+                custom: t("identity.headerCustom"),
+                none: t("identity.headerNone"),
+                name: t("identity.headerName"),
+              }}
+            />
             <TextField
               name="legalName"
               label={t("identity.legalName")}

@@ -25,6 +25,7 @@ export type AppErrorCode =
   | "customer_has_upcoming"
   | "total_below_deposit"
   | "customer_exists"
+  | "invoice_header_needs_legal_name"
   | "merge_same_customer"
   | "collaborator_already_invited"
   | "collaborator_inactive"

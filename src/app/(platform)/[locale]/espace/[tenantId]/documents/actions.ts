@@ -463,6 +463,8 @@ export async function saveInvoicingIdentityAction(_previous: Previous, data: For
   const tenantId = tenantIdOf(data);
   return managerMutation(tenantId, "owner", "invoicing.identity_updated", (tx) =>
     updateInvoicingIdentity(tx, tenantId, {
+      headerMode: (form.text(data, "headerMode") || "site") as "site" | "custom" | "none",
+      headerName: form.text(data, "headerName"),
       legalName: form.text(data, "legalName"),
       siret: form.text(data, "siret"),
       vatNumber: form.text(data, "vatNumber"),

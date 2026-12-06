@@ -119,8 +119,14 @@ export function TextArea({
 export function SelectField({
   options,
   defaultValue,
+  onChange,
   ...props
-}: BaseProps & { options: { value: string; label: string }[]; defaultValue?: string | null }) {
+}: BaseProps & {
+  options: { value: string; label: string }[];
+  defaultValue?: string | null;
+  /** Suit le choix (ex. afficher un champ lié). */
+  onChange?: (value: string) => void;
+}) {
   const id = props.id ?? `f-${props.name}`;
   const error = useFieldError(props.name, id);
   return (
@@ -133,6 +139,7 @@ export function SelectField({
         name={props.name}
         required={props.required}
         defaultValue={defaultValue ?? undefined}
+        onChange={onChange ? (event) => onChange(event.target.value) : undefined}
         className={ui.input}
         {...error.attributes}
       >
