@@ -159,6 +159,13 @@ export const services = pgTable(
     durationMinutes: smallint().notNull(),
     /** Temps de battement après la prestation, invisible pour la cliente. */
     bufferMinutes: smallint().notNull().default(0),
+    /**
+     * Temps de pose (ex. coloration) : `processingMinutes` minutes, `processingStartMinutes`
+     * minutes après le début, pendant lesquelles le membre est libre pour une autre cliente.
+     * 0 / null : pas de pose.
+     */
+    processingStartMinutes: smallint(),
+    processingMinutes: smallint().notNull().default(0),
     priceCents: cents().notNull(),
     /**
      * Coût de revient (produits utilisés…), facultatif : sert seulement aux statistiques de
@@ -190,6 +197,10 @@ export const services = pgTable(
     }).onDelete("restrict"),
     check("services_duration", sql`${t.durationMinutes} between 5 and 1440`),
     check("services_buffer", sql`${t.bufferMinutes} between 0 and 240`),
+    check(
+      "services_processing",
+      sql`(${t.processingMinutes} = 0 AND ${t.processingStartMinutes} IS NULL) OR (${t.processingMinutes} between 5 and 480 AND ${t.processingStartMinutes} >= 5 AND ${t.processingStartMinutes} + ${t.processingMinutes} < ${t.durationMinutes})`,
+    ),
     check("services_price", sql`${t.priceCents} >= 0`),
     check("services_cost", sql`${t.costCents} IS NULL OR ${t.costCents} >= 0`),
   ],

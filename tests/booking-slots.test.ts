@@ -7,6 +7,7 @@ import {
   type DaySlotsInput,
   type StaffInput,
 } from "@/modules/booking/slots";
+import { gapOf, occupiedByRow, poseOf } from "@/modules/booking/pose";
 import {
   addDays,
   addMonths,
@@ -221,6 +222,37 @@ describe("calcul des créneaux", () => {
     expect(slots).not.toContain("10:00");
   });
 
+  it("temps de pose : un autre rendez-vous peut se glisser pendant la pose", () => {
+    // Coloration de 10 h à 11 h 20, pose de 10 h 30 à 11 h : libre 30 min.
+    const busy = occupiedByRow({
+      start: at("10:00"),
+      end: at("11:20"),
+      gapStartsAt: at("10:30"),
+      gapEndsAt: at("11:00"),
+    });
+    const slots = times(
+      computeDaySlots(input({ durationMinutes: 30, staff: [member("lea", { appointments: busy })] })),
+    );
+    expect(slots).toContain("10:30"); // 10:30-11:00, pendant la pose
+    expect(slots).not.toContain("10:15");
+    expect(slots).not.toContain("10:45");
+  });
+
+  it("temps de pose : la nouvelle prestation laisse sa pose libre", () => {
+    // Rendez-vous existant de 10:30 à 11:00 ; nouvelle coloration de 80 min, pose après 30 min.
+    const slots = times(
+      computeDaySlots(
+        input({
+          durationMinutes: 80,
+          pose: { startMinutes: 30, minutes: 30 },
+          staff: [member("lea", { appointments: [{ start: at("10:30"), end: at("11:00") }] })],
+        }),
+      ),
+    );
+    expect(slots).toContain("10:00"); // la pose (10:30-11:00) couvre le rendez-vous existant
+    expect(slots).not.toContain("10:15");
+  });
+
   it("le battement peut déborder après la fermeture", () => {
     expect(times(computeDaySlots(input({ bufferMinutes: 30 }))).at(-1)).toBe("17:00");
   });
@@ -347,5 +379,30 @@ describe("totaux et acompte", () => {
     expect(
       computeDeposit(9000, { depositEnabled: true, depositType: "percent", depositValue: 30 }, false),
     ).toBe(0);
+  });
+});
+
+describe("temps de pose", () => {
+  const service = (
+    durationMinutes: number,
+    processingMinutes = 0,
+    processingStartMinutes: number | null = null,
+  ) => ({
+    durationMinutes,
+    processingMinutes,
+    processingStartMinutes,
+  });
+
+  it("sans pose, rien", () => {
+    expect(poseOf([service(60)])).toBeNull();
+    expect(gapOf(at("10:00"), null)).toEqual({ gapStartsAt: null, gapEndsAt: null });
+  });
+
+  it("décale la pose des prestations faites avant", () => {
+    expect(poseOf([service(20), service(80, 30, 30)])).toEqual({ startMinutes: 50, minutes: 30 });
+    expect(gapOf(at("10:00"), { startMinutes: 50, minutes: 30 })).toEqual({
+      gapStartsAt: at("10:50"),
+      gapEndsAt: at("11:20"),
+    });
   });
 });

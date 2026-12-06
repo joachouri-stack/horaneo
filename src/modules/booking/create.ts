@@ -1,3 +1,4 @@
+import { gapOf, poseOf } from "./pose";
 import { assertQuota } from "@/modules/quotas";
 import { createHash, createHmac, hkdfSync } from "node:crypto";
 import { and, eq, isNotNull, lte, notInArray, or, sql } from "drizzle-orm";
@@ -517,6 +518,8 @@ export async function createBooking(
           startsAt: segment.startsAt,
           endsAt: segment.endsAt,
           blockedUntil: segment.blockedUntil,
+          // Temps de pose : le membre est libre pendant ce temps.
+          ...gapOf(segment.startsAt, poseOf(segment.services)),
           status: pending ? "pending_payment" : "confirmed",
           source,
           holdExpiresAt,

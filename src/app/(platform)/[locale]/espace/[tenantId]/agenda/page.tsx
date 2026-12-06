@@ -1303,7 +1303,7 @@ export default async function AgendaPage({
                                 "data-drag-end": minutesOf(item.endsAt),
                               }
                             : {})}
-                          className={`group/appt @container absolute z-10 overflow-hidden rounded-lg border-l-4 [-webkit-touch-callout:none] ${item.status === "confirmed" ? "cursor-grab active:cursor-grabbing" : ""} ${place.lanes > 2 && !column.shared ? "px-1" : "px-2"} ${column.shared && place.lane > 0 ? "z-[11] ring-1 ring-white" : ""} py-1 text-[0.8125rem] leading-tight shadow-[0_1px_2px_rgba(15,24,48,.06)] transition hover:z-20 hover:shadow-[0_8px_20px_-10px_rgba(15,24,48,.35)] ${
+                          className={`group/appt @container absolute z-10 overflow-hidden rounded-lg border-l-4 [-webkit-touch-callout:none] ${item.status === "confirmed" ? "cursor-grab active:cursor-grabbing" : ""} ${place.lanes > 2 && !column.shared ? "px-1" : "px-2"} ${column.shared && place.lane > 0 ? "z-[11] ring-1 ring-white" : ""} ${place.nested ? "z-[12] ring-2 ring-white" : ""} py-1 text-[0.8125rem] leading-tight shadow-[0_1px_2px_rgba(15,24,48,.06)] transition hover:z-20 hover:shadow-[0_8px_20px_-10px_rgba(15,24,48,.35)] ${
                             item.status === "no_show" ? NO_SHOW_CLASS : ""
                           }`}
                           style={{
@@ -1316,10 +1316,17 @@ export default async function AgendaPage({
                                   left: `calc(${place.lane * CASCADE}% + 3px)`,
                                   width: `calc(${100 - place.lane * CASCADE}% - 6px)`,
                                 }
-                              : {
-                                  left: `calc(${(place.lane / place.lanes) * 100}% + 3px)`,
-                                  width: `calc(${100 / place.lanes}% - 6px)`,
-                                }),
+                              : place.nested
+                                ? // Pris pendant la pose d'un autre : décalé, par-dessus la pose.
+                                  {
+                                    left: `calc(${(place.lane / place.lanes) * 100}% + 16px)`,
+                                    // 72 % : la bande « Pose » reste visible à droite.
+                                    width: `calc(${(100 / place.lanes) * 0.72}% - 16px)`,
+                                  }
+                                : {
+                                    left: `calc(${(place.lane / place.lanes) * 100}% + 3px)`,
+                                    width: `calc(${100 / place.lanes}% - 6px)`,
+                                  }),
                             borderLeftColor: item.staffColor ?? DEFAULT_COLOR,
                             backgroundColor: tints.get(item.id),
                           }}
@@ -1382,6 +1389,25 @@ export default async function AgendaPage({
                               initials={item.services.map(serviceInitials).join("+")}
                               className="text-[0.8125rem] text-ink-soft"
                             />
+                          )}
+                          {/* Temps de pose : bande hachurée, le membre est libre (une autre cliente peut
+                              y être placée, par-dessus). */}
+                          {item.gapStartsAt && item.gapEndsAt && (
+                            <span
+                              className="pointer-events-none absolute inset-x-0 flex items-start justify-end border-y border-dashed border-night/20 bg-[repeating-linear-gradient(135deg,rgba(255,255,255,.8)_0_6px,transparent_6px_12px)] pr-2 pt-0.5 text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-ink-soft"
+                              style={{
+                                top: top(minutesOf(item.gapStartsAt)) - from - 1,
+                                height: top(minutesOf(item.gapEndsAt)) - top(minutesOf(item.gapStartsAt)),
+                              }}
+                            >
+                              <span aria-hidden="true">{t("pose")}</span>
+                              <span className="sr-only">
+                                {t("poseFull", {
+                                  from: page.fmt.time(item.gapStartsAt),
+                                  to: page.fmt.time(item.gapEndsAt),
+                                })}
+                              </span>
+                            </span>
                           )}
                           {/* Bas du rendez-vous : à tirer pour changer sa durée (poignée visible au
                               survol, toujours visible sur écran tactile). */}

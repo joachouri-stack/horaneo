@@ -1,3 +1,4 @@
+import { gapOf, poseOf } from "./pose";
 import { releasePromoUse } from "@/modules/booking/holds";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Transaction } from "@/db/client";
@@ -269,6 +270,7 @@ export async function rescheduleByCustomer(
         startsAt: target.start,
         endsAt: addMinutes(target.start, duration),
         blockedUntil: addMinutes(target.start, duration + buffer),
+        ...gapOf(target.start, poseOf(current.services)),
         status: "confirmed",
         source: old.source,
         totalCents: old.totalCents,
